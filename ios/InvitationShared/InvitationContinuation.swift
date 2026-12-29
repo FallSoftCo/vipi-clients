@@ -92,7 +92,7 @@ struct InvitationContinuation: Codable, Equatable, Sendable {
         else { return false }
         let prefix: String
         switch (parts.scheme?.lowercased(), parts.host?.lowercased()) {
-        case ("https", "api.mambovipi.app"): prefix = "/invite/"
+        case ("https", "api.mambovipi.app"), ("https", "mambovipi.app"): prefix = "/invite/"
         case ("co.fallsoft.vipi", "invite"): prefix = "/"
         default: return false
         }
@@ -163,7 +163,7 @@ struct InvitationContinuation: Codable, Equatable, Sendable {
 
         let pathPrefix: String
         switch (scheme, host) {
-        case ("https", "api.mambovipi.app"):
+        case ("https", "api.mambovipi.app"), ("https", "mambovipi.app"):
             guard parts.port == nil || parts.port == 443 else { return nil }
             pathPrefix = httpsPrefix
         case ("co.fallsoft.vipi", "invite"):
@@ -199,7 +199,7 @@ struct InvitationContinuation: Codable, Equatable, Sendable {
             let host = parts.host?.lowercased()
         else { return false }
         switch (scheme, host) {
-        case ("https", "api.mambovipi.app"):
+        case ("https", "api.mambovipi.app"), ("https", "mambovipi.app"):
             guard parts.port == nil || parts.port == 443 else { return false }
             let path = parts.percentEncodedPath
             guard !hasPathTraversal(path) else { return false }

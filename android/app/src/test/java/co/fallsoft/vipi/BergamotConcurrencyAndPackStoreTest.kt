@@ -341,6 +341,44 @@ class BergamotConcurrencyAndPackStoreTest {
     }
 
     @Test
+    fun localTranslationProtectsBareDomainLiteralsVerbatim() = runBlocking {
+        val seenByMlKit = mutableListOf<String>()
+        val fakeTranslator =
+            object : Translator {
+                override fun translate(text: String): Task<String> {
+                    seenByMlKit += text
+                    // Simulate ML Kit corrupting raw "pool.ntp.org" -> "pool.nttp.org" if unmasked.
+                    val out =
+                        text
+                            .replace("pool.ntp.org", "pool.nttp.org")
+                            .replace("check", "revisa")
+                            .replace("tomorrow", "mañana")
+                    return Tasks.forResult(out)
+                }
+
+                override fun downloadModelIfNeeded(): Task<Void> = Tasks.forResult(null)
+
+                override fun downloadModelIfNeeded(conditions: DownloadConditions): Task<Void> =
+                    Tasks.forResult(null)
+
+                override fun close() = Unit
+            }
+
+        val local =
+            LocalTranslation(
+                clientFactory = { _, _ -> fakeTranslator },
+                installedModelsProvider = { setOf("es") },
+            )
+        try {
+            val translated = local.translate("check pool.ntp.org tomorrow", "en", "es")
+            assertEquals("revisa pool.ntp.org mañana", translated)
+            assertEquals(listOf("check VURL0V tomorrow"), seenByMlKit)
+        } finally {
+            local.close()
+        }
+    }
+
+    @Test
     fun trimStatesPrunesCancelledPreparingAndTranslatingEntries() {
         val lock = Any()
         val uiState = ConversationTranslationUiState(lock, Dispatchers.Unconfined)

@@ -444,18 +444,19 @@ internal fun FriendConversationScreen(
             )
         }
     }
-    fun earlier() =
-        loadEarlierTimelineMessages(
+    val earlier =
+        rememberLoadEarlierTimelineAction(
             context,
             chat,
             peer,
             list,
-            messages,
+            scope,
+            { messages },
             { messages = it },
             { earlierAvailable = it },
             { followingLatest = it },
             { error = it },
-            unreadDigest = qol.activeDigest,
+            { qol.activeDigest },
         )
     val qolActions =
         rememberDirectQolActions(
@@ -865,7 +866,7 @@ internal fun FriendConversationScreen(
                                 ::acceptRequest,
                                 { followingLatest = it },
                                 ::resetToLatestAndJump,
-                                ::earlier,
+                                earlier,
                                 dialogs::openReport,
                                 { qolActions.jumpTo(it, JumpBackSource.QUOTE_REPLY) },
                                 { error = it },

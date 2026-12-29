@@ -20,6 +20,7 @@ import VipiCore
     let composerLens = LiveComposerLensController()
     @ObservationIgnored let timelineGeometry = DirectTimelineGeometryBox()
     @ObservationIgnored let scrollController = DirectScrollPositionController()
+    @ObservationIgnored let directGrammarCache = DirectGrammarResolutionCache()
 
     // MARK: - Timeline & Snapshots
     var messages: [ChatItem] = []
@@ -183,5 +184,66 @@ struct DirectScrollPositionModifier: ViewModifier {
                 binding.wrappedValue.scrollTo(x: x, y: y)
             }
         )
+    }
+}
+
+/// Per-message `@MainActor` memoization cache for `FriendConversationView.resolvedDirectGrammar(_:)`
+/// so scrolling 100+ messages in `ForEach` does not re-run `GrammarLanguageDetector.resolveTarget`
+/// on every SwiftUI `body` pass.
+@MainActor final class DirectGrammarResolutionCache {
+    private struct Entry {
+        let rawText: String
+        let cachedPracticeText: String?
+        let cachedPracticeLanguage: String?
+        let cachedInputLanguage: String?
+        let targetLanguage: String
+        let knownLanguage: String
+        let result: (text: String, language: GrammarLanguage)?
+    }
+
+    private static let maxEntries = 512
+    private var entries: [UUID: Entry] = [:]
+    private var insertionOrder: [UUID] = []
+    private(set) var computeCountForTesting = 0
+
+    func resolve(
+        messageID: UUID,
+        rawText: String,
+        cachedPracticeText: String?,
+        cachedPracticeLanguage: String?,
+        cachedInputLanguage: String?,
+        targetLanguage: String,
+        knownLanguage: String,
+        compute: () -> (text: String, language: GrammarLanguage)?
+    ) -> (text: String, language: GrammarLanguage)? {
+        if let existing = entries[messageID],
+            existing.targetLanguage == targetLanguage,
+            existing.knownLanguage == knownLanguage,
+            existing.cachedPracticeLanguage == cachedPracticeLanguage,
+            existing.cachedInputLanguage == cachedInputLanguage,
+            existing.rawText == rawText,
+            existing.cachedPracticeText == cachedPracticeText
+        {
+            return existing.result
+        }
+        let resolved = compute()
+        computeCountForTesting += 1
+        if entries[messageID] == nil {
+            if entries.count >= Self.maxEntries, let evicted = insertionOrder.first {
+                insertionOrder.removeFirst()
+                entries.removeValue(forKey: evicted)
+            }
+            insertionOrder.append(messageID)
+        }
+        entries[messageID] = Entry(
+            rawText: rawText,
+            cachedPracticeText: cachedPracticeText,
+            cachedPracticeLanguage: cachedPracticeLanguage,
+            cachedInputLanguage: cachedInputLanguage,
+            targetLanguage: targetLanguage,
+            knownLanguage: knownLanguage,
+            result: resolved
+        )
+        return resolved
     }
 }

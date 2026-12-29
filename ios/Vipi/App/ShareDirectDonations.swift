@@ -8,7 +8,57 @@ import VipiCore
 /// Wiped atomically via `INInteraction.deleteAll` + App Group avatar purge on sign-out and erasure.
 enum ShareDirectDonations {
     static let maxDonatedTargets = 8
+    private static let donatedIDsFileName = "donated-share-ids.json"
+    private static let defaultContainerKey = "__default__"
+    private static let serialQueue = DispatchQueue(
+        label: "co.fallsoft.vipi.share-direct-donations", qos: .utility
+    )
     private static let donationEpoch = OSAllocatedUnfairLock(initialState: UInt64(0))
+    private static let inMemoryDonatedIDs = OSAllocatedUnfairLock(initialState: [String: Set<String>]())
+
+    static func staleTargetIDs(previous: Set<String>, current: Set<String>) -> [String] {
+        previous.subtracting(current).sorted()
+    }
+
+    private static func containerKey(for containerURL: URL?) -> String {
+        containerURL?.standardizedFileURL.path ?? defaultContainerKey
+    }
+
+    private static func donatedIDsFileURL(containerURL: URL?) -> URL? {
+        containerURL?.appendingPathComponent(donatedIDsFileName, isDirectory: false)
+    }
+
+    private static func loadDonatedIDs(containerURL: URL?) -> Set<String> {
+        let key = containerKey(for: containerURL)
+        if let url = donatedIDsFileURL(containerURL: containerURL),
+            let data = try? Data(contentsOf: url),
+            let decoded = try? JSONDecoder().decode([String].self, from: data)
+        {
+            let loaded = Set(decoded)
+            inMemoryDonatedIDs.withLock { $0[key] = loaded }
+            return loaded
+        }
+        return inMemoryDonatedIDs.withLock { $0[key] ?? [] }
+    }
+
+    private static func saveDonatedIDs(_ ids: Set<String>, containerURL: URL?) {
+        let key = containerKey(for: containerURL)
+        inMemoryDonatedIDs.withLock {
+            if ids.isEmpty {
+                $0.removeValue(forKey: key)
+            } else {
+                $0[key] = ids
+            }
+        }
+        guard let url = donatedIDsFileURL(containerURL: containerURL) else { return }
+        if ids.isEmpty {
+            try? FileManager.default.removeItem(at: url)
+            return
+        }
+        if let data = try? JSONEncoder().encode(Array(ids).sorted()) {
+            try? data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        }
+    }
 
     static func prioritizedTargets(
         _ targets: [ShareTargetEntry],
@@ -103,18 +153,39 @@ enum ShareDirectDonations {
         let prioritized = prioritizedTargets(targets)
         let intervals = rankedDateIntervals(for: prioritized, referenceNow: referenceNow)
         let pendingSpecs = Array(zip(prioritized, intervals))
+        let currentIDs = Set(prioritized.map(\.id))
         let epoch = donationEpoch.withLock { value -> UInt64 in
             value &+= 1
             return value
         }
-        INInteraction.deleteAll { _ in
+        serialQueue.async {
             guard donationEpoch.withLock({ $0 }) == epoch else { return }
+            let previousIDs = loadDonatedIDs(containerURL: containerURL)
+            let staleIDs = staleTargetIDs(previous: previousIDs, current: currentIDs)
+            var deleteSucceeded = true
+            if !staleIDs.isEmpty {
+                let deleteDone = DispatchSemaphore(value: 0)
+                let failedLock = OSAllocatedUnfairLock(initialState: false)
+                INInteraction.delete(with: staleIDs) { error in
+                    if error != nil { failedLock.withLock { $0 = true } }
+                    deleteDone.signal()
+                }
+                let waitResult = deleteDone.wait(timeout: .now() + .seconds(5))
+                deleteSucceeded = waitResult == .success && !failedLock.withLock { $0 }
+            }
+            guard donationEpoch.withLock({ $0 }) == epoch else { return }
+            let persistedIDs = deleteSucceeded ? currentIDs : currentIDs.union(staleIDs)
+            saveDonatedIDs(persistedIDs, containerURL: containerURL)
             for (target, interval) in pendingSpecs {
+                guard donationEpoch.withLock({ $0 }) == epoch else { return }
                 let intent = buildIntent(for: target, containerURL: containerURL)
                 let interaction = INInteraction(intent: intent, response: nil)
+                interaction.identifier = target.id
                 interaction.groupIdentifier = target.id
                 interaction.dateInterval = interval
-                interaction.donate { _ in }
+                let donateDone = DispatchSemaphore(value: 0)
+                interaction.donate { _ in donateDone.signal() }
+                _ = donateDone.wait(timeout: .now() + .seconds(2))
             }
         }
     }
@@ -122,6 +193,12 @@ enum ShareDirectDonations {
     static func deleteAllDonations(containerURL: URL? = ShareInboxStore.defaultContainerURL()) {
         donationEpoch.withLock { $0 &+= 1 }
         ShareInboxStore.wipeAvatars(containerURL: containerURL)
-        INInteraction.deleteAll { _ in }
+        saveDonatedIDs([], containerURL: containerURL)
+        serialQueue.async {
+            saveDonatedIDs([], containerURL: containerURL)
+            let deleteDone = DispatchSemaphore(value: 0)
+            INInteraction.deleteAll { _ in deleteDone.signal() }
+            _ = deleteDone.wait(timeout: .now() + .seconds(5))
+        }
     }
 }

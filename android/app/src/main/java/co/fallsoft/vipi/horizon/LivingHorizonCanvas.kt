@@ -144,6 +144,44 @@ internal object LivingHorizonAnimationPolicy {
     /** Smooth post-gesture / floor-entry breathing window before pausing cleanly to `0 FPS`. */
     const val SETTLE_WINDOW_MS: Long = 2_800L
 
+    /**
+     * Key governing when [rememberHorizonInSettleWindow] restarts its 2.8 s breathing settle loop.
+     * Intentionally excludes periodic `localMinuteOfDay` clock ticks and passive `state.peers` /
+     * `state.peerPlaceIds` presence churn so an idle Horizon rests at `0 FPS`.
+     */
+    internal data class SettleTriggerKey(
+        val isResumed: Boolean,
+        val reduceMotion: Boolean,
+        val forcePauseAmbient: Boolean,
+        val isInteracting: Boolean,
+        val wakeSeq: Int,
+        val placeId: String,
+        val aloneTimeActive: Boolean,
+        val expandBucket: Int,
+    )
+
+    fun settleTriggerKey(
+        isResumed: Boolean,
+        reduceMotion: Boolean,
+        forcePauseAmbient: Boolean,
+        isInteracting: Boolean,
+        wakeSeq: Int,
+        state: LivingHorizonUiState,
+        smoothExpand: Float,
+    ): SettleTriggerKey {
+        val safeExpand = if (smoothExpand.isFinite()) smoothExpand.coerceIn(0f, 1f) else 0f
+        return SettleTriggerKey(
+            isResumed = isResumed,
+            reduceMotion = reduceMotion,
+            forcePauseAmbient = forcePauseAmbient,
+            isInteracting = isInteracting,
+            wakeSeq = wakeSeq,
+            placeId = state.placeId,
+            aloneTimeActive = state.aloneTimeActive,
+            expandBucket = (safeExpand * 4f).roundToInt(),
+        )
+    }
+
     fun shouldRunSettleWindow(
         isResumed: Boolean,
         reduceMotion: Boolean,
@@ -172,19 +210,17 @@ private fun rememberHorizonInSettleWindow(
     smoothExpand: Float,
 ): Boolean {
     var inSettleWindow by remember { mutableStateOf(true) }
-    LaunchedEffect(
-        isResumed,
-        reduceMotion,
-        forcePauseAmbient,
-        isInteracting,
-        wakeSeq,
-        state.placeId,
-        state.peerPlaceIds,
-        state.peers,
-        state.localMinuteOfDay / 2,
-        state.aloneTimeActive,
-        (smoothExpand * 20f).roundToInt(),
-    ) {
+    val triggerKey =
+        LivingHorizonAnimationPolicy.settleTriggerKey(
+            isResumed = isResumed,
+            reduceMotion = reduceMotion,
+            forcePauseAmbient = forcePauseAmbient,
+            isInteracting = isInteracting,
+            wakeSeq = wakeSeq,
+            state = state,
+            smoothExpand = smoothExpand,
+        )
+    LaunchedEffect(triggerKey) {
         if (
             !LivingHorizonAnimationPolicy.shouldRunSettleWindow(
                 isResumed = isResumed,

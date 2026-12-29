@@ -269,7 +269,10 @@ private struct ShareExtensionRootView: View {
     }
 
     private func targetButtons(for current: StagedShareManifest) -> some View {
-        let me = ShareTargetEntry(id: "me", displayName: "Me", handle: nil, isGroup: false, isMe: true)
+        let me =
+            snapshot.targets.first(where: { $0.isMe })
+            ?? ShareTargetEntry(
+                id: "me", displayName: String(localized: "Me"), handle: nil, isGroup: false, isMe: true)
         let base = [me] + snapshot.targets.filter { !$0.isMe }
         let highlightedID = resolvedPreselectedTargetID
         let choices: [ShareTargetEntry]

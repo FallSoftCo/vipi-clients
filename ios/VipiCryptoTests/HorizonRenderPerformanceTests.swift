@@ -63,7 +63,7 @@ final class HorizonRenderPerformanceTests: XCTestCase {
         )
         let sameBucket = HorizonBackdropCacheKey(
             widthPt: 375, heightPt: 156, scale: 2,
-            localMinuteOfDay: 541,
+            localMinuteOfDay: 549,
             placeIds: ["us/nyc/brooklyn/williamsburg"],
             selfBuildingId: "brownstone_home",
             peerBuildingIds: ["p1": "cafe_corner"],
@@ -80,7 +80,7 @@ final class HorizonRenderPerformanceTests: XCTestCase {
 
         let differentMinute = HorizonBackdropCacheKey(
             widthPt: 375, heightPt: 156, scale: 2,
-            localMinuteOfDay: 542,
+            localMinuteOfDay: 550,
             placeIds: ["us/nyc/brooklyn/williamsburg"],
             selfBuildingId: "brownstone_home",
             peerBuildingIds: ["p1": "cafe_corner"],
@@ -117,7 +117,7 @@ final class HorizonRenderPerformanceTests: XCTestCase {
         XCTAssertEqual(key.expandBucket, 0)
         XCTAssertEqual(key.panBucketPt, 0)
         XCTAssertGreaterThanOrEqual(key.minuteBucket, 0)
-        XCTAssertLessThan(key.minuteBucket, 720)
+        XCTAssertLessThan(key.minuteBucket, 144)
     }
 
     func testHorizonPaperGrainTileIsSeamlessMultipleOfCellStep() {
@@ -1040,6 +1040,91 @@ final class HorizonRenderPerformanceTests: XCTestCase {
                 scenePhaseActive: true, reduceMotion: true, forcePauseAmbient: false
             )
         )
+    }
+
+    func testWakeTokenIgnoresMinuteTicksAndPeerPresenceChurnButWakesOnInteractionAndSanctuary() {
+        let baseState = LivingHorizonUiState(
+            expandFraction: 0,
+            localMinuteOfDay: 540,
+            aloneTimeActive: false,
+            peers: [],
+            placeId: "us/ny/nyc/brooklyn/williamsburg",
+            peerPlaceIds: []
+        )
+        let baseToken = LivingHorizonAnimationPolicy.makeWakeToken(
+            sceneActive: true, reduceMotion: false, forcePauseAmbient: false,
+            isInteracting: false, wakeSeq: 0, state: baseState
+        )
+
+        // Passive minute tick (+10 min) and peer presence churn MUST NOT alter WakeToken.
+        var passiveChurnState = baseState
+        passiveChurnState.localMinuteOfDay = 550
+        passiveChurnState.placeId = "jp/tokyo/shibuya"
+        passiveChurnState.peerPlaceIds = ["uk/london/soho", "fr/paris/marais"]
+        passiveChurnState.peers = [
+            HorizonPeerPresence(peerId: "p1", displayName: "A", zone: .cafe)
+        ]
+        let passiveToken = LivingHorizonAnimationPolicy.makeWakeToken(
+            sceneActive: true, reduceMotion: false, forcePauseAmbient: false,
+            isInteracting: false, wakeSeq: 0, state: passiveChurnState
+        )
+        XCTAssertEqual(baseToken, passiveToken)
+
+        // Real user interaction, expand transition, or sanctuary toggle MUST wake the settle loop.
+        XCTAssertNotEqual(
+            baseToken,
+            LivingHorizonAnimationPolicy.makeWakeToken(
+                sceneActive: true, reduceMotion: false, forcePauseAmbient: false,
+                isInteracting: true, wakeSeq: 0, state: baseState
+            )
+        )
+        XCTAssertNotEqual(
+            baseToken,
+            LivingHorizonAnimationPolicy.makeWakeToken(
+                sceneActive: true, reduceMotion: false, forcePauseAmbient: false,
+                isInteracting: false, wakeSeq: 1, state: baseState
+            )
+        )
+        var expandedState = baseState
+        expandedState.expandFraction = 0.5
+        XCTAssertNotEqual(
+            baseToken,
+            LivingHorizonAnimationPolicy.makeWakeToken(
+                sceneActive: true, reduceMotion: false, forcePauseAmbient: false,
+                isInteracting: false, wakeSeq: 0, state: expandedState
+            )
+        )
+        var sanctuaryState = baseState
+        sanctuaryState.aloneTimeActive = true
+        XCTAssertNotEqual(
+            baseToken,
+            LivingHorizonAnimationPolicy.makeWakeToken(
+                sceneActive: true, reduceMotion: false, forcePauseAmbient: false,
+                isInteracting: false, wakeSeq: 0, state: sanctuaryState
+            )
+        )
+    }
+
+    func testCachedBackdropImageReturnsNilOnMissAndHitsAfterAsyncResolve() {
+        let cache = HorizonRenderCache.shared
+        cache.clearForTests()
+        let key = HorizonBackdropCacheKey(
+            widthPt: 375, heightPt: 156, scale: 2, localMinuteOfDay: 600,
+            placeIds: ["us/nyc/brooklyn/williamsburg"], selfBuildingId: nil,
+            peerBuildingIds: [:], foregroundBuildingIds: [], expandFraction: 0,
+            darkTheme: false, aloneTimeActive: false, panOffsetPt: 0,
+            activeStudioScene: true, activeRitualWindow: false, hasTimezoneStops: false
+        )
+        XCTAssertNil(cache.cachedBackdropImage(for: key))
+        XCTAssertEqual(cache.backdropCacheMisses, 0)
+
+        let resolved = cache.resolveBackdropImage(key: key, sizePt: CGSize(width: 375, height: 156)) { ctx, sz in
+            ctx.fill(Path(CGRect(origin: .zero, size: sz)), with: .color(.blue))
+        }
+        XCTAssertNotNil(resolved)
+        let cached = cache.cachedBackdropImage(for: key)
+        XCTAssertTrue(cached === resolved)
+        XCTAssertEqual(cache.backdropCacheHits, 1)
     }
 
     func testForegroundOverlaySkipsDoubleDrawWhenPanoramicFallbackOccurs() {

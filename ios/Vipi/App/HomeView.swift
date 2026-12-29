@@ -50,6 +50,7 @@ struct HomeView: View {
     @State private var inboxWidth: CGFloat = 0
     @State private var topSafeAreaInset: CGFloat? = HomeHorizonHeaderView.activeWindowTopSafeAreaInset()
     @State private var bannerBridge = ForegroundBannerBridge()
+    @State private var inboxProjectionCache = HomeInboxProjectionCache()
     @Environment(\.colorSchemeContrast) private var contrast
 
     private var groupSession: GroupsSession? { chat?.groupComposeSession }
@@ -181,18 +182,72 @@ struct HomeView: View {
     private var visibleChatNotice: String? {
         showsPausedBannerInRoot ? nil : chat?.notice
     }
+    private func resolveInboxSnapshot() -> HomeInboxSnapshot {
+        let groups = groupSession
+        let contactStamps: [UUID: HomeInboxProjectionKey.ContactStamp] =
+            chat?.contacts.mapValues {
+                .init(displayName: $0.display_name, isGuestPeer: $0.isGuestPeer)
+            } ?? [:]
+        let groupSummaryStamps: [UUID: HomeInboxProjectionKey.GroupSummaryStamp] =
+            groups?.inboxSummaries.mapValues {
+                .init(
+                    latestID: $0.latest?.id, latestTimestamp: $0.latest?.timestamp,
+                    latestLine: $0.latest?.line, unread: $0.unread)
+            } ?? [:]
+        let key = HomeInboxProjectionKey(
+            chatIdentity: chat.map(ObjectIdentifier.init),
+            chatRevision: chat?.revision ?? -1,
+            isGuestAccount: chat?.isGuestAccount == true,
+            threadStamps: (chat?.threads ?? []).map {
+                .init(
+                    peer: $0.peer, latestID: $0.latest?.id, latestCreatedAt: $0.latest?.createdAt,
+                    latestServerAcceptedAtMs: $0.latest?.serverAcceptedAtMs,
+                    latestState: $0.latest?.state, unread: $0.unread)
+            },
+            blockedPeers: chat?.blockedPeers ?? [],
+            acceptedPeers: chat?.acceptedPeers ?? [],
+            pendingRequestPeers: chat?.pendingRequestPeers ?? [],
+            directListPrefs: chat?.directListPrefs ?? [:],
+            contactStamps: contactStamps,
+            groupIdentity: groups.map(ObjectIdentifier.init),
+            groupRevision: groups?.revision ?? -1,
+            groupCount: groups?.groups.count ?? 0,
+            groupSummaryStamps: groupSummaryStamps,
+            filter: filter,
+            searchQuery: searchQuery,
+            searchMatched: searchState.matched
+        )
+        return inboxProjectionCache.resolve(key: key) {
+            let partitioned = partitionedThreads()
+            let allInbox = buildInbox(accepted: partitioned.accepted)
+            let split = splitAndSortInbox(from: allInbox)
+            let searching = isSearchingInbox
+            let hasNoAccount = hasNoAccountChats(in: split.main)
+            let conversations = filteredInbox(from: searching ? allInbox : split.main, searching: searching)
+            return HomeInboxSnapshot(
+                requests: partitioned.requests,
+                allInbox: allInbox,
+                baseInbox: split.main,
+                archivedCount: split.archivedCount,
+                searching: searching,
+                hasNoAccount: hasNoAccount,
+                conversations: conversations,
+                visibleIDs: conversations.map(\.id)
+            )
+        }
+    }
+
     var body: some View {
-        let partitioned = partitionedThreads()
-        let requests = partitioned.requests
-        let allInbox = buildInbox(accepted: partitioned.accepted)
-        let split = splitAndSortInbox(from: allInbox)
-        let baseInbox = split.main
-        let archivedCount = split.archivedCount
-        let searching = isSearchingInbox
-        let hasNoAccount = hasNoAccountChats(in: baseInbox)
-        let conversations = filteredInbox(from: searching ? allInbox : baseInbox, searching: searching)
-        let visibleIDs = conversations.map(\.id)
-        let selectedRows = conversations.filter { selectedIDs.contains($0.id) }
+        let snapshot = resolveInboxSnapshot()
+        let requests = snapshot.requests
+        let allInbox = snapshot.allInbox
+        let baseInbox = snapshot.baseInbox
+        let archivedCount = snapshot.archivedCount
+        let searching = snapshot.searching
+        let hasNoAccount = snapshot.hasNoAccount
+        let conversations = snapshot.conversations
+        let visibleIDs = snapshot.visibleIDs
+        let selectedRows = selectedIDs.isEmpty ? [] : conversations.filter { selectedIDs.contains($0.id) }
         NavigationStack(path: $path) {
             ZStack {
                 ConversationWaterScene(
@@ -283,7 +338,7 @@ struct HomeView: View {
                                         inboxSwipeRow(conversation, chat: chat)
                                     }
                                 }
-                                .vipiInboxReorderAnimation(ids: conversations.map(\.id))
+                                .vipiInboxReorderAnimation(ids: visibleIDs)
                                 inboxArchivedRow(chat: chat, searching: searching, archivedCount: archivedCount)
                                 if chat.ready, chat.profile != nil, !searching, !selectionMode, !chat.isGuestAccount {
                                     HomeInviteCard { showingFriendInvite = true }
@@ -464,7 +519,8 @@ struct HomeView: View {
             }
             .alert(
                 developerLookupError ?? "",
-                isPresented: nonEmptyDeveloperErrorPresented
+                isPresented: nonEmptyDeveloperErrorPresented(
+                    allInboxIsEmpty: allInbox.isEmpty, requestsIsEmpty: requests.isEmpty, searching: searching)
             ) {
                 Button("OK", role: .cancel) { developerLookupError = nil }
             }
@@ -810,16 +866,21 @@ struct HomeView: View {
         showingAccount = false
         path = [destination]
     }
-    private var showsEmptyDeveloperCard: Bool {
-        guard chat?.ready == true, chat?.profile != nil, !isSearchingInbox,
+    private func showsEmptyDeveloperCard(
+        allInboxIsEmpty: Bool, requestsIsEmpty: Bool, searching: Bool
+    ) -> Bool {
+        guard chat?.ready == true, chat?.profile != nil, !searching,
             DeveloperContactPolicy.shouldShow(for: chat)
         else { return false }
-        let partitioned = partitionedThreads()
-        return buildInbox(accepted: partitioned.accepted).isEmpty && partitioned.requests.isEmpty
+        return allInboxIsEmpty && requestsIsEmpty
     }
-    private var nonEmptyDeveloperErrorPresented: Binding<Bool> {
-        Binding(
-            get: { developerLookupError != nil && !showsEmptyDeveloperCard },
+    private func nonEmptyDeveloperErrorPresented(
+        allInboxIsEmpty: Bool, requestsIsEmpty: Bool, searching: Bool
+    ) -> Binding<Bool> {
+        let isEmptyCard = showsEmptyDeveloperCard(
+            allInboxIsEmpty: allInboxIsEmpty, requestsIsEmpty: requestsIsEmpty, searching: searching)
+        return Binding(
+            get: { developerLookupError != nil && !isEmptyCard },
             set: { if !$0 { developerLookupError = nil } }
         )
     }

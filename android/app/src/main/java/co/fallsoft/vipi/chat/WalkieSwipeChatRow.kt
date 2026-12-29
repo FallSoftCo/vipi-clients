@@ -128,16 +128,20 @@ fun WalkieSwipeChatRow(
     }
 
     val activeCapture = controller.activeCaptureFor(state.threadId)
-    LaunchedEffect(activeCapture?.captureId, activeCapture?.mode) {
-        if (activeCapture == null) return@LaunchedEffect
+    val latestSwipeConfig by rememberUpdatedState(swipeConfig)
+    val latestActions by rememberUpdatedState(actions)
+    LaunchedEffect(controller.gestureState.phase, activeCapture?.captureId, activeCapture?.mode) {
+        if (!shouldRunWalkieTimer(activeCapture != null, controller.gestureState.phase)) {
+            return@LaunchedEffect
+        }
         while (controller.activeCaptureFor(state.threadId) != null) {
-            delay(50L)
-            val autoOutcome = controller.onTimerTick(swipeConfig, System.currentTimeMillis())
+            val autoOutcome = controller.onTimerTick(latestSwipeConfig, System.currentTimeMillis())
             if (autoOutcome?.committedCapture != null) {
                 VipiHaptics.sendCommit(view)
-                actions.onExpressCommitted(autoOutcome.committedCapture!!)
+                latestActions.onExpressCommitted(autoOutcome.committedCapture!!)
                 break
             }
+            delay(50L)
         }
     }
 
@@ -168,7 +172,11 @@ fun WalkieSwipeChatRow(
         }
     }
 
-    val countdown = controller.activeCountdownFor(state.threadId)
+    val countdown =
+        resolveDisplayedCountdown(
+            rawCountdown = controller.activeCountdownFor(state.threadId),
+            recordedElapsedMs = state.recordedElapsedMs,
+        )
     val morphVisual =
         WalkieSwipeRowMath.computeMorphingVisualState(
             phase = controller.gestureState.phase,
@@ -291,6 +299,29 @@ fun WalkieSwipeChatRow(
             )
         }
     }
+}
+
+private fun shouldRunWalkieTimer(hasActiveCapture: Boolean, phase: ChatRowSwipePhase): Boolean =
+    hasActiveCapture ||
+        phase == ChatRowSwipePhase.EXPRESS_WALKIE_PTT ||
+        phase == ChatRowSwipePhase.EXPRESS_VIDEO_CIRCLE
+
+private fun resolveDisplayedCountdown(
+    rawCountdown: ExpressCaptureCountdown?,
+    recordedElapsedMs: Long?,
+): ExpressCaptureCountdown? {
+    if (rawCountdown == null || recordedElapsedMs == null) return rawCountdown
+    if (recordedElapsedMs <= rawCountdown.elapsedMs) return rawCountdown
+    val clampedElapsed = recordedElapsedMs.coerceIn(0L, rawCountdown.maxDurationMs)
+    val remaining = (rawCountdown.maxDurationMs - clampedElapsed).coerceAtLeast(0L)
+    return rawCountdown.copy(
+        elapsedMs = clampedElapsed,
+        remainingMs = remaining,
+        remainingSecondsCeil = ((remaining + 999L) / 1_000L).toInt(),
+        progressFraction =
+            (clampedElapsed.toFloat() / rawCountdown.maxDurationMs.toFloat()).coerceIn(0f, 1f),
+        formattedElapsed = WalkieSwipeRowMath.formatDurationClock(clampedElapsed),
+    )
 }
 
 private fun emitRowHaptic(view: android.view.View, cue: WalkieRowHapticCue?) {

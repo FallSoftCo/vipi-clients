@@ -189,9 +189,12 @@ final class CiphertextTransport: Sendable {
         let (data, response) = try await readSmallResponse(for: request)
         try checked(response, body: data)
     }
+    private var isEffectiveEndpointHTTPS: Bool {
+        (endpointProvider?() ?? endpoint).scheme?.lowercased() == "https"
+    }
     func download(_ part: MediaPart, destination: URL, device: DeviceCredential) async throws -> URL {
         try part.validate()
-        if endpoint.scheme?.lowercased() == "https" {
+        if isEffectiveEndpointHTTPS {
             return try await downloadRemoteWithRefresh(part, destination: destination, device: device)
         }
         do {
@@ -208,7 +211,7 @@ final class CiphertextTransport: Sendable {
             try Task.checkCancellation()
             let descriptor = try await fetchDownloadDescriptor(part, device: device)
             guard let rawURL = descriptor.url else {
-                if attempt == 0, endpoint.scheme?.lowercased() == "https" {
+                if attempt == 0, isEffectiveEndpointHTTPS {
                     return try await downloadOriginCiphertext(part, destination: destination, device: device)
                 }
                 throw ServiceFailure(status: 0, code: "invalid_media_response")

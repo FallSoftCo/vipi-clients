@@ -474,11 +474,13 @@ object BroadcastsDeckEngine {
             when (val c = record.envelope.content) {
                 is BroadcastInnerContent.CircleMoment ->
                     BroadcastGraphemes.truncate(c.caption ?: "Circle photo", 120) to c.mediaBlobId
-                is BroadcastInnerContent.VoicePostcard ->
+                is BroadcastInnerContent.VoicePostcard -> {
+                    val roundedSec = ((c.durationMs + 500L) / 1_000L).coerceAtLeast(1L)
                     BroadcastGraphemes.truncate(
-                        c.transcriptHint ?: "Voice postcard (${c.durationMs / 1000}s)",
+                        c.transcriptHint ?: "Voice postcard (${roundedSec}s)",
                         120,
                     ) to c.mediaBlobId
+                }
                 is BroadcastInnerContent.StatusNote ->
                     BroadcastGraphemes.truncate(c.text, 120) to null
                 is BroadcastInnerContent.GreetingRitual ->

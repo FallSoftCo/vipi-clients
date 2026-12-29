@@ -4,6 +4,8 @@ import android.media.AudioFormat
 import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
+import android.os.Handler
+import android.os.Looper
 import android.os.ParcelFileDescriptor
 import androidx.compose.runtime.mutableStateMapOf
 import co.fallsoft.vipi.core.suspendRunCatching
@@ -492,10 +494,47 @@ internal object VoiceWaveformCache {
 
     fun get(attachmentId: String?): List<Float>? {
         if (attachmentId.isNullOrBlank()) return null
-        return synchronized(lock) { observable[attachmentId] }
+        // Subscribe Compose readers to snapshot state while returning the authoritative
+        // lock-guarded
+        // LRU value so a background purge/erasure never serves a stale waveform before Main drains.
+        @Suppress("UNUSED_VARIABLE") val snapshotRead = observable[attachmentId]
+        return synchronized(lock) { lruOrder[attachmentId] }
     }
 
     fun size(): Int = synchronized(lock) { lruOrder.size }
+
+    private fun mainLooperOrNull(): Looper? = runCatching { Looper.getMainLooper() }.getOrNull()
+
+    private fun publishObservableOnMain(action: () -> Unit) {
+        val mainLooper = mainLooperOrNull()
+        if (mainLooper == null || Looper.myLooper() == mainLooper) {
+            action()
+        } else {
+            Handler(mainLooper).post(action)
+        }
+    }
+
+    private fun applyPutToLruLocked(
+        attachmentId: String,
+        clean: List<Float>,
+        startedAtToken: Long,
+    ): Pair<Boolean, String?> {
+        if (isPurgedSinceLocked(attachmentId, startedAtToken)) return false to null
+        evictedKey = null
+        lruOrder[attachmentId] = clean
+        val evicted = evictedKey
+        evictedKey = null
+        return true to evicted
+    }
+
+    private fun syncObservableEntry(attachmentId: String, evicted: String?) {
+        val (current, shouldRemoveEvicted) =
+            synchronized(lock) {
+                lruOrder[attachmentId] to (evicted != null && evicted !in lruOrder)
+            }
+        if (shouldRemoveEvicted && evicted != null) observable.remove(evicted)
+        if (current != null) observable[attachmentId] = current else observable.remove(attachmentId)
+    }
 
     fun put(
         attachmentId: String,
@@ -507,15 +546,10 @@ internal object VoiceWaveformCache {
             if (it.isFinite()) it.coerceIn(VOICE_WAVEFORM_MIN_BAR, VOICE_WAVEFORM_MAX_BAR)
             else VOICE_WAVEFORM_MIN_BAR
         }
-        synchronized(lock) {
-            if (isPurgedSinceLocked(attachmentId, startedAtToken)) return false
-            evictedKey = null
-            lruOrder[attachmentId] = clean
-            val evicted = evictedKey
-            evictedKey = null
-            if (evicted != null) observable.remove(evicted)
-            observable[attachmentId] = clean
-        }
+        val (inserted, evicted) =
+            synchronized(lock) { applyPutToLruLocked(attachmentId, clean, startedAtToken) }
+        if (!inserted) return false
+        publishObservableOnMain { syncObservableEntry(attachmentId, evicted) }
         return true
     }
 
@@ -533,29 +567,38 @@ internal object VoiceWaveformCache {
         return parsed
     }
 
+    private fun persistBarsToVaultOnly(
+        vault: VaultStore,
+        attachmentId: String,
+        bars: List<Float>,
+        startedAtToken: Long,
+    ): Boolean {
+        if (attachmentId.isBlank() || bars.isEmpty()) return false
+        return runCatching {
+                vault.transaction {
+                    val purged =
+                        synchronized(lock) {
+                            isPurgedSinceLocked(attachmentId, startedAtToken)
+                        }
+                    if (purged) return@transaction false
+                    vault.put(
+                        VAULT_KIND,
+                        attachmentId,
+                        encodeWaveformJson(bars).toByteArray(Charsets.UTF_8),
+                    )
+                    true
+                }
+            }
+            .getOrDefault(false)
+    }
+
     fun writeToVault(
         vault: VaultStore,
         attachmentId: String,
         bars: List<Float>,
         startedAtToken: Long = currentDeletionToken(),
     ): Boolean {
-        if (attachmentId.isBlank() || bars.isEmpty()) return false
-        val stored = runCatching {
-            vault.transaction {
-                val purged =
-                    synchronized(lock) {
-                        isPurgedSinceLocked(attachmentId, startedAtToken)
-                    }
-                if (purged) return@transaction false
-                vault.put(
-                    VAULT_KIND,
-                    attachmentId,
-                    encodeWaveformJson(bars).toByteArray(Charsets.UTF_8),
-                )
-                true
-            }
-        }
-            .getOrDefault(false)
+        val stored = persistBarsToVaultOnly(vault, attachmentId, bars, startedAtToken)
         if (stored) put(attachmentId, bars, startedAtToken)
         return stored
     }
@@ -568,27 +611,38 @@ internal object VoiceWaveformCache {
     ): List<Float>? {
         var claimed = false
         try {
-            val cached =
-                synchronized(lock) {
-                    val existing = observable[attachmentId]
-                    if (existing != null) return existing
-                    if (!inFlightExtractions.add(attachmentId)) return null
-                    claimed = true
-                    null
+            synchronized(lock) {
+                lruOrder[attachmentId]?.let {
+                    return it
                 }
-            if (cached != null) return cached
-            return withContext(Dispatchers.IO) {
-                val bars =
-                    VoiceWaveformExtractor.extractFromFd(dupPfd.fileDescriptor)
-                        ?: return@withContext null
-                val ok =
-                    if (vault != null) {
-                        writeToVault(vault, attachmentId, bars, startedAtToken)
-                    } else {
-                        put(attachmentId, bars, startedAtToken)
-                    }
-                if (ok) bars else null
+                if (!inFlightExtractions.add(attachmentId)) return null
+                claimed = true
             }
+            val extracted =
+                withContext(Dispatchers.IO) {
+                    val bars =
+                        VoiceWaveformExtractor.extractFromFd(dupPfd.fileDescriptor)
+                            ?: return@withContext null
+                    val clean = bars.map {
+                        if (it.isFinite()) {
+                            it.coerceIn(VOICE_WAVEFORM_MIN_BAR, VOICE_WAVEFORM_MAX_BAR)
+                        } else {
+                            VOICE_WAVEFORM_MIN_BAR
+                        }
+                    }
+                    if (
+                        vault != null &&
+                            !persistBarsToVaultOnly(vault, attachmentId, clean, startedAtToken)
+                    ) {
+                        return@withContext null
+                    }
+                    clean
+                } ?: return null
+            val (inserted, evicted) =
+                synchronized(lock) { applyPutToLruLocked(attachmentId, extracted, startedAtToken) }
+            if (!inserted) return null
+            publishObservableOnMain { syncObservableEntry(attachmentId, evicted) }
+            return extracted
         } finally {
             if (claimed) {
                 synchronized(lock) { inFlightExtractions.remove(attachmentId) }
@@ -603,12 +657,17 @@ internal object VoiceWaveformCache {
             lruOrder.remove(attachmentId)
             val token = deletionEpoch.incrementAndGet()
             purgedAtEpoch[attachmentId] = token
-            observable.remove(attachmentId)
+        }
+        publishObservableOnMain {
+            if (synchronized(lock) { attachmentId !in lruOrder }) {
+                observable.remove(attachmentId)
+            }
         }
     }
 
     fun purgeAttachmentsInTransaction(vault: VaultStore, attachmentIds: Iterable<String>) {
         var token = 0L
+        val removedIds = ArrayList<String>()
         for (id in attachmentIds) {
             if (id.isNotBlank()) {
                 vault.remove(VAULT_KIND, id)
@@ -616,7 +675,16 @@ internal object VoiceWaveformCache {
                     lruOrder.remove(id)
                     if (token == 0L) token = deletionEpoch.incrementAndGet()
                     purgedAtEpoch[id] = token
-                    observable.remove(id)
+                }
+                removedIds.add(id)
+            }
+        }
+        if (removedIds.isNotEmpty()) {
+            publishObservableOnMain {
+                for (id in removedIds) {
+                    if (synchronized(lock) { id !in lruOrder }) {
+                        observable.remove(id)
+                    }
                 }
             }
         }
@@ -636,7 +704,16 @@ internal object VoiceWaveformCache {
             val token = deletionEpoch.incrementAndGet()
             globalPurgeEpoch.set(token)
             purgedAtEpoch.clear()
+        }
+        publishObservableOnMain {
+            val snapshot =
+                synchronized(lock) {
+                    if (lruOrder.isEmpty()) null else HashMap(lruOrder)
+                }
             observable.clear()
+            if (snapshot != null) {
+                observable.putAll(snapshot)
+            }
         }
     }
 

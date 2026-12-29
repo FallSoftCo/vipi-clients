@@ -348,4 +348,51 @@ class ShareDirectShortcutsAndAvatarUnitTest {
         assertEquals(id, NotificationAvatarIcons.targetIdFromShortcutId(shortcutId))
         assertNull(NotificationAvatarIcons.targetIdFromShortcutId("   "))
     }
+
+    @Test
+    fun androidManifestAttachesShareShortcutsMetadataToLauncherMainActivity() {
+        val manifestFile =
+            listOf(
+                    File("src/main/AndroidManifest.xml"),
+                    File("app/src/main/AndroidManifest.xml"),
+                )
+                .first { it.isFile }
+        val shortcutsFile =
+            listOf(
+                    File("src/main/res/xml/shortcuts.xml"),
+                    File("app/src/main/res/xml/shortcuts.xml"),
+                )
+                .first { it.isFile }
+        val manifestXml = manifestFile.readText(Charsets.UTF_8)
+        val mainBlock =
+            Regex("""<activity\s+android:name="\.MainActivity"[\s\S]*?</activity>""")
+                .find(manifestXml)
+                ?.value
+        val shareBlock =
+            Regex("""<activity\s+android:name="\.app\.ShareReceiveActivity"[\s\S]*?</activity>""")
+                .find(manifestXml)
+                ?.value
+        assertNotNull("Expected .MainActivity block in AndroidManifest.xml", mainBlock)
+        assertNotNull("Expected .app.ShareReceiveActivity block in AndroidManifest.xml", shareBlock)
+        assertTrue(
+            "Direct Share android.app.shortcuts metadata must live on launcher .MainActivity",
+            mainBlock!!.contains("""android:name="android.app.shortcuts"""") &&
+                mainBlock.contains("""android:resource="@xml/shortcuts""""),
+        )
+        assertFalse(
+            "android.app.shortcuts metadata must not remain on .app.ShareReceiveActivity",
+            shareBlock!!.contains("""android:name="android.app.shortcuts""""),
+        )
+        val shortcutsXml = shortcutsFile.readText(Charsets.UTF_8)
+        assertTrue(
+            shortcutsXml.contains(
+                """android:targetClass="co.fallsoft.vipi.app.ShareReceiveActivity""""
+            )
+        )
+        assertTrue(
+            shortcutsXml.contains(
+                """<category android:name="co.fallsoft.vipi.category.SHARE_TARGET" />"""
+            )
+        )
+    }
 }

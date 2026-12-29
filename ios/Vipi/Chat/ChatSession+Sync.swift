@@ -372,7 +372,7 @@ extension ChatSession {
         switch result {
         case .processed(
             let sender, let inserted, let notificationArrival, let isReceipt,
-            let droppedBlocked, let text, let isSilentControl, let callSignal,
+            let droppedBlocked, let text, let attachments, let isSilentControl, let callSignal,
             let isPendingRequest, let isTrustedPeer, let heldReleaseAtMs,
             let heldCount, let isEtiquetteSilent, let isMuted):
             guard !isReceipt, !droppedBlocked, let text,
@@ -407,7 +407,7 @@ extension ChatSession {
                     }
                 }
             } else if !isEtiquetteSilent {
-                offerPreview(id: item.id, peer: sender, text: text)
+                offerPreview(id: item.id, peer: sender, text: text, attachments: attachments)
             }
         case .retiredDevice, .duplicatedMessage:
             return
@@ -713,15 +713,18 @@ extension ChatSession {
         return deliverableSealedReceipts
     }
 
-    func scheduleForegroundOutboxRetryIfNeeded() {
+    func scheduleForegroundOutboxRetryIfNeeded(immediate: Bool = false) {
         outboxRetryTask?.cancel()
         outboxRetryTask = nil
         guard !isInBackground, !closed, ready, !needsReauthentication, !needsDeviceReplacement else {
             outboxRetryAttempt = 0
             return
         }
+        if immediate {
+            outboxRetryAttempt = 0
+        }
         let idx = min(outboxRetryAttempt, Self.outboxRetryDelaysSeconds.count - 1)
-        let delaySeconds = Self.outboxRetryDelaysSeconds[idx]
+        let delaySeconds = immediate ? 0.0 : Self.outboxRetryDelaysSeconds[idx]
         outboxRetryTask = Task { @MainActor [weak self] in
             guard let self, await self.hasDeliverableOutboxItemsAsync() else {
                 self?.outboxRetryAttempt = 0
@@ -729,7 +732,9 @@ extension ChatSession {
             }
             guard !Task.isCancelled, !self.isInBackground, !self.closed, self.ready else { return }
             self.outboxRetryAttempt = min(self.outboxRetryAttempt + 1, Self.outboxRetryDelaysSeconds.count - 1)
-            try? await Task.sleep(for: .milliseconds(Int64((delaySeconds * 1_000).rounded())))
+            if delaySeconds > 0 {
+                try? await Task.sleep(for: .milliseconds(Int64((delaySeconds * 1_000).rounded())))
+            }
             guard !Task.isCancelled, !self.isInBackground, !self.closed, self.ready else { return }
             await self.synchronize()
         }

@@ -53,6 +53,7 @@ internal data class HorizonBackdropCacheKey(
     companion object {
         const val MAX_PANORAMA_STRIP_PX: Int = 4096
         const val MAX_PANORAMA_CIRCUMFERENCE_SCALE: Float = 4f
+        const val MINUTE_BUCKET_SPAN: Int = 10
 
         private fun safeRoundToInt(value: Float, fallback: Int = 0): Int =
             if (value.isFinite()) value.roundToInt() else fallback
@@ -121,7 +122,7 @@ internal data class HorizonBackdropCacheKey(
             return HorizonBackdropCacheKey(
                 widthPx = safeRoundToInt(input.widthPx, fallback = 1).coerceAtLeast(1),
                 heightPx = safeHeightPx,
-                minuteBucket = Math.floorMod(input.localMinuteOfDay, 1440) / 2,
+                minuteBucket = Math.floorMod(input.localMinuteOfDay, 1440) / MINUTE_BUCKET_SPAN,
                 placeIds = input.placeIds,
                 buildingIds = bldIds,
                 expandBucket = (safeExpand.coerceIn(0f, 1f) * 4f).roundToInt(),

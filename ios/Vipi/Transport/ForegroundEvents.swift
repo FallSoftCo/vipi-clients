@@ -308,7 +308,10 @@ final class EventSocketSessionDelegate: NSObject, URLSessionWebSocketDelegate, @
     private let sleep: @MainActor (Double) async throws -> Void
     private let jitter: @MainActor () -> Double
     private let clock: @MainActor () -> ContinuousClock.Instant
+    private let endpointProvider: (@MainActor () -> URL?)?
     private var work: Task<Void, Never>?
+    private var backoffSleep: (id: UUID, task: Task<Void, Error>)?
+    private var wakeRequested = false
     private var socket: (any ForegroundEventSocket)?
     private var generation = UUID()
     private(set) var blocked = false
@@ -320,7 +323,8 @@ final class EventSocketSessionDelegate: NSObject, URLSessionWebSocketDelegate, @
         verifyAuthorizationEnded: (@MainActor () async -> Bool)? = nil,
         sleep: @escaping @MainActor (Double) async throws -> Void = { try await Task.sleep(for: .seconds($0)) },
         jitter: @escaping @MainActor () -> Double = { Double.random(in: 0...1) },
-        clock: @escaping @MainActor () -> ContinuousClock.Instant = { .now }
+        clock: @escaping @MainActor () -> ContinuousClock.Instant = { .now },
+        endpointProvider: (@MainActor () -> URL?)? = nil
     ) {
         self.connect = connect
         self.hint = hint
@@ -331,6 +335,7 @@ final class EventSocketSessionDelegate: NSObject, URLSessionWebSocketDelegate, @
         self.sleep = sleep
         self.jitter = jitter
         self.clock = clock
+        self.endpointProvider = endpointProvider
     }
     /// Full exponential jitter `[0, min(60s, 2^k)]`, `[2s, 15s]` anti-herd spread after healthy
     /// disconnects (`>= 30s`), and explicit `Retry-After` compliance on `429`/`503`.
@@ -354,26 +359,85 @@ final class EventSocketSessionDelegate: NSObject, URLSessionWebSocketDelegate, @
         guard work == nil, !blocked else { return }
         let id = UUID()
         generation = id
+        wakeRequested = false
         work = Task { @MainActor [weak self] in await self?.run(id) }
+    }
+    /// Wakes an active reconnect loop immediately when connectivity recovers or switches
+    /// interfaces (e.g. Airplane Mode off or Wi-Fi <-> LTE), resetting exponential backoff.
+    func wakeForNetworkRecovery() {
+        guard work != nil, !blocked else { return }
+        wakeRequested = true
+        if let pending = backoffSleep {
+            backoffSleep = nil
+            pending.task.cancel()
+        } else if let activeSocket = socket {
+            activeSocket.close()
+        }
     }
     func stop() {
         generation = UUID()
+        wakeRequested = false
+        backoffSleep?.task.cancel()
+        backoffSleep = nil
         work?.cancel()
         work = nil
         socket?.close()
         socket = nil
         blocked = false
     }
+    private func resetRefreshIfEndpointChanged(lastEndpointURL: inout URL?, refreshed: inout Bool) {
+        let currentEndpointURL = endpointProvider?()
+        if let currentEndpointURL, let previous = lastEndpointURL, currentEndpointURL != previous {
+            refreshed = false
+        }
+        if currentEndpointURL != nil {
+            lastEndpointURL = currentEndpointURL
+        }
+    }
+
+    /// Sleeps for `delay` seconds unless woken for network recovery or cancelled by `stop()`.
+    /// Returns `(shouldContinue: true, woke: true)` when woken early, `(true, false)` after full
+    /// sleep, or `(false, false)` when cancelled/stopped.
+    private func sleepForReconnect(_ delay: Double, id: UUID) async -> (shouldContinue: Bool, woke: Bool) {
+        let sleepID = UUID()
+        let sleepTask = Task { @MainActor [sleep] in
+            try await sleep(delay)
+        }
+        backoffSleep = (sleepID, sleepTask)
+        defer {
+            if backoffSleep?.id == sleepID { backoffSleep = nil }
+        }
+        do {
+            try await withTaskCancellationHandler {
+                try await sleepTask.value
+            } onCancel: {
+                sleepTask.cancel()
+            }
+            return (true, false)
+        } catch {
+            guard generation == id, !Task.isCancelled else { return (false, false) }
+            if wakeRequested {
+                wakeRequested = false
+                return (true, true)
+            }
+            return (false, false)
+        }
+    }
+
     private func run(_ id: UUID) async {
         var failures = 0, refreshed = false
+        var lastEndpointURL: URL? = endpointProvider?()
         defer {
             if generation == id {
+                backoffSleep?.task.cancel()
+                backoffSleep = nil
                 socket?.close()
                 socket = nil
                 work = nil
             }
         }
         while generation == id && !Task.isCancelled {
+            resetRefreshIfEndpointChanged(lastEndpointURL: &lastEndpointURL, refreshed: &refreshed)
             var connection: (any ForegroundEventSocket)?
             let began = clock()
             do {
@@ -384,6 +448,7 @@ final class EventSocketSessionDelegate: NSObject, URLSessionWebSocketDelegate, @
                     return
                 }
                 socket = value
+                wakeRequested = false
                 activity(.inbox)
                 value.onSocketOpen { [weak self] in
                     guard let self, self.generation == id else { return }
@@ -414,6 +479,11 @@ final class EventSocketSessionDelegate: NSObject, URLSessionWebSocketDelegate, @
                     refreshed: &refreshed
                 )
                 guard shouldContinue else { return }
+                if wakeRequested {
+                    wakeRequested = false
+                    failures = 0
+                    continue
+                }
                 if elapsed >= .seconds(30) { failures = 0 }
                 let delay = Self.reconnectDelay(
                     failures: failures,
@@ -422,7 +492,9 @@ final class EventSocketSessionDelegate: NSObject, URLSessionWebSocketDelegate, @
                     unitRandom: jitter()
                 )
                 failures = min(failures + 1, 6)
-                do { try await sleep(delay) } catch { return }
+                let sleepResult = await sleepForReconnect(delay, id: id)
+                guard sleepResult.shouldContinue else { return }
+                if sleepResult.woke { failures = 0 }
             }
         }
     }

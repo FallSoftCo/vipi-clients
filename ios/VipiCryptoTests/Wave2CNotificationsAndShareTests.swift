@@ -2,6 +2,7 @@ import CoreGraphics
 import Foundation
 import ImageIO
 import Intents
+import os
 import UniformTypeIdentifiers
 import UserNotifications
 import VipiCore
@@ -75,7 +76,7 @@ final class Wave2CNotificationsAndShareTests: XCTestCase {
 
     // MARK: - 2. Privacy Gating for Communication Notification Intents
 
-    func testCommunicationIntentRespectsPrivacyGatesAndSetsAvatar() throws {
+    func testCommunicationIntentRespectsPrivacyGatesAndSetsAvatar() async throws {
         let peerID = UUID().uuidString.lowercased()
         let groupID = UUID().uuidString.lowercased()
 
@@ -127,6 +128,8 @@ final class Wave2CNotificationsAndShareTests: XCTestCase {
         XCTAssertEqual(dmIntent.serviceName, "Vipi")
         XCTAssertEqual(dmIntent.sender?.displayName, "Alice Rivera")
         XCTAssertNotNil(dmIntent.sender?.image)
+        XCTAssertEqual(dmIntent.recipients?.count, 1)
+        XCTAssertTrue(dmIntent.recipients?.first?.isMe == true)
 
         // Known Group v2 sender -> speakableGroupName + group image attached
         let groupIntent = try XCTUnwrap(
@@ -145,15 +148,36 @@ final class Wave2CNotificationsAndShareTests: XCTestCase {
         XCTAssertEqual(groupIntent.speakableGroupName?.spokenPhrase, "Kyoto Trip")
         XCTAssertGreaterThanOrEqual(groupIntent.recipients?.count ?? 0, 2)
         XCTAssertEqual(Set(groupIntent.recipients?.compactMap(\.contactIdentifier) ?? []).count, 2)
+        XCTAssertTrue(groupIntent.recipients?.contains(where: { $0.isMe }) == true)
         XCTAssertNotNil(groupIntent.image(forParameterNamed: \.speakableGroupName))
 
-        // applyCommunicationIntent falls back safely without crashing even without entitlement
+        // applyCommunicationIntent donates an .incoming interaction (bounded/fail-open) and falls back safely
         let baseContent = UNMutableNotificationContent()
         baseContent.title = "Alice Rivera"
         baseContent.body = "See you at 6!"
-        let applied = NotificationCommunicationAvatar.applyCommunicationIntent(to: baseContent, intent: dmIntent)
+        let sawIncoming = OSAllocatedUnfairLock(initialState: false)
+        let applied = await NotificationCommunicationAvatar.applyCommunicationIntent(
+            to: baseContent,
+            intent: dmIntent,
+            donationTimeoutMilliseconds: 500
+        ) { interaction, completion in
+            let isIncoming = interaction.direction == .incoming
+            sawIncoming.withLock { $0 = isIncoming }
+            completion(nil)
+        }
+        XCTAssertTrue(sawIncoming.withLock { $0 })
         XCTAssertEqual(applied.title, "Alice Rivera")
         XCTAssertEqual(applied.body, "See you at 6!")
+
+        // Hanging daemon donation never stalls beyond the timeout bound.
+        let started = Date()
+        await NotificationCommunicationAvatar.donateIncomingInteraction(
+            dmIntent,
+            timeoutMilliseconds: 80
+        ) { _, _ in
+            // Intentionally never invoke completion handler.
+        }
+        XCTAssertLessThan(Date().timeIntervalSince(started), 1.0)
     }
 
     // MARK: - 3. Backward-Compatible ShareTargetEntry Codable
@@ -294,6 +318,18 @@ final class Wave2CNotificationsAndShareTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: aliceURL.path))
         ShareInboxStore.wipeAll(containerURL: container)
         XCTAssertNil(ShareInboxStore.loadSnapshot(containerURL: container))
+    }
+
+    func testShareDirectDonationsStaleTargetIDs() {
+        let stale = ShareDirectDonations.staleTargetIDs(
+            previous: ["me", "peer-a", "peer-b", "group-1"],
+            current: ["me", "peer-b", "group-2"]
+        )
+        XCTAssertEqual(stale, ["group-1", "peer-a"])
+        XCTAssertEqual(
+            ShareDirectDonations.staleTargetIDs(previous: ["me", "peer-a"], current: ["me", "peer-a", "peer-b"]),
+            []
+        )
     }
 
     func testAvatarDownscalerRejectsDisallowedFormatsAndOversizedDimensions() throws {

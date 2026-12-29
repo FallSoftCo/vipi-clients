@@ -543,4 +543,368 @@ final class SlangPackVectorTests: XCTestCase {
         XCTAssertFalse(esToFrOut.contains(" / "))
         XCTAssertEqual(gloss, "casual reassurance")
     }
+
+    func testShortPhraseVsl1LanguageHintsAndZeroEnglishFalsePositives() throws {
+        let file = try loadVectors()
+        let esData = try XCTUnwrap(Data(base64Encoded: try XCTUnwrap(file.packs["es"]).base64))
+        let frData = try XCTUnwrap(Data(base64Encoded: try XCTUnwrap(file.packs["fr"]).base64))
+        let esPack = try Vsl1PackReader(data: esData)
+        let frPack = try Vsl1PackReader(data: frData)
+
+        // Verify installedLanguages() scanning and cache invalidation on SlangPackLookupProvider.
+        let tmpDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("vipi-slang-lid-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: tmpDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: tmpDir) }
+        try esData.write(to: tmpDir.appendingPathComponent("es.vsl1"))
+        try frData.write(to: tmpDir.appendingPathComponent("fr.vsl1"))
+        let lookup = SlangPackLookupProvider(storageRoot: tmpDir, maxCachedPacks: 4)
+        XCTAssertEqual(lookup.installedLanguages(), ["es", "fr"])
+
+        let packs: [String: Vsl1PackReader] = ["es": esPack, "fr": frPack]
+        let installed = ["es", "fr"]
+        let provider: (String) -> Vsl1PackReader? = { packs[$0] }
+
+        // 1. "no mames" with known=en, target=es (when NL wrongly predicts "en") -> resolves "es" -> "no way"
+        let esHint = SlangTranslationAugmenter.resolveSourceLanguageHint(
+            text: "no mames",
+            knownLang: "en",
+            targetLang: "es",
+            predictedLang: "en",
+            predictedConfidence: 0.91,
+            installedLanguages: installed,
+            packProvider: provider
+        )
+        XCTAssertEqual(esHint, "es")
+        let esToEn = SlangTranslationAugmenter.augment(
+            sourceLang: try XCTUnwrap(esHint), targetLang: "en", text: "no mames", packProvider: provider
+        )
+        guard case .directBypass(let esToEnOut, _) = esToEn else {
+            return XCTFail("Expected directBypass for 'no mames', got \(esToEn)")
+        }
+        XCTAssertEqual(esToEnOut, "no way")
+
+        // 2. "no mames" with known=en, target=fr (with es.vsl1 + fr.vsl1 available) -> resolves "es" -> two-hop es->fr!
+        let frChatHint = SlangTranslationAugmenter.resolveSourceLanguageHint(
+            text: "no mames",
+            knownLang: "en",
+            targetLang: "fr",
+            predictedLang: "en",
+            predictedConfidence: 0.90,
+            installedLanguages: installed,
+            packProvider: provider
+        )
+        XCTAssertEqual(frChatHint, "es")
+        let twoHopGolden = SlangTranslationAugmenter.augment(
+            sourceLang: try XCTUnwrap(frChatHint), targetLang: "fr", text: "no mames", packProvider: provider
+        )
+        guard case .directBypass(let goldenFrOut, _) = twoHopGolden else {
+            return XCTFail("Expected two-hop directBypass for 'no mames' es->fr, got \(twoHopGolden)")
+        }
+        XCTAssertEqual(goldenFrOut, "pas question")
+
+        // Also verify two-hop es -> fr -> "pas possible" with a fr.vsl1 pack mapping "no way" -> "pas possible".
+        let customFrPack = try Self.makeSyntheticVsl1Pack(
+            lang: "fr",
+            sec1: [],
+            sec3: [("no way", "pas possible", "", "")]
+        )
+        let customPacks: [String: Vsl1PackReader] = ["es": esPack, "fr": customFrPack]
+        let customHint = SlangTranslationAugmenter.resolveSourceLanguageHint(
+            text: "no mames",
+            knownLang: "en",
+            targetLang: "fr",
+            predictedLang: "en",
+            predictedConfidence: 0.88,
+            installedLanguages: ["es", "fr"],
+            packProvider: { customPacks[$0] }
+        )
+        XCTAssertEqual(customHint, "es")
+        let twoHopCustom = SlangTranslationAugmenter.augment(
+            sourceLang: try XCTUnwrap(customHint), targetLang: "fr", text: "no mames",
+            packProvider: { customPacks[$0] }
+        )
+        guard case .directBypass(let customFrOut, _) = twoHopCustom else {
+            return XCTFail("Expected directBypass('pas possible'), got \(twoHopCustom)")
+        }
+        XCTAssertEqual(customFrOut, "pas possible")
+
+        // 3. "ntp, nos vemos manana" (ASCII without tilde) with known=en, target=es -> resolves "es" & expands "ntp"!
+        let ntpHint = SlangTranslationAugmenter.resolveSourceLanguageHint(
+            text: "ntp, nos vemos manana",
+            knownLang: "en",
+            targetLang: "es",
+            predictedLang: "en",
+            predictedConfidence: 0.82,
+            installedLanguages: installed,
+            packProvider: provider
+        )
+        XCTAssertEqual(ntpHint, "es")
+        let ntpExpanded = SlangTranslationAugmenter.augment(
+            sourceLang: try XCTUnwrap(ntpHint),
+            targetLang: "en",
+            text: "ntp, nos vemos manana",
+            packProvider: provider
+        )
+        XCTAssertEqual(ntpExpanded, .canonicalizedForNMT("no te preocupes, nos vemos manana"))
+
+        // 4. Zero false positives on English phrases, URLs, English sentences, and ordinary Spanish!
+        // Even if a rogue non-en pack listed "no way" or "no worries" in Sec 1 AND en.vsl1 is present/absent,
+        // English phrases must NEVER be stolen.
+        let enPack = try Self.makeSyntheticVsl1Pack(
+            lang: "en",
+            sec1: [
+                ("no way", "impossible", "no way", ""),
+                ("no worries", "don't worry", "no worries", "")
+            ],
+            sec3: []
+        )
+        let rogueEsPack = try Self.makeSyntheticVsl1Pack(
+            lang: "es",
+            sec1: [
+                ("no way", "no way", "de ninguna manera", ""),
+                ("no worries", "no worries", "sin problema", "")
+            ],
+            sec3: []
+        )
+        for packMap in [packs, ["en": enPack, "es": rogueEsPack, "fr": frPack], ["es": rogueEsPack]] {
+            let mapProvider: (String) -> Vsl1PackReader? = { packMap[$0] }
+            let mapInstalled = Array(packMap.keys).sorted()
+            for englishPhrase in ["no way", "no worries", "No way!", "No worries!"] {
+                XCTAssertNil(
+                    SlangTranslationAugmenter.resolveSourceLanguageHint(
+                        text: englishPhrase,
+                        knownLang: "en",
+                        targetLang: "es",
+                        predictedLang: "en",
+                        predictedConfidence: 0.90,
+                        installedLanguages: mapInstalled,
+                        packProvider: mapProvider
+                    ),
+                    "English phrase '\(englishPhrase)' must never be stolen by a non-en VSL1 pack"
+                )
+            }
+        }
+
+        XCTAssertNil(
+            SlangTranslationAugmenter.resolveSourceLanguageHint(
+                text: "check pool.ntp.org tomorrow",
+                knownLang: "en",
+                targetLang: "es",
+                predictedLang: "en",
+                predictedConfidence: 0.95,
+                installedLanguages: installed,
+                packProvider: provider
+            )
+        )
+        XCTAssertNil(
+            SlangTranslationAugmenter.resolveSourceLanguageHint(
+                text: "check ntp tomorrow",
+                knownLang: "en",
+                targetLang: "es",
+                predictedLang: "en",
+                predictedConfidence: 0.80,
+                installedLanguages: installed,
+                packProvider: provider
+            )
+        )
+        XCTAssertNil(
+            SlangTranslationAugmenter.resolveSourceLanguageHint(
+                text: "mi padre llegó",
+                knownLang: "en",
+                targetLang: "es",
+                predictedLang: "es",
+                predictedConfidence: 0.95,
+                installedLanguages: installed,
+                packProvider: provider
+            )
+        )
+        XCTAssertNil(
+            SlangTranslationAugmenter.resolveSourceLanguageHint(
+                text: "mi padre llegó",
+                knownLang: "en",
+                targetLang: "es",
+                predictedLang: nil,
+                predictedConfidence: 0.0,
+                installedLanguages: installed,
+                packProvider: provider
+            )
+        )
+
+        // 5. Hardened Sec 1 & Sec 2 false-positive guards:
+        //    - English collisions with shipped Sec 2 keys ("toy", "pr", "pb", "msg", etc.)
+        //    - High-confidence English (>= 0.85) never overridden by Sec 2
+        //    - Single ASCII words ("top", "grave", "super", "moment", "power") and 3rd-lang packs without two-hop bypass
+        let collisionEsPack = try Self.makeSyntheticVsl1Pack(
+            lang: "es",
+            sec1: [
+                ("top", "great", "genial", ""),
+                ("grave", "serious", "serio", ""),
+                ("super", "super", "genial", ""),
+                ("moment", "moment", "momento", ""),
+                ("power", "power", "poder", ""),
+                ("no two hop", "unmapped idiom", "sin traduccion", "")
+            ],
+            sec2: [
+                ("toy", "estoy", "estoy", ""),
+                ("pr", "para", "para", ""),
+                ("pb", "problema", "problema", ""),
+                ("msg", "mensaje", "mensaje", "")
+            ],
+            sec3: []
+        )
+        let collisionPacks: [String: Vsl1PackReader] = ["es": collisionEsPack, "fr": frPack]
+        let collisionProvider: (String) -> Vsl1PackReader? = { collisionPacks[$0] }
+
+        for phrase in [
+            "buy a toy", "nice toy", "open pr", "merge pr", "new pb", "quick msg",
+            "top", "grave", "super", "moment", "power"
+        ] {
+            XCTAssertNil(
+                SlangTranslationAugmenter.resolveSourceLanguageHint(
+                    text: phrase,
+                    knownLang: "en",
+                    targetLang: "es",
+                    predictedLang: "en",
+                    predictedConfidence: 0.60,
+                    installedLanguages: ["es", "fr"],
+                    packProvider: collisionProvider
+                ),
+                "English phrase '\(phrase)' must never trigger Sec 1/Sec 2 hint for target=es"
+            )
+            XCTAssertNil(
+                SlangTranslationAugmenter.resolveSourceLanguageHint(
+                    text: phrase,
+                    knownLang: "en",
+                    targetLang: "fr",
+                    predictedLang: "en",
+                    predictedConfidence: 0.60,
+                    installedLanguages: ["es", "fr"],
+                    packProvider: collisionProvider
+                ),
+                "English phrase '\(phrase)' must never trigger 3rd-lang Sec 1 hint for target=fr"
+            )
+        }
+
+        // 3rd-language multi-word phrase WITHOUT a real two-hop directBypass into target ("fr") MUST NOT hijack.
+        XCTAssertNil(
+            SlangTranslationAugmenter.resolveSourceLanguageHint(
+                text: "no two hop",
+                knownLang: "en",
+                targetLang: "fr",
+                predictedLang: "en",
+                predictedConfidence: 0.60,
+                installedLanguages: ["es", "fr"],
+                packProvider: collisionProvider
+            )
+        )
+
+        // High-confidence English (>= 0.85) MUST unconditionally return nil from Sec 2.
+        XCTAssertNil(
+            SlangTranslationAugmenter.resolveSourceLanguageHint(
+                text: "ntp, nos vemos manana",
+                knownLang: "en",
+                targetLang: "es",
+                predictedLang: "en",
+                predictedConfidence: 0.90,
+                installedLanguages: installed,
+                packProvider: provider
+            )
+        )
+    }
+
+    private static func makeSyntheticVsl1Pack(
+        lang: String,
+        sec1: [(key: String, primary: String, canon: String, gloss: String)],
+        sec2: [(key: String, primary: String, canon: String, gloss: String)] = [],
+        sec3: [(key: String, primary: String, canon: String, gloss: String)]
+    ) throws -> Vsl1PackReader {
+        func appendU16LE(_ v: UInt16, to buf: inout Data) {
+            var le = v.littleEndian
+            withUnsafeBytes(of: &le) { buf.append(contentsOf: $0) }
+        }
+        func appendU32LE(_ v: UInt32, to buf: inout Data) {
+            var le = v.littleEndian
+            withUnsafeBytes(of: &le) { buf.append(contentsOf: $0) }
+        }
+        func appendU64LE(_ v: UInt64, to buf: inout Data) {
+            var le = v.littleEndian
+            withUnsafeBytes(of: &le) { buf.append(contentsOf: $0) }
+        }
+        var pool = Data()
+        func intern(_ s: String) -> (UInt32, UInt16) {
+            let bytes = Data(s.utf8)
+            let off = UInt32(pool.count)
+            pool.append(bytes)
+            return (off, UInt16(bytes.count))
+        }
+        func encodeSection(
+            _ items: [(key: String, primary: String, canon: String, gloss: String)]
+        ) -> Data {
+            let sorted =
+                items
+                .map { (hash: SlangNormalizer.fnv1a64($0.key), spec: $0) }
+                .sorted { $0.hash < $1.hash }
+            var out = Data()
+            for entry in sorted {
+                let (kOff, kLen) = intern(entry.spec.key)
+                let (pOff, pLen) = intern(entry.spec.primary)
+                let (cOff, cLen) = intern(entry.spec.canon)
+                let (gOff, gLen) = intern(entry.spec.gloss)
+                appendU64LE(entry.hash, to: &out)
+                appendU32LE(kOff, to: &out)
+                appendU16LE(kLen, to: &out)
+                appendU16LE(0, to: &out)
+                appendU32LE(pOff, to: &out)
+                appendU16LE(pLen, to: &out)
+                appendU16LE(cLen, to: &out)
+                appendU32LE(cOff, to: &out)
+                appendU32LE(gOff, to: &out)
+                appendU16LE(gLen, to: &out)
+                appendU16LE(0, to: &out)
+            }
+            return out
+        }
+        let s1Data = encodeSection(sec1)
+        let s2Data = encodeSection(sec2)
+        let s3Data = encodeSection(sec3)
+        let s1Off = UInt32(Vsl1PackReader.headerSize)
+        let s2Off = s1Off + UInt32(s1Data.count)
+        let s3Off = s2Off + UInt32(s2Data.count)
+        let poolOff = s3Off + UInt32(s3Data.count)
+
+        var payload = Data()
+        payload.append(s1Data)
+        payload.append(s2Data)
+        payload.append(s3Data)
+        payload.append(pool)
+
+        let crc = payload.withUnsafeBytes { raw -> UInt32 in
+            let ptr = raw.bindMemory(to: Bytef.self).baseAddress
+            return UInt32(crc32(0, ptr, uInt(raw.count)))
+        }
+
+        var header = Data()
+        header.append(contentsOf: [0x56, 0x53, 0x4C, 0x31])
+        appendU16LE(1, to: &header)
+        appendU16LE(0, to: &header)
+        var langBytes = Array(lang.utf8.prefix(8))
+        while langBytes.count < 8 { langBytes.append(0) }
+        header.append(contentsOf: langBytes)
+        appendU32LE(s1Off, to: &header)
+        appendU32LE(UInt32(sec1.count), to: &header)
+        appendU32LE(s2Off, to: &header)
+        appendU32LE(UInt32(sec2.count), to: &header)
+        appendU32LE(s3Off, to: &header)
+        appendU32LE(UInt32(sec3.count), to: &header)
+        appendU32LE(poolOff, to: &header)
+        appendU32LE(UInt32(pool.count), to: &header)
+        appendU32LE(crc, to: &header)
+        header.append(contentsOf: [UInt8](repeating: 0, count: 12))
+
+        var full = Data()
+        full.append(header)
+        full.append(payload)
+        return try Vsl1PackReader(data: full)
+    }
 }

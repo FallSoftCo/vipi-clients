@@ -693,14 +693,24 @@ extension FriendConversationView {
     }
     func resolvedDirectGrammar(_ item: ChatItem) -> (text: String, language: GrammarLanguage)? {
         let cached = ui.immersion.cachedTranslation(item.text, messageID: item.id.uuidString)
-        return GrammarLanguageDetector.resolveTarget(
+        return ui.directGrammarCache.resolve(
+            messageID: item.id,
             rawText: item.text,
             cachedPracticeText: cached?.practiceText,
             cachedPracticeLanguage: cached?.practiceLanguage,
             cachedInputLanguage: cached?.inputLanguage,
             targetLanguage: languageSelection.target,
             knownLanguage: state.knownLanguage
-        )
+        ) {
+            GrammarLanguageDetector.resolveTarget(
+                rawText: item.text,
+                cachedPracticeText: cached?.practiceText,
+                cachedPracticeLanguage: cached?.practiceLanguage,
+                cachedInputLanguage: cached?.inputLanguage,
+                targetLanguage: languageSelection.target,
+                knownLanguage: state.knownLanguage
+            )
+        }
     }
 
     @ViewBuilder func directAttachmentsSection(_ item: ChatItem) -> some View {

@@ -14,6 +14,27 @@ protocol VoiceNoteTranscriptEngine: Sendable {
         languageCode: String,
         audioDurationMs: Int64
     ) async throws -> VoiceTranscriptMetadata
+    func transcribeResolved(
+        audioURL: URL,
+        languageCode: String,
+        localeIdentifier: String,
+        audioDurationMs: Int64
+    ) async throws -> VoiceTranscriptMetadata
+}
+
+extension VoiceNoteTranscriptEngine {
+    func transcribeResolved(
+        audioURL: URL,
+        languageCode: String,
+        localeIdentifier: String,
+        audioDurationMs: Int64
+    ) async throws -> VoiceTranscriptMetadata {
+        try await transcribe(
+            audioURL: audioURL,
+            languageCode: languageCode,
+            audioDurationMs: audioDurationMs
+        )
+    }
 }
 
 /// Ownership: Strictly offline iOS 26+ Apple Speech transcription adapter (`SpeechTranscriber` +
@@ -121,10 +142,31 @@ struct AppleOfflineVoiceTranscriber: VoiceNoteTranscriptEngine {
             guard case .availableOffline(_, let localeID, _) = cap else {
                 throw MediaCryptography.Failure.invalidFile
             }
-            return try await transcribeWithSpeechAnalyzer(
+            return try await transcribeResolved(
                 audioURL: audioURL,
                 languageCode: languageCode,
                 localeIdentifier: localeID,
+                audioDurationMs: audioDurationMs
+            )
+        }
+        throw MediaCryptography.Failure.invalidFile
+        #else
+        throw MediaCryptography.Failure.invalidFile
+        #endif
+    }
+
+    func transcribeResolved(
+        audioURL: URL,
+        languageCode: String,
+        localeIdentifier: String,
+        audioDurationMs: Int64
+    ) async throws -> VoiceTranscriptMetadata {
+        #if canImport(Speech)
+        if #available(iOS 26.0, *) {
+            return try await transcribeWithSpeechAnalyzer(
+                audioURL: audioURL,
+                languageCode: languageCode,
+                localeIdentifier: localeIdentifier,
                 audioDurationMs: audioDurationMs
             )
         }

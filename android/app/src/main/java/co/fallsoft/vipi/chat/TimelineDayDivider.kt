@@ -43,6 +43,7 @@ import java.util.Locale
 
 internal sealed interface TimelineDayEntry<out T> {
     val stableKey: Any
+    val contentType: String
 
     data class DayDivider(
         val day: LocalDate,
@@ -50,14 +51,17 @@ internal sealed interface TimelineDayEntry<out T> {
         val occurrence: Int = 0,
     ) : TimelineDayEntry<Nothing> {
         override val stableKey: String = if (occurrence == 0) "day-$day" else "day-$day#$occurrence"
+        override val contentType: String = "day-divider"
     }
 
     data class UnreadDigestEntry(val digest: UnreadDigest) : TimelineDayEntry<Nothing> {
         override val stableKey: String = "unread-digest-${digest.firstUnreadMessageId}"
+        override val contentType: String = "unread-digest"
     }
 
     data class Message<T>(val item: T, val id: Any) : TimelineDayEntry<T> {
         override val stableKey: Any = id
+        override val contentType: String = "message"
     }
 }
 

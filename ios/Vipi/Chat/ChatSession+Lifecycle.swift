@@ -401,6 +401,7 @@ extension ChatSession {
             translationOwner.pauseForBackground()
         }
         activity?.pauseForBackground()
+        stopNetworkMonitor()
         if !hasActiveVoiceCall {
             events?.stop()
         }
@@ -1083,6 +1084,7 @@ extension ChatSession {
         }
         busy = true
         defer { busy = false }
+        stopNetworkMonitor()
         events?.stop()
         events = nil
         let reopenGroups = groups != nil
@@ -1142,8 +1144,10 @@ extension ChatSession {
         } else {
             outboxRetryTask?.cancel()
             outboxRetryTask = nil
+            stopNetworkMonitor()
         }
         guard active, ready, !needsReauthentication, !closed, let core, let api = api as? ServiceClient else {
+            stopNetworkMonitor()
             if !hasActiveVoiceCall || !ready || needsReauthentication || closed {
                 events?.stop()
             }
@@ -1151,7 +1155,31 @@ extension ChatSession {
         }
         ensureEventsStream(core: core, api: api)
         events?.start()
+        startNetworkMonitorIfNeeded()
         scheduleForegroundOutboxRetryIfNeeded()
+    }
+
+    private func startNetworkMonitorIfNeeded() {
+        guard networkMonitor == nil, !closed else { return }
+        let monitor = OutboxNetworkMonitor { [weak self] in
+            Task { @MainActor [weak self] in
+                self?.handleNetworkReconnected()
+            }
+        }
+        networkMonitor = monitor
+        monitor.start()
+    }
+
+    private func stopNetworkMonitor() {
+        networkMonitor?.stop()
+        networkMonitor = nil
+    }
+
+    func handleNetworkReconnected() {
+        guard !closed, !isInBackground, ready, !needsReauthentication, !needsDeviceReplacement else { return }
+        outboxRetryAttempt = 0
+        events?.wakeForNetworkRecovery()
+        scheduleForegroundOutboxRetryIfNeeded(immediate: true)
     }
 
     func handleEventsConnected(
@@ -1190,7 +1218,9 @@ extension ChatSession {
                     }
                     return false
                 }
-            })
+            },
+            endpointProvider: { [weak api] in api?.currentEffectiveEndpoint }
+        )
     }
     func registerPush(token: String, environment: String) async throws {
         guard !isGuestAccount else { return }
@@ -1284,6 +1314,7 @@ extension ChatSession {
         previewsWhileOpen = false
         previewsOutsideApp = false
         messageObservers.removeAll()
+        stopNetworkMonitor()
         events?.stop()
         events = nil
         backgroundSuspendTask?.cancel()

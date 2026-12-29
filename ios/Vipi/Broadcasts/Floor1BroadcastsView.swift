@@ -221,7 +221,7 @@ public struct Floor1BroadcastsView: View {
 
                 VStack(spacing: 10) {
                     if let syncError = state.syncError, !syncError.isEmpty {
-                        syncErrorBanner
+                        syncErrorBanner(for: syncError)
                     }
                     if composerOpen {
                         BroadcastComposerCardView(
@@ -377,12 +377,26 @@ public struct Floor1BroadcastsView: View {
         .ignoresSafeArea()
     }
 
-    private var syncErrorBanner: some View {
+    static func userFacingErrorMessage(for syncError: String) -> String {
+        let playerMessages: Set<String> = [
+            String(localized: "This voice postcard is no longer available."),
+            String(localized: "Couldn’t download this voice postcard right now."),
+            String(localized: "Voice postcard audio isn’t available on this device yet."),
+            String(localized: "Finish your active call to play voice postcards."),
+            String(localized: "Couldn’t play this voice postcard.")
+        ]
+        if playerMessages.contains(syncError) {
+            return syncError
+        }
+        return String(localized: "Couldn’t reach your circle right now. Please try again.")
+    }
+
+    private func syncErrorBanner(for syncError: String) -> some View {
         HStack(spacing: 8) {
             Image(systemName: "exclamationmark.triangle.fill")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(Color(red: 0.99, green: 0.80, blue: 0.45))
-            Text(String(localized: "Couldn’t reach your circle right now. Please try again."))
+            Text(verbatim: Self.userFacingErrorMessage(for: syncError))
                 .font(.caption.weight(.medium))
                 .foregroundStyle(Color(red: 0.99, green: 0.96, blue: 0.91))
                 .lineLimit(2)

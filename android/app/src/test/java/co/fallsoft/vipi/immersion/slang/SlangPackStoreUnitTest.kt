@@ -4,10 +4,16 @@ import co.fallsoft.vipi.core.slang.SlangCatalog
 import co.fallsoft.vipi.core.slang.SlangJsonParser
 import co.fallsoft.vipi.core.slang.SlangPackSpec
 import co.fallsoft.vipi.core.slang.Vsl1PackReader
+import co.fallsoft.vipi.immersion.ConversationTranslation
 import co.fallsoft.vipi.immersion.HybridLocalTranslation
+import co.fallsoft.vipi.immersion.ImmersionMode
+import co.fallsoft.vipi.immersion.IncrementalWords
 import co.fallsoft.vipi.immersion.LanguageTranslation
+import co.fallsoft.vipi.immersion.MessageTranslationLanguage
 import co.fallsoft.vipi.immersion.SlangCatalogLoader
+import co.fallsoft.vipi.immersion.SlangPackLookupProvider
 import co.fallsoft.vipi.immersion.SlangPackStore
+import co.fallsoft.vipi.readings.FullMessageReading
 import co.fallsoft.vipi.transport.VerifiedFileDownloader
 import co.fallsoft.vipi.transport.VipiHttpClients
 import com.sun.net.httpserver.HttpServer
@@ -360,5 +366,132 @@ class SlangPackStoreUnitTest {
             hybrid.translateWordInContext("chapeau", "Il porte un chapeau.", "fr", "en"),
         )
         assertEquals("chapeau", seenByFallback.last())
+    }
+
+    @Test
+    fun installedLanguagesDiscoveryAndConversationTranslationTwoHopLidHint() = runBlocking {
+        val esSpec = specFor("es", esRaw, esGz)
+        val frRaw = loadGoldenPackBytes("fr")
+        val frGz = gzipBytes(frRaw)
+        val frSpec = specFor("fr", frRaw, frGz)
+        val dir = SlangPackStore.slangDir(tempDir).apply { mkdirs() }
+        File(dir, esSpec.localFileName).writeBytes(esRaw)
+        File(dir, frSpec.localFileName).writeBytes(frRaw)
+        val catalog =
+            SlangCatalog(
+                schema = SlangCatalog.CATALOG_SCHEMA,
+                generatedAt = "2026-12-28T00:00:00Z",
+                totalGzipBytes = esSpec.gzipBytes + frSpec.gzipBytes,
+                totalRawBytes = esSpec.rawBytes + frSpec.rawBytes,
+                packs = mapOf("es" to esSpec, "fr" to frSpec),
+            )
+        assertEquals(
+            listOf("es", "fr"),
+            SlangPackStore.installedLanguagesInBaseDir(tempDir, catalog),
+        )
+
+        val esReader = Vsl1PackReader.fromBytes(esRaw)
+        val frReader = Vsl1PackReader.fromBytes(frRaw)
+        val packs = mapOf("es" to esReader, "fr" to frReader)
+        val lookup =
+            SlangPackLookupProvider(
+                packProvider = { packs[it] },
+                installedLanguages = { listOf("es", "fr") },
+            )
+        val wrongEnglishLid =
+            object : MessageTranslationLanguage {
+                override suspend fun identify(text: String): String = "en"
+
+                override suspend fun identifyPossible(text: String): List<Pair<String, Float>> =
+                    listOf("en" to 0.92f)
+
+                override fun close() = Unit
+            }
+        val frOnlyTranslator =
+            object : LanguageTranslation {
+                override suspend fun prepare(
+                    source: String,
+                    target: String,
+                    cellularAllowed: Boolean,
+                ) = Unit
+
+                // Only en<->fr NMT is ready; es NMT is NOT installed!
+                override suspend fun isReady(source: String, target: String): Boolean =
+                    setOf(source, target) == setOf("en", "fr")
+
+                override suspend fun translate(
+                    text: String,
+                    source: String,
+                    target: String,
+                ): String = "NMT($source->$target):$text"
+
+                override fun close() = Unit
+            }
+
+        val conversation =
+            ConversationTranslation(
+                context = null,
+                source = "en",
+                target = "fr",
+                translator = frOnlyTranslator,
+                language = wrongEnglishLid,
+                reading = { _, _ -> FullMessageReading.notNeeded() },
+                mode = ImmersionMode.FULL_MESSAGES,
+                romanizedNormalizer = null,
+                mainDispatcher = Dispatchers.Unconfined,
+                slangLookup = lookup,
+            )
+        try {
+            val result = conversation.resolve("msg-no-mames", "no mames")
+            assertEquals("es", result.inputLanguage)
+            assertEquals("pas question", result.practiceText)
+            assertEquals("no way", result.meaningText)
+
+            // Multi-sentence 3rd-language VSL1 DirectBypass must succeed without es NMT installed.
+            val multiLine = conversation.resolve("msg-multi-slang", "Hello friend!\nno mames")
+            assertEquals("NMT(en->fr):Hello friend!\npas question", multiLine.practiceText)
+            assertEquals("Hello friend!\nno way", multiLine.meaningText)
+
+            val multiSentence =
+                conversation.resolve("msg-multi-slang-cap", "Hello friend. No mames")
+            assertEquals("NMT(en->fr):Hello friend. Pas question", multiSentence.practiceText)
+            assertEquals("Hello friend. No way", multiSentence.meaningText)
+        } finally {
+            conversation.close()
+        }
+
+        // Verify IncrementalWords bare-domain literal guard handles uppercase domains without
+        // blocking accented non-spaceless words like "coût", "frères", "değil".
+        val tokens =
+            IncrementalWords.tokens(
+                "foo.coût x.frères a.değil check pool.ntp.org POOL.NTP.ORG",
+                "fr",
+            )
+        val tokenTexts = tokens.map { it.text }.toSet()
+        assertTrue("Expected foo.coût in $tokenTexts", "foo.coût" in tokenTexts)
+        assertTrue("Expected x.frères in $tokenTexts", "x.frères" in tokenTexts)
+        assertTrue("Expected a.değil in $tokenTexts", "a.değil" in tokenTexts)
+        assertTrue("check" in tokenTexts)
+        assertTrue(
+            "Bare domains must be excluded from IncrementalWords tokens: $tokenTexts",
+            tokenTexts.none { "pool" in it.lowercase() || "ntp" in it.lowercase() },
+        )
+
+        // Zero StackOverflowError on 2 KB dot-heavy input + exact LiteralMasking boundary parity.
+        val longDots = "a.".repeat(1000) + " docs.github.io/guideを見て done.IN caféfoo.com"
+        val longTokens = IncrementalWords.tokens(longDots, "en").map { it.text }.toSet()
+        assertTrue("Expected done.IN to remain tokenized: $longTokens", "done.IN" in longTokens)
+        assertTrue(
+            "Expected caféfoo.com to remain tokenized: $longTokens",
+            "caféfoo.com" in longTokens,
+        )
+        assertTrue(
+            "Expected docs.github.io/guide to be excluded while keeping CJK clause: $longTokens",
+            longTokens.none { "github" in it.lowercase() || "guide" in it.lowercase() },
+        )
+        assertTrue(
+            "Expected CJK clause after bare domain to remain tokenized: $longTokens",
+            longTokens.any { "見て" in it || "を" in it },
+        )
     }
 }

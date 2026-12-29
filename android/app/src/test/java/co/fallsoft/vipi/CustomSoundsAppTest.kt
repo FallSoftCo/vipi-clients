@@ -1317,4 +1317,134 @@ class CustomSoundsAppTest {
             tempDir.deleteRecursively()
         }
     }
+
+    @Test
+    fun dynamicChannelReuseRefreshesSoundUriPermissionAcrossReboot() {
+        val tempDir = Files.createTempDirectory("vipi-sound-uri-refresh").toFile()
+        try {
+            val soundFile =
+                File(tempDir, "vipi_message_peer_abc.m4a").apply {
+                    writeBytes(fakeValidM4aBytes(seed = 9))
+                }
+            val entityId = CustomSoundStore.directEntityId(UUID.randomUUID())
+            val soundSha = CustomSoundStore.sha256Hex(soundFile.readBytes())
+            val nowMs = 1_760_000_000_000L
+
+            // 1. Initial channel creation calls createChannel (not refreshSoundUriPermission).
+            val firstResolution =
+                CustomSoundsCore.resolveAndroidNotificationChannel(
+                    state = AndroidChannelRegistryState(),
+                    slot = CustomSoundSlot.MESSAGE,
+                    entityId = entityId,
+                    soundSha256 = soundSha,
+                    nowMs = nowMs,
+                )
+            assertNotNull(firstResolution.createdChannelId)
+            var createCalls = 0
+            var refreshCalls = 0
+            val created =
+                CustomSoundChannelManager.applyResolvedDynamicChannel(
+                    resolution = firstResolution,
+                    slot = CustomSoundSlot.MESSAGE,
+                    soundFile = soundFile,
+                    deleteChannel = {},
+                    createChannel = { _, _ ->
+                        createCalls++
+                        true
+                    },
+                    refreshSoundUriPermission = {
+                        refreshCalls++
+                        true
+                    },
+                )
+            assertEquals(1, createCalls)
+            assertEquals(0, refreshCalls)
+            assertFalse(created.usedFallbackDefault)
+
+            // 2. Post-reboot channel reuse (createdChannelId == null && !usedFallbackDefault)
+            // MUST unconditionally refresh the FileProvider URI read permission.
+            val reuseResolution =
+                CustomSoundsCore.resolveAndroidNotificationChannel(
+                    state = firstResolution.updatedState,
+                    slot = CustomSoundSlot.MESSAGE,
+                    entityId = entityId,
+                    soundSha256 = soundSha,
+                    nowMs = nowMs + 60_000L,
+                )
+            assertNull(reuseResolution.createdChannelId)
+            assertFalse(reuseResolution.usedFallbackDefault)
+            var refreshedFile: File? = null
+            val reused =
+                CustomSoundChannelManager.applyResolvedDynamicChannel(
+                    resolution = reuseResolution,
+                    slot = CustomSoundSlot.MESSAGE,
+                    soundFile = soundFile,
+                    deleteChannel = {},
+                    createChannel = { _, _ ->
+                        createCalls++
+                        true
+                    },
+                    refreshSoundUriPermission = { file ->
+                        refreshCalls++
+                        refreshedFile = file
+                        true
+                    },
+                )
+            assertEquals(1, createCalls)
+            assertEquals(1, refreshCalls)
+            assertEquals(soundFile, refreshedFile)
+            assertEquals(reuseResolution.resolvedChannelId, reused.resolvedChannelId)
+            assertFalse(reused.usedFallbackDefault)
+
+            // 3. When URI permission refresh fails (e.g. file unreadable), fail safely to default.
+            val failedReuse =
+                CustomSoundChannelManager.applyResolvedDynamicChannel(
+                    resolution = reuseResolution,
+                    slot = CustomSoundSlot.MESSAGE,
+                    soundFile = soundFile,
+                    deleteChannel = {},
+                    createChannel = { _, _ -> true },
+                    refreshSoundUriPermission = { false },
+                )
+            assertTrue(failedReuse.usedFallbackDefault)
+            assertEquals(
+                CustomSoundsCore.defaultAndroidChannelId(CustomSoundSlot.MESSAGE),
+                failedReuse.resolvedChannelId,
+            )
+            assertEquals("channel_sound_uri_unavailable", failedReuse.reason)
+
+            // 4. Failed createChannel MUST NOT delete old active channels.
+            val deletedOnCreateFailure = mutableListOf<String>()
+            val failedCreate =
+                CustomSoundChannelManager.applyResolvedDynamicChannel(
+                    resolution =
+                        firstResolution.copy(deletedChannelIds = listOf("vipi_peer_old_11111111")),
+                    slot = CustomSoundSlot.MESSAGE,
+                    soundFile = soundFile,
+                    deleteChannel = { deletedOnCreateFailure += it },
+                    createChannel = { _, _ -> false },
+                    refreshSoundUriPermission = { true },
+                )
+            assertTrue(failedCreate.usedFallbackDefault)
+            assertEquals("channel_sound_uri_unavailable", failedCreate.reason)
+            assertTrue(deletedOnCreateFailure.isEmpty())
+
+            // 5. Fallback resolutions do not attempt URI permission refresh.
+            var fallbackRefreshCalls = 0
+            CustomSoundChannelManager.applyResolvedDynamicChannel(
+                resolution = reuseResolution.copy(usedFallbackDefault = true),
+                slot = CustomSoundSlot.MESSAGE,
+                soundFile = soundFile,
+                deleteChannel = {},
+                createChannel = { _, _ -> true },
+                refreshSoundUriPermission = {
+                    fallbackRefreshCalls++
+                    true
+                },
+            )
+            assertEquals(0, fallbackRefreshCalls)
+        } finally {
+            tempDir.deleteRecursively()
+        }
+    }
 }

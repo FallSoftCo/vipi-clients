@@ -183,6 +183,28 @@ public enum LivingHorizonAnimationPolicy: Sendable {
     ) -> TimeInterval? {
         (isInteracting || inSettleWindow) ? nil : (1.0 / 30.0)
     }
+
+    /// Builds a wake token that restarts the 2.8s 60/120 Hz settle window ONLY on real user
+    /// interaction, floor/expand transitions, scene/motion changes, or sanctuary toggles —
+    /// never on passive minute ticks or peer presence list churn.
+    public static func makeWakeToken(
+        sceneActive: Bool,
+        reduceMotion: Bool,
+        forcePauseAmbient: Bool,
+        isInteracting: Bool,
+        wakeSeq: Int,
+        state: LivingHorizonUiState
+    ) -> HorizonWakeToken {
+        HorizonWakeToken(
+            sceneActive: sceneActive,
+            reduceMotion: reduceMotion,
+            forcePauseAmbient: forcePauseAmbient,
+            isInteracting: isInteracting,
+            wakeSeq: wakeSeq,
+            aloneTimeActive: state.aloneTimeActive,
+            expandBucket: Int((state.expandFraction * 20).rounded())
+        )
+    }
 }
 
 /// Non-reactive phase accumulator preserving the exact paused frame and resuming continuously
@@ -354,35 +376,16 @@ public struct LivingHorizonCanvas: View {
         )
     }
 
-    private struct WakeToken: Equatable {
-        let sceneActive: Bool
-        let reduceMotion: Bool
-        let forcePauseAmbient: Bool
-        let isInteracting: Bool
-        let wakeSeq: Int
-        let placeId: String
-        let peerPlaceIds: [String]
-        let peerCount: Int
-        let minuteBucket: Int
-        let aloneTimeActive: Bool
-        let expandBucket: Int
-    }
-
     public var body: some View {
         let effectivePanPt = state.panOffsetPt + committedPanPt + dragGesture.panDeltaPt
         let isInteracting = dragGesture.isDragging
-        let wakeToken = WakeToken(
+        let wakeToken = LivingHorizonAnimationPolicy.makeWakeToken(
             sceneActive: scenePhase == .active,
             reduceMotion: reduceMotion,
             forcePauseAmbient: forcePauseAmbient,
             isInteracting: isInteracting,
             wakeSeq: wakeSeq,
-            placeId: state.placeId,
-            peerPlaceIds: state.peerPlaceIds,
-            peerCount: state.peers.count,
-            minuteBucket: state.localMinuteOfDay / 2,
-            aloneTimeActive: state.aloneTimeActive,
-            expandBucket: Int((state.expandFraction * 20).rounded())
+            state: state
         )
         GeometryReader { proxy in
             let width = max(proxy.size.width, 160)
@@ -704,6 +707,7 @@ private struct HorizonWatercolorBackdropCanvas: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.displayScale) private var displayScale
+    @State private var renderedBackdrop: HorizonCachedBackdropSnapshot?
 
     static func computeTimezoneStops(
         stateStops: [HorizonTimezoneStop],
@@ -773,44 +777,43 @@ private struct HorizonWatercolorBackdropCanvas: View {
             usePanorama
             ? CGSize(width: circPt, height: layout.canvasHeightPt)
             : CGSize(width: layout.canvasWidthPt, height: layout.canvasHeightPt)
-        let staticBackdrop = HorizonRenderCache.shared.resolveBackdropImage(
-            key: cacheKey,
-            sizePt: backdropSizePt,
-            postScaleOverlay: activeStudioScene ? { ctx, sz in drawPaperGrain(in: &ctx, size: sz) } : nil
-        ) { ctx, sz in
-            drawStaticBackdrop(
-                metrics: metrics,
-                isMultiPlace: isMultiPlace,
-                isPanoramicStrip: usePanorama,
-                renderScale: safeScale,
-                in: &ctx,
-                size: sz
-            )
-        }
+        let activeBackdrop: HorizonCachedBackdropSnapshot? =
+            if let hit = HorizonRenderCache.shared.cachedBackdropImage(for: cacheKey) {
+                HorizonCachedBackdropSnapshot(
+                    key: cacheKey,
+                    image: hit,
+                    isPanoramicStrip: usePanorama,
+                    circumferencePt: circPt,
+                    scale: safeScale
+                )
+            } else {
+                renderedBackdrop
+            }
         TimelineView(.animation(minimumInterval: interval, paused: shouldPause)) { timeline in
             let phase = phaseHolder.resolve(
                 seconds: timeline.date.timeIntervalSinceReferenceDate,
                 paused: shouldPause
             )
             Canvas { context, size in
-                if let staticBackdrop {
-                    if usePanorama {
+                if let activeBackdrop {
+                    if activeBackdrop.isPanoramicStrip {
+                        let stripCircPt = max(1, activeBackdrop.circumferencePt)
                         let wrappedPanPt = CGFloat(
                             HorizonForegroundBuildingPlanner.positiveMod(
-                                Float(effectivePanOffsetPt), Float(circPt)
+                                Float(effectivePanOffsetPt), Float(stripCircPt)
                             )
                         )
                         var drawX = -wrappedPanPt
                         while drawX < size.width {
                             context.draw(
-                                Image(decorative: staticBackdrop, scale: safeScale),
-                                in: CGRect(x: drawX, y: 0, width: circPt, height: size.height)
+                                Image(decorative: activeBackdrop.image, scale: activeBackdrop.scale),
+                                in: CGRect(x: drawX, y: 0, width: stripCircPt, height: size.height)
                             )
-                            drawX += circPt
+                            drawX += stripCircPt
                         }
                     } else {
                         context.draw(
-                            Image(decorative: staticBackdrop, scale: safeScale),
+                            Image(decorative: activeBackdrop.image, scale: activeBackdrop.scale),
                             in: CGRect(origin: .zero, size: size)
                         )
                     }
@@ -827,7 +830,7 @@ private struct HorizonWatercolorBackdropCanvas: View {
                         drawPaperGrain(in: &context, size: size)
                     }
                 }
-                let drewPanoramicBackdrop = staticBackdrop != nil && usePanorama
+                let drewPanoramicBackdrop = activeBackdrop?.isPanoramicStrip == true
                 if LivingHorizonAnimationPolicy.shouldDrawForegroundOverlay(
                     activeStudioScene: activeStudioScene,
                     isMultiPlace: isMultiPlace,
@@ -879,6 +882,38 @@ private struct HorizonWatercolorBackdropCanvas: View {
                     )
                 }
             }
+        }
+        .task(id: cacheKey) {
+            if let existing = HorizonRenderCache.shared.cachedBackdropImage(for: cacheKey) {
+                if renderedBackdrop?.key != cacheKey {
+                    renderedBackdrop = HorizonCachedBackdropSnapshot(
+                        key: cacheKey, image: existing, isPanoramicStrip: usePanorama,
+                        circumferencePt: circPt, scale: safeScale
+                    )
+                }
+                return
+            }
+            await Task.yield()
+            guard !Task.isCancelled else { return }
+            let rendered = HorizonRenderCache.shared.resolveBackdropImage(
+                key: cacheKey,
+                sizePt: backdropSizePt,
+                postScaleOverlay: activeStudioScene ? { ctx, sz in drawPaperGrain(in: &ctx, size: sz) } : nil
+            ) { ctx, sz in
+                drawStaticBackdrop(
+                    metrics: metrics,
+                    isMultiPlace: isMultiPlace,
+                    isPanoramicStrip: usePanorama,
+                    renderScale: safeScale,
+                    in: &ctx,
+                    size: sz
+                )
+            }
+            guard !Task.isCancelled, let rendered else { return }
+            renderedBackdrop = HorizonCachedBackdropSnapshot(
+                key: cacheKey, image: rendered, isPanoramicStrip: usePanorama,
+                circumferencePt: circPt, scale: safeScale
+            )
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(skyAccessibilityLabel)
@@ -999,7 +1034,11 @@ private struct HorizonWatercolorBackdropCanvas: View {
         if layout.isCalmEmptyDaySky {
             return Text("Living Horizon, quiet sky")
         }
-        return Text("Living Horizon, \(Int64(layout.peerOrbs.count)) friends around")
+        let count = layout.peerOrbs.count
+        if count == 1 {
+            return Text("Living Horizon, 1 friend around")
+        }
+        return Text("Living Horizon, \(Int64(count)) friends around")
     }
 
     private func drawSolarArcAndLamp(in context: inout GraphicsContext) {

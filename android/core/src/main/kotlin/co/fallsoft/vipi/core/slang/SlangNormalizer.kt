@@ -368,7 +368,7 @@ object SlangNormalizer {
         return sb.toString()
     }
 
-    private fun unifyQuotes(text: String): String {
+    internal fun unifyQuotes(text: String): String {
         val sb = StringBuilder(text.length)
         for (ch in text) {
             when (ch) {

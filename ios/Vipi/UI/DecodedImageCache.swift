@@ -2,13 +2,16 @@ import CryptoKit
 import Foundation
 import ImageIO
 import UIKit
+import os
 
 /// Bounded in-memory cache of downsampled `UIImage` thumbnails decoded off `@MainActor`
 /// via `CGImageSourceCreateThumbnailAtIndex`. Cleared automatically on memory warnings
-/// and explicitly from `VipiApp`.
+/// and explicitly from `VipiApp` / `AccountDeletion` with a purge-epoch barrier so in-flight
+/// decodes cannot repopulate `NSCache` after sign-out or account erasure.
 final class DecodedImageCache: @unchecked Sendable {
     static let shared = DecodedImageCache()
     private let cache = NSCache<NSString, UIImage>()
+    private let purgeEpoch = OSAllocatedUnfairLock(initialState: UInt64(0))
     private var memoryWarningObserver: NSObjectProtocol?
 
     init(countLimit: Int = 128, totalCostLimit: Int = 16 * 1024 * 1024) {
@@ -62,13 +65,17 @@ final class DecodedImageCache: @unchecked Sendable {
     }
 
     func handleMemoryWarning() {
-        cache.removeAllObjects()
+        purgeEpoch.withLock {
+            $0 &+= 1
+            cache.removeAllObjects()
+        }
     }
 
     func decodeAndCache(data: Data, key: String, maxPixelSize: Int) async -> UIImage? {
         if let existing = cachedImage(for: key) {
             return existing
         }
+        let capturedEpoch = purgeEpoch.withLock { $0 }
         let targetMax = max(16, min(maxPixelSize, 1024))
         let decoded = await Task.detached(priority: .userInitiated) { [weak self] () -> UIImage? in
             guard !Task.isCancelled else { return nil }
@@ -78,9 +85,13 @@ final class DecodedImageCache: @unchecked Sendable {
             guard !Task.isCancelled else { return nil }
             let image = UIImage(cgImage: cgImage)
             let cost = max(1, cgImage.bytesPerRow * cgImage.height)
-            guard !Task.isCancelled else { return nil }
-            self?.cache.setObject(image, forKey: key as NSString, cost: cost)
-            return image
+            guard !Task.isCancelled, let self else { return nil }
+            let shouldStore = self.purgeEpoch.withLock { current -> Bool in
+                guard current == capturedEpoch else { return false }
+                self.cache.setObject(image, forKey: key as NSString, cost: cost)
+                return true
+            }
+            return shouldStore ? image : nil
         }.value
         return decoded
     }

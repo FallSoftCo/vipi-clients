@@ -45,6 +45,7 @@ final class BroadcastE2eeRoundtripTests: XCTestCase {
         let distributionHash: String
         let circleSlot: Int?
         let kind: String?
+        let mediaBlobId: String?
         let ciphertextB64: String
         let sealedHeaderB64: String
         let expiresAtIso: String
@@ -170,6 +171,7 @@ final class BroadcastE2eeRoundtripTests: XCTestCase {
                             distributionHash: distHash,
                             circleSlot: obj["circle_slot"]?.strictInt(),
                             kind: obj["kind"]?.strictString(),
+                            mediaBlobId: obj["media_blob_id"]?.strictString(),
                             ciphertextB64: ctB64,
                             sealedHeaderB64: shB64,
                             expiresAtIso: expiresIso,
@@ -191,8 +193,9 @@ final class BroadcastE2eeRoundtripTests: XCTestCase {
                     items.map { item in
                         let slotVal = item.circleSlot.map(String.init) ?? "null"
                         let kindVal = item.kind.map { "\"\($0)\"" } ?? "null"
+                        let mediaVal = item.mediaBlobId.map { "\"\($0)\"" } ?? "null"
                         return """
-                            {"broadcast_id":"\(item.broadcastId)","distribution_hash":"\(item.distributionHash)","circle_slot":\(slotVal),"kind":\(kindVal),"ciphertext":"\(item.ciphertextB64)","sealed_header":"\(item.sealedHeaderB64)","media_blob_id":null,"silent":true,"created_at":"\(item.createdAtIso)","expires_at":"\(item.expiresAtIso)"}
+                            {"broadcast_id":"\(item.broadcastId)","distribution_hash":"\(item.distributionHash)","circle_slot":\(slotVal),"kind":\(kindVal),"ciphertext":"\(item.ciphertextB64)","sealed_header":"\(item.sealedHeaderB64)","media_blob_id":\(mediaVal),"silent":true,"created_at":"\(item.createdAtIso)","expires_at":"\(item.expiresAtIso)"}
                             """
                     }.joined(separator: ",")
                 }
@@ -382,5 +385,113 @@ final class BroadcastE2eeRoundtripTests: XCTestCase {
         }
         XCTAssertEqual(aliceStore.localState.activePayloads.count, 1, "failed publish must not create fake local card")
         XCTAssertEqual(aliceStore.lastSyncError, "service_unavailable")
+
+        // 5. Voice postcard publish forwards media_blob_id so server inserts recipient MediaGrant rows.
+        // Use a fresh client so step 4's deliberate HTTP 503 cooldown does not throttle immediate post-recovery publish checks.
+        failPublish.withLock { $0 = false }
+        let recoveryApiClient = try BroadcastsApiClient(
+            tokenProvider: ClosureBroadcastsTokenProvider { _ in "test-token" },
+            endpoint: endpoint,
+            protocolClasses: [RelayURLProtocol.self],
+            allowCleartextLoopbackForTests: true
+        )
+        let postcardBlobId = UUID().uuidString.lowercased()
+        let postcardSha = String(repeating: "a", count: 64)
+        let postcardReceipt = try await aliceStore.publishEncryptedBroadcast(
+            content: .voicePostcard(
+                VoicePostcardPayload(
+                    mediaBlobId: postcardBlobId,
+                    mediaSha256: postcardSha,
+                    mimeType: "audio/mp4",
+                    durationMs: 4_000,
+                    waveformSamples: [24, 48, 36],
+                    transcriptHint: nil
+                )
+            ),
+            apiClient: recoveryApiClient,
+            device: aliceHeaders,
+            mediaBlobId: postcardBlobId,
+            nowMs: nowMs + 10
+        ) { bid, keyB64, senderName in
+            let headerData = BroadcastSealedHeader(
+                broadcastId: bid, keyB64: keyB64, senderName: senderName
+            ).encodeJson()
+            let sealed = try XCTUnwrap(
+                aliceCore.encryptOpaqueSealed(headerData, for: bob, now: nowMs + 10))
+            return [
+                BroadcastRecipientWireTarget(
+                    recipientId: bob.uuidString.lowercased(),
+                    recipientDeviceId: bobCore.device.id.uuidString.lowercased(),
+                    sealedHeader: sealed
+                )
+            ]
+        }
+        let sentPostcardBid = try XCTUnwrap(postcardReceipt?.broadcastId)
+        let storedPostcard = relayItems.withLock { items in
+            items.first { $0.broadcastId == sentPostcardBid }
+        }
+        XCTAssertEqual(storedPostcard?.mediaBlobId, postcardBlobId)
+        XCTAssertEqual(
+            BroadcastVoicePostcardPlayer.downloadErrorMessage(
+                for: BroadcastsApiError(status: 404, code: "not_found")
+            ),
+            String(localized: "This voice postcard is no longer available.")
+        )
+        XCTAssertEqual(
+            Floor1BroadcastsView.userFacingErrorMessage(
+                for: String(localized: "This voice postcard is no longer available.")
+            ),
+            String(localized: "This voice postcard is no longer available.")
+        )
+        XCTAssertEqual(
+            Floor1BroadcastsView.userFacingErrorMessage(for: "service_unavailable"),
+            String(localized: "Couldn’t reach your circle right now. Please try again.")
+        )
+
+        // 6. Circle moment (photo / <= 15s Video Circle) MUST also forward media_blob_id for recipient MediaGrant rows.
+        let momentBlobId = UUID().uuidString.lowercased()
+        let momentContent = BroadcastInnerContent.circleMoment(
+            CircleMomentPayload(
+                mediaBlobId: momentBlobId.uppercased(),
+                mediaSha256: String(repeating: "b", count: 64),
+                mimeType: "video/mp4",
+                widthPx: 480,
+                heightPx: 480,
+                caption: "Golden hour walk",
+                thumbnailRef: nil
+            )
+        )
+        let extractedMomentBlobId = CircleBroadcastPublisher.mediaBlobId(for: momentContent)
+        XCTAssertEqual(extractedMomentBlobId, momentBlobId)
+        XCTAssertNil(
+            CircleBroadcastPublisher.mediaBlobId(
+                for: .statusNote(StatusNotePayload(text: "Text only", moodEmoji: "☕"))
+            )
+        )
+        let momentReceipt = try await aliceStore.publishEncryptedBroadcast(
+            content: momentContent,
+            apiClient: recoveryApiClient,
+            device: aliceHeaders,
+            mediaBlobId: extractedMomentBlobId,
+            nowMs: nowMs + 20
+        ) { bid, keyB64, senderName in
+            let headerData = BroadcastSealedHeader(
+                broadcastId: bid, keyB64: keyB64, senderName: senderName
+            ).encodeJson()
+            let sealed = try XCTUnwrap(
+                aliceCore.encryptOpaqueSealed(headerData, for: bob, now: nowMs + 20))
+            return [
+                BroadcastRecipientWireTarget(
+                    recipientId: bob.uuidString.lowercased(),
+                    recipientDeviceId: bobCore.device.id.uuidString.lowercased(),
+                    sealedHeader: sealed
+                )
+            ]
+        }
+        let sentMomentBid = try XCTUnwrap(momentReceipt?.broadcastId)
+        let storedMoment = relayItems.withLock { items in
+            items.first { $0.broadcastId == sentMomentBid }
+        }
+        XCTAssertEqual(storedMoment?.mediaBlobId, momentBlobId)
     }
 }

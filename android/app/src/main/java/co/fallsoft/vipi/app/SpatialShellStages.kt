@@ -183,9 +183,18 @@ internal fun SpatialFloor1BroadcastsStage(
                         store.routePrivateDmReply(broadcastId, replyText) { peerId, stub ->
                             val peerUuid =
                                 resolveSpatialPeerUuid(peerId, chat) ?: return@routePrivateDmReply
-                            val outgoingText = formatBroadcastReplyMessage(stub)
-                            if (outgoingText.isNotBlank() && chat != null) {
-                                chat.send(outgoingText, peerUuid)
+                            val cleanReply = stub.replyText.trim()
+                            if (cleanReply.isNotEmpty() && chat != null) {
+                                val features =
+                                    co.fallsoft.vipi.chat.buildBroadcastReplyFeatures(
+                                        stub,
+                                        peerUuid,
+                                    )
+                                if (features != null) {
+                                    chat.sendWithFeatures(cleanReply, peerUuid, features)
+                                } else {
+                                    chat.send(cleanReply, peerUuid)
+                                }
                                 chat.requestSynchronize()
                                 store.markDmReplyStubDispatched(stub.broadcastId)
                             }
@@ -802,15 +811,6 @@ internal fun SpatialAuxiliarySheetHost(
             Spacer(Modifier.height(16.dp))
         }
     }
-}
-
-private fun formatBroadcastReplyMessage(
-    stub: co.fallsoft.vipi.broadcasts.BroadcastDmReplyStub
-): String {
-    val cleanReply = stub.replyText.trim()
-    if (cleanReply.isEmpty()) return ""
-    val quote = stub.previewSnippet.trim().replace('\n', ' ').take(80)
-    return if (quote.isNotEmpty()) "> $quote\n\n$cleanReply" else cleanReply
 }
 
 internal fun resolveSpatialPeerUuid(rawPeer: String, chat: ChatSession?): UUID? {

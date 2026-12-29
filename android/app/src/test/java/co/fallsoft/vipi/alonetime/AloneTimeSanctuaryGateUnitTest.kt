@@ -158,6 +158,7 @@ class AloneTimeSanctuaryGateUnitTest {
         first.startSessionWithDuration(durationMs = durationMs, nowMs = now)
         assertTrue(first.sessionState.phase.isSanctuaryActive)
         assertEquals(5, first.remainingSessionMinutes(now))
+        first.flushPendingWrites()
 
         // Reload fresh instance from disk — short_override_ends_ms must survive restart
         val reloaded =
@@ -196,5 +197,78 @@ class AloneTimeSanctuaryGateUnitTest {
         } finally {
             otherDir.deleteRecursively()
         }
+    }
+
+    @Test
+    fun `advanceClock skips disk writes and gate publish when state is unchanged`() {
+        var now = 3_000_000L
+        var persistRuns = 0
+        val countingExecutor =
+            java.util.concurrent.Executor { task ->
+                persistRuns++
+                task.run()
+            }
+        val store =
+            AloneTimeLocalStore(
+                noBackupFilesDir = tempDir,
+                selfPeerId = "self",
+                clockMs = { now },
+                persistExecutor = countingExecutor,
+            )
+        store.startSessionWithDuration(durationMs = 15L * 60_000L, nowMs = now)
+        val afterStart = persistRuns
+        assertTrue(afterStart > 0)
+
+        // Advancing clock mid-session must not rewrite session/cooldown files on every 1Hz tick.
+        for (sec in 1..5) {
+            now += 1_000L
+            store.advanceClock(nowMs = now)
+        }
+        assertEquals(afterStart, persistRuns)
+
+        // Advancing past expiry DOES persist the state transition.
+        now += 20L * 60_000L
+        store.advanceClock(nowMs = now)
+        assertTrue(persistRuns > afterStart)
+    }
+
+    @Test
+    fun `erasure blocks queued pre-erasure writes from recreating directory`() {
+        val now = 4_000_000L
+        val queued = java.util.Collections.synchronizedList(ArrayList<Runnable>())
+        val manualExecutor = java.util.concurrent.Executor { task -> queued.add(task) }
+        val store =
+            AloneTimeLocalStore(
+                noBackupFilesDir = tempDir,
+                selfPeerId = "self",
+                clockMs = { now },
+                persistExecutor = manualExecutor,
+            )
+        store.startSessionWithDuration(durationMs = 15L * 60_000L, nowMs = now)
+        assertTrue(queued.isNotEmpty())
+        val staleWrites = queued.toList()
+        queued.clear()
+
+        // Run erasure directly using a separate store check (skip flush deadlock on manual queue).
+        val erasureThread = Thread {
+            AloneTimeLocalStore.clearForAccountDeletion(tempDir, null)
+        }
+            .apply { start() }
+        // Drain queued tasks while erasure waits for flush barrier.
+        val deadline = System.currentTimeMillis() + 2_000L
+        while (erasureThread.isAlive && System.currentTimeMillis() < deadline) {
+            val next = synchronized(queued) { queued.removeFirstOrNull() }
+            if (next != null) {
+                next.run()
+            } else {
+                Thread.sleep(5L)
+            }
+        }
+        erasureThread.join(2_000L)
+        assertFalse(File(tempDir, AloneTimeLocalStore.DIR_NAME).exists())
+
+        // Re-running a captured stale write must NOT recreate the erased directory.
+        staleWrites.forEach(Runnable::run)
+        assertFalse(File(tempDir, AloneTimeLocalStore.DIR_NAME).exists())
     }
 }

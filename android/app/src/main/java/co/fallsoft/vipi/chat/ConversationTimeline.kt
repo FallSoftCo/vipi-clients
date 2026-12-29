@@ -49,8 +49,10 @@ import java.util.UUID
 import kotlin.math.ceil
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
@@ -391,28 +393,26 @@ internal suspend fun jumpToQuotedTimelineMessage(
     }
 }
 
-internal fun loadEarlierTimelineMessages(
-    context: Context,
-    chat: ChatSession,
-    peer: UUID,
-    list: LazyListState,
-    messages: List<ChatItem>,
-    onMessagesUpdate: (List<ChatItem>) -> Unit,
-    onEarlierAvailable: (Boolean) -> Unit,
-    onFollowingLatestChange: (Boolean) -> Unit,
-    onError: (String) -> Unit,
-    unreadDigest: UnreadDigest? = null,
-) {
-    try {
-        val existing = messages.map { it.id }.toSet()
-        val anchor = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key in existing }
-        val page = chat.messages(peer, messages.minOfOrNull { it.cursor })
-        val merged =
-            (page.filter { it.id !in existing } + messages).sortedWith(ChatItem.ascendingComparator)
-        onMessagesUpdate(merged)
-        onEarlierAvailable(page.size == 50)
-        if (anchor != null) {
-            onFollowingLatestChange(false)
+internal data class EarlierTimelinePageResult(
+    val merged: List<ChatItem>,
+    val newOlderItems: List<ChatItem>,
+    val earlierAvailable: Boolean,
+    val targetIndex: Int,
+)
+
+internal fun mergeNewOlderTimelineItems(
+    newOlderItems: List<ChatItem>,
+    latestMessages: List<ChatItem>,
+    anchorKey: Any?,
+    unreadDigest: UnreadDigest?,
+): Pair<List<ChatItem>, Int> {
+    val latestIds = latestMessages.mapTo(HashSet(latestMessages.size)) { it.id }
+    val merged =
+        (newOlderItems.filter { it.id !in latestIds } + latestMessages).sortedWith(
+            ChatItem.ascendingComparator
+        )
+    val targetIndex =
+        if (anchorKey != null) {
             val entries =
                 buildTimelineEntries(
                     merged,
@@ -420,11 +420,135 @@ internal fun loadEarlierTimelineMessages(
                     { it.id },
                     unreadDigest = unreadDigest,
                 )
-            val targetIndex = timelineItemIndexForId(entries, anchor.key, leadingItemCount = 1)
-            if (targetIndex >= 0) list.requestScrollToItem(targetIndex, -anchor.offset)
+            timelineItemIndexForId(entries, anchorKey, leadingItemCount = 1)
+        } else {
+            -1
         }
+    return merged to targetIndex
+}
+
+internal suspend fun fetchAndMergeEarlierTimelinePage(
+    ioDispatcher: kotlinx.coroutines.CoroutineDispatcher,
+    currentMessages: List<ChatItem>,
+    anchorKey: Any?,
+    unreadDigest: UnreadDigest?,
+    fetchPage: (beforeCursor: String?) -> List<ChatItem>,
+): EarlierTimelinePageResult =
+    withContext(ioDispatcher) {
+        val existing = currentMessages.mapTo(HashSet(currentMessages.size)) { it.id }
+        val beforeCursor = currentMessages.minOfOrNull { it.cursor }
+        val page = fetchPage(beforeCursor)
+        val newOlderItems = page.filter { it.id !in existing }
+        val (merged, targetIndex) =
+            mergeNewOlderTimelineItems(newOlderItems, currentMessages, anchorKey, unreadDigest)
+        EarlierTimelinePageResult(
+            merged = merged,
+            newOlderItems = newOlderItems,
+            earlierAvailable = page.size == 50,
+            targetIndex = targetIndex,
+        )
+    }
+
+internal suspend fun loadEarlierTimelineMessages(
+    context: Context,
+    chat: ChatSession,
+    peer: UUID,
+    list: LazyListState,
+    currentMessages: () -> List<ChatItem>,
+    onMessagesUpdate: (List<ChatItem>) -> Unit,
+    onEarlierAvailable: (Boolean) -> Unit,
+    onFollowingLatestChange: (Boolean) -> Unit,
+    onError: (String) -> Unit,
+    unreadDigest: UnreadDigest? = null,
+) {
+    try {
+        val snapshot = currentMessages()
+        val existing = snapshot.mapTo(HashSet(snapshot.size)) { it.id }
+        val anchor = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key in existing }
+        val result =
+            fetchAndMergeEarlierTimelinePage(
+                ioDispatcher = chat.ioDispatcher,
+                currentMessages = snapshot,
+                anchorKey = anchor?.key,
+                unreadDigest = unreadDigest,
+                fetchPage = { before -> chat.messages(peer, before) },
+            )
+        var mergedBase = snapshot
+        var finalResult = result
+        while (true) {
+            val latest = currentMessages()
+            if (latest === mergedBase) break
+            val (remerged, targetIndex) =
+                withContext(chat.ioDispatcher) {
+                    mergeNewOlderTimelineItems(
+                        result.newOlderItems,
+                        latest,
+                        anchor?.key,
+                        unreadDigest,
+                    )
+                }
+            mergedBase = latest
+            finalResult = result.copy(merged = remerged, targetIndex = targetIndex)
+        }
+        onMessagesUpdate(finalResult.merged)
+        onEarlierAvailable(finalResult.earlierAvailable)
+        if (anchor != null) {
+            onFollowingLatestChange(false)
+            if (finalResult.targetIndex >= 0) {
+                list.requestScrollToItem(finalResult.targetIndex, -anchor.offset)
+            }
+        }
+    } catch (cancel: CancellationException) {
+        throw cancel
     } catch (_: Exception) {
         onError(context.getString(R.string.chat_earlier_open_failed))
+    }
+}
+
+@Composable
+internal fun rememberLoadEarlierTimelineAction(
+    context: Context,
+    chat: ChatSession,
+    peer: UUID,
+    list: LazyListState,
+    scope: kotlinx.coroutines.CoroutineScope,
+    currentMessages: () -> List<ChatItem>,
+    onMessagesUpdate: (List<ChatItem>) -> Unit,
+    onEarlierAvailable: (Boolean) -> Unit,
+    onFollowingLatestChange: (Boolean) -> Unit,
+    onError: (String) -> Unit,
+    unreadDigest: () -> UnreadDigest?,
+): () -> Unit {
+    var activeJob by remember(peer) { mutableStateOf<Job?>(null) }
+    DisposableEffect(peer) {
+        onDispose {
+            activeJob?.cancel()
+            activeJob = null
+        }
+    }
+    return {
+        if (activeJob?.isActive != true) {
+            var launched: Job? = null
+            launched = scope.launch {
+                try {
+                    loadEarlierTimelineMessages(
+                        context = context,
+                        chat = chat,
+                        peer = peer,
+                        list = list,
+                        currentMessages = currentMessages,
+                        onMessagesUpdate = onMessagesUpdate,
+                        onEarlierAvailable = onEarlierAvailable,
+                        onFollowingLatestChange = onFollowingLatestChange,
+                        onError = onError,
+                        unreadDigest = unreadDigest(),
+                    )
+                } finally {
+                    if (activeJob === launched) activeJob = null
+                }
+            }
+            activeJob = launched
+        }
     }
 }
 

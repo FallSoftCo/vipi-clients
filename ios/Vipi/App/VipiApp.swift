@@ -114,6 +114,7 @@ import VipiCore
                     pendingProtectedDataReload: authentication.pendingProtectedDataReload,
                     isInPlaceGuestClaim: authentication.consumeInPlaceGuestClaimFlag())
                 if accountSignedOut || accountSwitched {
+                    DecodedImageCache.shared.handleMemoryWarning()
                     if accountSignedOut {
                         SessionKeepAlive.shared.cancel()
                     }

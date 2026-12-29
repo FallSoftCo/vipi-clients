@@ -7,21 +7,22 @@ struct WalkieAvatarAudioPulseHaloView: View {
     let visualState: WalkieMorphingCircleVisualState
 
     var body: some View {
-        let base = WalkieSwipeRowMath.avatarRestingDiameterPt
+        let base: CGFloat = 46
+        let clampedScale = min(1.26, max(1.0, visualState.avatarPulseScale))
         ZStack {
             Circle()
-                .fill(VipiDesign.highlight.opacity(Double(visualState.avatarPulseAlpha) * 0.35))
+                .fill(VipiDesign.highlight.opacity(Double(visualState.avatarPulseAlpha) * 0.30))
                 .frame(width: base, height: base)
-                .scaleEffect(visualState.avatarPulseScale)
+                .scaleEffect(clampedScale)
             Circle()
                 .stroke(
                     VipiDesign.highlight.opacity(Double(visualState.avatarPulseAlpha)),
-                    lineWidth: 2.5
+                    lineWidth: 2
                 )
                 .frame(width: base, height: base)
-                .scaleEffect(visualState.avatarPulseScale)
+                .scaleEffect(clampedScale)
         }
-        .padding(.leading, 16)
+        .frame(width: base, height: base)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }

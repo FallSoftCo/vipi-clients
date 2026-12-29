@@ -13,6 +13,7 @@ import android.graphics.Rect
 import android.graphics.Typeface
 import android.system.Os
 import androidx.core.app.Person
+import androidx.core.content.LocusIdCompat
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
@@ -530,7 +531,8 @@ internal object NotificationAvatarIcons {
                 .setClassName(context, "co.fallsoft.vipi.MainActivity")
                 .setAction(Intent.ACTION_VIEW)
                 .putExtra(EXTRA_DIRECT_SHARE_TARGET_ID, targetId)
-        return ShortcutInfoCompat.Builder(context, shortcutIdFor(targetId))
+        val shortcutId = shortcutIdFor(targetId)
+        return ShortcutInfoCompat.Builder(context, shortcutId)
             .setShortLabel(safeLabel.take(24))
             .setLongLabel(safeLabel)
             .setRank(rank)
@@ -539,6 +541,7 @@ internal object NotificationAvatarIcons {
             }
             .setPerson(person)
             .setLongLived(true)
+            .setLocusId(LocusIdCompat(shortcutId))
             .apply { if (icon != null) setIcon(icon) }
             .setIntent(intent)
             .build()

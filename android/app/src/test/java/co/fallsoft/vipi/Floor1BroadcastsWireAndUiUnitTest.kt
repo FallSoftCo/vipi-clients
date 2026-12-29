@@ -530,6 +530,7 @@ class Floor1BroadcastsWireAndUiUnitTest {
             assertEquals("direct_1to1", routedThreadKind)
 
             // Reload from disk verifies persistence & zero-vault-key widget snapshot.
+            store.flushPendingWrites()
             val reloaded =
                 BroadcastsLocalStore(
                     noBackupFilesDir = tempRoot,
@@ -593,4 +594,171 @@ class Floor1BroadcastsWireAndUiUnitTest {
             }
         }
     }
+
+    @Test
+    fun broadcastMediaBlobIdAndStructuredReplyQuoteMatchIosParity() {
+        val blobId = "77777777-7777-4777-8777-777777777777"
+        val broadcastId = "11111111-1111-4111-8111-111111111111"
+        val peerId = java.util.UUID.fromString("22222222-2222-4222-8222-222222222222")
+        val voiceContent =
+            BroadcastInnerContent.VoicePostcard(
+                mediaBlobId = blobId,
+                mediaSha256 = "a".repeat(64),
+                mimeType = "audio/mp4",
+                durationMs = 9_600L,
+                waveformSamples = listOf(20, 45, 70),
+                transcriptHint = null,
+            )
+        val momentContent =
+            BroadcastInnerContent.CircleMoment(
+                mediaBlobId = blobId,
+                mediaSha256 = "b".repeat(64),
+                mimeType = "image/jpeg",
+                widthPx = 1080,
+                heightPx = 1350,
+                caption = "Coffee",
+                thumbnailRef = null,
+            )
+        assertEquals(
+            blobId,
+            co.fallsoft.vipi.chat.CircleBroadcastPublisher.resolveBroadcastMediaBlobId(
+                voiceContent
+            ),
+        )
+        assertEquals(
+            blobId,
+            co.fallsoft.vipi.chat.CircleBroadcastPublisher.resolveBroadcastMediaBlobId(
+                momentContent
+            ),
+        )
+        assertNull(
+            co.fallsoft.vipi.chat.CircleBroadcastPublisher.resolveBroadcastMediaBlobId(
+                BroadcastInnerContent.StatusNote(text = "Calm evening", moodEmoji = "🌙")
+            )
+        )
+
+        val nowMs = 1_766_652_000_000L
+        val record =
+            DecryptedBroadcastRecord(
+                authenticatedSenderId = peerId.toString(),
+                senderDisplayName = "Maya",
+                envelope =
+                    BroadcastInnerEnvelope(
+                        broadcastId = broadcastId,
+                        sentAtMs = nowMs - 10_000L,
+                        expiresAtMs = nowMs + 3_600_000L,
+                        audienceSubsetId = "circle.close",
+                        keyEpoch = 1,
+                        content = voiceContent,
+                    ),
+                receivedAtMs = nowMs,
+            )
+        val stubRes =
+            co.fallsoft.vipi.broadcasts.BroadcastsDeckEngine.buildPrivateDmReplyStub(
+                record = record,
+                selfUserId = "self-user",
+                replyText = "Sounds so peaceful!",
+                nowMs = nowMs,
+            )
+        assertTrue(stubRes is BroadcastCodecResult.Ok)
+        val stub = (stubRes as BroadcastCodecResult.Ok).value
+        assertEquals("Voice postcard (10s)", stub.previewSnippet)
+
+        val features = co.fallsoft.vipi.chat.buildBroadcastReplyFeatures(stub, peerId)
+        assertNotNull(features)
+        val reply = features!!.reply
+        assertNotNull(reply)
+        assertEquals(java.util.UUID.fromString(broadcastId), reply!!.message)
+        assertEquals(peerId, reply.sender)
+        assertEquals("text", reply.kind)
+        assertEquals("Voice postcard (10s)", reply.excerpt)
+    }
+
+    @Test
+    fun publishPreparedBroadcastSerializesMediaBlobIdOnWire() =
+        kotlinx.coroutines.runBlocking {
+            val blobId = "77777777-7777-4777-8777-777777777777"
+            val broadcastId = "33333333-3333-4333-8333-333333333333"
+            val nowMs = 1_766_652_000_000L
+            var capturedBody = ""
+            val server =
+                com.sun.net.httpserver.HttpServer.create(
+                    java.net.InetSocketAddress("127.0.0.1", 0),
+                    0,
+                )
+            server.createContext("/v1/broadcasts") { ex ->
+                capturedBody = ex.requestBody.readBytes().toString(Charsets.UTF_8)
+                val resp =
+                    """{"broadcast_id":"$broadcastId","delivered_count":1,"expires_at":"2026-12-26T12:00:00+00:00","silent":true}"""
+                        .toByteArray(Charsets.UTF_8)
+                ex.responseHeaders.add("Content-Type", "application/json")
+                ex.sendResponseHeaders(200, resp.size.toLong())
+                ex.responseBody.use { it.write(resp) }
+            }
+            server.start()
+            val tempRoot = Files.createTempDirectory("vipi-broadcast-media-blob-").toFile()
+            try {
+                val store =
+                    BroadcastsLocalStore(
+                        noBackupFilesDir = tempRoot,
+                        prefs = null,
+                        selfUserId = "44444444-4444-4444-8444-444444444444",
+                        clockMs = { nowMs },
+                    )
+                val apiClient =
+                    BroadcastsApiClient(
+                        tokenProvider = { "tok-loopback" },
+                        endpoint = "http://127.0.0.1:${server.address.port}",
+                        allowCleartextLoopbackForTests = true,
+                    )
+                val voice =
+                    BroadcastInnerContent.VoicePostcard(
+                        mediaBlobId = blobId,
+                        mediaSha256 = "c".repeat(64),
+                        mimeType = "audio/mp4",
+                        durationMs = 9_600L,
+                        waveformSamples = listOf(25, 50, 75),
+                        transcriptHint = null,
+                    )
+                val env =
+                    BroadcastInnerEnvelope(
+                        broadcastId = broadcastId,
+                        sentAtMs = nowMs,
+                        expiresAtMs = nowMs + 86_400_000L,
+                        audienceSubsetId = "circle.close",
+                        keyEpoch = 1,
+                        content = voice,
+                    )
+                val device =
+                    co.fallsoft.vipi.transport.DeviceCredential(
+                        java.util.UUID.fromString("55555555-5555-4555-8555-555555555555"),
+                        "tok-device",
+                    )
+                store.publishPreparedBroadcast(
+                    co.fallsoft.vipi.broadcasts.PreparedBroadcastPublishRequest(
+                        envelope = env,
+                        ciphertext = ByteArray(48) { idx -> (idx + 7).toByte() },
+                        recipients =
+                            listOf(
+                                BroadcastRecipientWireTarget(
+                                    recipientId = "66666666-6666-4666-8666-666666666666",
+                                    recipientDeviceId = "88888888-8888-4888-8888-888888888888",
+                                    sealedHeader = ByteArray(48) { idx -> (idx + 1).toByte() },
+                                )
+                            ),
+                        apiClient = apiClient,
+                        device = device,
+                        mediaBlobId = blobId,
+                        nowMs = nowMs,
+                    )
+                )
+                store.flushPendingWrites()
+                val bodyJson = org.json.JSONObject(capturedBody)
+                assertEquals(blobId, bodyJson.optString("media_blob_id"))
+            } finally {
+                server.stop(0)
+                BroadcastsLocalStore.clearForAccountDeletion(tempRoot, null)
+                tempRoot.deleteRecursively()
+            }
+        }
 }

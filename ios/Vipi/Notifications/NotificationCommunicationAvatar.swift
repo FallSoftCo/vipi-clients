@@ -3,6 +3,7 @@ import CoreText
 import Foundation
 import ImageIO
 import Intents
+import os
 import UniformTypeIdentifiers
 import UserNotifications
 
@@ -311,6 +312,16 @@ enum NotificationCommunicationAvatar {
             contactIdentifier: senderID,
             customIdentifier: senderID
         )
+        let selfID = senderID.caseInsensitiveCompare("self") == .orderedSame ? "me" : "self"
+        let selfRecipient = INPerson(
+            personHandle: INPersonHandle(value: selfID, type: .unknown),
+            nameComponents: nil,
+            displayName: String(localized: "Me"),
+            image: nil,
+            contactIdentifier: selfID,
+            customIdentifier: selfID,
+            isMe: true
+        )
         if isGroup {
             let cleanTitle = threadTitle.trimmingCharacters(in: .whitespacesAndNewlines)
             let groupTitle = cleanTitle.isEmpty ? String(localized: "Group") : cleanTitle
@@ -318,15 +329,6 @@ enum NotificationCommunicationAvatar {
                 seed: conversationID,
                 displayName: groupTitle,
                 photoData: groupPhotoData
-            )
-            let selfID = senderID.caseInsensitiveCompare("self") == .orderedSame ? "me" : "self"
-            let selfRecipient = INPerson(
-                personHandle: INPersonHandle(value: selfID, type: .unknown),
-                nameComponents: nil,
-                displayName: String(localized: "Me"),
-                image: nil,
-                contactIdentifier: selfID,
-                customIdentifier: selfID
             )
             let intent = INSendMessageIntent(
                 recipients: [sender, selfRecipient],
@@ -347,7 +349,7 @@ enum NotificationCommunicationAvatar {
             return intent
         }
         let intent = INSendMessageIntent(
-            recipients: nil,
+            recipients: [selfRecipient],
             outgoingMessageType: .outgoingMessageText,
             content: nil,
             speakableGroupName: nil,
@@ -362,12 +364,93 @@ enum NotificationCommunicationAvatar {
         return intent
     }
 
-    /// Safely applies `display.updating(from: intent)` so missing communication entitlements or
-    /// simulator restrictions fall back cleanly without crashing or dropping content.
+    private final class InteractionBox: @unchecked Sendable {
+        let value: INInteraction
+        init(_ value: INInteraction) { self.value = value }
+    }
+
+    private final class DonationGate: @unchecked Sendable {
+        private let lock = NSLock()
+        private var finished = false
+        private var continuation: CheckedContinuation<Void, Never>?
+        private var timeoutTask: Task<Void, Never>?
+
+        func bind(continuation: CheckedContinuation<Void, Never>, timeoutTask: Task<Void, Never>) {
+            let shouldResumeNow = lock.withLock { () -> Bool in
+                if finished { return true }
+                self.continuation = continuation
+                self.timeoutTask = timeoutTask
+                return false
+            }
+            if shouldResumeNow {
+                timeoutTask.cancel()
+                continuation.resume()
+            }
+        }
+
+        func complete() {
+            let pair: (CheckedContinuation<Void, Never>?, Task<Void, Never>?) = lock.withLock {
+                guard !finished else { return (nil, nil) }
+                finished = true
+                let pending = continuation
+                let timer = timeoutTask
+                continuation = nil
+                timeoutTask = nil
+                return (pending, timer)
+            }
+            pair.1?.cancel()
+            pair.0?.resume()
+        }
+    }
+
+    /// Donates an incoming `INInteraction` with a hard wall-clock bound so a slow or unresponsive
+    /// Intents daemon never stalls the Notification Service Extension.
+    static func donateIncomingInteraction(
+        _ intent: INSendMessageIntent,
+        timeoutMilliseconds: Int64 = 1_500,
+        performDonate: (@Sendable (INInteraction, @escaping @Sendable (Error?) -> Void) -> Void)? = nil
+    ) async {
+        let interaction = INInteraction(intent: intent, response: nil)
+        interaction.direction = .incoming
+        let box = InteractionBox(interaction)
+        let gate = DonationGate()
+        let clampedTimeoutMs = max(1, timeoutMilliseconds)
+        await withTaskCancellationHandler {
+            await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+                let timeoutTask = Task {
+                    try? await Task.sleep(for: .milliseconds(clampedTimeoutMs))
+                    gate.complete()
+                }
+                gate.bind(continuation: continuation, timeoutTask: timeoutTask)
+                if let performDonate {
+                    performDonate(box.value) { _ in
+                        gate.complete()
+                    }
+                } else {
+                    box.value.donate { _ in
+                        gate.complete()
+                    }
+                }
+            }
+        } onCancel: {
+            gate.complete()
+        }
+    }
+
+    /// Safely donates the incoming interaction (bounded & fail-open) and applies
+    /// `display.updating(from: intent)` so missing communication entitlements or simulator
+    /// restrictions fall back cleanly without crashing or dropping content.
     static func applyCommunicationIntent(
         to content: UNMutableNotificationContent,
-        intent: INSendMessageIntent
-    ) -> UNMutableNotificationContent {
+        intent: INSendMessageIntent,
+        donationTimeoutMilliseconds: Int64 = 1_500,
+        performDonate: (@Sendable (INInteraction, @escaping @Sendable (Error?) -> Void) -> Void)? = nil
+    ) async -> UNMutableNotificationContent {
+        await donateIncomingInteraction(
+            intent,
+            timeoutMilliseconds: donationTimeoutMilliseconds,
+            performDonate: performDonate
+        )
         if let updated = try? content.updating(from: intent) as? UNMutableNotificationContent {
             return updated
         }

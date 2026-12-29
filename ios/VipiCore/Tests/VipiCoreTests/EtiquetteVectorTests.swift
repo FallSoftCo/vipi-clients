@@ -641,4 +641,52 @@ final class EtiquetteVectorTests: XCTestCase {
         XCTAssertEqual(guestDecision.sound, .none)
         XCTAssertFalse(guestDecision.isUrgentKnock)
     }
+
+    func testDeriveServerQuietWindowDisablesWhenNoValidDowntimeBlocksExist() {
+        let nowMs: Int64 = 1_767_225_600_000
+        let emptyOptIn = LocalRoutineSchedule(
+            tz: "America/New_York",
+            blocks: [],
+            shareRoutineHint: false,
+            serverQuietWindowEnabled: true,
+            exception: nil
+        )
+        let derivedEmpty = LocalRoutineEngine.deriveServerQuietWindow(schedule: emptyOptIn, nowMs: nowMs)
+        XCTAssertFalse(derivedEmpty.enabled)
+        XCTAssertTrue(derivedEmpty.blocksUtc.isEmpty)
+
+        // Non-downtime blocks only MUST also produce enabled == false so PUT /v1/devices/quiet-window never 400s.
+        let focusOnly = LocalRoutineSchedule(
+            tz: "UTC",
+            blocks: [
+                LocalRoutineBlock(
+                    id: "work-1", kind: .focus, zone: .work, vibe: .quiet,
+                    days: 0x7F, startMin: 540, endMin: 1020
+                )
+            ],
+            shareRoutineHint: false,
+            serverQuietWindowEnabled: true,
+            exception: nil
+        )
+        let derivedFocusOnly = LocalRoutineEngine.deriveServerQuietWindow(schedule: focusOnly, nowMs: nowMs)
+        XCTAssertFalse(derivedFocusOnly.enabled)
+        XCTAssertTrue(derivedFocusOnly.blocksUtc.isEmpty)
+
+        // Valid downtime block keeps enabled == true.
+        let withDowntime = LocalRoutineSchedule(
+            tz: "UTC",
+            blocks: [
+                LocalRoutineBlock(
+                    id: "sleep-1", kind: .downtime, zone: .home, vibe: .quiet,
+                    days: 0x7F, startMin: 1380, endMin: 420
+                )
+            ],
+            shareRoutineHint: false,
+            serverQuietWindowEnabled: true,
+            exception: nil
+        )
+        let derivedWithDowntime = LocalRoutineEngine.deriveServerQuietWindow(schedule: withDowntime, nowMs: nowMs)
+        XCTAssertTrue(derivedWithDowntime.enabled)
+        XCTAssertFalse(derivedWithDowntime.blocksUtc.isEmpty)
+    }
 }

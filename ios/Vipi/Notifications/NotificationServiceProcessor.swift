@@ -426,16 +426,10 @@ final class NotificationServiceProcessor: @unchecked Sendable {
                 finish(invocationID: invocationID, outcome: .fallback, reason: "grant_changed")
                 return
             }
-            finish(
-                invocationID: invocationID,
-                card: Display(
-                    account: grant.account, target: card.target, message: card.id,
-                    title: card.title, body: body, repeated: card.repeated,
-                    badgeCount: card.badgeCount, allowReply: card.allowReply,
-                    resolvedSound: card.resolvedSound, communication: card.communication,
-                    sanctuarySenderID: card.sanctuarySenderID),
-                outcome: resolution.outcome,
-                reason: resolution.reason)
+            await finalizeCardDisplay(
+                invocationID: invocationID, account: grant.account, card: card, body: body,
+                allowPreview: allowTranscriptPreview, startedAt: startedAt,
+                cancelState: cancelState, outcome: resolution.outcome, reason: resolution.reason)
         } catch let suppression as CallNotificationSuppression {
             let errLabel = Self.classifyNonPIIError(suppression)
             Self.logger.notice(
@@ -913,12 +907,36 @@ final class NotificationServiceProcessor: @unchecked Sendable {
         onFinish?(outcome, reason, decrypted, repeated)
     }
 
-    private func applySanctuaryGateIfNeeded(
-        to display: UNMutableNotificationContent,
+    private func finalizeCardDisplay(
+        invocationID: UUID,
+        account: UUID,
+        card: ResolvedCard,
+        body: String,
+        allowPreview: Bool,
+        startedAt: TimeInterval,
+        cancelState: OSAllocatedUnfairLock<Bool>,
+        outcome: FinishOutcome,
+        reason: String
+    ) async {
+        let displayCard = Display(
+            account: account, target: card.target, message: card.id,
+            title: card.title, body: body, repeated: card.repeated,
+            badgeCount: card.badgeCount, allowReply: card.allowReply,
+            resolvedSound: card.resolvedSound, communication: card.communication,
+            sanctuarySenderID: card.sanctuarySenderID)
+        let preparedContent = await prepareCommunicationContentIfAllowed(
+            invocationID: invocationID, card: displayCard, allowPreview: allowPreview,
+            startedAt: startedAt, cancelState: cancelState)
+        finish(
+            invocationID: invocationID, card: displayCard, preparedContent: preparedContent,
+            outcome: outcome, reason: reason)
+    }
+
+    private func isSanctuarySilenced(
         target: DisplayTarget,
         communication: CommunicationMetadata?,
         sanctuarySenderID explicitSenderID: String?
-    ) {
+    ) -> Bool {
         let sanctuarySenderID: String
         switch target {
         case .direct(let peer):
@@ -927,30 +945,21 @@ final class NotificationServiceProcessor: @unchecked Sendable {
             sanctuarySenderID = (explicitSenderID ?? communication?.senderID ?? "").lowercased()
         }
         let effectiveNowMs = nowMs?() ?? Int64(Date().timeIntervalSince1970 * 1_000)
-        if let gate = Self.loadSanctuaryGate(root: rootProvider()),
-            gate.silences(senderID: sanctuarySenderID, nowMs: effectiveNowMs)
-        {
-            display.sound = nil
-            display.interruptionLevel = .passive
-        }
+        guard let gate = Self.loadSanctuaryGate(root: rootProvider()) else { return false }
+        return gate.silences(senderID: sanctuarySenderID, nowMs: effectiveNowMs)
     }
 
-    private func finish(
-        invocationID: UUID,
-        card: Display? = nil,
-        suppressedCall: Bool = false,
-        suppressedMuted: Bool = false,
-        mutedBadgeCount: Int? = nil,
-        outcome: FinishOutcome = .fallback,
-        reason: String = "unspecified"
-    ) {
-        lock.lock()
-        let pending = activeRequests.removeValue(forKey: invocationID)
-        lock.unlock()
-        guard let pending else { return }
-        var result = pending.original
-        var resolvedOutcome = outcome
-        if let card, let display = pending.original.mutableCopy() as? UNMutableNotificationContent {
+    private func populateDisplayContent(_ display: UNMutableNotificationContent, for card: Display) -> Bool {
+        let silenced = isSanctuarySilenced(
+            target: card.target, communication: card.communication,
+            sanctuarySenderID: card.sanctuarySenderID)
+        if silenced {
+            display.title = ""
+            display.body = String(localized: "You have a new message.")
+            display.categoryIdentifier = ""
+            display.sound = nil
+            display.interruptionLevel = .passive
+        } else {
             display.title = card.title
             display.body = card.body
             display.categoryIdentifier = card.allowReply ? Self.replyCategoryIdentifier : ""
@@ -966,55 +975,102 @@ final class NotificationServiceProcessor: @unchecked Sendable {
                     display.sound = nil
                 }
             }
-            applySanctuaryGateIfNeeded(
-                to: display, target: card.target, communication: card.communication,
-                sanctuarySenderID: card.sanctuarySenderID)
-            if let badge = card.badgeCount, badge >= 0 {
-                display.badge = NSNumber(value: badge)
-            }
-            switch card.target {
-            case .direct(let peer):
-                display.threadIdentifier = "vipi-direct-\(peer.uuidString.lowercased())"
-                display.userInfo = [
-                    "kind": "inbox_changed", "local_account": card.account.uuidString,
-                    "local_peer": peer.uuidString, "local_message": card.message.uuidString
-                ]
-            case .group(let groupID):
-                display.threadIdentifier = "vipi-group-\(groupID.uuidString.lowercased())"
-                display.userInfo = [
-                    "kind": "inbox_changed", "local_account": card.account.uuidString,
-                    "vipi_group_id": groupID.uuidString.lowercased(), "local_message": card.message.uuidString
-                ]
-            }
-            let allowPreview = !NotificationCommunicationAvatar.isHiddenPreview(userInfo: pending.original.userInfo)
-            if allowPreview, let comm = card.communication, comm.isKnownSender {
-                let isGroup: Bool
-                let conversationID: String
-                switch card.target {
-                case .direct(let peer):
-                    isGroup = false
-                    conversationID = peer.uuidString.lowercased()
-                case .group(let groupID):
-                    isGroup = true
-                    conversationID = groupID.uuidString.lowercased()
-                }
-                if let intent = NotificationCommunicationAvatar.buildCommunicationIntent(
-                    conversationID: conversationID,
-                    isGroup: isGroup,
-                    threadTitle: card.title,
-                    senderID: comm.senderID,
-                    senderName: comm.senderName,
-                    senderPhotoData: comm.senderAvatarJPEG,
-                    isKnownSender: comm.isKnownSender,
-                    allowPreview: allowPreview
-                ) {
-                    result = NotificationCommunicationAvatar.applyCommunicationIntent(to: display, intent: intent)
-                } else {
-                    result = display
-                }
-            } else {
-                result = display
-            }
+        }
+        if let badge = card.badgeCount, badge >= 0 {
+            display.badge = NSNumber(value: badge)
+        }
+        switch card.target {
+        case .direct(let peer):
+            display.threadIdentifier = "vipi-direct-\(peer.uuidString.lowercased())"
+            display.userInfo = [
+                "kind": "inbox_changed", "local_account": card.account.uuidString,
+                "local_peer": peer.uuidString, "local_message": card.message.uuidString
+            ]
+        case .group(let groupID):
+            display.threadIdentifier = "vipi-group-\(groupID.uuidString.lowercased())"
+            display.userInfo = [
+                "kind": "inbox_changed", "local_account": card.account.uuidString,
+                "vipi_group_id": groupID.uuidString.lowercased(), "local_message": card.message.uuidString
+            ]
+        }
+        return silenced
+    }
+
+    private func activeOriginalContent(for invocationID: UUID) -> UNNotificationContent? {
+        lock.lock()
+        defer { lock.unlock() }
+        return activeRequests[invocationID]?.original
+    }
+
+    private func prepareCommunicationContentIfAllowed(
+        invocationID: UUID,
+        card: Display,
+        allowPreview: Bool,
+        startedAt: TimeInterval,
+        cancelState: OSAllocatedUnfairLock<Bool>
+    ) async -> UNMutableNotificationContent? {
+        guard !Task.isCancelled, !cancelState.withLock({ $0 }) else { return nil }
+        guard let original = activeOriginalContent(for: invocationID),
+            let display = original.mutableCopy() as? UNMutableNotificationContent
+        else { return nil }
+        let silenced = populateDisplayContent(display, for: card)
+        guard !silenced, allowPreview, let comm = card.communication, comm.isKnownSender else {
+            return display
+        }
+        let isGroup: Bool
+        let conversationID: String
+        switch card.target {
+        case .direct(let peer):
+            isGroup = false
+            conversationID = peer.uuidString.lowercased()
+        case .group(let groupID):
+            isGroup = true
+            conversationID = groupID.uuidString.lowercased()
+        }
+        guard
+            let intent = NotificationCommunicationAvatar.buildCommunicationIntent(
+                conversationID: conversationID,
+                isGroup: isGroup,
+                threadTitle: card.title,
+                senderID: comm.senderID,
+                senderName: comm.senderName,
+                senderPhotoData: comm.senderAvatarJPEG,
+                isKnownSender: comm.isKnownSender,
+                allowPreview: allowPreview
+            )
+        else {
+            return display
+        }
+        let remainingMs = Int64(max(0, remainingBudgetSeconds(since: startedAt) * 1_000.0))
+        let donationTimeoutMs = min(1_500, max(200, remainingMs / 2))
+        return await NotificationCommunicationAvatar.applyCommunicationIntent(
+            to: display,
+            intent: intent,
+            donationTimeoutMilliseconds: donationTimeoutMs
+        )
+    }
+
+    private func finish(
+        invocationID: UUID,
+        card: Display? = nil,
+        preparedContent: UNMutableNotificationContent? = nil,
+        suppressedCall: Bool = false,
+        suppressedMuted: Bool = false,
+        mutedBadgeCount: Int? = nil,
+        outcome: FinishOutcome = .fallback,
+        reason: String = "unspecified"
+    ) {
+        lock.lock()
+        let pending = activeRequests.removeValue(forKey: invocationID)
+        lock.unlock()
+        guard let pending else { return }
+        var result = pending.original
+        var resolvedOutcome = outcome
+        if let preparedContent {
+            result = preparedContent
+        } else if let card, let display = pending.original.mutableCopy() as? UNMutableNotificationContent {
+            _ = populateDisplayContent(display, for: card)
+            result = display
         } else if suppressedMuted,
             let display = pending.original.mutableCopy() as? UNMutableNotificationContent
         {

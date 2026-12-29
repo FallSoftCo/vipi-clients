@@ -9,7 +9,7 @@ public enum FriendInvitationLink {
         else { return nil }
         let prefix: String
         switch (parts.scheme?.lowercased(), parts.host?.lowercased()) {
-        case ("https", "api.mambovipi.app"): prefix = "/invite/"
+        case ("https", "api.mambovipi.app"), ("https", "mambovipi.app"): prefix = "/invite/"
         case ("co.fallsoft.vipi", "invite"): prefix = "/"
         default: return nil
         }

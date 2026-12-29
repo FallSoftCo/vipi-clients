@@ -1,9 +1,13 @@
 package co.fallsoft.vipi.core.slang
 
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.nio.file.Files
 import java.security.MessageDigest
 import java.util.Base64
+import java.util.zip.CRC32
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -363,5 +367,356 @@ class SlangPackVectorTest {
         } catch (_: IllegalArgumentException) {
             // Expected
         }
+    }
+
+    @Test
+    fun resolvesShortPhraseSourceLanguageHintAndGuardsEnglishAndOrdinaryProse() {
+        val vectors = loadVectors()
+        val esPack = Vsl1PackReader.fromBytes(decodePack(vectors, "es").first)
+        val frPack = Vsl1PackReader.fromBytes(decodePack(vectors, "fr").first)
+        val packs = mapOf("es" to esPack, "fr" to frPack)
+        val installed = listOf("es", "fr")
+        val provider: (String) -> Vsl1PackReader? = { packs[it] }
+
+        // 1. "no mames" with known=en, target=es (when LID wrongly predicts "en") -> "es" -> "no
+        // way"
+        val esHint =
+            SlangTranslationAugmenter.resolveSourceLanguageHint(
+                text = "no mames",
+                knownLang = "en",
+                targetLang = "es",
+                predictedLang = "en",
+                predictedConfidence = 0.91,
+                installedLanguages = installed,
+                packProvider = provider,
+            )
+        assertEquals("es", esHint)
+        val esToEn = SlangTranslationAugmenter.augment("no mames", esHint!!, "en", provider)
+        assertTrue("Expected DirectBypass, got $esToEn", esToEn is SlangAugmentResult.DirectBypass)
+        assertEquals("no way", (esToEn as SlangAugmentResult.DirectBypass).translated)
+
+        // 2. "no mames" with known=en, target=fr (with es.vsl1 + fr.vsl1) -> "es" -> two-hop es->fr
+        val frChatHint =
+            SlangTranslationAugmenter.resolveSourceLanguageHint(
+                text = "no mames",
+                knownLang = "en",
+                targetLang = "fr",
+                predictedLang = "en",
+                predictedConfidence = 0.90,
+                installedLanguages = installed,
+                packProvider = provider,
+            )
+        assertEquals("es", frChatHint)
+        val twoHopGolden =
+            SlangTranslationAugmenter.augment("no mames", frChatHint!!, "fr", provider)
+        assertTrue(twoHopGolden is SlangAugmentResult.DirectBypass)
+        assertEquals("pas question", (twoHopGolden as SlangAugmentResult.DirectBypass).translated)
+
+        // Two-hop es -> fr -> "pas possible" with a fr.vsl1 mapping "no way" -> "pas possible".
+        val customFrPack =
+            makeSyntheticVsl1Pack(
+                lang = "fr",
+                sec1 = emptyList(),
+                sec3 = listOf(SyntheticEntry("no way", "pas possible", "", "")),
+            )
+        val customPacks = mapOf("es" to esPack, "fr" to customFrPack)
+        val customHint =
+            SlangTranslationAugmenter.resolveSourceLanguageHint(
+                text = "no mames",
+                knownLang = "en",
+                targetLang = "fr",
+                predictedLang = "en",
+                predictedConfidence = 0.88,
+                installedLanguages = listOf("es", "fr"),
+                packProvider = { customPacks[it] },
+            )
+        assertEquals("es", customHint)
+        val twoHopCustom =
+            SlangTranslationAugmenter.augment("no mames", customHint!!, "fr") { customPacks[it] }
+        assertTrue(twoHopCustom is SlangAugmentResult.DirectBypass)
+        assertEquals("pas possible", (twoHopCustom as SlangAugmentResult.DirectBypass).translated)
+
+        // 3. "ntp, nos vemos manana" (ASCII without tilde) with known=en, target=es -> "es"
+        val ntpHint =
+            SlangTranslationAugmenter.resolveSourceLanguageHint(
+                text = "ntp, nos vemos manana",
+                knownLang = "en",
+                targetLang = "es",
+                predictedLang = "en",
+                predictedConfidence = 0.82,
+                installedLanguages = installed,
+                packProvider = provider,
+            )
+        assertEquals("es", ntpHint)
+        val ntpExpanded =
+            SlangTranslationAugmenter.augment("ntp, nos vemos manana", ntpHint!!, "en", provider)
+        assertEquals(
+            SlangAugmentResult.CanonicalizedForNmt("no te preocupes, nos vemos manana"),
+            ntpExpanded,
+        )
+
+        // 4. Zero false positives on English phrases, bare domains, English sentences, and ordinary
+        // Spanish — even if a rogue non-en pack listed English phrases in Sec 1!
+        val enPack =
+            makeSyntheticVsl1Pack(
+                lang = "en",
+                sec1 =
+                    listOf(
+                        SyntheticEntry("no way", "impossible", "no way", ""),
+                        SyntheticEntry("no worries", "don't worry", "no worries", ""),
+                    ),
+                sec3 = emptyList(),
+            )
+        val rogueEsPack =
+            makeSyntheticVsl1Pack(
+                lang = "es",
+                sec1 =
+                    listOf(
+                        SyntheticEntry("no way", "no way", "de ninguna manera", ""),
+                        SyntheticEntry("no worries", "no worries", "sin problema", ""),
+                    ),
+                sec3 = emptyList(),
+            )
+        for (packMap in
+            listOf(
+                packs,
+                mapOf("en" to enPack, "es" to rogueEsPack, "fr" to frPack),
+                mapOf("es" to rogueEsPack),
+            )) {
+            val mapProvider: (String) -> Vsl1PackReader? = { packMap[it] }
+            val mapInstalled = packMap.keys.sorted()
+            for (englishPhrase in listOf("no way", "no worries", "No way!", "No worries!")) {
+                assertNull(
+                    "English phrase '$englishPhrase' must never be stolen",
+                    SlangTranslationAugmenter.resolveSourceLanguageHint(
+                        text = englishPhrase,
+                        knownLang = "en",
+                        targetLang = "es",
+                        predictedLang = "en",
+                        predictedConfidence = 0.90,
+                        installedLanguages = mapInstalled,
+                        packProvider = mapProvider,
+                    ),
+                )
+            }
+        }
+        assertNull(
+            SlangTranslationAugmenter.resolveSourceLanguageHint(
+                text = "check pool.ntp.org tomorrow",
+                knownLang = "en",
+                targetLang = "es",
+                predictedLang = "en",
+                predictedConfidence = 0.95,
+                installedLanguages = installed,
+                packProvider = provider,
+            )
+        )
+        assertNull(
+            SlangTranslationAugmenter.resolveSourceLanguageHint(
+                text = "check ntp tomorrow",
+                knownLang = "en",
+                targetLang = "es",
+                predictedLang = "en",
+                predictedConfidence = 0.80,
+                installedLanguages = installed,
+                packProvider = provider,
+            )
+        )
+        assertNull(
+            SlangTranslationAugmenter.resolveSourceLanguageHint(
+                text = "mi padre llegó",
+                knownLang = "en",
+                targetLang = "es",
+                predictedLang = "es",
+                predictedConfidence = 0.95,
+                installedLanguages = installed,
+                packProvider = provider,
+            )
+        )
+        assertNull(
+            SlangTranslationAugmenter.resolveSourceLanguageHint(
+                text = "mi padre llegó",
+                knownLang = "en",
+                targetLang = "es",
+                predictedLang = null,
+                predictedConfidence = 0.0,
+                installedLanguages = installed,
+                packProvider = provider,
+            )
+        )
+
+        // 5. Cross-platform zero-FP guards (iOS a36278c4 parity):
+        // High-confidence English (>= 0.85) never triggers Sec 2; colliding English words/acronyms
+        // ("toy", "pr", "pb", "msg", "top", "grave", "super") never trigger Sec 1 or Sec 2 even
+        // when present in shipped/synthetic non-en packs; 3rd-language single tokens and entries
+        // without a real two-hop target bypass are rejected.
+        val collisionEsPack =
+            makeSyntheticVsl1Pack(
+                lang = "es",
+                sec1 =
+                    listOf(
+                        SyntheticEntry("top", "top", "genial", ""),
+                        SyntheticEntry("grave", "serious", "grave", ""),
+                        SyntheticEntry("super", "super", "genial", ""),
+                        SyntheticEntry("sin puente", "no bridge", "sin puente", ""),
+                    ),
+                sec2 =
+                    listOf(
+                        SyntheticEntry("toy", "estoy", "estoy", ""),
+                        SyntheticEntry("pr", "para", "para", ""),
+                        SyntheticEntry("pb", "problema", "problema", ""),
+                        SyntheticEntry("msg", "mensaje", "mensaje", ""),
+                        SyntheticEntry("ntp", "no te preocupes", "no te preocupes", ""),
+                    ),
+                sec3 = emptyList(),
+            )
+        val collisionPacks = mapOf("es" to collisionEsPack, "fr" to frPack)
+        val collisionProvider: (String) -> Vsl1PackReader? = { collisionPacks[it] }
+        for (englishCollision in
+            listOf(
+                "buy a toy",
+                "nice toy",
+                "open pr",
+                "merge pr",
+                "new pb",
+                "quick msg",
+                "top",
+                "grave",
+                "super",
+            )) {
+            for (target in listOf("es", "fr")) {
+                assertNull(
+                    "English collision '$englishCollision' must return null for target=$target",
+                    SlangTranslationAugmenter.resolveSourceLanguageHint(
+                        text = englishCollision,
+                        knownLang = "en",
+                        targetLang = target,
+                        predictedLang = "en",
+                        predictedConfidence = 0.70,
+                        installedLanguages = listOf("es", "fr"),
+                        packProvider = collisionProvider,
+                    ),
+                )
+            }
+        }
+        // High-confidence English (>= 0.85) unconditionally blocks Sec 2 even on non-English token.
+        assertNull(
+            SlangTranslationAugmenter.resolveSourceLanguageHint(
+                text = "ntp, nos vemos manana",
+                knownLang = "en",
+                targetLang = "es",
+                predictedLang = "en",
+                predictedConfidence = 0.86,
+                installedLanguages = listOf("es", "fr"),
+                packProvider = collisionProvider,
+            )
+        )
+        // 3rd-language multi-word Sec 1 phrase without a matching two-hop target Sec 3 entry is
+        // rejected.
+        assertNull(
+            SlangTranslationAugmenter.resolveSourceLanguageHint(
+                text = "sin puente",
+                knownLang = "en",
+                targetLang = "fr",
+                predictedLang = "en",
+                predictedConfidence = 0.60,
+                installedLanguages = listOf("es", "fr"),
+                packProvider = collisionProvider,
+            )
+        )
+    }
+
+    private data class SyntheticEntry(
+        val key: String,
+        val primary: String,
+        val canon: String,
+        val gloss: String,
+    )
+
+    private fun makeSyntheticVsl1Pack(
+        lang: String,
+        sec1: List<SyntheticEntry>,
+        sec3: List<SyntheticEntry>,
+        sec2: List<SyntheticEntry> = emptyList(),
+    ): Vsl1PackReader {
+        val pool = ByteArrayOutputStream()
+        fun intern(s: String): Pair<Int, Int> {
+            val bytes = s.toByteArray(Charsets.UTF_8)
+            val off = pool.size()
+            pool.write(bytes)
+            return off to bytes.size
+        }
+        fun encodeSection(items: List<SyntheticEntry>): ByteArray {
+            val sorted =
+                items
+                    .map { SlangNormalizer.fnv1a64Str(it.key) to it }
+                    .sortedWith(
+                        compareBy<Pair<ULong, SyntheticEntry>> { it.first }.thenBy { it.second.key }
+                    )
+            val buf =
+                ByteBuffer.allocate(sorted.size * SlangNormalizer.VSL1_RECORD_SIZE)
+                    .order(ByteOrder.LITTLE_ENDIAN)
+            for ((hash, spec) in sorted) {
+                val (kOff, kLen) = intern(spec.key)
+                val (pOff, pLen) = intern(spec.primary)
+                val (cOff, cLen) = intern(spec.canon)
+                val (gOff, gLen) = intern(spec.gloss)
+                buf.putLong(hash.toLong())
+                buf.putInt(kOff)
+                buf.putShort(kLen.toShort())
+                buf.putShort(0)
+                buf.putInt(pOff)
+                buf.putShort(pLen.toShort())
+                buf.putShort(cLen.toShort())
+                buf.putInt(cOff)
+                buf.putInt(gOff)
+                buf.putShort(gLen.toShort())
+                buf.putShort(0)
+            }
+            return buf.array()
+        }
+        val s1Data = encodeSection(sec1)
+        val s2Data = encodeSection(sec2)
+        val s3Data = encodeSection(sec3)
+        val poolData = pool.toByteArray()
+        val s1Off = SlangNormalizer.VSL1_HEADER_SIZE
+        val s2Off = s1Off + s1Data.size
+        val s3Off = s2Off + s2Data.size
+        val poolOff = s3Off + s3Data.size
+
+        val payload = ByteArrayOutputStream()
+        payload.write(s1Data)
+        payload.write(s2Data)
+        payload.write(s3Data)
+        payload.write(poolData)
+        val payloadBytes = payload.toByteArray()
+
+        val crc = CRC32().apply { update(payloadBytes) }.value.toInt()
+        val header =
+            ByteBuffer.allocate(SlangNormalizer.VSL1_HEADER_SIZE).order(ByteOrder.LITTLE_ENDIAN)
+        header.put(
+            byteArrayOf('V'.code.toByte(), 'S'.code.toByte(), 'L'.code.toByte(), '1'.code.toByte())
+        )
+        header.putShort(1)
+        header.putShort(0)
+        val langBytes = lang.toByteArray(Charsets.UTF_8)
+        val paddedLang = ByteArray(8)
+        langBytes.copyInto(paddedLang, 0, 0, minOf(8, langBytes.size))
+        header.put(paddedLang)
+        header.putInt(s1Off)
+        header.putInt(sec1.size)
+        header.putInt(s2Off)
+        header.putInt(sec2.size)
+        header.putInt(s3Off)
+        header.putInt(sec3.size)
+        header.putInt(poolOff)
+        header.putInt(poolData.size)
+        header.putInt(crc)
+        header.put(ByteArray(12))
+
+        val full = ByteArray(header.capacity() + payloadBytes.size)
+        header.array().copyInto(full, 0)
+        payloadBytes.copyInto(full, header.capacity())
+        return Vsl1PackReader.fromBytes(full)
     }
 }

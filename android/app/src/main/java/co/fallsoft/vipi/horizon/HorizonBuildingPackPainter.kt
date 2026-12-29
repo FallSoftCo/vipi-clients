@@ -31,7 +31,10 @@ object HorizonPackRenderCache {
     private const val MAX_PATH_ENTRIES = 1024
     private const val MAX_COLOR_ENTRIES = 512
     private const val MAX_GRADIENT_ENTRIES = 512
-    private const val MAX_BUILDING_SPRITE_ENTRIES = 32
+    internal const val MAX_BUILDING_SPRITE_ENTRIES = 64
+    internal const val MAX_BUILDING_SPRITE_BYTES = 24L * 1024L * 1024L
+    internal const val WIDTH_BUCKET_STEP_PX = 4
+    internal const val GLOW_BUCKET_STEPS = 10
 
     internal data class BuildingSpriteKey(
         val buildingId: String,
@@ -45,7 +48,10 @@ object HorizonPackRenderCache {
         val widthPx: Int,
         val heightPx: Int,
         val groundOffsetPx: Float,
-    )
+    ) {
+        val byteSize: Long
+            get() = widthPx.toLong() * heightPx.toLong() * 4L
+    }
 
     private val lock = Any()
     private val pathCache =
@@ -65,11 +71,21 @@ object HorizonPackRenderCache {
                 eldest: MutableMap.MutableEntry<HorizonPackGradient, ParsedGradientStops?>?
             ): Boolean = size > MAX_GRADIENT_ENTRIES
         }
+    private var buildingSpriteTotalBytes: Long = 0L
     private val buildingSpriteCache =
-        object : LinkedHashMap<BuildingSpriteKey, CachedBuildingSprite>(16, 0.75f, true) {
+        object : LinkedHashMap<BuildingSpriteKey, CachedBuildingSprite>(64, 0.75f, true) {
             override fun removeEldestEntry(
                 eldest: MutableMap.MutableEntry<BuildingSpriteKey, CachedBuildingSprite>?
-            ): Boolean = size > MAX_BUILDING_SPRITE_ENTRIES
+            ): Boolean {
+                val shouldEvict =
+                    size > MAX_BUILDING_SPRITE_ENTRIES ||
+                        buildingSpriteTotalBytes > MAX_BUILDING_SPRITE_BYTES
+                if (shouldEvict && eldest != null) {
+                    buildingSpriteTotalBytes =
+                        (buildingSpriteTotalBytes - eldest.value.byteSize).coerceAtLeast(0L)
+                }
+                return shouldEvict
+            }
         }
 
     internal data class ParsedStop(val offset: Float, val rgb: Int, val alpha: Float)
@@ -92,12 +108,15 @@ object HorizonPackRenderCache {
 
     fun cachedBuildingSpriteCount(): Int = synchronized(lock) { buildingSpriteCache.size }
 
+    fun cachedBuildingSpriteBytes(): Long = synchronized(lock) { buildingSpriteTotalBytes }
+
     fun clearForTests() {
         synchronized(lock) {
             pathCache.clear()
             rgbCache.clear()
             gradientStopsCache.clear()
             buildingSpriteCache.clear()
+            buildingSpriteTotalBytes = 0L
         }
         pathCacheHits = 0L
         pathCacheMisses = 0L
@@ -114,10 +133,11 @@ object HorizonPackRenderCache {
         val vbW = building.viewBoxW.coerceAtLeast(1f)
         val vbH = building.viewBoxH.coerceAtLeast(1f)
         val rawW = ceil(targetWidthPx).toInt().coerceIn(16, 512)
-        val bucketW = ((rawW + 1) / 2) * 2
+        val bucketW =
+            ((rawW + WIDTH_BUCKET_STEP_PX - 1) / WIDTH_BUCKET_STEP_PX) * WIDTH_BUCKET_STEP_PX
         val safeGlow = if (nightGlow.isFinite()) nightGlow.coerceIn(0f, 1f) else 0f
         val safeAlpha = if (opacity.isFinite()) opacity.coerceIn(0f, 1f) else 1f
-        val glowBucket = (safeGlow * 20f).roundToInt()
+        val glowBucket = (safeGlow * GLOW_BUCKET_STEPS.toFloat()).roundToInt()
         val alphaBucket = (safeAlpha * 20f).roundToInt()
         if (alphaBucket < 1) return null
         val key = BuildingSpriteKey(building.id, bucketW, glowBucket, alphaBucket)
@@ -135,7 +155,7 @@ object HorizonPackRenderCache {
         val bitmap = ImageBitmap(spriteW, spriteH)
         val canvas = Canvas(bitmap)
         val drawScope = CanvasDrawScope()
-        val effectiveGlow = glowBucket / 20f
+        val effectiveGlow = glowBucket / GLOW_BUCKET_STEPS.toFloat()
         val effectiveAlpha = alphaBucket / 20f
         val baselineInSprite = pad + groundY * scale
         drawScope.draw(
@@ -158,8 +178,24 @@ object HorizonPackRenderCache {
             buildingSpriteCache[key]?.let {
                 return it
             }
+            buildingSpriteTotalBytes += entry.byteSize
             buildingSpriteCache[key] = entry
+            evictSpriteBudgetLocked()
             return entry
+        }
+    }
+
+    private fun evictSpriteBudgetLocked() {
+        while (
+            buildingSpriteCache.size > MAX_BUILDING_SPRITE_ENTRIES ||
+                buildingSpriteTotalBytes > MAX_BUILDING_SPRITE_BYTES
+        ) {
+            val iter = buildingSpriteCache.entries.iterator()
+            if (!iter.hasNext()) break
+            val eldest = iter.next()
+            buildingSpriteTotalBytes =
+                (buildingSpriteTotalBytes - eldest.value.byteSize).coerceAtLeast(0L)
+            iter.remove()
         }
     }
 

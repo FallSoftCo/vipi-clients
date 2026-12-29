@@ -1,5 +1,7 @@
 package co.fallsoft.vipi.immersion
 
+import co.fallsoft.vipi.core.slang.SlangAugmentResult
+import co.fallsoft.vipi.core.slang.SlangTranslationAugmenter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.currentCoroutineContext
@@ -49,6 +51,77 @@ private fun filterNonLatnHypotheses(raw: List<Pair<String, Float>>): List<Pair<S
         else translationCode(tag)?.let { it to score }
     }
 
+private fun resolveSlangSourceHint(
+    segment: String,
+    source: String,
+    target: String,
+    classifiedLang: String,
+    mixedDistinctScripts: Boolean,
+    hyps: List<Pair<String, Float>>,
+    allowed: Set<String>,
+    slangLookup: SlangPackLookupProvider?,
+): String? {
+    if (slangLookup == null || mixedDistinctScripts || classifiedLang == target) return null
+    val top = hyps.firstOrNull()
+    val hinted =
+        SlangTranslationAugmenter.resolveSourceLanguageHint(
+            text = segment,
+            knownLang = source,
+            targetLang = target,
+            predictedLang = top?.first,
+            predictedConfidence = top?.second?.toDouble() ?: 0.0,
+            installedLanguages = slangLookup.installedLanguages(),
+            packProvider = slangLookup.packProvider,
+        ) ?: return null
+    return canonicalLanguageTag(hinted).takeIf { it in allowed }
+}
+
+private fun classifyNonForcedSegment(
+    segment: String,
+    start: Int,
+    end: Int,
+    rawHyps: List<Pair<String, Float>>,
+    source: String,
+    target: String,
+    allowed: Set<String>,
+    slangLookup: SlangPackLookupProvider?,
+): ClassifiedSegmentGroup {
+    val assessment = RomanizedScriptShield.assess(segment, rawHyps, source, target)
+    if (assessment != null) {
+        return ClassifiedSegmentGroup(
+            start,
+            end,
+            assessment.language,
+            mixedDistinctScripts = false,
+            inputScript = InputScript.ROMANIZED,
+            romanizedAssessment = assessment,
+        )
+    }
+    val hyps = filterNonLatnHypotheses(rawHyps)
+    val result =
+        MessageSegmentation.classifySegment(
+            segment,
+            source,
+            target,
+            hyps,
+            allowedLanguages = allowed,
+            tokenCountProvider = { s, lang -> IncrementalWords.tokens(s, lang).size },
+        )
+    val rawLang = result.language.takeIf { it in allowed } ?: source
+    val lang =
+        resolveSlangSourceHint(
+            segment = segment,
+            source = source,
+            target = target,
+            classifiedLang = rawLang,
+            mixedDistinctScripts = result.mixedDistinctScripts,
+            hyps = hyps,
+            allowed = allowed,
+            slangLookup = slangLookup,
+        ) ?: rawLang
+    return ClassifiedSegmentGroup(start, end, lang, result.mixedDistinctScripts)
+}
+
 internal suspend fun ConversationTranslation.classifyGroups(
     text: String,
     forcedInput: String?,
@@ -82,66 +155,34 @@ internal suspend fun ConversationTranslation.classifyGroups(
     val ranges = MessageSegmentation.sentenceRanges(text)
     if (ranges.size <= 1) {
         val rawHyps = possibleRawLanguages(text)
-        val assessment = RomanizedScriptShield.assess(text, rawHyps, source, target)
-        if (assessment != null) {
-            return listOf(
-                ClassifiedSegmentGroup(
-                    0,
-                    text.length,
-                    assessment.language,
-                    mixedDistinctScripts = false,
-                    inputScript = InputScript.ROMANIZED,
-                    romanizedAssessment = assessment,
-                )
-            )
-        }
-        val hyps = filterNonLatnHypotheses(rawHyps)
-        val result =
-            MessageSegmentation.classifySegment(
+        return listOf(
+            classifyNonForcedSegment(
                 text,
+                0,
+                text.length,
+                rawHyps,
                 source,
                 target,
-                hyps,
-                allowedLanguages = allowed,
-                tokenCountProvider = { s, lang -> IncrementalWords.tokens(s, lang).size },
+                allowed,
+                slangLookup,
             )
-        val lang = result.language.takeIf { it in allowed } ?: source
-        return listOf(ClassifiedSegmentGroup(0, text.length, lang, result.mixedDistinctScripts))
+        )
     }
     val groups = mutableListOf<ClassifiedSegmentGroup>()
     for (range in ranges) {
         val segment = text.substring(range.first, range.last + 1)
         val rawHyps = possibleRawLanguages(segment)
-        val assessment = RomanizedScriptShield.assess(segment, rawHyps, source, target)
         val group =
-            if (assessment != null) {
-                ClassifiedSegmentGroup(
-                    range.first,
-                    range.last + 1,
-                    assessment.language,
-                    mixedDistinctScripts = false,
-                    inputScript = InputScript.ROMANIZED,
-                    romanizedAssessment = assessment,
-                )
-            } else {
-                val hyps = filterNonLatnHypotheses(rawHyps)
-                val result =
-                    MessageSegmentation.classifySegment(
-                        segment,
-                        source,
-                        target,
-                        hyps,
-                        allowedLanguages = allowed,
-                        tokenCountProvider = { s, lang -> IncrementalWords.tokens(s, lang).size },
-                    )
-                val lang = result.language.takeIf { it in allowed } ?: source
-                ClassifiedSegmentGroup(
-                    range.first,
-                    range.last + 1,
-                    lang,
-                    result.mixedDistinctScripts,
-                )
-            }
+            classifyNonForcedSegment(
+                segment,
+                range.first,
+                range.last + 1,
+                rawHyps,
+                source,
+                target,
+                allowed,
+                slangLookup,
+            )
         val last = groups.lastOrNull()
         if (
             last != null &&
@@ -247,6 +288,18 @@ internal suspend fun ConversationTranslation.resolveReverseMeaning(
     fromLanguage: String = target,
 ): String {
     if (fromLanguage == meaningLanguage) return targetText
+    slangLookup?.packProvider?.let { provider ->
+        val aug =
+            SlangTranslationAugmenter.augment(
+                text = targetText,
+                sourceLang = fromLanguage,
+                targetLang = meaningLanguage,
+                packProvider = provider,
+            )
+        if (aug is SlangAugmentResult.DirectBypass && aug.translated.isNotBlank()) {
+            return aug.translated.trim()
+        }
+    }
     if (!translator.isReady(fromLanguage, meaningLanguage)) return targetText
     val mixed =
         MessageSegmentation.hasDistinctScripts(fromLanguage, meaningLanguage) &&

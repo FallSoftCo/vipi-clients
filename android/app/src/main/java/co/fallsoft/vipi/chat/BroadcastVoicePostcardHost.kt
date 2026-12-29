@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import co.fallsoft.vipi.broadcasts.BroadcastDeckCard
 import co.fallsoft.vipi.broadcasts.BroadcastDeckResult
+import co.fallsoft.vipi.broadcasts.BroadcastGraphemes
 import co.fallsoft.vipi.broadcasts.BroadcastInnerContent
 import co.fallsoft.vipi.broadcasts.BroadcastsLocalStore
 import co.fallsoft.vipi.broadcasts.ParticipantBroadcastHooks
@@ -201,13 +202,14 @@ internal class BroadcastVoicePostcardController(
             try {
                 val content =
                     encryptUploadAndBuildContent(
-                        chat,
-                        file,
-                        durMs,
-                        samples,
-                        api,
-                        device,
-                        transport,
+                        chat = chat,
+                        file = file,
+                        durMs = durMs,
+                        samples = samples,
+                        api = api,
+                        device = device,
+                        transport = transport,
+                        requireRemoteUpload = remotePeersExist,
                     )
                 val receipt =
                     CircleBroadcastPublisher.publish(chat, store, selfId, selfName, content)
@@ -228,7 +230,7 @@ internal class BroadcastVoicePostcardController(
         }
     }
 
-    private suspend fun encryptUploadAndBuildContent(
+    internal suspend fun encryptUploadAndBuildContent(
         chat: ChatSession?,
         file: File,
         durMs: Long,
@@ -236,16 +238,23 @@ internal class BroadcastVoicePostcardController(
         api: co.fallsoft.vipi.transport.ChatTransport?,
         device: co.fallsoft.vipi.transport.DeviceCredential?,
         transport: co.fallsoft.vipi.transport.CiphertextTransport?,
+        requireRemoteUpload: Boolean = hasRemoteCirclePeers(chat),
     ): BroadcastInnerContent.VoicePostcard {
+        val mustUpload = requireRemoteUpload || hasRemoteCirclePeers(chat)
+        if (mustUpload && (api == null || device == null || transport == null)) {
+            throw IllegalStateException("Connect before publishing a voice postcard")
+        }
         val accountId = chat?.profile?.id ?: UUID(0L, 0L)
-        val repo = AttachmentRepository(appContext, accountId)
         val prepared =
             withContext(Dispatchers.IO) {
+                val repo = AttachmentRepository(appContext, accountId)
                 cacheDir.mkdirs()
                 val manifest = repo.prepareFile(file, AttachmentKind.VOICE)
                 try {
                     if (api != null && device != null && transport != null) {
                         repo.ensureUploaded(manifest, api, transport, device)
+                    } else if (mustUpload) {
+                        throw IllegalStateException("Connect before publishing a voice postcard")
                     }
                     file.copyTo(File(cacheDir, "${manifest.original.blobId}.m4a"), overwrite = true)
                     manifest
@@ -297,6 +306,7 @@ internal class BroadcastVoicePostcardController(
         val attachmentId = postcard.mediaAttachmentId
         val plaintextBytes = postcard.mediaPlaintextBytes
         if (keyB64.isNullOrBlank() || attachmentId.isNullOrBlank() || plaintextBytes == null) {
+            errorMessage = "Voice postcard audio isn't available yet"
             return
         }
         val device = chat?.eventDevice()
@@ -345,6 +355,7 @@ internal class BroadcastVoicePostcardController(
     private fun startLocalPlayback(cardId: String, localFile: File, expectedGen: Long) {
         if (playbackRequestGen.get() != expectedGen) return
         if (!localFile.isFile) {
+            errorMessage = "Voice postcard audio unavailable"
             releasePlayer()
             return
         }
@@ -381,20 +392,26 @@ internal class BroadcastVoicePostcardController(
                     setDataSource(localFile.absolutePath)
                     setOnPreparedListener { player ->
                         if (playbackRequestGen.get() == expectedGen) {
-                            runCatching { player.start() }.onFailure { releasePlayer() }
+                            runCatching { player.start() }
+                                .onFailure { err ->
+                                    errorMessage = err.message ?: "Unable to play voice postcard"
+                                    releasePlayer()
+                                }
                         } else {
                             releasePlayer()
                         }
                     }
                     setOnCompletionListener { releasePlayer() }
                     setOnErrorListener { _, _, _ ->
+                        errorMessage = "Unable to play voice postcard"
                         releasePlayer()
                         true
                     }
                     prepareAsync()
                 }
             playingId = cardId
-        } catch (_: Exception) {
+        } catch (err: Exception) {
+            errorMessage = err.message ?: "Unable to play voice postcard"
             releasePlayer()
         }
     }
@@ -469,6 +486,7 @@ internal fun rememberBroadcastVoicePostcardController(
                         onPublishedSuccess = latestOnPublishedSuccess,
                     )
                 },
+                onClearError = { controller.errorMessage = null },
             ),
         togglePlayback = { cardId, deck -> controller.togglePlayback(cardId, deck, chat) },
     )
@@ -532,9 +550,14 @@ internal fun dispatchBroadcastPrivateDmReply(
     if (store == null) return
     store.routePrivateDmReply(broadcastId, replyText) { peerId, stub ->
         val peerUuid = resolveBroadcastReplyPeerUuid(peerId, chat) ?: return@routePrivateDmReply
-        val outgoingText = formatBroadcastPrivateDmReply(stub)
-        if (outgoingText.isNotBlank() && chat != null) {
-            chat.send(outgoingText, peerUuid)
+        val cleanReply = stub.replyText.trim()
+        if (cleanReply.isNotEmpty() && chat != null) {
+            val features = buildBroadcastReplyFeatures(stub, peerUuid)
+            if (features != null) {
+                chat.sendWithFeatures(cleanReply, peerUuid, features)
+            } else {
+                chat.send(cleanReply, peerUuid)
+            }
             chat.requestSynchronize()
             store.markDmReplyStubDispatched(stub.broadcastId)
         }
@@ -542,13 +565,31 @@ internal fun dispatchBroadcastPrivateDmReply(
     }
 }
 
-internal fun formatBroadcastPrivateDmReply(
-    stub: co.fallsoft.vipi.broadcasts.BroadcastDmReplyStub
-): String {
-    val cleanReply = stub.replyText.trim()
-    if (cleanReply.isEmpty()) return ""
-    val quote = stub.previewSnippet.trim().replace('\n', ' ').take(80)
-    return if (quote.isNotEmpty()) "> $quote\n\n$cleanReply" else cleanReply
+/**
+ * Builds cross-platform structured quote metadata matching iOS
+ * `CircleBroadcastPublisher.dispatchPrivateDmReply` (`ChatFeatures.Reply` with `kind = "text"`).
+ */
+internal fun buildBroadcastReplyFeatures(
+    stub: co.fallsoft.vipi.broadcasts.BroadcastDmReplyStub,
+    peerUuid: UUID,
+): ChatFeatures? {
+    val rawExcerpt = stub.previewSnippet.trim().replace('\n', ' ')
+    val excerpt =
+        ChatFeatures.snippet(BroadcastGraphemes.truncate(rawExcerpt.ifEmpty { "Broadcast" }, 120))
+    if (excerpt.isBlank()) return null
+    val broadcastUuid = runCatching {
+        UUID.fromString(stub.broadcastId)
+    }
+        .getOrElse { UUID.randomUUID() }
+    return ChatFeatures(
+        reply =
+            MessageQuote(
+                message = broadcastUuid,
+                sender = peerUuid,
+                kind = "text",
+                excerpt = excerpt,
+            )
+    )
 }
 
 internal fun resolveBroadcastReplyPeerUuid(rawPeer: String, chat: ChatSession?): UUID? {

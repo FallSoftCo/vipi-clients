@@ -50,6 +50,8 @@ internal class ConversationTranslation(
         RomanizedNormalizer.shared(requireNotNull(context).applicationContext),
     mainDispatcher: CoroutineDispatcher = Dispatchers.Main.immediate,
     internal val quota: ImmersionQuotaController? = null,
+    internal val slangLookup: SlangPackLookupProvider? =
+        SlangPackStore.defaultLookupProviderOrNull(context),
 ) : AutoCloseable {
     internal val lock = Any()
     internal val readingPolicy = FullMessageReadings.policy(target)

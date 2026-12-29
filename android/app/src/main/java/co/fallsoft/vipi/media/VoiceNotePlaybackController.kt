@@ -30,6 +30,7 @@ import co.fallsoft.vipi.transport.MediaAudioHandoff
 import kotlin.math.min
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -653,6 +654,42 @@ internal class VoiceNotePlaybackController(
         state = VoiceNotePlayState.FAILED
     }
 
+    private fun launchWaveformExtractionIfNeeded(
+        descriptor: ParcelFileDescriptor,
+        attachmentId: String?,
+        waveformToken: Long,
+    ) {
+        if (attachmentId == null || VoiceWaveformCache.get(attachmentId) != null) return
+        val dup = runCatching { descriptor.dup() }.getOrNull() ?: return
+        var handedOff = false
+        try {
+            scope.launch(Dispatchers.IO, start = CoroutineStart.ATOMIC) {
+                try {
+                    VoiceWaveformCache.extractAndCacheFromDupPfd(
+                        attachmentId = attachmentId,
+                        dupPfd = dup,
+                        vault = null,
+                        startedAtToken = waveformToken,
+                    )
+                } catch (cancel: CancellationException) {
+                    throw cancel
+                } catch (err: Throwable) {
+                    android.util.Log.w(
+                        "VipiVoice",
+                        "waveform_extract_failed:${err.javaClass.simpleName}",
+                    )
+                } finally {
+                    suspendRunCatching { dup.close() }
+                }
+            }
+            handedOff = true
+        } finally {
+            if (!handedOff) {
+                runCatching { dup.close() }
+            }
+        }
+    }
+
     private fun startOpening(
         open: suspend () -> ParcelFileDescriptor,
         startAtMs: Long,
@@ -663,9 +700,16 @@ internal class VoiceNotePlaybackController(
         opening = scope.launch {
             var handoffMedia: MediaPlayer? = null
             try {
+                val waveformTargetId = activeAttachmentId
+                val waveformToken = VoiceWaveformCache.currentDeletionToken()
                 val preparedMedia =
                     open().use { descriptor ->
                         if (token != serial) return@launch
+                        launchWaveformExtractionIfNeeded(
+                            descriptor = descriptor,
+                            attachmentId = waveformTargetId,
+                            waveformToken = waveformToken,
+                        )
                         withContext(Dispatchers.IO) {
                             if (token != serial) return@withContext null
                             val media = MediaPlayer()

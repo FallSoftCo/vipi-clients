@@ -318,6 +318,17 @@ extension ConversationImmersion {
     ) async -> String {
         let reversePair = TranslationPair(source: pair.target, target: pair.source)
         guard reversePair.valid else { return targetText }
+        if case .directBypass(let bypassed, _) = SlangTranslationAugmenter.augment(
+            sourceLang: reversePair.source,
+            targetLang: reversePair.target,
+            text: targetText,
+            packProvider: { SlangPackStore.shared.reader(for: $0) }
+        ) {
+            let trimmed = bypassed.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmed.isEmpty, trimmed.utf8.count <= FullMessageBudget.recordBytes {
+                return trimmed
+            }
+        }
         let status = await modelStatus(reversePair)
         guard valid(), status == .installed else { return targetText }
         do {
@@ -346,6 +357,52 @@ extension ConversationImmersion {
             original: identity.text, practiceText: identity.text, meaningText: meaning,
             inputLanguage: pair.target, practiceLanguage: pair.target, meaningLanguage: pair.source)
         return await refreshReading(base, for: identity)
+    }
+
+    private func commitDirectSlangBypassIfAvailable(
+        identity: ImmersionRequestIdentity,
+        input: String,
+        active: UUID,
+        isRestored: Bool
+    ) async -> (handled: Bool, value: FullMessageTranslation?) {
+        guard
+            case .directBypass(let bypassed, _) = SlangTranslationAugmenter.augment(
+                sourceLang: input,
+                targetLang: pair.target,
+                text: identity.text,
+                packProvider: { SlangPackStore.shared.reader(for: $0) }
+            )
+        else {
+            return (false, nil)
+        }
+        let cleanPractice = bypassed.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleanPractice.isEmpty, cleanPractice.utf8.count <= FullMessageBudget.recordBytes else {
+            return (false, nil)
+        }
+        guard quotaPreCheckBeforeTranslation(for: identity, isRestoredHistory: isRestored) else {
+            return (true, nil)
+        }
+        defer { quotaReleasePendingImmersion(for: identity) }
+        let meaningText: String
+        if input != pair.source,
+            case .directBypass(let bypassedMeaning, _) = SlangTranslationAugmenter.augment(
+                sourceLang: input,
+                targetLang: pair.source,
+                text: identity.text,
+                packProvider: { SlangPackStore.shared.reader(for: $0) }
+            )
+        {
+            meaningText = bypassedMeaning
+        } else {
+            meaningText = identity.text
+        }
+        let base = FullMessageTranslation(
+            original: identity.text, practiceText: cleanPractice, meaningText: meaningText,
+            inputLanguage: input, practiceLanguage: pair.target, meaningLanguage: pair.source)
+        let committed = await finishFullMessageCommit(
+            base: base, identity: identity, active: active, providerCalls: 0,
+            isRestoredHistory: isRestored)
+        return (true, committed)
     }
 
     func translateFullMessage(_ identity: ImmersionRequestIdentity) async -> FullMessageTranslation? {
@@ -389,6 +446,9 @@ extension ConversationImmersion {
             }
             let requestedPair = TranslationPair(source: input, target: pair.target)
             let isRestored = (try? restoredFromHistory(identity)) == true
+            let bypass = await commitDirectSlangBypassIfAvailable(
+                identity: identity, input: input, active: active, isRestored: isRestored)
+            if bypass.handled { return bypass.value }
             switch await checkDirectionInstalledAndQuota(
                 identity: identity, direction: requestedPair, active: active, isRestoredHistory: isRestored)
             {

@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalConfiguration
@@ -58,7 +59,7 @@ internal data class FriendRowState(
     val highlighted: Boolean,
     val spotlight: Boolean = false,
     val showReactionCornerHint: Boolean = false,
-    val isScrolling: Boolean,
+    val isScrollingProvider: () -> Boolean = { false },
     val saved: Boolean = false,
     val autoPlayVoiceTrigger: Int = 0,
     val plans: CollabPlanSheetState? = null,
@@ -102,7 +103,7 @@ internal fun FriendConversationRow(
     val highlighted = state.highlighted
     val spotlight = state.spotlight
     val showReactionCornerHint = state.showReactionCornerHint
-    val isScrolling = state.isScrolling
+    val isScrollingProvider = state.isScrollingProvider
     val saved = state.saved
     val autoPlayVoiceTrigger = state.autoPlayVoiceTrigger
     val plans = state.plans
@@ -207,11 +208,13 @@ internal fun FriendConversationRow(
                     }
                 }
             }
-            LaunchedEffect(isScrolling) {
-                if (isScrolling) {
-                    gestures.actions.cornerArmingId = null
-                    gestures.actions.overlay = null
-                    menu = false
+            LaunchedEffect(isScrollingProvider, gestures) {
+                snapshotFlow(isScrollingProvider).collect { scrolling ->
+                    if (scrolling) {
+                        gestures.actions.cornerArmingId = null
+                        gestures.actions.overlay = null
+                        menu = false
+                    }
                 }
             }
             val msgId = item.id.toString()

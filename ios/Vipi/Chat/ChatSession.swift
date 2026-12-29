@@ -310,6 +310,7 @@ struct AuthenticatedChatProfile: Decodable {
     @ObservationIgnored var quickReplyActive = false
     @ObservationIgnored var syncWaiters: [UUID: CheckedContinuation<Void, Never>] = [:]
     @ObservationIgnored var backgroundSuspendTask: Task<Void, Never>?
+    @ObservationIgnored var networkMonitor: OutboxNetworkMonitor?
     var events: ForegroundEvents?
     var activity: ChatActivityEvents?
     var closed = false

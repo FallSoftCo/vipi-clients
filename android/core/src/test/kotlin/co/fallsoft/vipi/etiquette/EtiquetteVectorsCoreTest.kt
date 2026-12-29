@@ -695,4 +695,39 @@ class EtiquetteVectorsCoreTest {
         assertEquals(EtiquetteSoundDecision.NONE, guestDecision.sound)
         assertFalse(guestDecision.isUrgentKnock)
     }
+
+    @Test
+    fun deriveServerQuietWindowDisablesWhenNoDowntimeBlocksExist() {
+        val nowMs = 1_760_000_000_000L
+        val emptySchedule =
+            LocalRoutineSchedule(
+                tz = "America/New_York",
+                blocks = emptyList(),
+                serverQuietWindowEnabled = true,
+            )
+        val emptyWindow = LocalRoutineEngine.deriveServerQuietWindow(emptySchedule, nowMs)
+        assertFalse(emptyWindow.enabled)
+        assertTrue(emptyWindow.blocksUtc.isEmpty())
+
+        val focusOnlySchedule =
+            LocalRoutineSchedule(
+                tz = "America/New_York",
+                blocks =
+                    listOf(
+                        LocalRoutineBlock(
+                            id = "focus-1",
+                            kind = RoutineWindowKind.FOCUS,
+                            zone = VipiTownZone.WORK,
+                            vibe = VipiTownVibe.FOCUS,
+                            days = WeekdayMask.WEEKDAYS,
+                            startMin = 540,
+                            endMin = 1020,
+                        )
+                    ),
+                serverQuietWindowEnabled = true,
+            )
+        val focusOnlyWindow = LocalRoutineEngine.deriveServerQuietWindow(focusOnlySchedule, nowMs)
+        assertFalse(focusOnlyWindow.enabled)
+        assertTrue(focusOnlyWindow.blocksUtc.isEmpty())
+    }
 }

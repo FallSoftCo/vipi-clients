@@ -6,7 +6,7 @@ import VipiCore
 /// Threading: Stateless `Sendable` enum; runs off `@MainActor` via structured task group timeout.
 /// Security: Never prompts for Siri/TCC authorization, never downloads assets, and fails open
 /// to `nil` immediately on unsupported OS, missing offline model, `> 30s` duration, error, or
-/// timeout (`1.8s` budget) so sending is never blocked or delayed.
+/// timeout (`2.8s` budget) so sending is never blocked or delayed.
 enum ShortVoiceTranscriptHelper: Sendable {
     static func candidateLanguageCodes(
         primary: String?,
@@ -53,11 +53,12 @@ enum ShortVoiceTranscriptHelper: Sendable {
                     if Task.isCancelled { return nil }
                     let capability = await engine.capability(for: code)
                     if Task.isCancelled { return nil }
-                    guard capability.isAvailable else { continue }
+                    guard case .availableOffline(_, let localeID, _) = capability else { continue }
                     guard
-                        let metadata = try? await engine.transcribe(
+                        let metadata = try? await engine.transcribeResolved(
                             audioURL: audioURL,
                             languageCode: code,
+                            localeIdentifier: localeID,
                             audioDurationMs: durationMs
                         )
                     else {

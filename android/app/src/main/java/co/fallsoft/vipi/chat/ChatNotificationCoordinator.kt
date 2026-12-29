@@ -162,6 +162,7 @@ internal fun buildIncomingDirectBanner(
     peer: UUID,
     id: String,
     text: String,
+    attachments: List<AttachmentManifest> = emptyList(),
 ): ChatSession.IncomingBannerMessage? {
     if (
         !chat.ready || chat.isSessionClosed || peer in chat.blockedPeers || chat.isDirectMuted(peer)
@@ -182,9 +183,24 @@ internal fun buildIncomingDirectBanner(
                     )
                 } else null
             chat.notificationPreviews -> {
-                val face = chat.translationFor(ConversationRef.Direct(peer))?.state(id, text)?.value
-                val preferred = face?.let { it.practiceReading ?: it.practiceText } ?: text
-                PushDelivery.previewLine(preferred)
+                val mediaOnly = isMediaOnlyPlaceholder(text, attachments)
+                val face =
+                    if (mediaOnly) null
+                    else chat.translationFor(ConversationRef.Direct(peer))?.state(id, text)?.value
+                val translated = face?.let { it.practiceReading ?: it.practiceText }
+                if (translated != null) {
+                    PushDelivery.previewLine(translated)
+                } else {
+                    resolveNotificationPreview(
+                            text = text,
+                            attachments = attachments,
+                            attachmentLabel = { kind ->
+                                chat.appContext.getString(kind.mediaLabel())
+                            },
+                            sanitizePreview = PushDelivery::previewLine,
+                        )
+                        .first
+                }
             }
             else -> null
         }

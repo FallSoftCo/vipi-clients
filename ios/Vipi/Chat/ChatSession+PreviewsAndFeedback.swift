@@ -83,7 +83,13 @@ extension ChatSession {
         if !enabled { incomingPreview = nil }
     }
     func clearPreview() { incomingPreview = nil }
-    func offerPreview(id: UUID, peer: UUID, text: String, applicationActive: Bool? = nil) {
+    func offerPreview(
+        id: UUID,
+        peer: UUID,
+        text: String,
+        attachments: [AttachmentManifest] = [],
+        applicationActive: Bool? = nil
+    ) {
         let isActive =
             applicationActive
             ?? (UIApplication.shared.applicationState == .active && UIApplication.shared.isProtectedDataAvailable)
@@ -107,10 +113,26 @@ extension ChatSession {
                 originalForImmersion: nil, isMessageRequest: false, isRedacted: true)
             return
         }
-        let line = NotificationAccess.line(text)
+        let isVoicePlaceholder =
+            !attachments.isEmpty
+            && attachments.contains(where: { $0.kind == .voice })
+            && NotificationEnvelope.isVoicePlaceholderText(text)
+        let line: String
+        let originalForImmersion: String?
+        if isVoicePlaceholder {
+            line = NotificationEnvelope.attachmentPreviewLabel(for: attachments, allowTranscriptPreview: true)
+            originalForImmersion = nil
+        } else {
+            let formatted = NotificationAccess.line(text)
+            line =
+                formatted.isEmpty && !attachments.isEmpty
+                ? NotificationEnvelope.attachmentPreviewLabel(for: attachments, allowTranscriptPreview: true)
+                : formatted
+            originalForImmersion = text.utf8.count <= 512 ? text : nil
+        }
         guard !line.isEmpty else { return }
         incomingPreview = IncomingPreview(
-            id: id, peer: peer, text: line, originalForImmersion: text.utf8.count <= 512 ? text : nil)
+            id: id, peer: peer, text: line, originalForImmersion: originalForImmersion)
     }
     func offerGroupPreview(_ message: GroupMessage, applicationActive: Bool? = nil) {
         let isActive =
@@ -133,11 +155,31 @@ extension ChatSession {
                 text: String(localized: "You have a new message."), originalForImmersion: nil, isRedacted: true)
             return
         }
-        let line = NotificationAccess.line(message.text)
-        let bodyText = line.isEmpty ? String(localized: "You have a new message.") : line
+        let attachments = message.attachments ?? []
+        let isVoicePlaceholder =
+            !attachments.isEmpty
+            && attachments.contains(where: { $0.kind == .voice })
+            && NotificationEnvelope.isVoicePlaceholderText(message.text)
+        let bodyText: String
+        let originalForImmersion: String?
+        if isVoicePlaceholder {
+            let label = NotificationEnvelope.attachmentPreviewLabel(for: attachments, allowTranscriptPreview: true)
+            bodyText = label.isEmpty ? String(localized: "You have a new message.") : label
+            originalForImmersion = nil
+        } else {
+            let line = NotificationAccess.line(message.text)
+            if line.isEmpty && !attachments.isEmpty {
+                let label = NotificationEnvelope.attachmentPreviewLabel(for: attachments, allowTranscriptPreview: true)
+                bodyText = label.isEmpty ? String(localized: "You have a new message.") : label
+                originalForImmersion = nil
+            } else {
+                bodyText = line.isEmpty ? String(localized: "You have a new message.") : line
+                originalForImmersion = message.text.utf8.count <= 512 ? message.text : nil
+            }
+        }
         incomingPreview = IncomingPreview(
             id: message.id, groupID: message.groupID, sender: message.sender, title: title,
-            text: bodyText, originalForImmersion: message.text.utf8.count <= 512 ? message.text : nil)
+            text: bodyText, originalForImmersion: originalForImmersion)
     }
     var groupDraftStore: GroupsStore? {
         guard ready, !needsReauthentication, !closed, let vault else { return nil }

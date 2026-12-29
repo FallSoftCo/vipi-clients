@@ -78,6 +78,11 @@ struct MeFirstRunWizardView: View {
             wizardBottomBar
         }
         .background(colors.canvas.ignoresSafeArea())
+        .onChange(of: mirrorVault?.state.activeIdentity) { _, newIdentity in
+            if newIdentity != nil, newIdentity != spunOverrideIdentity {
+                spunOverrideIdentity = nil
+            }
+        }
         .accessibilityIdentifier("me-first-run-wizard")
     }
 
@@ -263,6 +268,7 @@ struct MeFirstRunWizardView: View {
 
                 Button {
                     VipiHaptics.selectionChanged()
+                    spunOverrideIdentity = nil
                     onOpenYourLook()
                 } label: {
                     Text("Open Your Look")

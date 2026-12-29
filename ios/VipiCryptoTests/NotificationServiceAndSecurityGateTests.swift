@@ -283,6 +283,7 @@ final class NotificationServiceAndSecurityGateTests: XCTestCase {
         let body: String
         let hasSound: Bool
         let interruptionLevel: UNNotificationInterruptionLevel
+        let categoryIdentifier: String
         let localPeer: String?
         let localMessage: String?
     }
@@ -315,6 +316,7 @@ final class NotificationServiceAndSecurityGateTests: XCTestCase {
                         body: content.body,
                         hasSound: content.sound != nil,
                         interruptionLevel: content.interruptionLevel,
+                        categoryIdentifier: content.categoryIdentifier,
                         localPeer: content.userInfo["local_peer"] as? String,
                         localMessage: content.userInfo["local_message"] as? String
                     )
@@ -815,6 +817,9 @@ final class NotificationServiceAndSecurityGateTests: XCTestCase {
         let silenced = await deliver(processor, request: makeNotificationRequest())
         XCTAssertFalse(silenced.hasSound)
         XCTAssertEqual(silenced.interruptionLevel, .passive)
+        XCTAssertEqual(silenced.title, "")
+        XCTAssertEqual(silenced.body, String(localized: "You have a new message."))
+        XCTAssertEqual(silenced.categoryIdentifier, "")
 
         // VIP sender breaks through normally.
         let msg2 = try env.aliceCore.queue(
@@ -833,6 +838,8 @@ final class NotificationServiceAndSecurityGateTests: XCTestCase {
         let vipDelivered = await deliver(processor, request: makeNotificationRequest())
         XCTAssertTrue(vipDelivered.hasSound)
         XCTAssertNotEqual(vipDelivered.interruptionLevel, .passive)
+        XCTAssertEqual(vipDelivered.title, "Alice")
+        XCTAssertEqual(vipDelivered.body, "Hey VIP")
 
         // Expired gate does NOT silence non-VIP.
         let msg3 = try env.aliceCore.queue(

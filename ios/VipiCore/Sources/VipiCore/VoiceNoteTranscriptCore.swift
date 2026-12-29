@@ -362,7 +362,7 @@ public enum VoiceTranscriptCatalog {
 /// the main app, Notification Service Extension, and core wire vector checks.
 public enum VoiceNoteTranscriptCore: Sendable {
     public static let shortNotificationTranscriptMaxDurationMs: Int64 = 30_000
-    public static let senderTranscriptBudgetSeconds: TimeInterval = 1.8
+    public static let senderTranscriptBudgetSeconds: TimeInterval = 2.8
     public static let maxTranscriptPreviewChars: Int = 220
 
     private static func isBlockedBiDiOrFormatScalar(_ scalar: UnicodeScalar) -> Bool {

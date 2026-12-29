@@ -288,7 +288,11 @@ private fun VipiComposerTrailingMorph(
                 ) {
                     val transcriptLanguages =
                         remember(config.targetLanguage, config.translation?.source) {
-                            listOfNotNull(config.targetLanguage, config.translation?.source)
+                            listOfNotNull(
+                                    config.targetLanguage,
+                                    config.translation?.source,
+                                    java.util.Locale.getDefault().language,
+                                )
                                 .filter { it.isNotBlank() }
                         }
                     VoiceComposer(

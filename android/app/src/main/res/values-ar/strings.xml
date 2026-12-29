@@ -24,7 +24,7 @@
     <string name="account_private_detail" formatted="false">دردشاتك مع الأصدقاء مشفّرة من طرف إلى طرف. يرى أصدقاؤك اسم المستخدم فقط، ولا يرون بريدك الإلكتروني.</string>
     <string name="account_private_title" formatted="false">دردشات خاصة مع الأصدقاء</string>
     <string name="account_title_concise" formatted="false">سجّل الدخول إلى Vipi</string>
-    <string name="account_trial_concise" formatted="false">مجاني. دون اشتراك.</string>
+    <string name="account_trial_concise" formatted="false">مراسلة مجانية، مع انغماس لغوي غير محدود اختياري.</string>
     <string name="already_speak" formatted="false">أتحدث بالفعل</string>
     <string name="choose_languages" formatted="false">اختيار اللغات</string>
     <string name="continue_signin" formatted="false">المتابعة لتسجيل الدخول</string>
@@ -1965,6 +1965,7 @@
     <string name="horizon_lamp_action_later">تأخير الروتين 30 دقيقة</string>
     <string name="horizon_peer_orb_a11y">%1$s في %2$s</string>
     <string name="horizon_peer_walkie_ready_a11y">%1$s في %2$s، جاهز للحديث الفوري</string>
+    <string name="horizon_broadcast_cluster_a11y_one">رسالة جماعية جديدة واحدة بانتظارك</string>
     <string name="horizon_broadcast_cluster_a11y">%1$d من الرسائل الجماعية الجديدة بانتظارك</string>
     <string name="horizon_held_pebble_a11y">%1$d من التنبيهات المؤجلة بهدوء. انقر لإلقاء نظرة</string>
     <string name="horizon_wayfinder_shimmer_a11y">تأخر التنقل %1$d دقيقة. انقر لفتح Wayfinder</string>

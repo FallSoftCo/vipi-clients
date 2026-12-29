@@ -98,6 +98,11 @@ enum SlangPackError: Error, Equatable, Sendable {
         lookupProvider.reader(for: language)
     }
 
+    /// Hot-path zero-actor-hop sorted list of canonical installed `.vsl1` pack language codes.
+    nonisolated func installedPackLanguages() -> [String] {
+        lookupProvider.installedLanguages()
+    }
+
     func packSpec(for code: String) -> SlangPackSpec? {
         bundledCatalog?.pack(for: code)
     }

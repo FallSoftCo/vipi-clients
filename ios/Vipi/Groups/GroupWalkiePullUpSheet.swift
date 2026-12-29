@@ -83,28 +83,39 @@ struct GroupWalkieStageSheet: View {
     }
 
     var body: some View {
-        VStack(spacing: 18) {
-            Capsule()
-                .fill(VipiDesign.outline.opacity(0.6))
-                .frame(width: 40, height: 4)
-                .padding(.top, 10)
+        GeometryReader { proxy in
+            let isCompactHeight = proxy.size.height < 540
+            let orbDiameter: CGFloat = isCompactHeight ? 136 : 152
+            let orbFrameHeight: CGFloat = isCompactHeight ? 176 : 220
+            let stackSpacing: CGFloat = isCompactHeight ? 10 : 18
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: stackSpacing) {
+                    Capsule()
+                        .fill(VipiDesign.outline.opacity(0.6))
+                        .frame(width: 40, height: 4)
+                        .padding(.top, isCompactHeight ? 8 : 10)
 
-            headerRow
+                    headerRow
 
-            Spacer(minLength: 4)
+                    Spacer(minLength: isCompactHeight ? 0 : 4)
 
-            wholeGroupWalkieOrb
+                    wholeGroupWalkieOrb(ringBase: orbDiameter, frameHeight: orbFrameHeight)
 
-            statusLine
+                    statusLine
 
-            Spacer(minLength: 4)
+                    Spacer(minLength: isCompactHeight ? 0 : 4)
 
-            if !otherMembers.isEmpty {
-                whisperMemberStrip
+                    if !otherMembers.isEmpty {
+                        whisperMemberStrip
+                    }
+                }
+                .padding(.horizontal, 20)
+                .padding(.bottom, isCompactHeight ? 16 : 24)
+                .frame(maxWidth: .infinity, minHeight: proxy.size.height)
             }
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollDisabled(isHoldingWholeGroup || holdingMemberID != nil)
         }
-        .padding(.horizontal, 20)
-        .padding(.bottom, 24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(
             LinearGradient(
@@ -147,10 +158,10 @@ struct GroupWalkieStageSheet: View {
         }
     }
 
-    private var wholeGroupWalkieOrb: some View {
+    private func wholeGroupWalkieOrb(ringBase: CGFloat, frameHeight: CGFloat) -> some View {
         let level = CGFloat(pipeline.isRecording ? max(0.08, pipeline.liveLevel) : 0)
         let active = pipeline.isRecording && isHoldingWholeGroup
-        let ringBase: CGFloat = 152
+        let iconSize: CGFloat = ringBase < 145 ? 34 : 38
 
         return ZStack {
             if active && !reduceMotion {
@@ -181,7 +192,7 @@ struct GroupWalkieStageSheet: View {
 
             VStack(spacing: 8) {
                 Image(systemName: active ? "waveform" : "mic.fill")
-                    .font(.system(size: 38, weight: .semibold))
+                    .font(.system(size: iconSize, weight: .semibold))
                     .foregroundStyle(.white)
                 Text(
                     active
@@ -192,9 +203,9 @@ struct GroupWalkieStageSheet: View {
                 .foregroundStyle(.white.opacity(0.96))
             }
         }
-        .frame(width: 240, height: 220)
+        .frame(width: 240, height: frameHeight)
         .contentShape(Circle())
-        .gesture(
+        .highPriorityGesture(
             DragGesture(minimumDistance: 0)
                 .updating($orbPressed) { _, state, _ in
                     state = true

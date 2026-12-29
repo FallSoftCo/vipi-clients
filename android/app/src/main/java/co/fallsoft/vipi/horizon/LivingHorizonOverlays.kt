@@ -781,7 +781,9 @@ internal fun HorizonSpatialBroadcastStrip(
     palette: VipiPalette,
     onItemTap: (String) -> Unit,
 ) {
-    val clusterA11y = stringResource(R.string.horizon_broadcast_cluster_a11y, items.size)
+    val clusterA11y =
+        if (items.size == 1) stringResource(R.string.horizon_broadcast_cluster_a11y_one)
+        else stringResource(R.string.horizon_broadcast_cluster_a11y, items.size)
     val midSkyTopDp =
         if (layout.expandFraction < 0.55f) 8.dp
         else (layout.canvasHeightPt * 0.18f).coerceIn(24f, 68f).dp

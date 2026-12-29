@@ -219,7 +219,7 @@ final class VoiceNoteTranscriptTests: XCTestCase {
 
     func testSanitizeTranscriptPreviewStripsBiDiControlCollapsesWhitespaceAndCaps() {
         XCTAssertEqual(VoiceNoteTranscriptCore.shortNotificationTranscriptMaxDurationMs, 30_000)
-        XCTAssertEqual(VoiceNoteTranscriptCore.senderTranscriptBudgetSeconds, 1.8, accuracy: 0.001)
+        XCTAssertEqual(VoiceNoteTranscriptCore.senderTranscriptBudgetSeconds, 2.8, accuracy: 0.001)
         XCTAssertEqual(VoiceNoteTranscriptCore.maxTranscriptPreviewChars, 220)
 
         XCTAssertNil(VoiceNoteTranscriptCore.sanitizeTranscriptPreview(nil))

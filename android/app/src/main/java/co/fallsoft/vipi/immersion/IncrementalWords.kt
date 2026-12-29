@@ -37,7 +37,10 @@ internal object IncrementalWords {
         )
 
     fun tokens(text: String, language: String): List<Token> {
-        val literals = protectedLiterals.findAll(text).map { it.range }.toList()
+        val regexLiterals = protectedLiterals.findAll(text).map { it.range }.toList()
+        val domainLiterals = LiteralMasking.findBareDomainRanges(text)
+        val literals =
+            if (domainLiterals.isEmpty()) regexLiterals else regexLiterals + domainLiterals
         val locale = Locale.forLanguageTag(language)
         val icu =
             try {

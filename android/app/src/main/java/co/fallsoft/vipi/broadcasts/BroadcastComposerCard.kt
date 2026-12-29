@@ -70,6 +70,7 @@ internal data class VoicePostcardRecorderHooks(
     val onStopRecording: () -> Unit = {},
     val onDiscardRecording: () -> Unit = {},
     val onPublishRecording: () -> Unit = {},
+    val onClearError: () -> Unit = {},
 )
 
 /**

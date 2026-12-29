@@ -10,6 +10,8 @@ final class FriendInvitationLinkCoreTests: XCTestCase {
             "https://api.mambovipi.app/invite/alice_123/",
             "https://api.mambovipi.app/invite/alice_123?fbclid=IwAR12345&utm_source=ig",
             "https://api.mambovipi.app/invite/alice_123/?igsh=abc123#section",
+            "https://mambovipi.app/invite/alice_123",
+            "HTTPS://MAMBOVIPI.APP/invite/Alice_123/",
             "co.fallsoft.vipi://invite/alice_123",
             "CO.FALLSOFT.VIPI://INVITE/Alice_123?utm_medium=share",
             "co.fallsoft.vipi://invite/bob"

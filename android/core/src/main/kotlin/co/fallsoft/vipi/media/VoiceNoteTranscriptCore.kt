@@ -8,7 +8,7 @@ import kotlin.math.min
  * Matches iOS byte-for-byte.
  */
 const val SHORT_NOTIFICATION_TRANSCRIPT_MAX_DURATION_MS: Long = 30_000L
-const val SENDER_TRANSCRIPT_BUDGET_MS: Long = 1_800L
+const val SENDER_TRANSCRIPT_BUDGET_MS: Long = 2_800L
 const val MAX_TRANSCRIPT_PREVIEW_CHARS: Int = 220
 
 /**

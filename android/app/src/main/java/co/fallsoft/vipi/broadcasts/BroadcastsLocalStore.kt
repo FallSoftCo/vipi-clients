@@ -11,6 +11,10 @@ import java.io.FileOutputStream
 import java.lang.ref.WeakReference
 import java.time.ZoneId
 import java.util.UUID
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executor
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CancellationException
 import org.json.JSONArray
@@ -62,6 +66,7 @@ internal class BroadcastsLocalStore(
     private val selfDisplayName: String = "You",
     private val zoneIdProvider: () -> ZoneId = ZoneId::systemDefault,
     private val clockMs: () -> Long = System::currentTimeMillis,
+    private val persistExecutor: Executor = defaultPersistExecutor,
 ) {
     var localState by mutableStateOf(BroadcastsLocalState())
         private set
@@ -495,10 +500,9 @@ internal class BroadcastsLocalStore(
 
     private fun persistAll(nowMs: Long) {
         val dir = storeDir()
-        if (!dir.exists()) dir.mkdirs()
         val fresh = localState.purgeExpired(nowMs)
-        writeAtomicJson(File(dir, "$KIND_PAYLOADS.json"), serializePayloadsJson(fresh))
-        writeAtomicJson(File(dir, "$KIND_KEEPSAKES.json"), serializeKeepsakesJson(fresh))
+        val payloadsJson = serializePayloadsJson(fresh).toString()
+        val keepsakesJson = serializeKeepsakesJson(fresh).toString()
         val snapshot =
             fresh.widgetSnapshot
                 ?: BroadcastsDeckEngine.buildWidgetBroadcastSnapshot(
@@ -507,8 +511,24 @@ internal class BroadcastsLocalStore(
                     blockedPeerIds = fresh.blockedPeerIds,
                 )
         val widgetJson = snapshot.toCanonicalJson()
-        writeAtomicText(File(dir, "$KIND_WIDGET.json"), widgetJson)
-        prefs?.edit()?.putString(PREF_WIDGET_SNAPSHOT_KEY, widgetJson)?.apply()
+        val dirKey = dirKeyFor(noBackupFilesDir)
+        val capturedEpoch = erasureEpochFor(dirKey)
+        persistExecutor.execute {
+            synchronized(diskWriteLock) {
+                if (erasureEpochFor(dirKey) != capturedEpoch) return@execute
+                prefs?.edit()?.putString(PREF_WIDGET_SNAPSHOT_KEY, widgetJson)?.commit()
+                if (!dir.exists() && !dir.mkdirs()) return@execute
+                writeAtomicTextSync(File(dir, "$KIND_PAYLOADS.json"), payloadsJson)
+                writeAtomicTextSync(File(dir, "$KIND_KEEPSAKES.json"), keepsakesJson)
+                writeAtomicTextSync(File(dir, "$KIND_WIDGET.json"), widgetJson)
+            }
+        }
+    }
+
+    internal fun flushPendingWrites(timeoutMs: Long = 2_000L) {
+        val latch = CountDownLatch(1)
+        persistExecutor.execute { latch.countDown() }
+        runCatching { latch.await(timeoutMs, TimeUnit.MILLISECONDS) }
     }
 
     private fun loadFromDisk() {
@@ -633,15 +653,7 @@ internal class BroadcastsLocalStore(
     }
 
     private fun writeAtomicText(target: File, content: String) {
-        val tmp = File(target.parentFile, "${target.name}.tmp")
-        FileOutputStream(tmp).use { out ->
-            out.write(content.toByteArray(Charsets.UTF_8))
-            out.fd.sync()
-        }
-        if (!tmp.renameTo(target)) {
-            target.writeText(content, Charsets.UTF_8)
-            tmp.delete()
-        }
+        writeAtomicTextSync(target, content)
     }
 
     companion object {
@@ -653,8 +665,55 @@ internal class BroadcastsLocalStore(
         private const val KIND_WIDGET = "broadcast-widget-snapshot"
 
         private val registryLock = Any()
+        private val diskWriteLock = Any()
+        private val dirErasureEpochs = HashMap<String, AtomicLong>()
         private val liveStores = ArrayList<WeakReference<BroadcastsLocalStore>>()
         private val lastIncomingSyncMono = AtomicLong(0L)
+        private val defaultPersistExecutor: Executor =
+            Executors.newSingleThreadExecutor { runnable ->
+                Thread(runnable, "vipi-broadcasts-io").apply { isDaemon = true }
+            }
+
+        private fun dirKeyFor(noBackupFilesDir: File): String = runCatching {
+            noBackupFilesDir.canonicalPath
+        }
+            .getOrElse { noBackupFilesDir.path }
+
+        private fun erasureEpochFor(dirKey: String): Long =
+            synchronized(diskWriteLock) {
+                dirErasureEpochs.getOrPut(dirKey) { AtomicLong(0L) }.get()
+            }
+
+        private fun bumpErasureEpoch(dirKey: String) {
+            synchronized(diskWriteLock) {
+                dirErasureEpochs.getOrPut(dirKey) { AtomicLong(0L) }.incrementAndGet()
+            }
+        }
+
+        private fun writeAtomicTextSync(target: File, content: String) {
+            val dir = target.parentFile ?: return
+            if (!dir.exists() && !dir.mkdirs()) return
+            val tmp = File(dir, "${target.name}.tmp")
+            try {
+                FileOutputStream(tmp).use { out ->
+                    out.write(content.toByteArray(Charsets.UTF_8))
+                    out.flush()
+                    out.fd.sync()
+                }
+                if (!tmp.renameTo(target)) {
+                    target.writeText(content, Charsets.UTF_8)
+                    tmp.delete()
+                }
+            } catch (_: Exception) {
+                tmp.delete()
+            }
+        }
+
+        private fun flushDefaultPersistExecutor(timeoutMs: Long = 2_000L) {
+            val latch = CountDownLatch(1)
+            defaultPersistExecutor.execute { latch.countDown() }
+            runCatching { latch.await(timeoutMs, TimeUnit.MILLISECONDS) }
+        }
 
         internal fun lastIncomingSyncMonoMs(): Long = lastIncomingSyncMono.get()
 
@@ -710,33 +769,44 @@ internal class BroadcastsLocalStore(
 
         fun clearForAccountDeletion(noBackupFilesDir: File, prefs: SharedPreferences?) {
             resetIncomingSyncCooldown()
+            val dirKey = dirKeyFor(noBackupFilesDir)
+            bumpErasureEpoch(dirKey)
             val active =
                 synchronized(registryLock) {
                     val list = liveStores.mapNotNull { it.get() }
                     liveStores.removeAll { it.get() == null }
                     list
                 }
+            var drainedAny = false
             for (store in active) {
-                if (store.noBackupFilesDir == noBackupFilesDir) {
+                if (dirKeyFor(store.noBackupFilesDir) == dirKey) {
                     store.resetInMemoryForErasure()
+                    store.flushPendingWrites()
+                    drainedAny = true
                 }
             }
-            if (prefs != null) {
-                val editor = prefs.edit()
-                editor.remove(PREF_WIDGET_SNAPSHOT_KEY)
-                for (kind in BroadcastsPolicy.LOCAL_VAULT_KINDS) {
-                    editor.remove(kind)
-                }
-                editor.clear().commit()
+            if (!drainedAny) {
+                flushDefaultPersistExecutor()
             }
-            val dir = File(noBackupFilesDir, DIR_NAME)
-            if (dir.exists()) {
-                for (kind in BroadcastsPolicy.LOCAL_VAULT_KINDS) {
-                    File(dir, "$kind.json").delete()
+            synchronized(diskWriteLock) {
+                if (prefs != null) {
+                    val editor = prefs.edit()
+                    editor.remove(PREF_WIDGET_SNAPSHOT_KEY)
+                    for (kind in BroadcastsPolicy.LOCAL_VAULT_KINDS) {
+                        editor.remove(kind)
+                    }
+                    editor.clear().commit()
                 }
-                check(dir.deleteRecursively()) {
-                    "BroadcastsLocalStore local cleanup incomplete"
+                val dir = File(noBackupFilesDir, DIR_NAME)
+                if (dir.exists()) {
+                    for (kind in BroadcastsPolicy.LOCAL_VAULT_KINDS) {
+                        File(dir, "$kind.json").delete()
+                    }
+                    check(dir.deleteRecursively()) {
+                        "BroadcastsLocalStore local cleanup incomplete"
+                    }
                 }
+                bumpErasureEpoch(dirKey)
             }
         }
     }

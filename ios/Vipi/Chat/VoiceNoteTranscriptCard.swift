@@ -96,7 +96,14 @@ struct VoiceNoteTranscriptRow: View {
 
     private var instantCaptionPreview: String? {
         guard isTrusted, captionsEnabled else { return nil }
-        if case .ready = controller.uiState { return nil }
+        if controller.expanded {
+            switch controller.uiState {
+            case .ready, .transcribing:
+                return nil
+            default:
+                break
+            }
+        }
         return VoiceNoteTranscriptCore.sanitizeTranscriptPreview(manifest.transcript_preview)
     }
 

@@ -110,6 +110,21 @@ struct SentenceSpan: Sendable {
 /// source whenever this device cannot identify short or ambiguous text.
 /// Runs CLD3, `NLLanguageRecognizer`, and `NLTokenizer` off `@MainActor`.
 final class MessageLanguage: Sendable {
+    private let slangPackProvider: @Sendable (String) -> Vsl1PackReader?
+    private let installedSlangLanguagesProvider: @Sendable () -> [String]
+
+    init(
+        slangPackProvider: @escaping @Sendable (String) -> Vsl1PackReader? = {
+            SlangPackLookupProvider.shared.reader(for: $0)
+        },
+        installedSlangLanguagesProvider: @escaping @Sendable () -> [String] = {
+            SlangPackLookupProvider.shared.installedLanguages()
+        }
+    ) {
+        self.slangPackProvider = slangPackProvider
+        self.installedSlangLanguagesProvider = installedSlangLanguagesProvider
+    }
+
     /// Languages absent from Apple's `NLLanguageRecognizer` where Apache-2.0 CLD3 prevents
     /// high-confidence cross-linguistic misrouting (e.g., `sw -> id`, `tl -> id`, `af -> nl`).
     private static let nlBlindCodes: Set<String> = [
@@ -327,6 +342,26 @@ final class MessageLanguage: Sendable {
             trimmed, best: best, bestScore: bestScore, competingScore: competing, words: words)
     }
 
+    private func slangLanguageHint(_ trimmed: String, sourceCode: String, targetCode: String) -> String? {
+        let recognizer = NLLanguageRecognizer()
+        recognizer.processString(trimmed)
+        let dominant = recognizer.dominantLanguage.map { LocalLanguageCatalog.canonicalCode($0.rawValue) }
+        let hyps = recognizer.languageHypotheses(withMaximum: 4)
+        let confidence =
+            dominant.flatMap { dom in
+                hyps.first { LocalLanguageCatalog.canonicalCode($0.key.rawValue) == dom }?.value
+            } ?? 0.0
+        return SlangTranslationAugmenter.resolveSourceLanguageHint(
+            text: trimmed,
+            knownLang: sourceCode,
+            targetLang: targetCode,
+            predictedLang: dominant,
+            predictedConfidence: confidence,
+            installedLanguages: installedSlangLanguagesProvider(),
+            packProvider: slangPackProvider
+        )
+    }
+
     func classifySegment(
         _ segment: String, source: String, target: String,
         customIdentify: (@MainActor (String) async throws -> String?)? = nil
@@ -388,6 +423,9 @@ final class MessageLanguage: Sendable {
                             return targetCode
                         }
                     }
+                    if let hinted = slangLanguageHint(trimmed, sourceCode: sourceCode, targetCode: targetCode) {
+                        return hinted
+                    }
                     return sourceCode
                 } else {
                     let cand = (try? await customIdentify?(trimmed)).map(LocalLanguageCatalog.canonicalCode)
@@ -425,6 +463,11 @@ final class MessageLanguage: Sendable {
                     return confirmed
                 }
             }
+            if customIdentify == nil,
+                let hinted = slangLanguageHint(trimmed, sourceCode: sourceCode, targetCode: targetCode)
+            {
+                return hinted
+            }
             return sourceCode
         }
 
@@ -460,6 +503,9 @@ final class MessageLanguage: Sendable {
             {
                 return confirmed
             }
+        }
+        if let hinted = slangLanguageHint(trimmed, sourceCode: sourceCode, targetCode: targetCode) {
+            return hinted
         }
         return sourceCode
     }

@@ -55,8 +55,9 @@ internal object ShortVoiceTranscriptHelper {
                 val offline =
                     probe.capability as? VoiceTranscriptCapability.AvailableOffline
                         ?: return@withTimeoutOrNull null
-                val targetLang =
-                    probe.installedMatches.firstOrNull()?.languageCode ?: offline.languageCode
+                val matchedLocale = probe.installedMatches.firstOrNull()
+                val targetLang = matchedLocale?.languageCode ?: offline.languageCode
+                val targetLocaleId = matchedLocale?.localeIdentifier ?: offline.localeIdentifier
                 val openAudio: suspend () -> ParcelFileDescriptor =
                     openAudioOverride
                         ?: {
@@ -68,9 +69,10 @@ internal object ShortVoiceTranscriptHelper {
                             }
                         }
                 val metadata =
-                    engine.transcribe(
+                    engine.transcribeResolved(
                         openAudio = openAudio,
                         languageCode = targetLang,
+                        localeIdentifier = targetLocaleId,
                         audioDurationMs = durationMs,
                     )
                 val cleanPreview =

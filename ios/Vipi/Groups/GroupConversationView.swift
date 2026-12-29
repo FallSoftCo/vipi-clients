@@ -291,7 +291,7 @@ struct GroupConversationView: View {
                         chat: chat,
                         onDismiss: { showGroupWalkie = false }
                     )
-                    .presentationDetents([.fraction(0.48), .medium])
+                    .presentationDetents([.fraction(0.72), .large])
                     .presentationDragIndicator(.hidden)
                 }
             }

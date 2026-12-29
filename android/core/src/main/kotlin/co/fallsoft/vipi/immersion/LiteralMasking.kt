@@ -24,6 +24,27 @@ object LiteralMasking {
     internal val EXISTING_TOKEN_REGEX = Regex("V(?:COD|URL|USR|TAG)\\d+V", RegexOption.IGNORE_CASE)
     private val TOKEN_PARTS_REGEX = Regex("^([A-Z]+)(\\d+)([A-Z]+)$")
     private val TRAILING_URL_PUNCT = setOf('.', ',', '!', '?', ';', ':', ')', ']', '}')
+    private val BARE_DOMAIN_TLDS =
+        setOf(
+            "org",
+            "com",
+            "net",
+            "io",
+            "app",
+            "co",
+            "dev",
+            "edu",
+            "gov",
+            "ai",
+            "gg",
+            "me",
+            "uk",
+            "de",
+            "fr",
+            "jp",
+            "br",
+            "in",
+        )
 
     fun mask(text: String, maskWrapperTags: Boolean = false): MaskedText {
         val placeholders = mutableListOf<MaskedPlaceholder>()
@@ -53,6 +74,7 @@ object LiteralMasking {
                 if (url.length <= "https://".length) match.value
                 else allocate("VURL", url) + trailing
             }
+        working = maskBareDomains(working, placeholders, ::allocate)
         working = HANDLE_REGEX.replace(working) { match -> allocate("VUSR", match.value) }
         if (maskWrapperTags) {
             working = WRAPPER_TAG_REGEX.replace(working) { match -> allocate("VTAG", match.value) }
@@ -183,5 +205,257 @@ object LiteralMasking {
             )
         val matches = loose.findAll(text).take(2).toList()
         return if (matches.size == 1) matches[0].range else null
+    }
+
+    private data class HostScanResult(
+        val hostEnd: Int,
+        val labelCount: Int,
+        val lastLabelStart: Int,
+        val lastLabelEnd: Int,
+        val valid: Boolean,
+    )
+
+    private fun scanBareDomainHost(text: String, start: Int): HostScanResult {
+        val n = text.length
+        var pos = start
+        var labelCount = 0
+        var lastLabelStart = start
+        var lastLabelEnd = start
+        while (true) {
+            val lblStart = pos
+            if (pos >= n || !isAsciiAlnum(text[pos])) {
+                return HostScanResult(pos, labelCount, lastLabelStart, lastLabelEnd, valid = false)
+            }
+            while (pos < n && (isAsciiAlnum(text[pos]) || text[pos] == '-')) {
+                pos++
+            }
+            if (text[pos - 1] == '-') {
+                return HostScanResult(pos, labelCount, lastLabelStart, lastLabelEnd, valid = false)
+            }
+            labelCount++
+            lastLabelStart = lblStart
+            lastLabelEnd = pos
+            if (pos + 1 < n && text[pos] == '.' && isAsciiAlnum(text[pos + 1])) {
+                pos++
+            } else {
+                return HostScanResult(pos, labelCount, lastLabelStart, lastLabelEnd, valid = true)
+            }
+        }
+    }
+
+    private fun isCombiningMark(cp: Int): Boolean {
+        val type = Character.getType(cp)
+        return type == Character.NON_SPACING_MARK.toInt() ||
+            type == Character.COMBINING_SPACING_MARK.toInt() ||
+            type == Character.ENCLOSING_MARK.toInt()
+    }
+
+    private fun isSpacelessScript(cp: Int): Boolean =
+        when (Character.UnicodeScript.of(cp)) {
+            Character.UnicodeScript.HAN,
+            Character.UnicodeScript.HIRAGANA,
+            Character.UnicodeScript.KATAKANA,
+            Character.UnicodeScript.THAI,
+            Character.UnicodeScript.LAO,
+            Character.UnicodeScript.KHMER,
+            Character.UnicodeScript.MYANMAR -> true
+            else -> false
+        }
+
+    private fun isValidDomainRightBoundary(text: String, hostEnd: Int): Boolean {
+        val n = text.length
+        if (hostEnd >= n) return true
+        val next = text[hostEnd]
+        if (next == '/') return true
+        if (isAsciiAlnum(next) || next == '_' || next == '-' || next == '@') return false
+        if (next == '.' && hostEnd + 1 < n && isAsciiAlnum(text[hostEnd + 1])) return false
+        val cp = text.codePointAt(hostEnd)
+        if (isCombiningMark(cp)) return false
+        return !(Character.isLetterOrDigit(cp) && !isSpacelessScript(cp))
+    }
+
+    /**
+     * Zero-recursion `O(N)` scanner returning exact inclusive UTF-16 ranges of bare multi-label
+     * domain names (e.g. `pool.ntp.org`, `vipi.app`, `docs.github.io/guide`, `POOL.NTP.ORG`) with
+     * trailing sentence punctuation stripped. Shared by [mask] and `IncrementalWords` so literal
+     * protection has zero regex stack overflow risk and exact boundary parity.
+     */
+    fun findBareDomainRanges(text: String): List<IntRange> =
+        scanBareDomainRanges(text, blockedRanges = emptyList())
+
+    private fun maskBareDomains(
+        text: String,
+        existingPlaceholders: List<MaskedPlaceholder>,
+        allocate: (String, String) -> String,
+    ): String {
+        if (!text.contains('.')) return text
+        val allocatedSet =
+            if (existingPlaceholders.isEmpty()) emptySet()
+            else existingPlaceholders.mapTo(HashSet(existingPlaceholders.size)) { it.token }
+        val blockedRanges =
+            if (allocatedSet.isEmpty()) emptyList()
+            else
+                EXISTING_TOKEN_REGEX.findAll(text)
+                    .filter { it.value in allocatedSet }
+                    .map { it.range }
+                    .toList()
+        val domainRanges = scanBareDomainRanges(text, blockedRanges)
+        if (domainRanges.isEmpty()) return text
+        val out = StringBuilder(text.length)
+        var cursor = 0
+        for (range in domainRanges) {
+            out.append(text, cursor, range.first)
+            out.append(allocate("VURL", text.substring(range.first, range.last + 1)))
+            cursor = range.last + 1
+        }
+        out.append(text, cursor, text.length)
+        return out.toString()
+    }
+
+    private fun advanceBlockedCursor(blockedRanges: List<IntRange>, cursor: Int, pos: Int): Int {
+        var idx = cursor
+        while (idx < blockedRanges.size && blockedRanges[idx].last < pos) idx++
+        return idx
+    }
+
+    private fun overlapsBlockedRange(
+        blockedRanges: List<IntRange>,
+        cursor: Int,
+        start: Int,
+        endExclusive: Int,
+    ): Boolean {
+        val idx = advanceBlockedCursor(blockedRanges, cursor, start)
+        return idx < blockedRanges.size && blockedRanges[idx].first < endExclusive
+    }
+
+    private fun scanBareDomainPathEnd(
+        text: String,
+        hostEnd: Int,
+        blockedRanges: List<IntRange>,
+        blockCursor: Int,
+    ): Int {
+        val n = text.length
+        if (hostEnd >= n || text[hostEnd] != '/') return hostEnd
+        var rawEnd = hostEnd
+        var bIdx = advanceBlockedCursor(blockedRanges, blockCursor, hostEnd)
+        var hitBlocked = false
+        while (rawEnd < n && isUrlPathChar(text[rawEnd])) {
+            bIdx = advanceBlockedCursor(blockedRanges, bIdx, rawEnd)
+            if (bIdx < blockedRanges.size && rawEnd >= blockedRanges[bIdx].first) {
+                hitBlocked = true
+                break
+            }
+            rawEnd++
+        }
+        if (hitBlocked && rawEnd > hostEnd && text[rawEnd - 1] == '/') {
+            rawEnd--
+        }
+        return rawEnd
+    }
+
+    private fun scanBareDomainRanges(
+        text: String,
+        blockedRanges: List<IntRange>,
+    ): List<IntRange> {
+        if (!text.contains('.')) return emptyList()
+        val n = text.length
+        val ranges = ArrayList<IntRange>()
+        var i = 0
+        var bIdx = 0
+        while (i < n) {
+            bIdx = advanceBlockedCursor(blockedRanges, bIdx, i)
+            if (bIdx < blockedRanges.size && i in blockedRanges[bIdx]) {
+                i = blockedRanges[bIdx].last + 1
+                continue
+            }
+            val ch = text[i]
+            if (!isAsciiAlnum(ch) || isBlockedDomainLeftBoundary(text, i)) {
+                i++
+                continue
+            }
+            val scan = scanBareDomainHost(text, i)
+            val isDomain =
+                scan.valid &&
+                    scan.labelCount >= 2 &&
+                    !overlapsBlockedRange(blockedRanges, bIdx, i, scan.hostEnd) &&
+                    isValidDomainRightBoundary(text, scan.hostEnd) &&
+                    isValidBareDomainTld(
+                        text,
+                        i,
+                        scan.hostEnd,
+                        scan.lastLabelStart,
+                        scan.lastLabelEnd,
+                    )
+            if (isDomain) {
+                val rawEnd = scanBareDomainPathEnd(text, scan.hostEnd, blockedRanges, bIdx)
+                val (domain, _) = splitTrailingUrlPunctuation(text.substring(i, rawEnd))
+                if (domain.isNotEmpty()) {
+                    ranges += i until (i + domain.length)
+                }
+                i = rawEnd
+            } else {
+                i = scan.hostEnd
+            }
+        }
+        return ranges
+    }
+
+    private fun isValidBareDomainTld(
+        text: String,
+        hostStart: Int,
+        hostEnd: Int,
+        tldStart: Int,
+        tldEnd: Int,
+    ): Boolean {
+        val len = tldEnd - tldStart
+        if (len !in 2..3) return false
+        var hasUpper = false
+        var hasLower = false
+        for (k in tldStart until tldEnd) {
+            val c = text[k]
+            when {
+                c in 'a'..'z' -> hasLower = true
+                c in 'A'..'Z' -> hasUpper = true
+                else -> return false
+            }
+        }
+        if (hasUpper && hasLower) return false
+        val tldLower = text.substring(tldStart, tldEnd).lowercase(java.util.Locale.ROOT)
+        if (tldLower !in BARE_DOMAIN_TLDS) return false
+        if (hasUpper) {
+            for (k in hostStart until hostEnd) {
+                if (text[k] in 'a'..'z') return false
+            }
+        }
+        return true
+    }
+
+    private fun isAsciiAlnum(ch: Char): Boolean = ch in 'a'..'z' || ch in 'A'..'Z' || ch in '0'..'9'
+
+    private fun isBlockedDomainLeftBoundary(text: String, start: Int): Boolean {
+        if (start <= 0) return false
+        val prev = text[start - 1]
+        if (
+            isAsciiAlnum(prev) ||
+                prev == '_' ||
+                prev == '@' ||
+                prev == '.' ||
+                prev == '/' ||
+                prev == '-'
+        ) {
+            return true
+        }
+        val prevCp = text.codePointBefore(start)
+        if (isCombiningMark(prevCp)) return true
+        return Character.isLetterOrDigit(prevCp) && !isSpacelessScript(prevCp)
+    }
+
+    private fun isUrlPathChar(ch: Char): Boolean {
+        val code = ch.code
+        return code == 0x21 ||
+            code in 0x23..0x26 ||
+            code in 0x28..0x3B ||
+            code == 0x3D ||
+            code in 0x3F..0x7E
     }
 }

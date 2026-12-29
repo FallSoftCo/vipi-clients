@@ -528,7 +528,7 @@ object LocalRoutineEngine {
                 if (entry !in blocks) blocks.add(entry)
             }
         }
-        return ServerQuietWindow(enabled = true, blocksUtc = blocks)
+        return ServerQuietWindow(enabled = blocks.isNotEmpty(), blocksUtc = blocks)
     }
 
     /**

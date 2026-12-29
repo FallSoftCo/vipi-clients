@@ -64,6 +64,17 @@ internal interface VoiceNoteTranscriptEngine {
         languageCode: String,
         audioDurationMs: Long,
     ): VoiceTranscriptMetadata
+
+    /**
+     * Transcribes with an already-resolved installed locale identifier, skipping a redundant OS
+     * `checkRecognitionSupport` capability probe.
+     */
+    suspend fun transcribeResolved(
+        openAudio: suspend () -> ParcelFileDescriptor,
+        languageCode: String,
+        localeIdentifier: String,
+        audioDurationMs: Long,
+    ): VoiceTranscriptMetadata = transcribe(openAudio, languageCode, audioDurationMs)
 }
 
 private data class RawRecognitionSupport(
@@ -151,7 +162,38 @@ internal class AndroidOfflineVoiceTranscriber(context: Context) : VoiceNoteTrans
                 ?: throw IllegalStateException(
                     "Offline voice transcription unavailable: ${probe.capability}"
                 )
+        return transcribeWithResolvedLocale(
+            openAudio = openAudio,
+            languageCode = languageCode,
+            localeIdentifier = offline.localeIdentifier,
+            audioDurationMs = audioDurationMs,
+        )
+    }
 
+    override suspend fun transcribeResolved(
+        openAudio: suspend () -> ParcelFileDescriptor,
+        languageCode: String,
+        localeIdentifier: String,
+        audioDurationMs: Long,
+    ): VoiceTranscriptMetadata {
+        if (Build.VERSION.SDK_INT < VoiceTranscriptMetadata.ANDROID_FILE_INPUT_MIN_API) {
+            throw IllegalStateException("On-device file transcription requires Android 13 (API 33)")
+        }
+        return transcribeWithResolvedLocale(
+            openAudio = openAudio,
+            languageCode = languageCode,
+            localeIdentifier = localeIdentifier,
+            audioDurationMs = audioDurationMs,
+        )
+    }
+
+    @RequiresApi(VoiceTranscriptMetadata.ANDROID_FILE_INPUT_MIN_API)
+    private suspend fun transcribeWithResolvedLocale(
+        openAudio: suspend () -> ParcelFileDescriptor,
+        languageCode: String,
+        localeIdentifier: String,
+        audioDurationMs: Long,
+    ): VoiceTranscriptMetadata {
         // Decode Vipi's AAC `.m4a` (24 kHz iOS / 44.1 kHz Android) into 16 kHz mono PCM16 bytes
         // inside a strict timeout so a malformed/stalled codec can never hang indefinitely.
         val decoded =
@@ -174,7 +216,7 @@ internal class AndroidOfflineVoiceTranscriber(context: Context) : VoiceNoteTrans
         return withTimeout(timeoutMs) {
             recognizePcmOnDeviceApi33(
                 pcm16k = decoded.pcmBytes,
-                localeIdentifier = offline.localeIdentifier,
+                localeIdentifier = localeIdentifier,
                 languageCode = languageCode,
                 audioDurationMs = resolved.audioDurationMs,
                 truncatedAtMs = resolved.truncatedAtMs,

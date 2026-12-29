@@ -17,6 +17,7 @@ import co.fallsoft.vipi.media.AttachmentManifest
 import co.fallsoft.vipi.media.AttachmentRepository
 import co.fallsoft.vipi.media.MicCapture
 import co.fallsoft.vipi.media.ShortVoiceTranscriptHelper
+import co.fallsoft.vipi.media.VoiceWaveformCache
 import java.io.File
 import java.util.Locale
 import java.util.UUID
@@ -201,10 +202,17 @@ internal class WalkieAudioPipeline(private val scope: CoroutineScope) {
         }
     }
 
+    private data class StoppedWalkieClip(
+        val file: File,
+        val durationMs: Long,
+        val waveformPeaks: List<Float>,
+    )
+
     private suspend fun prepareVoiceManifestWithTranscript(
         repository: AttachmentRepository,
         file: File,
         durationMs: Long,
+        capturedWaveform: List<Float>,
         context: Context?,
         candidateLanguageCodes: List<String>,
     ): AttachmentManifest {
@@ -212,6 +220,9 @@ internal class WalkieAudioPipeline(private val scope: CoroutineScope) {
             withContext(Dispatchers.IO) {
                 repository.prepareFile(file, AttachmentKind.VOICE)
             }
+        if (capturedWaveform.isNotEmpty()) {
+            VoiceWaveformCache.put(prepared.id.toString(), capturedWaveform)
+        }
         val effectiveDurationMs = prepared.durationMillis ?: durationMs
         val effectiveLangs = candidateLanguageCodes.ifEmpty { listOf(Locale.getDefault().language) }
         val snippet =
@@ -239,12 +250,13 @@ internal class WalkieAudioPipeline(private val scope: CoroutineScope) {
         candidateLanguageCodes: List<String> = emptyList(),
     ) {
         val commitGen = activeSessionGen
-        val (file, durationMs) =
+        val clip =
             stopAndExtract()
                 ?: run {
                     onError("Hold a little longer to send a walkie")
                     return
                 }
+        val (file, durationMs, capturedWaveform) = clip
         state = WalkieSendState.ENCRYPTING
         val appContext = context?.applicationContext ?: lastAppContext
         workScope.launch {
@@ -254,6 +266,7 @@ internal class WalkieAudioPipeline(private val scope: CoroutineScope) {
                         repository = repository,
                         file = file,
                         durationMs = durationMs,
+                        capturedWaveform = capturedWaveform,
                         context = appContext,
                         candidateLanguageCodes = candidateLanguageCodes,
                     )
@@ -298,12 +311,13 @@ internal class WalkieAudioPipeline(private val scope: CoroutineScope) {
         candidateLanguageCodes: List<String> = emptyList(),
     ) {
         val commitGen = activeSessionGen
-        val (file, durationMs) =
+        val clip =
             stopAndExtract()
                 ?: run {
                     onError("Hold a little longer to send a walkie")
                     return
                 }
+        val (file, durationMs, capturedWaveform) = clip
         state = WalkieSendState.ENCRYPTING
         val appContext = context?.applicationContext ?: lastAppContext
         workScope.launch {
@@ -313,6 +327,7 @@ internal class WalkieAudioPipeline(private val scope: CoroutineScope) {
                         repository = repository,
                         file = file,
                         durationMs = durationMs,
+                        capturedWaveform = capturedWaveform,
                         context = appContext,
                         candidateLanguageCodes = candidateLanguageCodes,
                     )
@@ -355,12 +370,13 @@ internal class WalkieAudioPipeline(private val scope: CoroutineScope) {
         }
     }
 
-    private fun stopAndExtract(): Pair<File, Long>? {
+    private fun stopAndExtract(): StoppedWalkieClip? {
         meterJob?.cancel()
         meterJob = null
         val mic = capture ?: return null
         capture = null
         val durationMs = (SystemClock.elapsedRealtime() - startedAtMonoMs).coerceAtLeast(0L)
+        val capturedWaveform = mic.consumeRecordedWaveform()
         if (!WalkieAudioMath.isDurationCommittable(durationMs)) {
             mic.finish(keep = false)
             activeTargetKey = null
@@ -377,6 +393,6 @@ internal class WalkieAudioPipeline(private val scope: CoroutineScope) {
             state = WalkieSendState.FAILED
             return null
         }
-        return file to durationMs
+        return StoppedWalkieClip(file, durationMs, capturedWaveform)
     }
 }

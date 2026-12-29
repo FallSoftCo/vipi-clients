@@ -481,8 +481,12 @@ extension GroupConversationView {
         }
         .contentShape(Rectangle())
         .modifier(groupGrammarZoomModifier(message, resolvedGrammar: groupGrammar))
+        let groupRowStack = VStack(alignment: outgoing ? .trailing : .leading, spacing: 6) {
+            bubbleContent
+            groupVoiceNoteTranscriptAccessory(message, outgoing: outgoing)
+        }
         if outgoing {
-            return AnyView(bubbleContent)
+            return AnyView(groupRowStack)
         } else {
             return AnyView(
                 VipiGroupIncomingOuterFrame(
@@ -490,9 +494,32 @@ extension GroupConversationView {
                     senderName: sender(message),
                     burst: burst
                 ) {
-                    bubbleContent
+                    groupRowStack
                 }
             )
+        }
+    }
+
+    @ViewBuilder
+    private func groupVoiceNoteTranscriptAccessory(_ message: GroupMessage, outgoing: Bool) -> some View {
+        let canOffer = groups.isActive(groupID) && message.delivery != .withheld
+        if canOffer,
+            let voiceAttachment = (message.attachments ?? []).first(where: { $0.kind == .voice })
+        {
+            VoiceNoteTranscriptRow(
+                manifest: voiceAttachment,
+                outgoing: outgoing,
+                available: chat.canOpenGroupMedia(groupID: groupID),
+                isTrusted: canOffer,
+                captionsEnabled: state.voiceNoteCaptionsEnabled,
+                vault: groups.store.vault,
+                immersion: ui.immersion,
+                knownLanguage: state.knownLanguage,
+                targetLanguage: languageSelection.target
+            ) {
+                ui.speech.stop()
+                return try await chat.openGroupMedia(voiceAttachment, groupID: groupID)
+            }
         }
     }
 

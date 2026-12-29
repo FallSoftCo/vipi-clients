@@ -44,8 +44,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -390,15 +392,40 @@ private fun CallLiveChatTranscriptPane(
         return
     }
     val context = LocalContext.current
+    val density = LocalDensity.current
+    val imeInsets = WindowInsets.ime
+    val imeVisible by
+        remember(density, imeInsets) {
+            derivedStateOf { imeInsets.getBottom(density) > 0 }
+        }
     val revision = chat.revision
-    val messages = remember(chat, call.peer, revision) { chat.messages(call.peer) }
+    val messages = remember(chat, call.peer, revision) { chat.messages(call.peer).asReversed() }
     val listState = rememberLazyListState()
+    val isNearBottom by
+        remember(listState) {
+            derivedStateOf {
+                val info = listState.layoutInfo
+                val total = info.totalItemsCount
+                if (total == 0) {
+                    true
+                } else {
+                    val lastVisible = info.visibleItemsInfo.lastOrNull()?.index ?: 0
+                    !listState.canScrollForward || lastVisible >= total - 2
+                }
+            }
+        }
     var draft by remember(call.callId) { mutableStateOf("") }
     var sendError by remember(call.callId) { mutableStateOf<String?>(null) }
+    var localSendSeq by remember(call.callId) { mutableIntStateOf(0) }
     val timeFormat = remember { DateFormat.getTimeInstance(DateFormat.SHORT) }
 
-    LaunchedEffect(messages.size) {
+    LaunchedEffect(call.callId, localSendSeq) {
         if (messages.isNotEmpty()) {
+            listState.scrollToItem(messages.lastIndex)
+        }
+    }
+    LaunchedEffect(messages.lastOrNull()?.id, showQuickComposer, imeVisible) {
+        if (messages.isNotEmpty() && isNearBottom) {
             listState.scrollToItem(messages.lastIndex)
         }
     }
@@ -530,6 +557,7 @@ private fun CallLiveChatTranscriptPane(
                                     chat.requestSynchronize()
                                     draft = ""
                                     sendError = null
+                                    localSendSeq++
                                 } catch (err: Exception) {
                                     sendError = ChatSession.explanation(context, err)
                                 }

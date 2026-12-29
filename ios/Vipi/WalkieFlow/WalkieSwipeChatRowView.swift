@@ -242,14 +242,25 @@ public struct WalkieSwipeChatRowView<RowContent: View>: View {
                             }
                         )
                     } else {
-                        WalkieExpressLeadingBackdropView(
-                            phase: controller.gestureState.phase,
-                            countdown: countdown,
-                            audioLevel: state.liveAudioLevel,
-                            captionsEnabled: state.captionsEnabled,
-                            transcriptPreview: activeCapture?.liveTranscriptPreview ?? "",
-                            reduceMotion: reduceMotion
-                        )
+                        TimelineView(.periodic(from: .now, by: 0.2)) { timeline in
+                            let liveNowMs = Int64((timeline.date.timeIntervalSince1970 * 1_000.0).rounded())
+                            let liveCountdown =
+                                activeCapture.map {
+                                    WalkieSwipeRowMath.computeCountdown(
+                                        mode: $0.mode,
+                                        startedAtMs: $0.startedAtMs,
+                                        nowMs: max(liveNowMs, $0.startedAtMs)
+                                    )
+                                } ?? countdown
+                            WalkieExpressLeadingBackdropView(
+                                phase: controller.gestureState.phase,
+                                countdown: liveCountdown,
+                                audioLevel: state.liveAudioLevel,
+                                captionsEnabled: state.captionsEnabled,
+                                transcriptPreview: activeCapture?.liveTranscriptPreview ?? "",
+                                reduceMotion: reduceMotion
+                            )
+                        }
                     }
                 } else if logicalDp < 0 {
                     WalkieTriageTrailingTrayView(
@@ -343,7 +354,7 @@ public struct WalkieSwipeChatRowView<RowContent: View>: View {
         } label: {
             rowContent()
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .overlay(alignment: .leading) {
+                .background(alignment: .leading) {
                     if morphVisual.showWalkieAvatarPulse {
                         WalkieAvatarAudioPulseHaloView(visualState: morphVisual)
                     }

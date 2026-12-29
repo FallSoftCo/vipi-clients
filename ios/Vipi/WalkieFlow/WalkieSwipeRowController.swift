@@ -421,6 +421,7 @@ public final class WalkieSwipeRowController {
         case .expressWalkiePtt:
             if activeCaptureFor(config.threadId) == nil {
                 _ = coordinator.state.startCapture(config: config, mode: .walkiePtt, nowMs: nowMs)
+                captureNowMs = nowMs
             }
             if previousPhase != .expressWalkiePtt && !config.reduceMotion {
                 cue = .walkieStart
@@ -432,9 +433,11 @@ public final class WalkieSwipeRowController {
                         expectedThreadId: config.threadId,
                         nowMs: nowMs
                     )
+                    captureNowMs = nowMs
                 }
             } else {
                 _ = coordinator.state.startCapture(config: config, mode: .videoCircle, nowMs: nowMs)
+                captureNowMs = nowMs
             }
             if previousPhase != .expressVideoCircle && !config.reduceMotion {
                 cue = .videoCircleLock

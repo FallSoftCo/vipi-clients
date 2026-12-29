@@ -110,6 +110,7 @@ internal object CircleBroadcastPublisher {
             sealRecipientsOrRecordError(store, chat, core, eligiblePeers, headerBytes, nowMs)
                 ?: return null
         val canonicalSelfId = chat.profile?.id?.toString()?.lowercase(Locale.ROOT) ?: selfId
+        val mediaBlobId = resolveBroadcastMediaBlobId(envelope.content)
         return sendPreparedBroadcast(
             store = store,
             request =
@@ -122,6 +123,7 @@ internal object CircleBroadcastPublisher {
                     audienceSubsetId = audienceSubsetId,
                     circleSlot = circleSlot,
                     ttlSeconds = clampedTtl,
+                    mediaBlobId = mediaBlobId,
                     nowMs = nowMs,
                     selfUserIdOverride = canonicalSelfId,
                     selfDisplayNameOverride = selfName,
@@ -161,6 +163,13 @@ internal object CircleBroadcastPublisher {
             0
         }
     }
+
+    internal fun resolveBroadcastMediaBlobId(content: BroadcastInnerContent): String? =
+        when (content) {
+            is BroadcastInnerContent.VoicePostcard -> content.mediaBlobId
+            is BroadcastInnerContent.CircleMoment -> content.mediaBlobId
+            else -> null
+        }
 
     private fun buildSyncContext(
         chat: ChatSession?,

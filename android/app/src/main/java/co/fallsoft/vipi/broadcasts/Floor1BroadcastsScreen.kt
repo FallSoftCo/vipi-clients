@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -419,12 +420,18 @@ private fun Floor1BottomOverlayDock(
 ) {
     Column(
         verticalArrangement = Arrangement.spacedBy(10.dp),
-        modifier = modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 14.dp),
+        modifier =
+            modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(bottom = 14.dp),
     ) {
+        val voiceError = state.voiceRecorderHooks?.errorMessage?.takeIf { it.isNotBlank() }
         Floor1SyncErrorBanner(
-            visible = !state.syncErrorCode.isNullOrBlank(),
+            visible = !state.syncErrorCode.isNullOrBlank() || voiceError != null,
+            message = voiceError,
             motionEnabled = dockState.motionEnabled,
-            onDismiss = actions.onDismissSyncError,
+            onDismiss = {
+                actions.onDismissSyncError()
+                state.voiceRecorderHooks?.onClearError?.invoke()
+            },
         )
         AnimatedVisibility(
             visible = dockState.composerOpen,
@@ -480,6 +487,7 @@ private fun Floor1BottomOverlayDock(
 @Composable
 private fun Floor1SyncErrorBanner(
     visible: Boolean,
+    message: String? = null,
     motionEnabled: Boolean,
     onDismiss: () -> Unit,
 ) {
@@ -504,7 +512,7 @@ private fun Floor1SyncErrorBanner(
                     .padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
         ) {
             Text(
-                text = stringResource(R.string.broadcasts_sync_error_banner),
+                text = message ?: stringResource(R.string.broadcasts_sync_error_banner),
                 color = Color(0xFFFFEDEAL),
                 fontSize = 13.sp,
                 modifier = Modifier.weight(1f),

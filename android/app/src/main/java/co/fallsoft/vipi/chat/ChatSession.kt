@@ -728,7 +728,13 @@ internal class ChatSession(
         }
     }
 
-    internal fun notifyNewMessage(peer: UUID, id: String, text: String, incoming: Boolean = false) {
+    internal fun notifyNewMessage(
+        peer: UUID,
+        id: String,
+        text: String,
+        incoming: Boolean = false,
+        attachments: List<AttachmentManifest> = emptyList(),
+    ) {
         val matches = newMessageObservers.values.toList().filter { it.first == peer }
         AudioQualificationHooks.emit("durable_message", id, "observer_matches" to matches.size)
         matches.forEach {
@@ -750,7 +756,7 @@ internal class ChatSession(
                     effectiveServerNowMs,
                 )
         ) {
-            buildIncomingDirectBanner(this, peer, id, text)?.let { banner ->
+            buildIncomingDirectBanner(this, peer, id, text, attachments)?.let { banner ->
                 incomingBannerObservers.values.toList().forEach { observer ->
                     runCatching { observer(banner) }
                 }

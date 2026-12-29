@@ -308,7 +308,7 @@ class VoiceNoteTranscriptCoreTest {
     @Test
     fun sanitizeTranscriptPreviewStripsBidiControlsCollapsesWhitespaceAndCapsCodePoints() {
         assertEquals(30_000L, SHORT_NOTIFICATION_TRANSCRIPT_MAX_DURATION_MS)
-        assertEquals(1_800L, SENDER_TRANSCRIPT_BUDGET_MS)
+        assertEquals(2_800L, SENDER_TRANSCRIPT_BUDGET_MS)
         assertEquals(220, MAX_TRANSCRIPT_PREVIEW_CHARS)
 
         assertNull(sanitizeTranscriptPreview(null))

@@ -133,6 +133,7 @@ struct ShareHostHomeModifier: ViewModifier {
     private var rosterSyncKey: String {
         let user = chat?.userID ?? ""
         let chatRev = chat?.revision ?? 0
+        let avatarRev = chat?.avatarRevision ?? 0
         let counts =
             "\(chat?.contacts.count ?? 0)-\(chat?.blockedPeers.count ?? 0)-\(chat?.changedIdentities.count ?? 0)"
         let reqCounts = "\(chat?.pendingRequestPeers.count ?? 0)-\(chat?.acceptedPeers.count ?? 0)"
@@ -140,7 +141,7 @@ struct ShareHostHomeModifier: ViewModifier {
         let isGuest =
             (state.guestMode && !state.isAuthenticated)
             || authentication.isGuest || chat?.isGuestAccount == true
-        return "\(state.isAuthenticated)-\(isGuest)-\(user)-\(chatRev)-\(counts)-\(reqCounts)-\(grp)"
+        return "\(state.isAuthenticated)-\(isGuest)-\(user)-\(chatRev)-\(avatarRev)-\(counts)-\(reqCounts)-\(grp)"
     }
 
     private var handoffTaskKey: String {

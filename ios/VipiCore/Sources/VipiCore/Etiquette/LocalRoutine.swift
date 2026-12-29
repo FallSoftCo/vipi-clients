@@ -550,7 +550,7 @@ public enum LocalRoutineEngine: Sendable {
                 }
             }
         }
-        return ServerQuietWindow(enabled: true, blocksUtc: blocks)
+        return ServerQuietWindow(enabled: !blocks.isEmpty, blocksUtc: blocks)
     }
 
     public static func applyTimezoneTravel(

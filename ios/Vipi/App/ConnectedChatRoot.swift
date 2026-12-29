@@ -29,6 +29,7 @@ struct ConnectedChatRoot: View {
     @State private var showingGuestClaimSheet = false
     @State private var showingGuestDeleteSheet = false
     @State private var guestClaimClearLoginHint = false
+    @State private var reopenGuestClaimAfterCollisionDismiss = false
 
     static func readCachedAccountID(
         for userID: String,
@@ -387,7 +388,16 @@ struct ConnectedChatRoot: View {
                     }
             }
         }
-        .sheet(item: collisionSheetItem) { collision in
+        .sheet(
+            item: collisionSheetItem,
+            onDismiss: {
+                if reopenGuestClaimAfterCollisionDismiss {
+                    reopenGuestClaimAfterCollisionDismiss = false
+                    guestClaimClearLoginHint = true
+                    showingGuestClaimSheet = true
+                }
+            }
+        ) { collision in
             GuestClaimCollisionSheet(
                 busy: authentication.busy,
                 onSignInExisting: {
@@ -397,9 +407,8 @@ struct ConnectedChatRoot: View {
                     }
                 },
                 onUseAnotherEmail: {
+                    reopenGuestClaimAfterCollisionDismiss = true
                     authentication.resolveCollisionUseAnotherEmail(provider: .email, launchBrowser: false)
-                    guestClaimClearLoginHint = true
-                    showingGuestClaimSheet = true
                 }
             )
         }

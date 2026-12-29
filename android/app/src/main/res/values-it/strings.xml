@@ -24,7 +24,7 @@
     <string name="account_private_detail" formatted="false">Le chat con gli amici sono crittografate end-to-end. Gli amici vedono il tuo nome utente, mai la tua email.</string>
     <string name="account_private_title" formatted="false">Chat private con gli amici</string>
     <string name="account_title_concise" formatted="false">Accedi a Vipi</string>
-    <string name="account_trial_concise" formatted="false">Gratis. Nessun abbonamento.</string>
+    <string name="account_trial_concise" formatted="false">Messaggistica gratuita, con immersione illimitata opzionale.</string>
     <string name="already_speak" formatted="false">Parlo già</string>
     <string name="choose_languages" formatted="false">Scegli le lingue</string>
     <string name="continue_signin" formatted="false">Continua per accedere</string>
@@ -1893,6 +1893,7 @@
     <string name="horizon_lamp_action_later">Posticipa la routine di 30 minuti</string>
     <string name="horizon_peer_orb_a11y">%1$s presso %2$s</string>
     <string name="horizon_peer_walkie_ready_a11y">%1$s presso %2$s, walkie attivo</string>
+    <string name="horizon_broadcast_cluster_a11y_one">1 nuova trasmissione in attesa</string>
     <string name="horizon_broadcast_cluster_a11y">%1$d nuove trasmissioni in attesa</string>
     <string name="horizon_held_pebble_a11y">%1$d avvisi silenziosi trattenuti. Tocca per sbirciare</string>
     <string name="horizon_wayfinder_shimmer_a11y">Tragitto in ritardo di %1$d minuti. Tocca per Wayfinder</string>

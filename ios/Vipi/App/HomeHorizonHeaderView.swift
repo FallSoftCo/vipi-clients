@@ -326,7 +326,7 @@ struct HomeHorizonHeaderView: View {
         Capsule()
             .fill(VipiDesign.surface.opacity(HomeHorizonHeaderPolicy.headerPillSurfaceAlpha))
             .overlay(Capsule().strokeBorder(Color.white.opacity(0.50), lineWidth: 0.75))
-            .shadow(color: Color.black.opacity(0.16), radius: 4, x: 0, y: 1.5)
+            .overlay(Capsule().stroke(Color.black.opacity(0.10), lineWidth: 0.5))
     }
 
     private var placeSkyPill: some View {
@@ -403,7 +403,7 @@ struct HomeHorizonHeaderView: View {
                 in: Circle()
             )
             .overlay(Circle().strokeBorder(Color.white.opacity(0.50), lineWidth: 0.75))
-            .shadow(color: Color.black.opacity(0.16), radius: 4, x: 0, y: 1.5)
+            .overlay(Circle().stroke(Color.black.opacity(0.10), lineWidth: 0.5))
             .frame(width: 44, height: 44)
             .contentShape(Rectangle())
         }

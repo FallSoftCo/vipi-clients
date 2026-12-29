@@ -348,38 +348,89 @@ internal object CustomSoundChannelManager {
                 soundSha256 = soundSha256,
                 nowMs = nowMs,
             )
-        if (manager != null) {
-            for (oldId in resolution.deletedChannelIds) {
-                runCatching { manager.deleteNotificationChannel(oldId) }
-                    .onFailure { err ->
-                        Log.w(TAG, "delete_channel_failed:${err.javaClass.simpleName}")
-                    }
+        val effectiveResolution =
+            if (manager != null) {
+                applyResolvedDynamicChannel(
+                    resolution = resolution,
+                    slot = slot,
+                    soundFile = soundFile,
+                    deleteChannel = { oldId ->
+                        runCatching { manager.deleteNotificationChannel(oldId) }
+                            .onFailure { err ->
+                                Log.w(TAG, "delete_channel_failed:${err.javaClass.simpleName}")
+                            }
+                    },
+                    createChannel = { createdId, file ->
+                        createDynamicChannelWithSound(
+                            context = context,
+                            manager = manager,
+                            channelId = createdId,
+                            slot = slot,
+                            soundFile = file,
+                            displayLabel = displayLabel,
+                        )
+                    },
+                    refreshSoundUriPermission = { file ->
+                        CustomSoundStore.notificationSoundUri(context, file) != null
+                    },
+                )
+            } else {
+                resolution
             }
-            val createdId = resolution.createdChannelId
-            if (createdId != null) {
-                val createdOk =
-                    createDynamicChannelWithSound(
-                        context = context,
-                        manager = manager,
-                        channelId = createdId,
-                        slot = slot,
-                        soundFile = soundFile,
-                        displayLabel = displayLabel,
-                    )
-                if (!createdOk) {
-                    return resolution.copy(
-                        resolvedChannelId = CustomSoundsCore.defaultAndroidChannelId(slot),
-                        usedFallbackDefault = true,
-                        createdChannelId = null,
-                        reason = "channel_sound_uri_unavailable",
-                    )
-                }
-            }
+        if (effectiveResolution.reason == "channel_sound_uri_unavailable") {
+            return effectiveResolution
         }
         vault.transaction {
-            CustomSoundStore.saveChannelRegistryStateInTransaction(vault, resolution.updatedState)
+            CustomSoundStore.saveChannelRegistryStateInTransaction(
+                vault,
+                effectiveResolution.updatedState,
+            )
         }
-        persistDynamicChannelIdMirror(context, resolution.updatedState)
+        persistDynamicChannelIdMirror(context, effectiveResolution.updatedState)
+        return effectiveResolution
+    }
+
+    internal fun applyResolvedDynamicChannel(
+        resolution: AndroidChannelResolution,
+        slot: CustomSoundSlot,
+        soundFile: File,
+        deleteChannel: (String) -> Unit,
+        createChannel: (String, File) -> Boolean,
+        refreshSoundUriPermission: (File) -> Boolean,
+    ): AndroidChannelResolution {
+        val createdId = resolution.createdChannelId
+        if (createdId != null) {
+            val createdOk = createChannel(createdId, soundFile)
+            if (!createdOk) {
+                return resolution.copy(
+                    resolvedChannelId = CustomSoundsCore.defaultAndroidChannelId(slot),
+                    usedFallbackDefault = true,
+                    createdChannelId = null,
+                    reason = "channel_sound_uri_unavailable",
+                )
+            }
+            for (oldId in resolution.deletedChannelIds) {
+                deleteChannel(oldId)
+            }
+        } else if (!resolution.usedFallbackDefault) {
+            // Re-grant ephemeral FileProvider read permissions for com.android.systemui / android
+            // on every dynamic channel reuse so custom notification sounds survive device reboot.
+            if (!refreshSoundUriPermission(soundFile)) {
+                return resolution.copy(
+                    resolvedChannelId = CustomSoundsCore.defaultAndroidChannelId(slot),
+                    usedFallbackDefault = true,
+                    createdChannelId = null,
+                    reason = "channel_sound_uri_unavailable",
+                )
+            }
+            for (oldId in resolution.deletedChannelIds) {
+                deleteChannel(oldId)
+            }
+        } else {
+            for (oldId in resolution.deletedChannelIds) {
+                deleteChannel(oldId)
+            }
+        }
         return resolution
     }
 

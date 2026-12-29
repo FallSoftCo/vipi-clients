@@ -74,9 +74,12 @@ internal fun WalkieInboxManagedEntryRow(
         }
     }
 
-    val liveAudioLevel =
-        if (walkieHooks.pipeline.activeTargetKey == row.key) walkieHooks.pipeline.liveAmplitude
-        else 0f
+    val isPipelineForRow = walkieHooks.pipeline.activeTargetKey == row.key
+    val liveAudioLevel = if (isPipelineForRow) walkieHooks.pipeline.liveAmplitude else 0f
+    val recordedElapsedMs =
+        if (isPipelineForRow && walkieHooks.pipeline.isRecording) {
+            walkieHooks.pipeline.elapsedMs
+        } else null
 
     val swipeState =
         WalkieSwipeRowUiState(
@@ -92,6 +95,7 @@ internal fun WalkieInboxManagedEntryRow(
             selectionMode = ctx.selectMode,
             supportsCallMe = !isGroup && isTrusted && !rowIsGuest,
             liveAudioLevel = liveAudioLevel,
+            recordedElapsedMs = recordedElapsedMs,
         )
     val swipeActions =
         WalkieSwipeRowActions(

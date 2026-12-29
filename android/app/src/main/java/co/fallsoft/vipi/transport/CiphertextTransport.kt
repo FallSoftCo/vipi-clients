@@ -275,7 +275,7 @@ internal class CiphertextTransport(
     suspend fun download(part: MediaPart, destination: File, device: DeviceCredential): File {
         part.validate()
         require(destination.parentFile?.isDirectory == true)
-        if (base.isHttps) {
+        if (activeBase().isHttps) {
             return downloadRemoteWithRefresh(
                 part,
                 destination,

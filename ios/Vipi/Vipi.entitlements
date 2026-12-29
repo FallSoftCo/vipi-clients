@@ -27,5 +27,7 @@
 	<array>
 		<string>$(AppIdentifierPrefix)co.fallsoft.vipi.Clip</string>
 	</array>
+	<key>com.apple.developer.usernotifications.communication</key>
+	<true/>
 </dict>
 </plist>

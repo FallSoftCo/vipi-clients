@@ -18,6 +18,7 @@ public final class SlangPackLookupProvider: Sendable {
         var readers: [String: Vsl1PackReader] = [:]
         var missing: Set<String> = []
         var order: [String] = []
+        var installedLanguages: [String]? = nil
         var generation: UInt64 = 0
     }
 
@@ -91,6 +92,50 @@ public final class SlangPackLookupProvider: Sendable {
         return loaded
     }
 
+    /// Returns sorted canonical language codes for `.vsl1` packs present in `storageRoot`.
+    /// Cached in memory and refreshed on `invalidate(_:)` / `clearCache()`.
+    public func installedLanguages() -> [String] {
+        let cached = state.withLock { s -> (hit: Bool, langs: [String], gen: UInt64) in
+            if let existing = s.installedLanguages {
+                return (true, existing, s.generation)
+            }
+            return (false, [], s.generation)
+        }
+        if cached.hit { return cached.langs }
+
+        let scanned: [String]
+        if let files = try? FileManager.default.contentsOfDirectory(
+            at: storageRoot,
+            includingPropertiesForKeys: nil,
+            options: [.skipsHiddenFiles]
+        ) {
+            var seen = Set<String>()
+            var langs: [String] = []
+            for file in files where file.pathExtension.lowercased() == "vsl1" {
+                let stem = file.deletingPathExtension().lastPathComponent
+                let key = SlangTranslationAugmenter.canonicalLanguage(stem)
+                if !key.isEmpty,
+                    key.utf8.allSatisfy({
+                        (0x61...0x7A).contains($0) || (0x30...0x39).contains($0) || $0 == 0x2D
+                    }),
+                    seen.insert(key).inserted
+                {
+                    langs.append(key)
+                }
+            }
+            langs.sort()
+            scanned = langs
+        } else {
+            scanned = []
+        }
+
+        state.withLock { s in
+            guard s.generation == cached.gen else { return }
+            s.installedLanguages = scanned
+        }
+        return scanned
+    }
+
     /// Invalidates cached state for `language` (call after installing or deleting a pack).
     public func invalidate(_ language: String) {
         let key = SlangTranslationAugmenter.canonicalLanguage(language)
@@ -99,6 +144,7 @@ public final class SlangPackLookupProvider: Sendable {
             s.missing.remove(key)
             s.readers.removeValue(forKey: key)
             s.order.removeAll { $0 == key }
+            s.installedLanguages = nil
         }
     }
 
@@ -109,6 +155,7 @@ public final class SlangPackLookupProvider: Sendable {
             s.readers.removeAll()
             s.missing.removeAll()
             s.order.removeAll()
+            s.installedLanguages = nil
         }
     }
 }

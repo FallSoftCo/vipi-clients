@@ -59,7 +59,11 @@ enum CircleBroadcastPublisher {
             return nil
         }
         return { part, destination in
-            _ = try await mediaTransport.download(part, destination: destination, device: device)
+            do {
+                _ = try await mediaTransport.download(part, destination: destination, device: device)
+            } catch let failure as ServiceFailure where failure.status == 404 {
+                throw BroadcastsApiError(status: 404, code: "not_found")
+            }
         }
     }
 
@@ -257,6 +261,17 @@ enum CircleBroadcastPublisher {
         return false
     }
 
+    static func mediaBlobId(for content: BroadcastInnerContent) -> String? {
+        switch content {
+        case .voicePostcard(let payload):
+            return payload.mediaBlobId.lowercased()
+        case .circleMoment(let payload):
+            return payload.mediaBlobId.lowercased()
+        default:
+            return nil
+        }
+    }
+
     /// Publishes `content` to all eligible accepted non-blocked circle peers via `POST /v1/broadcasts`.
     /// Returns `true` when the broadcast was published (or ingested locally because there are `0`
     /// eligible friends yet), and `false` if publishing failed (error stored in `store.lastSyncError`).
@@ -281,6 +296,7 @@ enum CircleBroadcastPublisher {
         let peers = eligiblePeers(for: chat)
         let nowMs = chat.now
         let certNowMs = chat.certValidationNow
+        let mediaBlobId = Self.mediaBlobId(for: content)
         do {
             _ = try await store.publishEncryptedBroadcast(
                 content: content,
@@ -288,6 +304,7 @@ enum CircleBroadcastPublisher {
                 device: makeDeviceHeaders(for: core),
                 selfUserIdOverride: resolvedSelfId,
                 selfDisplayNameOverride: resolvedSelfName,
+                mediaBlobId: mediaBlobId,
                 nowMs: nowMs
             ) { broadcastId, keyB64, senderName in
                 try await wrapHeadersForPeers(

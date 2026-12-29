@@ -14,6 +14,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.PendingIntentCompat
 import androidx.core.app.Person
 import androidx.core.app.RemoteInput
+import androidx.core.content.LocusIdCompat
 import androidx.core.graphics.drawable.IconCompat
 import co.fallsoft.vipi.MainActivity
 import co.fallsoft.vipi.R
@@ -112,7 +113,9 @@ internal fun applyMessageStyleAndReply(
             } else {
                 NotificationAvatarIcons.loadPersonIcon(context, conversationId, conversationTitle)
             }
-        builder.setShortcutId(NotificationAvatarIcons.shortcutIdFor(conversationId))
+        val shortcutId = NotificationAvatarIcons.shortcutIdFor(conversationId)
+        builder.setShortcutId(shortcutId)
+        builder.setLocusId(LocusIdCompat(shortcutId))
         NotificationAvatarIcons.ensureConversationShortcut(
             context = context,
             targetId = conversationId,
@@ -632,7 +635,9 @@ class QuickReplyReceiver : BroadcastReceiver() {
                 style.setConversationTitle(target.title)
             }
             if (conversationId != null && target.allowShortcut) {
-                builder.setShortcutId(NotificationAvatarIcons.shortcutIdFor(conversationId))
+                val shortcutId = NotificationAvatarIcons.shortcutIdFor(conversationId)
+                builder.setShortcutId(shortcutId)
+                builder.setLocusId(LocusIdCompat(shortcutId))
             }
             val originalBody = target.originalBody
             if (!originalBody.isNullOrBlank()) {

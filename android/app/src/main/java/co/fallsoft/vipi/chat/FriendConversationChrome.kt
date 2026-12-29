@@ -682,6 +682,7 @@ internal fun BoxScope.FriendConversationTimeline(
         waterClock,
         plainBackground = prefersIncreasedContrast(),
     )
+    val isScrollingProvider = remember(list) { { list.isScrollInProgress } }
     Column(
         Modifier.fillMaxSize().windowInsetsPadding(ConversationWindowInsets.horizontalContent())
     ) {
@@ -711,7 +712,7 @@ internal fun BoxScope.FriendConversationTimeline(
             contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 18.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            item(key = "history-header") {
+            item(key = "history-header", contentType = "history-header") {
                 ConversationTranscriptItem(rowBlurModifier) {
                     Column {
                         if (isMessageRequest) {
@@ -736,7 +737,11 @@ internal fun BoxScope.FriendConversationTimeline(
                     }
                 }
             }
-            items(timelineEntries, key = { it.stableKey }) { entry ->
+            items(
+                timelineEntries,
+                key = { it.stableKey },
+                contentType = { it.contentType },
+            ) { entry ->
                 val itemAnimModifier =
                     Modifier.animateItem(
                         fadeInSpec = VipiMotion.fadeSpec(motionEnabled),
@@ -785,7 +790,7 @@ internal fun BoxScope.FriendConversationTimeline(
                                 highlight == item.id,
                                 isSelected,
                                 item.id == latestReactionHintId,
-                                list.isScrollInProgress,
+                                isScrollingProvider,
                                 item.id in savedMessageIds,
                                 if (qol.autoPlayVoiceMessageId == item.id) qol.autoPlayVoiceTrigger
                                 else 0,
@@ -810,7 +815,7 @@ internal fun BoxScope.FriendConversationTimeline(
                 }
             }
             if (typingVisibleState.currentState || typingVisibleState.targetState)
-                item(key = "peer-typing") {
+                item(key = "peer-typing", contentType = "peer-typing") {
                     AnimatedVisibility(
                         visibleState = typingVisibleState,
                         enter =
@@ -837,7 +842,9 @@ internal fun BoxScope.FriendConversationTimeline(
                         )
                     }
                 }
-            item(key = "history-bottom") { Spacer(Modifier.height(1.dp)) }
+            item(key = "history-bottom", contentType = "history-bottom") {
+                Spacer(Modifier.height(1.dp))
+            }
         }
     }
     TimelineFloatingControlsBar(

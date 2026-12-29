@@ -122,9 +122,15 @@ internal fun LazyListScope.inboxManagedRowsSection(
 ) {
     inboxSearchEmptyItem(searchQuery, matchedKeys, visibleRows)
     if (searchQuery.isBlank() && visibleRows.isEmpty()) {
-        item("filter-empty") { InboxFilterEmptyRow(filterMode, noAccountOnly) }
+        item("filter-empty", contentType = "filter-empty") {
+            InboxFilterEmptyRow(filterMode, noAccountOnly)
+        }
     }
-    items(visibleRows, key = { it.key }) { row ->
+    items(
+        visibleRows,
+        key = { it.key },
+        contentType = { if (it is InboxEntry.Direct) "direct" else "group" },
+    ) { row ->
         InboxManagedEntryRow(
             ctx = ctx,
             row = row,
@@ -363,7 +369,11 @@ private fun ArchivedChatsBody(
                 onDeleteRequest = onDeleteRequest,
                 onLeaveGroupRequest = onLeaveGroupRequest,
             )
-        items(input.archivedRows, key = { it.key }) { row ->
+        items(
+            input.archivedRows,
+            key = { it.key },
+            contentType = { if (it is InboxEntry.Direct) "direct" else "group" },
+        ) { row ->
             InboxManagedEntryRow(
                 ctx = rowCtx,
                 row = row,

@@ -24,7 +24,7 @@
     <string name="account_private_detail" formatted="false">與朋友的聊天採用端對端加密。朋友只能看到你的使用者名稱，看不到電子郵件。</string>
     <string name="account_private_title" formatted="false">與朋友私密聊天</string>
     <string name="account_title_concise" formatted="false">登入 Vipi</string>
-    <string name="account_trial_concise" formatted="false">免費使用，無需訂閱。</string>
+    <string name="account_trial_concise" formatted="false">免費傳訊息，可選無限沉浸模式。</string>
     <string name="already_speak" formatted="false">我會說</string>
     <string name="choose_languages" formatted="false">選擇語言</string>
     <string name="continue_signin" formatted="false">繼續登入</string>
@@ -1876,6 +1876,7 @@
     <string name="horizon_lamp_action_later">將作息延後 30 分鐘</string>
     <string name="horizon_peer_orb_a11y">%1$s 在 %2$s</string>
     <string name="horizon_peer_walkie_ready_a11y">%1$s 在 %2$s，對講就緒</string>
+    <string name="horizon_broadcast_cluster_a11y_one">1 則新動態待查看</string>
     <string name="horizon_broadcast_cluster_a11y">%1$d 則新動態待查看</string>
     <string name="horizon_held_pebble_a11y">%1$d 則靜默暫存提醒。輕點預覽</string>
     <string name="horizon_wayfinder_shimmer_a11y">通勤延誤 %1$d 分鐘。輕點開啟 Wayfinder</string>

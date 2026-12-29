@@ -97,7 +97,7 @@ public struct HorizonBackdropCacheKey: Equatable, Hashable, Sendable {
         self.widthPx = max(1, Int((safeW * safeScale).rounded()))
         self.heightPx = resolvedHeightPx
         let modMin = ((localMinuteOfDay % 1440) + 1440) % 1440
-        self.minuteBucket = modMin / 2
+        self.minuteBucket = modMin / 10
         self.placeIds = placeIds
         if usePanorama {
             self.buildingIds = []
@@ -127,6 +127,47 @@ public struct HorizonBackdropCacheKey: Equatable, Hashable, Sendable {
         self.stripHeightPx = usePanorama ? resolvedHeightPx : 0
         self.timezoneStopsSignature = timezoneStopsSignature
     }
+}
+
+/// Minimal wake token controlling the 2.8s 60/120 Hz settle window in `LivingHorizonCanvas`.
+/// Deliberately excludes periodic `localMinuteOfDay` ticks and passive peer presence churn so
+/// only real user interaction, floor/expand transitions, or sanctuary state restart high-Hz frames.
+public struct HorizonWakeToken: Equatable, Sendable {
+    public let sceneActive: Bool
+    public let reduceMotion: Bool
+    public let forcePauseAmbient: Bool
+    public let isInteracting: Bool
+    public let wakeSeq: Int
+    public let aloneTimeActive: Bool
+    public let expandBucket: Int
+
+    public init(
+        sceneActive: Bool,
+        reduceMotion: Bool,
+        forcePauseAmbient: Bool,
+        isInteracting: Bool,
+        wakeSeq: Int,
+        aloneTimeActive: Bool,
+        expandBucket: Int
+    ) {
+        self.sceneActive = sceneActive
+        self.reduceMotion = reduceMotion
+        self.forcePauseAmbient = forcePauseAmbient
+        self.isInteracting = isInteracting
+        self.wakeSeq = wakeSeq
+        self.aloneTimeActive = aloneTimeActive
+        self.expandBucket = expandBucket
+    }
+}
+
+/// Immutable snapshot of a rendered static Horizon backdrop held by the view while a newer
+/// cache key rasterizes asynchronously off `body` evaluation.
+public struct HorizonCachedBackdropSnapshot: Sendable {
+    public let key: HorizonBackdropCacheKey
+    public let image: CGImage
+    public let isPanoramicStrip: Bool
+    public let circumferencePt: CGFloat
+    public let scale: CGFloat
 }
 
 /// Thread-safe bounded LRU cache for tiled grain `CGImage` patterns, compiled Mirror promenade
@@ -353,6 +394,19 @@ public final class HorizonRenderCache: @unchecked Sendable {
         grainTiles[key] = tile
         lock.unlock()
         return tile
+    }
+
+    /// Synchronous cache-only lookup (never rasterizes). Returns the cached `CGImage` on hit or `nil` on miss.
+    public func cachedBackdropImage(for key: HorizonBackdropCacheKey) -> CGImage? {
+        lock.lock()
+        defer { lock.unlock() }
+        guard let cached = backdrops[key] else { return nil }
+        backdropHits += 1
+        if let idx = backdropOrder.firstIndex(of: key) {
+            backdropOrder.remove(at: idx)
+            backdropOrder.append(key)
+        }
+        return cached
     }
 
     /// Returns a cached static Horizon backdrop `CGImage`, rasterizing offscreen only when `key` changes.

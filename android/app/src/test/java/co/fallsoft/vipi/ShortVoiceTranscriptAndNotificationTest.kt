@@ -287,6 +287,14 @@ class ShortVoiceTranscriptAndNotificationTest {
                         delay(2_500L)
                         return sampleMetadata("Too late")
                     }
+
+                    override suspend fun transcribeResolved(
+                        openAudio: suspend () -> ParcelFileDescriptor,
+                        languageCode: String,
+                        localeIdentifier: String,
+                        audioDurationMs: Long,
+                    ): VoiceTranscriptMetadata =
+                        transcribe(openAudio, languageCode, audioDurationMs)
                 }
             assertNull(
                 ShortVoiceTranscriptHelper.transcribeShortClipWithEngine(
@@ -329,6 +337,14 @@ class ShortVoiceTranscriptAndNotificationTest {
                         languageCode: String,
                         audioDurationMs: Long,
                     ): VoiceTranscriptMetadata = throw IllegalStateException("codec error")
+
+                    override suspend fun transcribeResolved(
+                        openAudio: suspend () -> ParcelFileDescriptor,
+                        languageCode: String,
+                        localeIdentifier: String,
+                        audioDurationMs: Long,
+                    ): VoiceTranscriptMetadata =
+                        transcribe(openAudio, languageCode, audioDurationMs)
                 }
             assertNull(
                 ShortVoiceTranscriptHelper.transcribeShortClipWithEngine(
@@ -353,6 +369,14 @@ class ShortVoiceTranscriptAndNotificationTest {
                         delay(5_000L)
                         return sampleMetadata("Never")
                     }
+
+                    override suspend fun transcribeResolved(
+                        openAudio: suspend () -> ParcelFileDescriptor,
+                        languageCode: String,
+                        localeIdentifier: String,
+                        audioDurationMs: Long,
+                    ): VoiceTranscriptMetadata =
+                        transcribe(openAudio, languageCode, audioDurationMs)
                 }
             var caughtCancel = false
             val job = launch {
@@ -580,6 +604,143 @@ class ShortVoiceTranscriptAndNotificationTest {
                 attachmentLabel = labeler,
                 sanitizePreview = { it.trim() },
             ),
+        )
+    }
+
+    @Test
+    fun shortClipHelperCallsTranscribeResolvedWithMatchedLocaleWithoutReprobing() = runBlocking {
+        val tempFile =
+            File.createTempFile("short-voice-resolved-", ".m4a").apply {
+                writeBytes(byteArrayOf(1, 2, 3, 4))
+                deleteOnExit()
+            }
+        try {
+            var probeCalls = 0
+            var resolvedCalls = 0
+            var legacyTranscribeCalls = 0
+            var capturedLocaleId: String? = null
+            val engine =
+                object : VoiceNoteTranscriptEngine {
+                    override fun isDeviceSupported(): Boolean = true
+
+                    override suspend fun probeCandidateLanguages(
+                        candidateLanguageCodes: List<String>
+                    ): VoiceTranscriptEngineProbe {
+                        probeCalls++
+                        return VoiceTranscriptEngineProbe(
+                            capability =
+                                VoiceTranscriptCapability.AvailableOffline(
+                                    engine = VoiceTranscriptMetadata.ENGINE_ANDROID_ON_DEVICE,
+                                    localeIdentifier = "en-US",
+                                    maxAudioDurationMs = 180_000L,
+                                ),
+                            installedMatches = listOf(VoiceTranscriptLocaleMatch("es", "es-MX")),
+                        )
+                    }
+
+                    override suspend fun transcribe(
+                        openAudio: suspend () -> ParcelFileDescriptor,
+                        languageCode: String,
+                        audioDurationMs: Long,
+                    ): VoiceTranscriptMetadata {
+                        legacyTranscribeCalls++
+                        error("Should call transcribeResolved instead of transcribe")
+                    }
+
+                    override suspend fun transcribeResolved(
+                        openAudio: suspend () -> ParcelFileDescriptor,
+                        languageCode: String,
+                        localeIdentifier: String,
+                        audioDurationMs: Long,
+                    ): VoiceTranscriptMetadata {
+                        resolvedCalls++
+                        capturedLocaleId = localeIdentifier
+                        return sampleMetadata(
+                            text = "Hola desde Mexico",
+                            languageCode = languageCode,
+                            durationMs = audioDurationMs,
+                        )
+                    }
+                }
+            val result =
+                ShortVoiceTranscriptHelper.transcribeShortClipWithEngine(
+                    audioFile = tempFile,
+                    durationMs = 4_000L,
+                    candidateLanguageCodes = listOf("es", "en"),
+                    engine = engine,
+                    openAudioOverride = { error("unused in fake") },
+                )
+            assertEquals("Hola desde Mexico" to "es", result)
+            assertEquals(1, probeCalls)
+            assertEquals(1, resolvedCalls)
+            assertEquals(0, legacyTranscribeCalls)
+            assertEquals("es-MX", capturedLocaleId)
+        } finally {
+            tempFile.delete()
+        }
+    }
+
+    @Test
+    fun instantVoicePreviewRemainsVisibleWhileCollapsedAndDedupesWhenExpanded() {
+        val ready = co.fallsoft.vipi.media.VoiceTranscriptUiState.Ready(sampleMetadata("Full text"))
+        val transcribing = co.fallsoft.vipi.media.VoiceTranscriptUiState.Transcribing
+        val idle = co.fallsoft.vipi.media.VoiceTranscriptUiState.Idle
+
+        assertTrue(
+            co.fallsoft.vipi.chat.shouldShowInstantVoicePreview(
+                hasTrustedPeer = true,
+                sanitizedPreview = "Quick preview",
+                expanded = false,
+                uiState = ready,
+            )
+        )
+        assertTrue(
+            co.fallsoft.vipi.chat.shouldShowInstantVoicePreview(
+                hasTrustedPeer = true,
+                sanitizedPreview = "Quick preview",
+                expanded = false,
+                uiState = transcribing,
+            )
+        )
+        assertFalse(
+            co.fallsoft.vipi.chat.shouldShowInstantVoicePreview(
+                hasTrustedPeer = true,
+                sanitizedPreview = "Quick preview",
+                expanded = true,
+                uiState = ready,
+            )
+        )
+        assertFalse(
+            co.fallsoft.vipi.chat.shouldShowInstantVoicePreview(
+                hasTrustedPeer = true,
+                sanitizedPreview = "Quick preview",
+                expanded = true,
+                uiState = transcribing,
+            )
+        )
+        assertTrue(
+            co.fallsoft.vipi.chat.shouldShowInstantVoicePreview(
+                hasTrustedPeer = true,
+                sanitizedPreview = "Quick preview",
+                expanded = true,
+                uiState = idle,
+            )
+        )
+        assertFalse(
+            co.fallsoft.vipi.chat.shouldShowInstantVoicePreview(
+                hasTrustedPeer = false,
+                sanitizedPreview = "Quick preview",
+                expanded = false,
+                uiState = idle,
+            )
+        )
+        assertFalse(
+            co.fallsoft.vipi.chat.shouldShowInstantVoicePreview(
+                hasTrustedPeer = true,
+                sanitizedPreview = null,
+                expanded = false,
+                uiState = idle,
+            )
         )
     }
 

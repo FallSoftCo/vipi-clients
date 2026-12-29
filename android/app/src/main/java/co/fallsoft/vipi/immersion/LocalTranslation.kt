@@ -147,10 +147,29 @@ internal constructor(
 
     override suspend fun translate(text: String, source: String, target: String): String =
         withClientLock {
-            // Callers pass complete selected lexical units. The SDK output is
-            // preserved intact; no word/phrase dictionary or truncation is used.
+            // Callers pass complete selected lexical units. Protect technical literals (URLs, bare
+            // domains like pool.ntp.org, emails, @handles, code spans) from ML Kit corruption while
+            // preserving SDK output intact for prose.
             require(text.length <= 65_536)
-            acquireClientLocked(source, target).translate(text).await()
+            val masked = LiteralMasking.mask(text, maskWrapperTags = false)
+            if (masked.placeholders.isEmpty()) {
+                return@withClientLock acquireClientLocked(source, target).translate(text).await()
+            }
+            val segments =
+                BergamotTextGuard.splitPreservingLayout(masked.masked, masked.placeholders)
+            if (segments.none { it.needsTranslation }) {
+                return@withClientLock text
+            }
+            val client = acquireClientLocked(source, target)
+            val translatedCores = segments.map { seg ->
+                if (!seg.needsTranslation) seg.core else client.translate(seg.core).await()
+            }
+            val reassembled = BergamotTextGuard.reassemble(segments, translatedCores)
+            LiteralMasking.restore(
+                reassembled,
+                masked.placeholders,
+                allowFuzzyCaseAndSpacing = true,
+            ) ?: text
         }
 
     override fun close() {

@@ -27,7 +27,7 @@
     <string name="account_private_detail">Chats with friends are end-to-end encrypted. Friends see your username, never your email.</string>
     <string name="account_private_title">Private chats with friends</string>
     <string name="account_title_concise">Sign in to Vipi</string>
-    <string name="account_trial_concise">Free to use. No subscription.</string>
+    <string name="account_trial_concise">Free messaging, with optional unlimited immersion.</string>
     <string name="already_speak">I already speak</string>
     <string name="choose_languages">Choose languages</string>
     <string name="continue_signin">Continue to sign in</string>
@@ -1974,6 +1974,7 @@
     <string name="horizon_lamp_action_later">Shift routine 30 minutes later</string>
     <string name="horizon_peer_orb_a11y">%1$s at %2$s</string>
     <string name="horizon_peer_walkie_ready_a11y">%1$s at %2$s, walkie ready</string>
+    <string name="horizon_broadcast_cluster_a11y_one">1 new broadcast waiting</string>
     <string name="horizon_broadcast_cluster_a11y">%1$d new broadcasts waiting</string>
     <string name="horizon_held_pebble_a11y">%1$d held quiet alerts. Tap to peek</string>
     <string name="horizon_wayfinder_shimmer_a11y">Commute delayed %1$d minutes. Tap for Wayfinder</string>

@@ -50,6 +50,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Protocol
 import okhttp3.Request
 import okhttp3.Response
@@ -928,5 +929,55 @@ class TransportAuthAndNotificationsTest {
             )
         assertTrue(broken.loadFailed)
         assertTrue(broken.active)
+    }
+
+    @Test
+    fun ciphertextTransportDownloadUsesActiveBaseIsHttps() = runBlocking {
+        val payload = ByteArray(64) { ((it * 13) % 251).toByte() }
+        val sha =
+            MessageDigest.getInstance("SHA-256").digest(payload).joinToString("") {
+                "%02x".format(it)
+            }
+        val blobId = UUID.randomUUID()
+        val part = MediaPart(blobId, "original", 36L, 64L, sha)
+        val device = DeviceCredential(UUID.randomUUID(), "S".repeat(43))
+        val requestedPaths = CopyOnWriteArrayList<String>()
+
+        val (server, baseUrl) =
+            startLoopbackServer { method, path, _, _ ->
+                requestedPaths += "$method $path"
+                when {
+                    method == "GET" && path == "/v1/media/$blobId/ciphertext" ->
+                        Triple(
+                            200,
+                            mapOf(
+                                "Content-Type" to "application/octet-stream",
+                                "X-Ciphertext-SHA256" to sha,
+                            ),
+                            payload,
+                        )
+                    else -> Triple(404, emptyMap(), ByteArray(0))
+                }
+            }
+
+        val dir = Files.createTempDirectory("vipi-cipher-active-base").toFile()
+        try {
+            val dest = File(dir, "out.bin")
+            // Constructor base is HTTPS, while activeBase() dynamically points to HTTP loopback.
+            // download() must consult activeBase().isHttps (false) and fetch origin ciphertext
+            // directly instead of calling /download-url first.
+            val transport =
+                CiphertextTransport(
+                    endpoint = "https://vipi.example/",
+                    baseUrlProvider = { "$baseUrl/".toHttpUrl() },
+                    authorize = { "tok-active-base" },
+                )
+            transport.download(part, dest, device)
+            assertTrue(dest.readBytes().contentEquals(payload))
+            assertEquals(listOf("GET /v1/media/$blobId/ciphertext"), requestedPaths.toList())
+        } finally {
+            server.stop(0)
+            dir.deleteRecursively()
+        }
     }
 }

@@ -284,15 +284,36 @@ struct CallScreenView: View {
                 .padding(.horizontal, 16)
                 .padding(.vertical, 10)
             }
+            .defaultScrollAnchor(.bottom)
             .scrollDismissesKeyboard(.interactively)
-            .onAppear {
-                if !visible.isEmpty {
+            .onGeometryChange(for: CGFloat.self) {
+                $0.size.height
+            } action: { oldHeight, newHeight in
+                guard newHeight < oldHeight - 1, composeExpanded || composerFocused, !visible.isEmpty else { return }
+                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
                     proxy.scrollTo("call-chat-bottom", anchor: .bottom)
                 }
             }
-            .onChange(of: visible.last?.id) { _, _ in
+            .onChange(of: visible.last?.id, initial: true) { _, _ in
+                guard !visible.isEmpty else { return }
                 withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
                     proxy.scrollTo("call-chat-bottom", anchor: .bottom)
+                }
+            }
+            .onChange(of: composeExpanded) { _, expanded in
+                guard expanded, !visible.isEmpty else { return }
+                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
+                    proxy.scrollTo("call-chat-bottom", anchor: .bottom)
+                }
+            }
+            .onChange(of: composerFocused) { _, focused in
+                guard focused, !visible.isEmpty else { return }
+                Task { @MainActor in
+                    await Task.yield()
+                    guard composerFocused, !visible.isEmpty else { return }
+                    withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
+                        proxy.scrollTo("call-chat-bottom", anchor: .bottom)
+                    }
                 }
             }
         }
@@ -762,7 +783,7 @@ struct CallScreenView: View {
             loadedMessages = []
             return
         }
-        loadedMessages = (try? chat.messages(call.peer)) ?? []
+        loadedMessages = ((try? chat.messages(call.peer)) ?? []).reversed()
     }
 
     private func sendInCallMessage() {

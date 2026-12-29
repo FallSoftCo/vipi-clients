@@ -24,7 +24,7 @@
     <string name="account_private_detail" formatted="false">친구와의 채팅은 종단 간 암호화됩니다. 친구에게는 사용자 이름만 보이고 이메일은 공개되지 않아요.</string>
     <string name="account_private_title" formatted="false">친구와 나누는 비공개 채팅</string>
     <string name="account_title_concise" formatted="false">Vipi에 로그인</string>
-    <string name="account_trial_concise" formatted="false">무료로 이용하세요. 구독은 필요하지 않습니다.</string>
+    <string name="account_trial_concise" formatted="false">메시지는 무료이며, 무제한 몰입은 선택 사항입니다.</string>
     <string name="already_speak" formatted="false">이미 할 수 있는 언어</string>
     <string name="choose_languages" formatted="false">언어 선택</string>
     <string name="continue_signin" formatted="false">로그인 계속하기</string>
@@ -1876,6 +1876,7 @@
     <string name="horizon_lamp_action_later">루틴 30분 늦추기</string>
     <string name="horizon_peer_orb_a11y">%1$s · %2$s</string>
     <string name="horizon_peer_walkie_ready_a11y">%1$s · %2$s, 무전 가능</string>
+    <string name="horizon_broadcast_cluster_a11y_one">새 브로드캐스트 1개 대기 중</string>
     <string name="horizon_broadcast_cluster_a11y">새 브로드캐스트 %1$d개 대기 중</string>
     <string name="horizon_held_pebble_a11y">보류된 조용한 알림 %1$d개. 탭하여 미리 보기</string>
     <string name="horizon_wayfinder_shimmer_a11y">이동 경로 %1$d분 지연. 탭하여 Wayfinder 열기</string>

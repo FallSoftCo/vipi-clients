@@ -98,6 +98,7 @@ object AloneTimeSanctuaryGate {
                         .filter { it.isNotEmpty() }
                         .toSet()
             )
+        if (normalized == inMemorySnapshot) return
         inMemorySnapshot = normalized
         prefs?.edit()?.apply {
             putBoolean(KEY_ACTIVE, normalized.isActive)

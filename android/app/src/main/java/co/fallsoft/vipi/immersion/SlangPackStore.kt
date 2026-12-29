@@ -32,6 +32,15 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 
 /**
+ * Read-only lookup provider pairing installed `VSL1` pack lookup with installed language discovery
+ * for deterministic short-phrase LID hints and pre-NMT slang augmentation.
+ */
+internal class SlangPackLookupProvider(
+    val packProvider: (String) -> Vsl1PackReader?,
+    val installedLanguages: () -> List<String>,
+)
+
+/**
  * Verified on-demand store and bounded LRU mmap reader cache for `VSL1` slang/idiom binary packs.
  *
  * Security invariants (mirroring [GrammarPackStore]):
@@ -64,6 +73,50 @@ internal object SlangPackStore {
     ): ((String) -> Vsl1PackReader?)? {
         val app = context?.applicationContext ?: return null
         return { lang -> getInstalledPack(app, lang) }
+    }
+
+    fun defaultLookupProviderOrNull(
+        context: Context? = BergamotRuntimeContext.appContext
+    ): SlangPackLookupProvider? {
+        val app = context?.applicationContext ?: return null
+        return SlangPackLookupProvider(
+            packProvider = { lang -> getInstalledPack(app, lang) },
+            installedLanguages = { installedLanguages(app) },
+        )
+    }
+
+    fun installedLanguages(context: Context): List<String> {
+        val app = context.applicationContext
+        val catalog = SlangCatalogLoader.load(app)
+        return installedLanguagesInBaseDir(app.noBackupFilesDir, catalog)
+    }
+
+    internal fun installedLanguagesInBaseDir(baseDir: File, catalog: SlangCatalog): List<String> {
+        val dir = slangDir(baseDir)
+        if (!dir.isDirectory) return emptyList()
+        val files = dir.listFiles() ?: return emptyList()
+        val result = ArrayList<String>()
+        for (file in files) {
+            if (!file.isFile || !file.name.endsWith(".vsl1")) continue
+            val name = file.name
+            val lang =
+                if (name.startsWith("slang-") && "-v1-" in name) {
+                    name.removePrefix("slang-").substringBefore("-v1-")
+                } else {
+                    name.removeSuffix(".vsl1")
+                }
+            val canonical = SlangTranslationAugmenter.canonicalSlangLanguage(lang)
+            if (canonical.isEmpty()) continue
+            val spec = catalog.specFor(canonical)
+            if (spec != null) {
+                if (file.name == spec.localFileName && file.length() == spec.rawBytes) {
+                    result.add(canonical)
+                }
+            } else if (file.length() >= 64L) {
+                result.add(canonical)
+            }
+        }
+        return result.distinct().sorted()
     }
 
     fun slangDir(baseDir: File): File = File(baseDir, DIR_NAME)

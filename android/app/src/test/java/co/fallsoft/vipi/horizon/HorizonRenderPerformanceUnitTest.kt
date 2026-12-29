@@ -70,8 +70,10 @@ class HorizonRenderPerformanceUnitTest {
                 hasTimezoneStops = false,
             )
         val base = HorizonBackdropCacheKey.from(baseInput)
-        val sameBucket = HorizonBackdropCacheKey.from(baseInput.copy(localMinuteOfDay = 541))
+        val sameBucket = HorizonBackdropCacheKey.from(baseInput.copy(localMinuteOfDay = 549))
         assertEquals(base, sameBucket)
+        val nextBucket = HorizonBackdropCacheKey.from(baseInput.copy(localMinuteOfDay = 550))
+        assertNotEquals(base, nextBucket)
 
         val differentTheme = sameBucket.copy(darkTheme = true)
         val differentPan = sameBucket.copy(panBucketPx = 12)
@@ -108,7 +110,7 @@ class HorizonRenderPerformanceUnitTest {
         assertEquals(1, key.heightPx)
         assertEquals(0, key.expandBucket)
         assertEquals(0, key.panBucketPx)
-        assertTrue(key.minuteBucket in 0 until 720)
+        assertTrue(key.minuteBucket in 0 until 144)
     }
 
     @Test
@@ -724,5 +726,150 @@ class HorizonRenderPerformanceUnitTest {
                 forcePauseAmbient = false,
             )
         )
+    }
+
+    @Test
+    fun settleTriggerKeyIgnoresMinuteTicksAndPresenceChurnAndWakesOnRealTriggers() {
+        val baseState =
+            LivingHorizonUiState(
+                localMinuteOfDay = 540,
+                placeId = "us/nyc/brooklyn/williamsburg",
+                peerPlaceIds = listOf("uk/london/soho"),
+                peers = emptyList(),
+                aloneTimeActive = false,
+            )
+        val baseKey =
+            LivingHorizonAnimationPolicy.settleTriggerKey(
+                isResumed = true,
+                reduceMotion = false,
+                forcePauseAmbient = false,
+                isInteracting = false,
+                wakeSeq = 0,
+                state = baseState,
+                smoothExpand = 0f,
+            )
+        // Periodic clock ticks (even across 10-minute / 60-minute boundaries) must NOT wake settle.
+        for (minute in listOf(541, 542, 550, 600, 1200)) {
+            assertEquals(
+                baseKey,
+                LivingHorizonAnimationPolicy.settleTriggerKey(
+                    isResumed = true,
+                    reduceMotion = false,
+                    forcePauseAmbient = false,
+                    isInteracting = false,
+                    wakeSeq = 0,
+                    state = baseState.copy(localMinuteOfDay = minute),
+                    smoothExpand = 0f,
+                ),
+            )
+        }
+        // Passive peer presence churn & peerPlaceIds churn must NOT wake settle.
+        val peerPresenceChurn =
+            baseState.copy(
+                peerPlaceIds = listOf("jp/tokyo/shibuya", "fr/paris/marais"),
+                peers =
+                    listOf(
+                        HorizonPeerPresence(
+                            peerId = "peer-1",
+                            displayName = "Mina",
+                            zone = HorizonPresenceZone.entries.first(),
+                            localMinuteOfDay = 900,
+                        )
+                    ),
+            )
+        assertEquals(
+            baseKey,
+            LivingHorizonAnimationPolicy.settleTriggerKey(
+                isResumed = true,
+                reduceMotion = false,
+                forcePauseAmbient = false,
+                isInteracting = false,
+                wakeSeq = 0,
+                state = peerPresenceChurn,
+                smoothExpand = 0f,
+            ),
+        )
+        // Real user interaction, expand bucket, floor/motion/scene/sanctuary changes MUST wake.
+        assertNotEquals(
+            baseKey,
+            LivingHorizonAnimationPolicy.settleTriggerKey(
+                isResumed = true,
+                reduceMotion = false,
+                forcePauseAmbient = false,
+                isInteracting = false,
+                wakeSeq = 1,
+                state = baseState,
+                smoothExpand = 0f,
+            ),
+        )
+        assertNotEquals(
+            baseKey,
+            LivingHorizonAnimationPolicy.settleTriggerKey(
+                isResumed = true,
+                reduceMotion = false,
+                forcePauseAmbient = false,
+                isInteracting = true,
+                wakeSeq = 0,
+                state = baseState,
+                smoothExpand = 0f,
+            ),
+        )
+        assertNotEquals(
+            baseKey,
+            LivingHorizonAnimationPolicy.settleTriggerKey(
+                isResumed = true,
+                reduceMotion = false,
+                forcePauseAmbient = false,
+                isInteracting = false,
+                wakeSeq = 0,
+                state = baseState,
+                smoothExpand = 0.5f,
+            ),
+        )
+        assertNotEquals(
+            baseKey,
+            LivingHorizonAnimationPolicy.settleTriggerKey(
+                isResumed = true,
+                reduceMotion = false,
+                forcePauseAmbient = false,
+                isInteracting = false,
+                wakeSeq = 0,
+                state = baseState.copy(placeId = "jp/tokyo/shibuya"),
+                smoothExpand = 0f,
+            ),
+        )
+        assertNotEquals(
+            baseKey,
+            LivingHorizonAnimationPolicy.settleTriggerKey(
+                isResumed = true,
+                reduceMotion = false,
+                forcePauseAmbient = false,
+                isInteracting = false,
+                wakeSeq = 0,
+                state = baseState.copy(aloneTimeActive = true),
+                smoothExpand = 0f,
+            ),
+        )
+        assertNotEquals(
+            baseKey,
+            LivingHorizonAnimationPolicy.settleTriggerKey(
+                isResumed = true,
+                reduceMotion = false,
+                forcePauseAmbient = true,
+                isInteracting = false,
+                wakeSeq = 0,
+                state = baseState,
+                smoothExpand = 0f,
+            ),
+        )
+    }
+
+    @Test
+    fun buildingSpriteCacheHasRaisedCapacityAndCoarsenedBuckets() {
+        assertTrue(HorizonPackRenderCache.MAX_BUILDING_SPRITE_ENTRIES >= 48)
+        assertEquals(64, HorizonPackRenderCache.MAX_BUILDING_SPRITE_ENTRIES)
+        assertEquals(24L * 1024L * 1024L, HorizonPackRenderCache.MAX_BUILDING_SPRITE_BYTES)
+        assertEquals(4, HorizonPackRenderCache.WIDTH_BUCKET_STEP_PX)
+        assertEquals(10, HorizonPackRenderCache.GLOW_BUCKET_STEPS)
     }
 }

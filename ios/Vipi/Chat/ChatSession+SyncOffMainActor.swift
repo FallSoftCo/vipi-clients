@@ -13,6 +13,7 @@ enum DirectIncomingSyncResult: Sendable {
         isReceipt: Bool,
         droppedBlocked: Bool,
         text: String?,
+        attachments: [AttachmentManifest] = [],
         isSilentControl: Bool,
         callSignal: CallSignalPayload?,
         isPendingRequest: Bool,
@@ -299,6 +300,7 @@ extension ChatSession {
                 return .processed(
                     sender: outcome.sender, inserted: inserted, notificationArrival: notificationArrival,
                     isReceipt: false, droppedBlocked: false, text: received.text,
+                    attachments: received.attachments ?? [],
                     isSilentControl: isSilent, callSignal: received.callSignal,
                     isPendingRequest: isPendingRequest, isTrustedPeer: isTrustedPeer,
                     heldReleaseAtMs: heldReleaseAtMs, heldCount: heldCount,

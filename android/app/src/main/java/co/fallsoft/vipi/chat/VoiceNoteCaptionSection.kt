@@ -139,6 +139,18 @@ internal fun rememberVoiceNoteTranscriptController(
  * compact `216dp` voice bubble (`message-row-*`) so `VoiceBubbleBoundsDeviceTest` and Wave 5A-3
  * active-playback speed controls stay completely unaffected.
  */
+internal fun shouldShowInstantVoicePreview(
+    hasTrustedPeer: Boolean,
+    sanitizedPreview: String?,
+    expanded: Boolean,
+    uiState: VoiceTranscriptUiState,
+): Boolean =
+    hasTrustedPeer &&
+        sanitizedPreview != null &&
+        !(expanded &&
+            (uiState is VoiceTranscriptUiState.Ready ||
+                uiState is VoiceTranscriptUiState.Transcribing))
+
 @Composable
 internal fun VoiceNoteCaptionSection(
     controller: VoiceNoteTranscriptController,
@@ -156,10 +168,12 @@ internal fun VoiceNoteCaptionSection(
     val instantPreview =
         remember(instantTranscriptPreview) { sanitizeTranscriptPreview(instantTranscriptPreview) }
     val showInstantPreview =
-        controller.hasTrustedPeer &&
-            instantPreview != null &&
-            !controller.expanded &&
-            controller.uiState !is VoiceTranscriptUiState.Ready
+        shouldShowInstantVoicePreview(
+            hasTrustedPeer = controller.hasTrustedPeer,
+            sanitizedPreview = instantPreview,
+            expanded = controller.expanded,
+            uiState = controller.uiState,
+        )
     if (!controller.canShowTrigger && !showInstantPreview) return
 
     Row(
@@ -172,7 +186,7 @@ internal fun VoiceNoteCaptionSection(
             horizontalAlignment = if (outgoing) Alignment.End else Alignment.Start,
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            if (showInstantPreview) {
+            if (showInstantPreview && instantPreview != null) {
                 Surface(
                     shape = RoundedCornerShape(14.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.92f),

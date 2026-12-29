@@ -404,6 +404,7 @@ class FloorMinus1StoresAndUiUnitTest {
             )
 
             // Reload fresh store from disk -> preserves VIPs and Moments Kept ledger.
+            store.flushPendingWrites()
             val reloaded =
                 AloneTimeLocalStore(
                     noBackupFilesDir = app.noBackupFilesDir,

@@ -16,6 +16,11 @@ import java.io.FileOutputStream
 import java.lang.ref.WeakReference
 import java.time.Instant
 import java.time.ZoneId
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executor
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -67,6 +72,7 @@ class AloneTimeLocalStore(
     private val selfPeerId: String = "self",
     private val zoneIdProvider: () -> ZoneId = ZoneId::systemDefault,
     private val clockMs: () -> Long = System::currentTimeMillis,
+    private val persistExecutor: Executor = defaultPersistExecutor,
 ) {
     var selectedPreset by mutableStateOf(AloneTimeDurationPreset.MINUTES_45)
         private set
@@ -223,6 +229,8 @@ class AloneTimeLocalStore(
         nowMs: Long = clockMs(),
         enableEndWindowReflection: Boolean = true,
     ): AloneTimeSessionState {
+        val prevState = sessionState
+        val prevShortEnd = shortOverrideEndsAtMs
         val wasActive = sessionState.phase.isSanctuaryActive
         val shortEnd = shortOverrideEndsAtMs
         val endedTarget = shortEnd ?: sessionState.sessionEndsAtMs
@@ -249,9 +257,11 @@ class AloneTimeLocalStore(
         if (!sessionState.phase.isSanctuaryActive) {
             shortOverrideEndsAtMs = null
         }
-        persistVaultKind(KIND_SESSION, serializeSessionJson())
-        persistVaultKind(KIND_COOLDOWN, serializeCooldownJson())
-        publishGateSnapshot()
+        if (sessionState != prevState || shortOverrideEndsAtMs != prevShortEnd) {
+            persistVaultKind(KIND_SESSION, serializeSessionJson())
+            persistVaultKind(KIND_COOLDOWN, serializeCooldownJson())
+            publishGateSnapshot()
+        }
         return sessionState
     }
 
@@ -440,25 +450,20 @@ class AloneTimeLocalStore(
     }
 
     private fun writeAtomicText(target: File, content: String) {
-        val dir = target.parentFile ?: return
-        if (!dir.exists() && !dir.mkdirs()) return
-        val tmp = File(dir, "${target.name}.tmp")
-        try {
-            FileOutputStream(tmp).use { out ->
-                out.write(content.toByteArray(Charsets.UTF_8))
-                out.flush()
-                out.fd.sync()
+        val dirKey = dirKeyFor(noBackupFilesDir)
+        val capturedEpoch = erasureEpochFor(dirKey)
+        persistExecutor.execute {
+            synchronized(diskWriteLock) {
+                if (erasureEpochFor(dirKey) != capturedEpoch) return@execute
+                writeAtomicTextSync(target, content)
             }
-            if (target.exists() && !target.delete()) {
-                tmp.delete()
-                return
-            }
-            if (!tmp.renameTo(target)) {
-                tmp.delete()
-            }
-        } catch (err: Exception) {
-            tmp.delete()
         }
+    }
+
+    internal fun flushPendingWrites(timeoutMs: Long = 2_000L) {
+        val latch = CountDownLatch(1)
+        persistExecutor.execute { latch.countDown() }
+        runCatching { latch.await(timeoutMs, TimeUnit.MILLISECONDS) }
     }
 
     private fun loadFromDisk() {
@@ -598,7 +603,51 @@ class AloneTimeLocalStore(
         private const val KIND_LEDGER = "alone-time-moments-ledger"
 
         private val registryLock = Any()
+        private val diskWriteLock = Any()
+        private val dirErasureEpochs = HashMap<String, AtomicLong>()
         private val liveStores = ArrayList<WeakReference<AloneTimeLocalStore>>()
+        private val defaultPersistExecutor: Executor =
+            Executors.newSingleThreadExecutor { runnable ->
+                Thread(runnable, "vipi-alone-time-io").apply { isDaemon = true }
+            }
+
+        private fun dirKeyFor(noBackupFilesDir: File): String = runCatching {
+            noBackupFilesDir.canonicalPath
+        }
+            .getOrElse { noBackupFilesDir.path }
+
+        private fun erasureEpochFor(dirKey: String): Long =
+            synchronized(diskWriteLock) {
+                dirErasureEpochs.getOrPut(dirKey) { AtomicLong(0L) }.get()
+            }
+
+        private fun bumpErasureEpoch(dirKey: String) {
+            synchronized(diskWriteLock) {
+                dirErasureEpochs.getOrPut(dirKey) { AtomicLong(0L) }.incrementAndGet()
+            }
+        }
+
+        private fun writeAtomicTextSync(target: File, content: String) {
+            val dir = target.parentFile ?: return
+            if (!dir.exists() && !dir.mkdirs()) return
+            val tmp = File(dir, "${target.name}.tmp")
+            try {
+                FileOutputStream(tmp).use { out ->
+                    out.write(content.toByteArray(Charsets.UTF_8))
+                    out.flush()
+                    out.fd.sync()
+                }
+                if (target.exists() && !target.delete()) {
+                    tmp.delete()
+                    return
+                }
+                if (!tmp.renameTo(target)) {
+                    tmp.delete()
+                }
+            } catch (err: Exception) {
+                tmp.delete()
+            }
+        }
 
         fun defaultRestorativeShelf(): AloneTimeShelf =
             AloneTimeShelfValidator.buildShelf(
@@ -659,32 +708,51 @@ class AloneTimeLocalStore(
             }
         }
 
+        private fun flushDefaultPersistExecutor(timeoutMs: Long = 2_000L) {
+            val latch = CountDownLatch(1)
+            defaultPersistExecutor.execute { latch.countDown() }
+            runCatching { latch.await(timeoutMs, TimeUnit.MILLISECONDS) }
+        }
+
         fun clearForAccountDeletion(noBackupFilesDir: File, prefs: SharedPreferences?) {
             val plan = MomentsKeptLedger.buildErasurePlan()
+            val dirKey = dirKeyFor(noBackupFilesDir)
+            bumpErasureEpoch(dirKey)
             val active =
                 synchronized(registryLock) {
                     val list = liveStores.mapNotNull { it.get() }
                     liveStores.removeAll { it.get() == null }
                     list
                 }
+            var drainedAny = false
             for (store in active) {
-                if (store.noBackupFilesDir == noBackupFilesDir) {
+                if (dirKeyFor(store.noBackupFilesDir) == dirKey) {
                     store.resetInMemoryForErasure()
+                    store.flushPendingWrites()
+                    drainedAny = true
                 }
+            }
+            if (!drainedAny) {
+                flushDefaultPersistExecutor()
             }
             AloneTimeSanctuaryGate.clearInMemory()
-            if (prefs != null) {
-                val editor = prefs.edit()
-                for (key in plan.appGroupKeysToRemove) editor.remove(key)
-                for (kind in plan.vaultKindsToWipe) editor.remove(kind)
-                editor.clear().commit()
-            }
-            val dir = File(noBackupFilesDir, DIR_NAME)
-            if (dir.exists()) {
-                for (kind in plan.vaultKindsToWipe) {
-                    File(dir, "$kind.json").delete()
+            synchronized(diskWriteLock) {
+                if (prefs != null) {
+                    val editor = prefs.edit()
+                    for (key in plan.appGroupKeysToRemove) editor.remove(key)
+                    for (kind in plan.vaultKindsToWipe) editor.remove(kind)
+                    editor.clear().commit()
                 }
-                check(dir.deleteRecursively()) { "AloneTimeLocalStore local cleanup incomplete" }
+                val dir = File(noBackupFilesDir, DIR_NAME)
+                if (dir.exists()) {
+                    for (kind in plan.vaultKindsToWipe) {
+                        File(dir, "$kind.json").delete()
+                    }
+                    check(dir.deleteRecursively()) {
+                        "AloneTimeLocalStore local cleanup incomplete"
+                    }
+                }
+                bumpErasureEpoch(dirKey)
             }
         }
     }

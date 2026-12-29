@@ -82,6 +82,13 @@ final class BroadcastVoicePostcardPlayer: NSObject, AVAudioPlayerDelegate {
         return digest
     }
 
+    static func downloadErrorMessage(for error: Error) -> String {
+        if let apiError = error as? BroadcastsApiError, apiError.status == 404 {
+            return String(localized: "This voice postcard is no longer available.")
+        }
+        return String(localized: "Couldn’t download this voice postcard right now.")
+    }
+
     func toggle(broadcastId: String, mediaBlobId: String) {
         if playingBroadcastId == broadcastId {
             stop()
@@ -206,7 +213,7 @@ final class BroadcastVoicePostcardPlayer: NSObject, AVAudioPlayerDelegate {
                 guard let self, self.downloadingBroadcastId == broadcastId else { return }
                 self.downloadingBroadcastId = nil
                 self.downloadTask = nil
-                self.lastError = String(localized: "Couldn’t download this voice postcard right now.")
+                self.lastError = Self.downloadErrorMessage(for: error)
             }
         }
     }

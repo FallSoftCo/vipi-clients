@@ -62,6 +62,7 @@ data class WalkieSwipeRowUiState(
     val captionsEnabled: Boolean = true,
     val captionLanguageTag: String? = null,
     val liveAudioLevel: Float = 0.62f,
+    val recordedElapsedMs: Long? = null,
     val selectionMode: Boolean = false,
     val allowSystemEdgeGuard: Boolean = true,
     val supportsCallMe: Boolean = (threadKind == ChatThreadKind.DIRECT && isTrusted && !isGuest),

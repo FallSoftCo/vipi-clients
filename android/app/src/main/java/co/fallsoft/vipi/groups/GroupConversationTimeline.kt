@@ -222,36 +222,31 @@ internal fun BoxScope.GroupConversationTimeline(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (messages.isEmpty())
-                    item(key = "group-empty") { GroupEmptyTimelineHeader(rowBlurModifier) }
-                items(heldMessages, key = { "held:${it.routed.envelope.id}" }) {
-                    Column(
-                        Modifier.animateItem(
+                    item(key = "group-empty", contentType = "group-empty") {
+                        GroupEmptyTimelineHeader(rowBlurModifier)
+                    }
+                items(
+                    heldMessages,
+                    key = { "held:${it.routed.envelope.id}" },
+                    contentType = { "held-message" },
+                ) {
+                    GroupHeldReviewCard(
+                        rowBlurModifier = rowBlurModifier,
+                        onInfo = onInfo,
+                        onRetry = { session.retryHeld(groupID) },
+                        modifier =
+                            Modifier.animateItem(
                                 fadeInSpec = VipiMotion.fadeSpec(motionEnabled),
                                 placementSpec = VipiMotion.smoothIntOffset(motionEnabled),
                                 fadeOutSpec = VipiMotion.fadeSpec(motionEnabled),
-                            )
-                            .then(rowBlurModifier)
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Text(
-                            stringResource(R.string.group_held_review_title),
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                        Text(
-                            stringResource(R.string.group_held_review_detail),
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                        TextButton(onClick = onInfo) {
-                            Text(stringResource(R.string.group_review_sender_info))
-                        }
-                        TextButton(onClick = { session.retryHeld(groupID) }) {
-                            Text(stringResource(R.string.group_try_open_saved_message))
-                        }
-                    }
+                            ),
+                    )
                 }
-                itemsIndexed(timelineEntries, key = { _, e -> e.stableKey }) { idx, entry ->
+                itemsIndexed(
+                    timelineEntries,
+                    key = { _, e -> e.stableKey },
+                    contentType = { _, e -> e.contentType },
+                ) { idx, entry ->
                     val itemAnimModifier =
                         Modifier.animateItem(
                             fadeInSpec = VipiMotion.fadeSpec(motionEnabled),
@@ -466,4 +461,30 @@ private fun GroupEmptyTimelineHeader(modifier: Modifier) {
         detail = stringResource(R.string.group_empty_detail),
         modifier = modifier,
     )
+}
+
+@Composable
+private fun GroupHeldReviewCard(
+    rowBlurModifier: Modifier,
+    onInfo: () -> Unit,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier.then(rowBlurModifier).fillMaxWidth().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            stringResource(R.string.group_held_review_title),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        Text(
+            stringResource(R.string.group_held_review_detail),
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        TextButton(onClick = onInfo) { Text(stringResource(R.string.group_review_sender_info)) }
+        TextButton(onClick = onRetry) {
+            Text(stringResource(R.string.group_try_open_saved_message))
+        }
+    }
 }
