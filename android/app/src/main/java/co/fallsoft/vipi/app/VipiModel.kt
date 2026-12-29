@@ -1077,6 +1077,7 @@ internal constructor(
         mediaComposerHost.discardAndClose()
         shareHost.clearOnAccountSignOut()
         val appCtx = getApplication<Application>().applicationContext
+        co.fallsoft.vipi.chat.WalkieVideoCirclePipeline.cleanupTempFiles(appCtx)
         val activeShell = spatialShellInstance
         if (activeShell != null) {
             activeShell.resetForSignOutOrErasure(context = appCtx)
