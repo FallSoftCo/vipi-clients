@@ -120,14 +120,14 @@ final class SlangPairPackVectorTests: XCTestCase {
             XCTAssertEqual(Self.hex32(reader.payloadCRC32), spec.payloadCRC32)
 
             for dir in [Vsl2PairPackReader.directionAB, Vsl2PairPackReader.directionBA] {
-                for rec in reader.iterDirection(dir) {
+                for rec in try reader.iterDirection(dir) {
                     XCTAssertEqual(reader.lookupExact(direction: dir, key: rec.key), rec)
                 }
             }
 
             if pairId == "ja-ko" || pairId == "hi-ta" {
-                XCTAssertFalse(reader.iterDirection(0).contains { $0.isFoldedAlias })
-                XCTAssertFalse(reader.iterDirection(1).contains { $0.isFoldedAlias })
+                XCTAssertFalse(try reader.iterDirection(0).contains { $0.isFoldedAlias })
+                XCTAssertFalse(try reader.iterDirection(1).contains { $0.isFoldedAlias })
             }
 
             // Corrupted payload -> CRC32 mismatch
@@ -196,6 +196,43 @@ final class SlangPairPackVectorTests: XCTestCase {
             }
             XCTAssertThrowsError(try Vsl2PairPackReader(data: overlapping)) { error in
                 XCTAssertEqual(error as? Vsl2Error, .overlappingTables)
+            }
+
+            // Non-zero reserved bytes in a single record must throw `.nonZeroReservedRecord(0)`
+            var badRecReserved = data
+            badRecReserved[Vsl2PairPackReader.headerSize + 30] = 1
+            let patchedResCRC = badRecReserved.withUnsafeBytes {
+                Vsl2PairPackReader.computeCRC32($0, offset: Vsl2PairPackReader.headerSize)
+            }
+            badRecReserved[48] = UInt8(patchedResCRC & 0xFF)
+            badRecReserved[49] = UInt8((patchedResCRC >> 8) & 0xFF)
+            badRecReserved[50] = UInt8((patchedResCRC >> 16) & 0xFF)
+            badRecReserved[51] = UInt8((patchedResCRC >> 24) & 0xFF)
+            let badRecReader = try Vsl2PairPackReader(data: badRecReserved)
+            XCTAssertThrowsError(try badRecReader.iterDirection(Vsl2PairPackReader.directionAB)) { error in
+                XCTAssertEqual(error as? Vsl2Error, .nonZeroReservedRecord(0))
+            }
+
+            // Invalid UTF-8 in a record string must throw `.invalidUTF8`
+            var badUtf8 = data
+            let poolOff =
+                Int(data[40]) | (Int(data[41]) << 8) | (Int(data[42]) << 16) | (Int(data[43]) << 24)
+            let firstKeyOff =
+                Int(data[Vsl2PairPackReader.headerSize + 8])
+                | (Int(data[Vsl2PairPackReader.headerSize + 9]) << 8)
+                | (Int(data[Vsl2PairPackReader.headerSize + 10]) << 16)
+                | (Int(data[Vsl2PairPackReader.headerSize + 11]) << 24)
+            badUtf8[poolOff + firstKeyOff] = 0xFF
+            let patchedUtf8CRC = badUtf8.withUnsafeBytes {
+                Vsl2PairPackReader.computeCRC32($0, offset: Vsl2PairPackReader.headerSize)
+            }
+            badUtf8[48] = UInt8(patchedUtf8CRC & 0xFF)
+            badUtf8[49] = UInt8((patchedUtf8CRC >> 8) & 0xFF)
+            badUtf8[50] = UInt8((patchedUtf8CRC >> 16) & 0xFF)
+            badUtf8[51] = UInt8((patchedUtf8CRC >> 24) & 0xFF)
+            let badUtf8Reader = try Vsl2PairPackReader(data: badUtf8)
+            XCTAssertThrowsError(try badUtf8Reader.iterDirection(Vsl2PairPackReader.directionAB)) { error in
+                XCTAssertEqual(error as? Vsl2Error, .invalidUTF8)
             }
 
             // Truncated header
@@ -355,11 +392,11 @@ final class SlangPairPackVectorTests: XCTestCase {
         XCTAssertNil(SlangPairCatalogParser.parseOrNil(Data(badDirectionCount.utf8)))
     }
 
-    func testRealRepoPairsCatalogV2ContainsAll100Tier1AndTier2Pairs() throws {
+    func testRealRepoPairsCatalogV2ContainsAll300Tier1ThroughTier3Pairs() throws {
         let url = Self.repoRoot.appendingPathComponent("data/slang/pairs-catalog-v2.json")
         let data = try Data(contentsOf: url)
         let catalog = try XCTUnwrap(SlangPairCatalogParser.parseOrNil(data))
-        XCTAssertGreaterThanOrEqual(catalog.pairCount, 100)
+        XCTAssertGreaterThanOrEqual(catalog.pairCount, 300)
         XCTAssertEqual(catalog.directionCount, catalog.pairCount * 2)
 
         let probes = [
@@ -367,7 +404,9 @@ final class SlangPairPackVectorTests: XCTestCase {
             ("ar", "tr"), ("id", "ms"), ("de", "nl"), ("ru", "uk"),
             ("bn", "ta"), ("id", "tl"), ("es", "nl"), ("de", "el"),
             ("ar", "he"), ("fa", "tr"), ("cs", "sk"), ("et", "fi"),
-            ("ar", "sw")
+            ("ar", "sw"), ("ar", "ml"), ("cy", "ga"), ("fr", "ht"),
+            ("ka", "ru"), ("ug", "zh"), ("el", "tr"), ("af", "nl"),
+            ("be", "uk"), ("is", "nb"), ("sw", "zh")
         ]
         for (a, b) in probes {
             let fwd = try XCTUnwrap(catalog.pack(for: a, and: b), "Missing \(a)-\(b)")

@@ -312,21 +312,25 @@ class TestVsl2SafetyGatesAndGoldenVectors(unittest.TestCase):
                 repo_doc = json.loads(repo_vec.read_text(encoding="utf-8"))
                 self.assertEqual(repo_doc, doc)
 
-    def test_repo_catalog_and_all_tier1_tier2_overlays_compile_cleanly(self) -> None:
+    def test_repo_catalog_and_all_tier1_tier2_tier3_overlays_compile_cleanly(
+        self,
+    ) -> None:
         cat_path = ROOT / "data/slang/pairs-catalog-v2.json"
         self.assertTrue(cat_path.is_file(), "Missing data/slang/pairs-catalog-v2.json")
         cat = json.loads(cat_path.read_text(encoding="utf-8"))
         self.assertEqual(cat["schema"], "vipi-slang-pair-cdn-catalog-2")
         self.assertEqual(cat["version"], 2)
-        expected_pairs = {f"{a}-{b}" for a, b, _ in PAIR_BUILD.FLAGSHIP_TIER1_PAIRS} | {
-            f"{a}-{b}" for a, b, _ in PAIR_BUILD.TIER2_PAIRS
-        }
+        expected_pairs = (
+            {f"{a}-{b}" for a, b, _ in PAIR_BUILD.FLAGSHIP_TIER1_PAIRS}
+            | {f"{a}-{b}" for a, b, _ in PAIR_BUILD.TIER2_PAIRS}
+            | {f"{a}-{b}" for a, b, _ in PAIR_BUILD.TIER3_PAIRS}
+        )
         actual_pairs = {p["pair"] for p in cat["pairs"]}
         self.assertTrue(
             expected_pairs.issubset(actual_pairs),
-            f"Missing Tier-1/Tier-2 pairs in catalog: {sorted(expected_pairs - actual_pairs)}",
+            f"Missing Tier-1/2/3 pairs in catalog: {sorted(expected_pairs - actual_pairs)}",
         )
-        self.assertGreaterEqual(cat["pair_count"], 100)
+        self.assertGreaterEqual(cat["pair_count"], 300)
         self.assertEqual(cat["pair_count"], len(cat["pairs"]))
         self.assertEqual(cat["direction_count"], len(cat["pairs"]) * 2)
         for p in cat["pairs"]:
@@ -338,7 +342,7 @@ class TestVsl2SafetyGatesAndGoldenVectors(unittest.TestCase):
             self.assertGreaterEqual(p["ba_count"], 5000)
             self.assertLess(p["raw_bytes"], PAIR_BUILD.MAX_RAW_PAIR_BYTES)
             self.assertLessEqual(p["gzip_bytes"], p["raw_bytes"])
-            # Spot-compile flagship Tier-1 + Tier-2 overlays to verify real-data QA gate
+            # Spot-compile flagship Tier-1, Tier-2, and Tier-3 overlays to verify real-data QA gate
             if p["pair"] in (
                 "ja-ko",
                 "hi-ta",
@@ -350,6 +354,16 @@ class TestVsl2SafetyGatesAndGoldenVectors(unittest.TestCase):
                 "cs-sk",
                 "et-fi",
                 "id-tl",
+                "ar-ml",
+                "cy-ga",
+                "fr-ht",
+                "ka-ru",
+                "ug-zh",
+                "el-tr",
+                "af-nl",
+                "be-uk",
+                "is-nb",
+                "sw-zh",
             ):
                 ov_path = ROOT / "data/slang/pair_overlays" / f"{p['pair']}.json"
                 ov = json.loads(ov_path.read_text(encoding="utf-8"))

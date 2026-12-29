@@ -195,16 +195,14 @@ public final class Vsl2PairPackReader: Sendable {
         }
     }
 
-    public func iterDirection(_ direction: Int) -> [Vsl2Record] {
+    public func iterDirection(_ direction: Int) throws -> [Vsl2Record] {
         let (secOff, count) = tableBounds(direction)
         guard count > 0 else { return [] }
-        return data.withUnsafeBytes { raw in
+        return try data.withUnsafeBytes { raw in
             var out: [Vsl2Record] = []
             out.reserveCapacity(count)
             for idx in 0..<count {
-                if let rec = decodeRecord(raw, at: secOff + idx * Self.recordSize) {
-                    out.append(rec)
-                }
+                out.append(try decodeRecord(raw, at: secOff + idx * Self.recordSize, index: idx))
             }
             return out
         }
@@ -251,7 +249,7 @@ public final class Vsl2PairPackReader: Sendable {
                     } else if cmp > 0 {
                         hi = mid - 1
                     } else {
-                        return decodeRecord(raw, at: recOff)
+                        return try? decodeRecord(raw, at: recOff, index: mid)
                     }
                 }
             }
@@ -286,7 +284,11 @@ public final class Vsl2PairPackReader: Sendable {
 
     // MARK: - Low-Level Decoding
 
-    private func decodeRecord(_ raw: UnsafeRawBufferPointer, at recOff: Int) -> Vsl2Record? {
+    private func decodeRecord(
+        _ raw: UnsafeRawBufferPointer,
+        at recOff: Int,
+        index: Int
+    ) throws -> Vsl2Record {
         let kHash = Self.readU64LE(raw, at: recOff)
         let kOff = Int(Self.readU32LE(raw, at: recOff + 8))
         let kLen = Int(Self.readU16LE(raw, at: recOff + 12))
@@ -297,11 +299,12 @@ public final class Vsl2PairPackReader: Sendable {
         let gOff = Int(Self.readU32LE(raw, at: recOff + 24))
         let conceptId = Self.readU16LE(raw, at: recOff + 28)
         let reserved = Self.readU16LE(raw, at: recOff + 30)
-        guard reserved == 0,
-            let key = readString(raw, offset: kOff, length: kLen),
-            let target = readString(raw, offset: tOff, length: tLen),
-            let gloss = readString(raw, offset: gOff, length: gLen)
-        else { return nil }
+        guard reserved == 0 else {
+            throw Vsl2Error.nonZeroReservedRecord(index)
+        }
+        let key = try readString(raw, offset: kOff, length: kLen)
+        let target = try readString(raw, offset: tOff, length: tLen)
+        let gloss = try readString(raw, offset: gOff, length: gLen)
         return Vsl2Record(
             keyHash: kHash,
             key: key,
@@ -312,11 +315,16 @@ public final class Vsl2PairPackReader: Sendable {
         )
     }
 
-    private func readString(_ raw: UnsafeRawBufferPointer, offset: Int, length: Int) -> String? {
+    private func readString(_ raw: UnsafeRawBufferPointer, offset: Int, length: Int) throws -> String {
         if length == 0 { return "" }
-        guard offset <= poolBytes, length <= poolBytes - offset else { return nil }
+        guard offset <= poolBytes, length <= poolBytes - offset else {
+            throw Vsl2Error.invalidBounds("record string")
+        }
         let start = poolOffset + offset
-        return String(bytes: raw[start..<(start + length)], encoding: .utf8)
+        guard let str = String(bytes: raw[start..<(start + length)], encoding: .utf8) else {
+            throw Vsl2Error.invalidUTF8
+        }
+        return str
     }
 
     private static func readPaddedLang(_ raw: UnsafeRawBufferPointer, start: Int) throws -> String {
@@ -349,7 +357,7 @@ public final class Vsl2PairPackReader: Sendable {
         return length < target.count ? -1 : 1
     }
 
-    private static func computeCRC32(_ raw: UnsafeRawBufferPointer, offset: Int) -> UInt32 {
+    static func computeCRC32(_ raw: UnsafeRawBufferPointer, offset: Int) -> UInt32 {
         guard let base = raw.baseAddress?.advanced(by: offset) else { return 0 }
         var crc = zlib.crc32(0, nil, 0)
         var remaining = raw.count - offset

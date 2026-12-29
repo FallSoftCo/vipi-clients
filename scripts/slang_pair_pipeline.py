@@ -516,6 +516,8 @@ def main() -> int:
         pair_list = [f"{a}-{b}" for a, b, _ in PAIR_BUILD.FLAGSHIP_TIER1_PAIRS]
     elif raw_pairs == "tier2":
         pair_list = [f"{a}-{b}" for a, b, _ in PAIR_BUILD.TIER2_PAIRS]
+    elif raw_pairs == "tier3":
+        pair_list = [f"{a}-{b}" for a, b, _ in PAIR_BUILD.TIER3_PAIRS]
     else:
         pair_list = [p.strip().lower() for p in args.pairs.split(",") if p.strip()]
 

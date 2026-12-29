@@ -331,7 +331,7 @@ class SlangPairPackVectorTest {
     }
 
     @Test
-    fun parsesRealRepoPairsCatalogV2WithAll100Tier1AndTier2Pairs() {
+    fun parsesRealRepoPairsCatalogV2WithAll300Tier1ThroughTier3Pairs() {
         val candidates =
             listOf(
                 File("../../data/slang/pairs-catalog-v2.json"),
@@ -342,7 +342,7 @@ class SlangPairPackVectorTest {
             candidates.firstOrNull { it.isFile }
                 ?: error("Could not locate data/slang/pairs-catalog-v2.json")
         val catalog = SlangPairCatalog.parse(file.readText(Charsets.UTF_8))
-        assertTrue("Expected >= 100 pairs, got ${catalog.pairs.size}", catalog.pairs.size >= 100)
+        assertTrue("Expected >= 300 pairs, got ${catalog.pairs.size}", catalog.pairs.size >= 300)
 
         val probePairs =
             listOf(
@@ -363,6 +363,16 @@ class SlangPairPackVectorTest {
                 "cs" to "sk",
                 "et" to "fi",
                 "ar" to "sw",
+                "ar" to "ml",
+                "cy" to "ga",
+                "fr" to "ht",
+                "ka" to "ru",
+                "ug" to "zh",
+                "el" to "tr",
+                "af" to "nl",
+                "be" to "uk",
+                "is" to "nb",
+                "sw" to "zh",
             )
         for ((a, b) in probePairs) {
             val forward = catalog.specFor(a, b)
