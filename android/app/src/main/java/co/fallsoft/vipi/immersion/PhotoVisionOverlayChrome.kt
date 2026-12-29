@@ -73,49 +73,57 @@ internal fun PhotoVisionHeaderToggle(state: PhotoVisionOverlayState) {
         )
     val baseLabel = stringResource(R.string.photo_vision_labels_toggle)
 
-    Box(
-        modifier =
-            Modifier.heightIn(min = 48.dp)
-                .toggleable(
-                    value = active,
-                    role = Role.Switch,
-                    onValueChange = { state.toggleLabelsEnabled() },
-                )
-                .semantics { contentDescription = toggleLabel }
-                .padding(horizontal = 4.dp, vertical = 6.dp)
-                .testTag("photo-vision-toggle"),
-        contentAlignment = Alignment.Center,
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Row(
+        if (active && count > 0) {
+            PhotoVisionRecallToggle(state)
+        }
+        Box(
             modifier =
-                Modifier.clip(CircleShape)
-                    .background(containerColor)
-                    .border(1.dp, borderColor, CircleShape)
-                    .padding(horizontal = 12.dp, vertical = 7.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                Modifier.heightIn(min = 48.dp)
+                    .toggleable(
+                        value = active,
+                        role = Role.Switch,
+                        onValueChange = { state.toggleLabelsEnabled() },
+                    )
+                    .semantics { contentDescription = toggleLabel }
+                    .padding(horizontal = 4.dp, vertical = 6.dp)
+                    .testTag("photo-vision-toggle"),
+            contentAlignment = Alignment.Center,
         ) {
-            if (active && state.analyzing) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(14.dp),
-                    color = accent,
-                    strokeWidth = 2.dp,
-                )
-            } else {
-                Icon(
-                    imageVector = Icons.Outlined.AutoAwesome,
-                    contentDescription = null,
-                    tint = if (active) accent else Color.White.copy(alpha = 0.84f),
-                    modifier = Modifier.size(16.dp),
+            Row(
+                modifier =
+                    Modifier.clip(CircleShape)
+                        .background(containerColor)
+                        .border(1.dp, borderColor, CircleShape)
+                        .padding(horizontal = 12.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                if (active && state.analyzing) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(14.dp),
+                        color = accent,
+                        strokeWidth = 2.dp,
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Outlined.AutoAwesome,
+                        contentDescription = null,
+                        tint = if (active) accent else Color.White.copy(alpha = 0.84f),
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+                Text(
+                    text = if (active && count > 0) "$baseLabel · $count" else baseLabel,
+                    color = Color.White,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
                 )
             }
-            Text(
-                text = if (active && count > 0) "$baseLabel · $count" else baseLabel,
-                color = Color.White,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-            )
         }
     }
 }

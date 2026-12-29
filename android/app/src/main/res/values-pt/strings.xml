@@ -2299,4 +2299,19 @@
     <string name="language_bridge_recasts_detail">Encriptado ponta a ponta. Desativado por predefinição. Permite que %1$s sugira frases mais naturais nesta conversa.</string>
     <string name="language_bridge_recasts_disabled_detail" formatted="false">Ativa a partilha de idioma nesta conversa para permitir sugestões suaves.</string>
     <string name="language_bridge_peer_recasts_open" formatted="false">Aberto a sugestões de fraseado</string>
+    <string name="photo_vision_recall_toggle" formatted="false">Recordar</string>
+    <string name="photo_vision_recall_toggle_on" formatted="false">Desativar teste de recordação</string>
+    <string name="photo_vision_recall_toggle_off" formatted="false">Ativar teste de recordação</string>
+    <string name="photo_vision_recall_prompt">Recordar: %1$s</string>
+    <string name="photo_vision_recall_reveal" formatted="false">Revelar</string>
+    <string name="photo_vision_recall_placeholder" formatted="false">Escreva no idioma de prática</string>
+    <string name="photo_vision_recall_check" formatted="false">Verificar</string>
+    <string name="photo_vision_recall_exact">Exato: %1$s</string>
+    <string name="photo_vision_recall_close">Quase — veja os acentos: %1$s</string>
+    <string name="photo_vision_recall_retry">Tente novamente ou toque em Revelar</string>
+    <string name="reader_karaoke_toggle" formatted="false">Ler em voz alta</string>
+    <string name="reader_karaoke_progress">Ler em voz alta · %1$d%%</string>
+    <string name="reader_karaoke_close" formatted="false">Fechar leitura</string>
+    <string name="reader_karaoke_step_word" formatted="false">Próxima palavra</string>
+    <string name="reader_karaoke_next_paragraph" formatted="false">Próximo parágrafo</string>
 </resources>

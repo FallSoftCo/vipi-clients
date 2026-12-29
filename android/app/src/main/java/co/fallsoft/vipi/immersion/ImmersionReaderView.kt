@@ -35,6 +35,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -89,6 +90,7 @@ internal fun ImmersionReaderView(
         )
     val revealActionLabel = stringResource(R.string.browser_reader_action_show_original)
     val translationActionLabel = stringResource(R.string.browser_reader_action_show_translation)
+    val karaokeState = remember(article.url) { ReaderKaraokeState() }
 
     DisposableEffect(Unit) { onDispose { onTouchRevealedChange(false) } }
 
@@ -145,6 +147,17 @@ internal fun ImmersionReaderView(
                     revealAlpha = revealAlpha,
                     effectiveRevealed = effectiveRevealed,
                     palette = palette,
+                    karaokeActive = karaokeState.active,
+                    canStartKaraoke = paragraphs.isNotEmpty(),
+                    onToggleKaraoke = {
+                        if (karaokeState.active) {
+                            karaokeState.stop()
+                        } else {
+                            val first = paragraphs.firstOrNull() ?: return@ReaderArticleHeader
+                            val text = first.translatedText ?: first.paragraph.text
+                            karaokeState.start(text, index = 0)
+                        }
+                    },
                 )
             }
             items(items = paragraphs, key = { it.paragraph.id }) { entry ->
@@ -157,8 +170,26 @@ internal fun ImmersionReaderView(
             }
         }
 
+        if (karaokeState.active) {
+            ReaderKaraokeBanner(
+                state = karaokeState,
+                hasNextParagraph = karaokeState.paragraphIndex + 1 < paragraphs.size,
+                palette = palette,
+                onNextParagraph = {
+                    val nextIdx = karaokeState.paragraphIndex + 1
+                    val next = paragraphs.getOrNull(nextIdx) ?: return@ReaderKaraokeBanner
+                    karaokeState.start(next.translatedText ?: next.paragraph.text, index = nextIdx)
+                },
+                onClose = { karaokeState.stop() },
+                modifier =
+                    Modifier.align(Alignment.BottomCenter)
+                        .windowInsetsPadding(WindowInsets.navigationBars)
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+            )
+        }
+
         AnimatedVisibility(
-            visible = effectiveRevealed,
+            visible = effectiveRevealed && !karaokeState.active,
             enter = fadeIn(VipiMotion.fadeSpec(motionEnabled)),
             exit = fadeOut(VipiMotion.fadeSpec(motionEnabled)),
             modifier =
@@ -191,6 +222,9 @@ private fun ReaderArticleHeader(
     revealAlpha: Float,
     effectiveRevealed: Boolean,
     palette: VipiPalette,
+    karaokeActive: Boolean,
+    canStartKaraoke: Boolean,
+    onToggleKaraoke: () -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         val siteLabel =
@@ -229,11 +263,25 @@ private fun ReaderArticleHeader(
             )
             Spacer(Modifier.height(10.dp))
         }
-        Text(
-            text = stringResource(R.string.browser_reader_hold_hint),
-            style = MaterialTheme.typography.labelSmall,
-            color = palette.secondary,
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = stringResource(R.string.browser_reader_hold_hint),
+                style = MaterialTheme.typography.labelSmall,
+                color = palette.secondary,
+                modifier = Modifier.weight(1f),
+            )
+            if (canStartKaraoke) {
+                ReaderKaraokeHeaderToggle(
+                    active = karaokeActive,
+                    palette = palette,
+                    onToggle = onToggleKaraoke,
+                )
+            }
+        }
         Spacer(Modifier.height(14.dp))
         HorizontalDivider(color = palette.separator)
     }

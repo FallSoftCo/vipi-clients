@@ -2299,4 +2299,19 @@
     <string name="language_bridge_recasts_detail">Cifrado de extremo a extremo. Desactivado por defecto. Permite que %1$s sugiera formas más naturales para tus mensajes.</string>
     <string name="language_bridge_recasts_disabled_detail" formatted="false">Activa compartir idioma en este chat para permitir sugerencias suaves.</string>
     <string name="language_bridge_peer_recasts_open" formatted="false">Acepta sugerencias suaves de fraseo</string>
+    <string name="photo_vision_recall_toggle" formatted="false">Recordar</string>
+    <string name="photo_vision_recall_toggle_on" formatted="false">Desactivar prueba de recuerdo</string>
+    <string name="photo_vision_recall_toggle_off" formatted="false">Activar prueba de recuerdo</string>
+    <string name="photo_vision_recall_prompt">Recuerda: %1$s</string>
+    <string name="photo_vision_recall_reveal" formatted="false">Revelar</string>
+    <string name="photo_vision_recall_placeholder" formatted="false">Escribe en el idioma de práctica</string>
+    <string name="photo_vision_recall_check" formatted="false">Comprobar</string>
+    <string name="photo_vision_recall_exact">Coincidencia exacta: %1$s</string>
+    <string name="photo_vision_recall_close">Casi — revisa los acentos: %1$s</string>
+    <string name="photo_vision_recall_retry">Inténtalo otra vez o pulsa Revelar</string>
+    <string name="reader_karaoke_toggle" formatted="false">Leer en voz alta</string>
+    <string name="reader_karaoke_progress">Leer en voz alta · %1$d%%</string>
+    <string name="reader_karaoke_close" formatted="false">Cerrar lectura</string>
+    <string name="reader_karaoke_step_word" formatted="false">Siguiente palabra</string>
+    <string name="reader_karaoke_next_paragraph" formatted="false">Siguiente párrafo</string>
 </resources>

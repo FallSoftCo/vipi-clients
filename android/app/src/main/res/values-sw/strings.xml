@@ -2299,4 +2299,19 @@
     <string name="language_bridge_recasts_detail">Imesimbwa mwanzo hadi mwisho. Imezimwa kwa chaguo-msingi. Humruhusu %1$s kupendekeza misemo bora kwenye ujumbe wako.</string>
     <string name="language_bridge_recasts_disabled_detail" formatted="false">Washa kushiriki lugha kwenye soga hii ili kuruhusu mapendekezo ya misemo.</string>
     <string name="language_bridge_peer_recasts_open" formatted="false">Yuko tayari kwa mapendekezo ya misemo</string>
+    <string name="photo_vision_recall_toggle" formatted="false">Kumbuka</string>
+    <string name="photo_vision_recall_toggle_on" formatted="false">Zima jaribio la kukumbuka</string>
+    <string name="photo_vision_recall_toggle_off" formatted="false">Washa jaribio la kukumbuka</string>
+    <string name="photo_vision_recall_prompt">Kumbuka: %1$s</string>
+    <string name="photo_vision_recall_reveal" formatted="false">Onyesha</string>
+    <string name="photo_vision_recall_placeholder" formatted="false">Andika kwa lugha ya mazoezi</string>
+    <string name="photo_vision_recall_check" formatted="false">Kagua</string>
+    <string name="photo_vision_recall_exact">Sahihi kabisa: %1$s</string>
+    <string name="photo_vision_recall_close">Karibu — kagua alama: %1$s</string>
+    <string name="photo_vision_recall_retry">Jaribu tena au gusa Onyesha</string>
+    <string name="reader_karaoke_toggle" formatted="false">Soma kwa sauti</string>
+    <string name="reader_karaoke_progress">Soma kwa sauti · %1$d%%</string>
+    <string name="reader_karaoke_close" formatted="false">Funga kusoma kwa sauti</string>
+    <string name="reader_karaoke_step_word" formatted="false">Neno linalofuata</string>
+    <string name="reader_karaoke_next_paragraph" formatted="false">Aya inayofuata</string>
 </resources>

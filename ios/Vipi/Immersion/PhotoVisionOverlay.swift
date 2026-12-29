@@ -29,6 +29,7 @@ struct ImmersionPhotoButton: View {
     @State private var model: PhotoVisionOverlayModel?
     @State private var textController: PhotoTextOverlayController?
     @State private var pendingReceiptForSplit: ReceiptParseResult?
+    @State private var recallModel = PhotoVisionRecallModel()
 
     private var thumbnailAspectRatio: CGFloat? {
         guard let w = photo.width, let h = photo.height, w > 0, h > 0 else { return nil }
@@ -65,6 +66,7 @@ struct ImmersionPhotoButton: View {
                 textController = nil
                 labelsVisible = false
                 textReadingActive = false
+                recallModel.reset()
                 if let pending = pendingReceiptForSplit {
                     pendingReceiptForSplit = nil
                     onSplitReceipt?(pending)
@@ -81,6 +83,12 @@ struct ImmersionPhotoButton: View {
                     canRunOcr: scriptCanRunOcr
                 ) {
                     textReadingActive.toggle()
+                }
+
+                if labelsVisible && displayedLabelCount > 0 {
+                    PhotoVisionRecallToggleButton(isActive: recallModel.recallMode) {
+                        recallModel.toggleRecallMode()
+                    }
                 }
 
                 PhotoVisionLabelsToggleButton(
@@ -102,6 +110,7 @@ struct ImmersionPhotoButton: View {
                 textReadingActive: textReadingActive,
                 model: $model,
                 textController: $textController,
+                recallModel: recallModel,
                 onRequestSplitReceipt: onSplitReceipt != nil
                     ? { receipt in pendingReceiptForSplit = receipt }
                     : nil)
@@ -129,6 +138,7 @@ struct ImmersionFullScreenPhotoViewer: View {
     @State private var model: PhotoVisionOverlayModel?
     @State private var textController: PhotoTextOverlayController?
     @State private var pendingReceiptForSplit: ReceiptParseResult?
+    @State private var recallModel = PhotoVisionRecallModel()
 
     private var displayedLabelCount: Int {
         guard labelsVisible, let tags = model?.tags, !tags.isEmpty else { return 0 }
@@ -160,6 +170,12 @@ struct ImmersionFullScreenPhotoViewer: View {
                     textReadingActive.toggle()
                 }
 
+                if labelsVisible && displayedLabelCount > 0 {
+                    PhotoVisionRecallToggleButton(isActive: recallModel.recallMode) {
+                        recallModel.toggleRecallMode()
+                    }
+                }
+
                 PhotoVisionLabelsToggleButton(
                     labelsVisible: $labelsVisible,
                     isAnalyzing: model?.isAnalyzing ?? false,
@@ -179,6 +195,7 @@ struct ImmersionFullScreenPhotoViewer: View {
                 textReadingActive: textReadingActive,
                 model: $model,
                 textController: $textController,
+                recallModel: recallModel,
                 onRequestSplitReceipt: onSplitReceipt != nil
                     ? { receipt in pendingReceiptForSplit = receipt }
                     : nil)
@@ -190,6 +207,7 @@ struct ImmersionFullScreenPhotoViewer: View {
             textController = nil
             labelsVisible = false
             textReadingActive = false
+            recallModel.reset()
             if let pending = pendingReceiptForSplit {
                 pendingReceiptForSplit = nil
                 onSplitReceipt?(pending)
@@ -277,6 +295,7 @@ struct PhotoVisionOverlayHost: View {
     let textReadingActive: Bool
     @Binding var model: PhotoVisionOverlayModel?
     @Binding var textController: PhotoTextOverlayController?
+    var recallModel: PhotoVisionRecallModel? = nil
     var onRequestSplitReceipt: ((ReceiptParseResult) -> Void)? = nil
 
     @Environment(\.dismiss) private var dismissViewer
@@ -317,7 +336,11 @@ struct PhotoVisionOverlayHost: View {
                     viewport: viewport,
                     model: activeModel,
                     labelsVisible: labelsVisible,
-                    textController: textController
+                    textController: textController,
+                    recallModel: recallModel,
+                    vault: vault,
+                    attachmentID: attachmentID,
+                    targetLanguage: targetLanguage
                 )
                 .background { ConversationTranslationTask(immersion: activeModel.photoImmersion) }
             }
@@ -416,6 +439,10 @@ struct PhotoVisionOverlay: View {
     let model: PhotoVisionOverlayModel
     let labelsVisible: Bool
     var textController: PhotoTextOverlayController? = nil
+    var recallModel: PhotoVisionRecallModel? = nil
+    var vault: MessageVault? = nil
+    var attachmentID: String = ""
+    var targetLanguage: String = ""
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var measuredPillSizes: [String: CGSize] = [:]
@@ -535,39 +562,7 @@ struct PhotoVisionOverlay: View {
                 Group {
                     ForEach(Array(visibleTags.enumerated()), id: \.element.id) { index, tag in
                         if let placement = placementByID[tag.id], placement.isVisibleInViewport {
-                            let resolved = model.resolved(for: tag)
-                            let showingReading = model.romanizedTagIDs.contains(tag.id)
-                            let speaking = model.isSpeaking(tag.id)
-                            let active = model.activeTagID == tag.id || model.peekingTagID == tag.id || speaking
-
-                            PhotoTagPillView(
-                                resolved: resolved,
-                                showingReading: showingReading,
-                                isActive: active,
-                                isSpeaking: speaking,
-                                staggerIndex: index,
-                                onMeasureVisualSize: { newSize in
-                                    if measuredPillSizes[tag.id] != newSize {
-                                        measuredPillSizes[tag.id] = newSize
-                                    }
-                                },
-                                onTap: {
-                                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                                    model.handleTap(tag)
-                                },
-                                onDoubleTap: {
-                                    VipiHaptics.scriptSwitchDoubleTap()
-                                    model.handleDoubleTap(tag)
-                                },
-                                onPeekChanged: { peeking in
-                                    if peeking { VipiHaptics.immersionRevealHold() }
-                                    model.setPeeking(tag, active: peeking)
-                                },
-                                onToggleAccessiblePeek: {
-                                    model.toggleAccessiblePeek(tag)
-                                }
-                            )
-                            .position(x: CGFloat(placement.pillCenter.x), y: CGFloat(placement.pillCenter.y))
+                            floatingPillView(index: index, tag: tag, placement: placement)
                         }
                     }
                 }
@@ -629,6 +624,8 @@ struct PhotoVisionOverlay: View {
                     )
                     .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.94)))
                 }
+
+                recallPromptOverlay(visibleTags: visibleTags)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -645,6 +642,92 @@ struct PhotoVisionOverlay: View {
         )
         .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.inkCrossfade, value: labelsVisible)
         .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.inkCrossfade, value: viewport.chromeVisible)
+    }
+
+    @ViewBuilder
+    private func floatingPillView(
+        index: Int,
+        tag: PhotoVisionTag,
+        placement: PhotoVisionPinPlacement
+    ) -> some View {
+        let resolved = model.resolved(for: tag)
+        let blurred = recallModel?.isBlurred(tag.id) ?? false
+        let displayResolved =
+            blurred
+            ? ResolvedPhotoTag(
+                tag: resolved.tag,
+                targetText: "•••",
+                knownText: resolved.knownText,
+                reading: nil,
+                speakLanguage: resolved.speakLanguage,
+                canSpeak: false
+            )
+            : resolved
+        let showingReading = !blurred && model.romanizedTagIDs.contains(tag.id)
+        let speaking = model.isSpeaking(tag.id)
+        let active =
+            model.activeTagID == tag.id || model.peekingTagID == tag.id
+            || recallModel?.activeTagID == tag.id || speaking
+
+        PhotoTagPillView(
+            resolved: displayResolved,
+            showingReading: showingReading,
+            isActive: active,
+            isSpeaking: speaking,
+            staggerIndex: index,
+            onMeasureVisualSize: { newSize in
+                if measuredPillSizes[tag.id] != newSize {
+                    measuredPillSizes[tag.id] = newSize
+                }
+            },
+            onTap: {
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                if blurred {
+                    recallModel?.selectForRecall(tag.id)
+                } else {
+                    model.handleTap(tag)
+                }
+            },
+            onDoubleTap: {
+                VipiHaptics.scriptSwitchDoubleTap()
+                model.handleDoubleTap(tag)
+            },
+            onPeekChanged: { peeking in
+                if peeking { VipiHaptics.immersionRevealHold() }
+                model.setPeeking(tag, active: peeking)
+            },
+            onToggleAccessiblePeek: {
+                model.toggleAccessiblePeek(tag)
+            }
+        )
+        .position(x: CGFloat(placement.pillCenter.x), y: CGFloat(placement.pillCenter.y))
+    }
+
+    @ViewBuilder
+    private func recallPromptOverlay(visibleTags: [PhotoVisionTag]) -> some View {
+        if let recallModel, recallModel.recallMode, let activeID = recallModel.activeTagID,
+            let activeTag = visibleTags.first(where: { $0.id == activeID })
+        {
+            let resolved = model.resolved(for: activeTag)
+            VStack(spacing: 0) {
+                Spacer(minLength: 0)
+                PhotoVisionRecallPromptBar(resolved: resolved, recallModel: recallModel) { producedText in
+                    guard let vault, !targetLanguage.isEmpty else { return }
+                    let sourceID = "photo-recall:\(attachmentID):\(activeTag.id)"
+                    Task.detached(priority: .utility) {
+                        SpacedExposureStore.recordProducedWords(
+                            vault: vault,
+                            targetLanguage: targetLanguage,
+                            text: producedText,
+                            provenanceID: sourceID
+                        )
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, max(20, viewport.bottomSafeInset + 16))
+            }
+            .transition(.opacity)
+        }
     }
 }
 

@@ -2371,4 +2371,19 @@
     <string name="language_bridge_recasts_detail">مشفّر من طرف إلى طرف. متوقف افتراضيًا. يتيح لـ %1$s اقتراح صياغة ألطف لرسائلك في هذه المحادثة.</string>
     <string name="language_bridge_recasts_disabled_detail" formatted="false">فعّل مشاركة اللغة في هذه المحادثة للسماح بنصائح الصياغة اللطيفة.</string>
     <string name="language_bridge_peer_recasts_open" formatted="false">منفتح لنصائح الصياغة اللطيفة</string>
+    <string name="photo_vision_recall_toggle" formatted="false">استرجاع</string>
+    <string name="photo_vision_recall_toggle_on" formatted="false">إيقاف اختبار الاسترجاع</string>
+    <string name="photo_vision_recall_toggle_off" formatted="false">تشغيل اختبار الاسترجاع</string>
+    <string name="photo_vision_recall_prompt">استرجع: %1$s</string>
+    <string name="photo_vision_recall_reveal" formatted="false">إظهار</string>
+    <string name="photo_vision_recall_placeholder" formatted="false">اكتب بلغة التدرّب</string>
+    <string name="photo_vision_recall_check" formatted="false">تحقّق</string>
+    <string name="photo_vision_recall_exact">مطابقة تامة: %1$s</string>
+    <string name="photo_vision_recall_close">قريب جدًا — راجع التشكيل: %1$s</string>
+    <string name="photo_vision_recall_retry">حاول مجددًا أو اضغط إظهار</string>
+    <string name="reader_karaoke_toggle" formatted="false">اقرأ بصوت عالٍ</string>
+    <string name="reader_karaoke_progress">القراءة بصوت عالٍ · %1$d%%</string>
+    <string name="reader_karaoke_close" formatted="false">إغلاق القراءة</string>
+    <string name="reader_karaoke_step_word" formatted="false">الكلمة التالية</string>
+    <string name="reader_karaoke_next_paragraph" formatted="false">الفقرة التالية</string>
 </resources>

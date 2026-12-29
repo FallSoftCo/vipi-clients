@@ -2380,4 +2380,19 @@
     <string name="language_bridge_recasts_detail">Encrypted end-to-end. Off by default. Lets %1$s suggest gentler phrasing on your messages in this chat.</string>
     <string name="language_bridge_recasts_disabled_detail" formatted="false">Turn on language sharing in this chat to allow gentle phrasing tips.</string>
     <string name="language_bridge_peer_recasts_open" formatted="false">Open to gentle phrasing tips</string>
+    <string name="photo_vision_recall_toggle" formatted="false">Recall</string>
+    <string name="photo_vision_recall_toggle_on" formatted="false">Turn off recall quiz</string>
+    <string name="photo_vision_recall_toggle_off" formatted="false">Turn on recall quiz</string>
+    <string name="photo_vision_recall_prompt">Recall: %1$s</string>
+    <string name="photo_vision_recall_reveal" formatted="false">Reveal</string>
+    <string name="photo_vision_recall_placeholder" formatted="false">Type in practice language</string>
+    <string name="photo_vision_recall_check" formatted="false">Check</string>
+    <string name="photo_vision_recall_exact">Exact match: %1$s</string>
+    <string name="photo_vision_recall_close">Almost — check accents: %1$s</string>
+    <string name="photo_vision_recall_retry">Try again or tap Reveal</string>
+    <string name="reader_karaoke_toggle" formatted="false">Read aloud</string>
+    <string name="reader_karaoke_progress">Read aloud · %1$d%%</string>
+    <string name="reader_karaoke_close" formatted="false">Close read aloud</string>
+    <string name="reader_karaoke_step_word" formatted="false">Next word</string>
+    <string name="reader_karaoke_next_paragraph" formatted="false">Next paragraph</string>
 </resources>

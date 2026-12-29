@@ -2282,4 +2282,19 @@
     <string name="language_bridge_recasts_detail">端對端加密，預設關閉。允許 %1$s 在此聊天中為你的訊息提供更自然的表達建議。</string>
     <string name="language_bridge_recasts_disabled_detail" formatted="false">在此聊天中開啟語言分享後即可允許表達建議。</string>
     <string name="language_bridge_peer_recasts_open" formatted="false">歡迎溫和表達建議</string>
+    <string name="photo_vision_recall_toggle" formatted="false">回憶</string>
+    <string name="photo_vision_recall_toggle_on" formatted="false">關閉回憶測驗</string>
+    <string name="photo_vision_recall_toggle_off" formatted="false">開啟回憶測驗</string>
+    <string name="photo_vision_recall_prompt">回憶：%1$s</string>
+    <string name="photo_vision_recall_reveal" formatted="false">顯示</string>
+    <string name="photo_vision_recall_placeholder" formatted="false">用練習語言輸入</string>
+    <string name="photo_vision_recall_check" formatted="false">檢查</string>
+    <string name="photo_vision_recall_exact">完全正確：%1$s</string>
+    <string name="photo_vision_recall_close">接近了——注意重音符號：%1$s</string>
+    <string name="photo_vision_recall_retry">再試一次或輕點「顯示」</string>
+    <string name="reader_karaoke_toggle" formatted="false">朗讀</string>
+    <string name="reader_karaoke_progress">朗讀 · %1$d%%</string>
+    <string name="reader_karaoke_close" formatted="false">關閉朗讀</string>
+    <string name="reader_karaoke_step_word" formatted="false">下一個詞</string>
+    <string name="reader_karaoke_next_paragraph" formatted="false">下一段</string>
 </resources>

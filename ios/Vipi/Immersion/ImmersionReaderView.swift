@@ -10,6 +10,7 @@ struct ImmersionReaderView: View {
     let model: ImmersionBrowserModel
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var karaokeModel = ReaderKaraokeModel()
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -59,7 +60,7 @@ struct ImmersionReaderView: View {
                 model.readerRevealingOriginal.toggle()
             }
 
-            if model.readerRevealingOriginal {
+            if model.readerRevealingOriginal && !karaokeModel.isActive {
                 HStack(spacing: 6) {
                     Image(systemName: "eye")
                         .font(.caption.weight(.semibold))
@@ -75,6 +76,27 @@ struct ImmersionReaderView: View {
                 .padding(.top, 10)
                 .allowsHitTesting(false)
                 .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.94)))
+            }
+
+            if karaokeModel.isActive {
+                VStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    ReaderKaraokeBanner(
+                        model: karaokeModel,
+                        hasNextParagraph: karaokeModel.paragraphIndex + 1 < article.paragraphs.count,
+                        onNextParagraph: {
+                            let nextIdx = karaokeModel.paragraphIndex + 1
+                            guard nextIdx < article.paragraphs.count else { return }
+                            let nextPara = article.paragraphs[nextIdx]
+                            let text = model.readerParagraphTranslations[nextPara.id] ?? nextPara.text
+                            karaokeModel.start(paragraphText: text, index: nextIdx)
+                        },
+                        onClose: { karaokeModel.stop() }
+                    )
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 14)
+                }
+                .transition(.opacity)
             }
         }
         .animation(
@@ -126,6 +148,17 @@ struct ImmersionReaderView: View {
                     Text("Hold anywhere to reveal original")
                         .font(.caption)
                         .foregroundStyle(VipiDesign.secondary)
+                }
+                Spacer(minLength: 8)
+                if !article.paragraphs.isEmpty {
+                    ReaderKaraokeHeaderButton(isActive: karaokeModel.isActive) {
+                        if karaokeModel.isActive {
+                            karaokeModel.stop()
+                        } else if let first = article.paragraphs.first {
+                            let text = model.readerParagraphTranslations[first.id] ?? first.text
+                            karaokeModel.start(paragraphText: text, index: 0)
+                        }
+                    }
                 }
             }
         }
@@ -215,6 +248,7 @@ private struct ReaderZeroShiftText: View {
     let primaryInk: Color
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var karaokeModel = ReaderKaraokeModel()
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private var activeText: String {

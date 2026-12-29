@@ -2299,4 +2299,19 @@
     <string name="language_bridge_recasts_detail">Crittografato end-to-end. Disattivato di default. Consente a %1$s di suggerire formulazioni più naturali per i tuoi messaggi.</string>
     <string name="language_bridge_recasts_disabled_detail" formatted="false">Attiva la condivisione della lingua in questa chat per consentire i suggerimenti.</string>
     <string name="language_bridge_peer_recasts_open" formatted="false">Aperto ai suggerimenti di formulazione</string>
+    <string name="photo_vision_recall_toggle" formatted="false">Richiama</string>
+    <string name="photo_vision_recall_toggle_on" formatted="false">Disattiva quiz di richiamo</string>
+    <string name="photo_vision_recall_toggle_off" formatted="false">Attiva quiz di richiamo</string>
+    <string name="photo_vision_recall_prompt">Richiama: %1$s</string>
+    <string name="photo_vision_recall_reveal" formatted="false">Rivela</string>
+    <string name="photo_vision_recall_placeholder" formatted="false">Scrivi nella lingua di pratica</string>
+    <string name="photo_vision_recall_check" formatted="false">Verifica</string>
+    <string name="photo_vision_recall_exact">Esatto: %1$s</string>
+    <string name="photo_vision_recall_close">Quasi — controlla gli accenti: %1$s</string>
+    <string name="photo_vision_recall_retry">Riprova o tocca Rivela</string>
+    <string name="reader_karaoke_toggle" formatted="false">Leggi ad alta voce</string>
+    <string name="reader_karaoke_progress">Lettura · %1$d%%</string>
+    <string name="reader_karaoke_close" formatted="false">Chiudi lettura</string>
+    <string name="reader_karaoke_step_word" formatted="false">Parola successiva</string>
+    <string name="reader_karaoke_next_paragraph" formatted="false">Paragrafo successivo</string>
 </resources>

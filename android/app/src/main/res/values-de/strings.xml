@@ -2299,4 +2299,19 @@
     <string name="language_bridge_recasts_detail">Ende-zu-Ende-verschlüsselt. Standardmäßig aus. Erlaubt %1$s, sanfte Formulierungen für deine Nachrichten vorzuschlagen.</string>
     <string name="language_bridge_recasts_disabled_detail" formatted="false">Aktiviere die Sprachfreigabe in diesem Chat, um Formulierungstipps zu erlauben.</string>
     <string name="language_bridge_peer_recasts_open" formatted="false">Offen für sanfte Formulierungstipps</string>
+    <string name="photo_vision_recall_toggle" formatted="false">Abfragen</string>
+    <string name="photo_vision_recall_toggle_on" formatted="false">Abfragemodus aus</string>
+    <string name="photo_vision_recall_toggle_off" formatted="false">Abfragemodus ein</string>
+    <string name="photo_vision_recall_prompt">Abfrage: %1$s</string>
+    <string name="photo_vision_recall_reveal" formatted="false">Aufdecken</string>
+    <string name="photo_vision_recall_placeholder" formatted="false">In der Lernsprache eingeben</string>
+    <string name="photo_vision_recall_check" formatted="false">Prüfen</string>
+    <string name="photo_vision_recall_exact">Genau richtig: %1$s</string>
+    <string name="photo_vision_recall_close">Fast — Akzente prüfen: %1$s</string>
+    <string name="photo_vision_recall_retry">Nochmal versuchen oder Aufdecken</string>
+    <string name="reader_karaoke_toggle" formatted="false">Laut lesen</string>
+    <string name="reader_karaoke_progress">Laut lesen · %1$d%%</string>
+    <string name="reader_karaoke_close" formatted="false">Lautlesen schließen</string>
+    <string name="reader_karaoke_step_word" formatted="false">Nächstes Wort</string>
+    <string name="reader_karaoke_next_paragraph" formatted="false">Nächster Absatz</string>
 </resources>

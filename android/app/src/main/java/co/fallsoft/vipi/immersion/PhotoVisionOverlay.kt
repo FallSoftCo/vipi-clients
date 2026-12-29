@@ -96,6 +96,8 @@ internal class PhotoVisionOverlayState(
     var downloadCardDismissed by mutableStateOf(false)
         internal set
 
+    val recall = PhotoVisionRecallState()
+
     fun speechKey(tagId: String): String = "photo-tag:$attachmentId:$tagId"
 
     fun speakingTagId(): String? {
@@ -111,6 +113,7 @@ internal class PhotoVisionOverlayState(
         if (!next) {
             selectedTagId = null
             peekingTagId = null
+            recall.reset()
             stopPhotoSpeech()
         }
     }
@@ -552,30 +555,18 @@ internal fun PhotoVisionViewportOverlay(
             }
         }
 
-        placedPins.forEachIndexed { index, pin ->
-            val resolved = resolvedById[pin.id] ?: return@forEachIndexed
-            key(pin.id) {
-                PhotoVisionFloatingPin(
-                    pin = pin,
-                    resolved = resolved,
-                    showReading = pin.id in state.showReadingIds,
-                    active = activeHighlightId == pin.id,
-                    speaking = speakingTagId == pin.id,
-                    pinIndex = index,
-                    peeking = state.peekingTagId == pin.id,
-                    motionEnabled = motionEnabled,
-                    onMeasured = { measuredSizes[pin.id] = it },
-                    onTap = { state.onTapPin(resolved) },
-                    onPeekStart = {
-                        state.peekingTagId = pin.id
-                        state.selectedTagId = pin.id
-                    },
-                    onPeekEnd = { if (state.peekingTagId == pin.id) state.peekingTagId = null },
-                    onTogglePeek = { state.onTogglePeek(pin.id) },
-                    onToggleReading = { state.onToggleReading(pin.id) },
-                )
-            }
-        }
+        PhotoVisionPinsAndRecallLayer(
+            state = state,
+            placedPins = placedPins,
+            resolvedById = resolvedById,
+            activeHighlightId = activeHighlightId,
+            speakingTagId = speakingTagId,
+            motionEnabled = motionEnabled,
+            onMeasured = { id, size -> measuredSizes[id] = size },
+            promptModifier =
+                Modifier.align(Alignment.BottomCenter)
+                    .padding(start = 16.dp, end = 16.dp, bottom = promptBottomPaddingDp),
+        )
 
         val peekPin = state.peekingTagId?.let { id -> placedPins.firstOrNull { it.id == id } }
         val peekResolved = state.peekingTagId?.let { resolvedById[it] }
