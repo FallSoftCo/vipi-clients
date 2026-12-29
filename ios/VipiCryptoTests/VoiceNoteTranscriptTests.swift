@@ -557,6 +557,72 @@ import XCTest
         XCTAssertLessThan(fitted.height, 600)
     }
 
+    func testVoiceNoteTranscriptRowFiresInitialCapabilityTaskWithoutPreview() async throws {
+        final class CountingCapabilityEngine: VoiceNoteTranscriptEngine, @unchecked Sendable {
+            private let lock = NSLock()
+            private var probed: [String] = []
+            var probedLanguages: [String] { lock.withLock { probed } }
+
+            func capability(for languageCode: String) async -> VoiceTranscriptCapability {
+                let base = VoiceTranscriptCatalog.canonicalBaseCode(languageCode)
+                lock.withLock { probed.append(base) }
+                guard base == "en" else { return .unavailable(reason: .offlineAssetMissing) }
+                return .availableOffline(
+                    engine: VoiceTranscriptMetadata.engineAppleSpeechTranscriber,
+                    localeIdentifier: "en-US",
+                    maxAudioDurationMs: VoiceTranscriptMetadata.vipiMaxVoiceDurationMs
+                )
+            }
+
+            func transcribe(
+                audioURL: URL,
+                languageCode: String,
+                audioDurationMs: Int64
+            ) async throws -> VoiceTranscriptMetadata {
+                throw CancellationError()
+            }
+        }
+
+        let manifest = makeVoiceManifest(durationMillis: 3_000)
+        let engine = CountingCapabilityEngine()
+        let host = UIHostingController(
+            rootView: VoiceNoteTranscriptRow(
+                manifest: manifest,
+                outgoing: false,
+                available: true,
+                isTrusted: true,
+                captionsEnabled: true,
+                vault: nil,
+                immersion: nil,
+                knownLanguage: "en",
+                targetLanguage: "es",
+                engine: engine,
+                coordinator: VoiceTranscriptCoordinator()
+            ) {
+                URL(fileURLWithPath: "/dev/null")
+            }
+        )
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 240))
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        host.view.layoutIfNeeded()
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+
+        try await waitUntil {
+            Set(engine.probedLanguages).isSuperset(of: ["es", "en"])
+        }
+        XCTAssertTrue(engine.probedLanguages.contains("es"))
+        XCTAssertTrue(engine.probedLanguages.contains("en"))
+
+        try await waitUntil {
+            host.view.layoutIfNeeded()
+            return host.sizeThatFits(in: CGSize(width: 390, height: CGFloat.greatestFiniteMagnitude)).height >= 20
+        }
+    }
+
     func testPracticeLanguageChatFallsBackToKnownLanguageWhenTargetOfflineSttMissing() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

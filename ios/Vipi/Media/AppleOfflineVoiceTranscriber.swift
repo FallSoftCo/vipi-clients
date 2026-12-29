@@ -492,7 +492,8 @@ struct AppleOfflineVoiceTranscriber: VoiceNoteTranscriptEngine {
         localeIdentifier: String,
         audioDurationMs: Int64
     ) async throws -> VoiceTranscriptMetadata {
-        let locale = Locale(identifier: localeIdentifier)
+        let requestedLocale = Locale(identifier: localeIdentifier)
+        let locale = await SpeechTranscriber.supportedLocale(equivalentTo: requestedLocale) ?? requestedLocale
         try Task.checkCancellation()
         let transcriber = SpeechTranscriber(
             locale: locale,

@@ -109,7 +109,7 @@ struct VoiceNoteTranscriptRow: View {
 
     var body: some View {
         let preview = instantCaptionPreview
-        Group {
+        VStack(alignment: outgoing ? .trailing : .leading, spacing: 0) {
             if controller.canOfferCaptions || preview != nil {
                 HStack(spacing: 0) {
                     if outgoing { Spacer(minLength: 38) }
@@ -141,6 +141,13 @@ struct VoiceNoteTranscriptRow: View {
                     if !outgoing { Spacer(minLength: 38) }
                 }
                 .padding(.top, -4)
+            } else {
+                // Materialized zero-size anchor so SwiftUI always fires `.task(id:)` on first
+                // appearance even when initial capability is `.unavailable` and preview is nil.
+                Color.clear
+                    .frame(width: 0, height: 0)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
             }
         }
         .task(id: configurationKey) {
