@@ -427,6 +427,58 @@ final class I7DayOneUxAndErrorsTests: XCTestCase {
         )
     }
 
+    func testGroupCreateSerializesInitialMemberIDsAndExcludesSelf() async throws {
+        actor BodyRecorder {
+            var bodies: [Data] = []
+            func append(_ data: Data) { bodies.append(data) }
+            func first() -> Data? { bodies.first }
+            func last() -> Data? { bodies.last }
+        }
+        let harness = try makeGroupsHarness(label: "midpoint-create")
+        let account = harness.account
+        let euPeer = try XCTUnwrap(UUID(uuidString: "00000000-0000-4000-8000-000000000022"))
+        let apPeer = try XCTUnwrap(UUID(uuidString: "00000000-0000-4000-8000-000000000011"))
+        let recorder = BodyRecorder()
+        harness.transport.handler = { method, path, body, _ in
+            if method == "POST", path == "/v1/groups", let body {
+                await recorder.append(body)
+                let payload = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
+                let groupID = try XCTUnwrap(UUID(uuidString: payload["id"] as? String ?? ""))
+                let encTitle = (payload["encrypted_title"] as? String).flatMap { Data(base64Encoded: $0) }
+                let snapshot = GroupSnapshot(
+                    id: groupID, title: "", epoch: 1, state: "active",
+                    members: [
+                        GroupMember(
+                            user_id: account, display_name: "Me", username: "me",
+                            role: .owner, joined_epoch: 1, device_id: nil)
+                    ],
+                    invitations: [], encrypted_title: encTitle, protocol_version: 2)
+                return try JSONEncoder().encode(snapshot)
+            }
+            throw ServiceFailure(status: 403, code: "group_permission_denied")
+        }
+        defer { harness.session.close() }
+
+        let created = await harness.session.create(
+            title: "Tri-Continent", invitees: [euPeer, apPeer, account], expected: nil)
+        XCTAssertNotNil(created)
+        let firstRaw = await recorder.first()
+        let firstData = try XCTUnwrap(firstRaw)
+        let firstPayload = try XCTUnwrap(JSONSerialization.jsonObject(with: firstData) as? [String: Any])
+        XCTAssertEqual(
+            firstPayload["initial_member_ids"] as? [String],
+            [apPeer.uuidString.lowercased(), euPeer.uuidString.lowercased()]
+        )
+
+        // Direct empty create omits initial_member_ids entirely.
+        let soloID = UUID()
+        _ = try await harness.session.api.create(soloID, title: "Empty room")
+        let emptyRaw = await recorder.last()
+        let emptyData = try XCTUnwrap(emptyRaw)
+        let emptyPayload = try XCTUnwrap(JSONSerialization.jsonObject(with: emptyData) as? [String: Any])
+        XCTAssertNil(emptyPayload["initial_member_ids"])
+    }
+
     // MARK: - 4. join_requests display_name & @username
 
     func testJoinRequestsDisplayFormattingAndDecoding() throws {

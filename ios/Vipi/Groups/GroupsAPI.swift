@@ -31,15 +31,24 @@ import Foundation
     func detail(_ id: UUID) async throws -> GroupSnapshot {
         try await transport.request("GET", path(id), device: device)
     }
-    func create(_ id: UUID, title: String) async throws -> GroupSnapshot {
-        try await transport.request(
-            "POST", "/v1/groups", body: data(["id": id.uuidString.lowercased(), "title": title]), device: device)
+    func create(_ id: UUID, title: String, initialMemberIDs: Set<UUID> = []) async throws -> GroupSnapshot {
+        var body: [String: Any] = ["id": id.uuidString.lowercased(), "title": title]
+        Self.applyInitialMemberIDs(initialMemberIDs, to: &body)
+        return try await transport.request("POST", "/v1/groups", body: data(body), device: device)
     }
-    func create(_ id: UUID, encryptedTitle: Data) async throws -> GroupSnapshot {
-        try await transport.request(
-            "POST", "/v1/groups",
-            body: data(["id": id.uuidString.lowercased(), "encrypted_title": encryptedTitle.base64EncodedString()]),
-            device: device)
+    func create(_ id: UUID, encryptedTitle: Data, initialMemberIDs: Set<UUID> = []) async throws -> GroupSnapshot {
+        var body: [String: Any] = [
+            "id": id.uuidString.lowercased(),
+            "encrypted_title": encryptedTitle.base64EncodedString()
+        ]
+        Self.applyInitialMemberIDs(initialMemberIDs, to: &body)
+        return try await transport.request("POST", "/v1/groups", body: data(body), device: device)
+    }
+    private static func applyInitialMemberIDs(_ ids: Set<UUID>, to body: inout [String: Any]) {
+        let sorted = ids.map { $0.uuidString.lowercased() }.sorted().prefix(64)
+        if !sorted.isEmpty {
+            body["initial_member_ids"] = Array(sorted)
+        }
     }
     func change(
         _ group: GroupSnapshot, method: String, suffix: String = "", request: UUID, fields: [String: Any] = [:],

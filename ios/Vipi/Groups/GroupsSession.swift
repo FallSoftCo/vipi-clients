@@ -652,7 +652,9 @@ import os
                 return created
             }
             let encryptedTitle = try GroupTitleCrypto.encrypt(name, keyData: titleKey)
-            let value = try await api.create(id, encryptedTitle: encryptedTitle)
+            let initialMembers = invitees.subtracting([account])
+            let value = try await api.create(
+                id, encryptedTitle: encryptedTitle, initialMemberIDs: initialMembers)
             try membership.createdLocally(value, expectedID: id)
             unbootstrappedCache[id] = false
             try put(value)
