@@ -1,0 +1,158 @@
+{
+  "schema_version": 1,
+  "description": "Canonical cross-platform golden vectors for Wave 2 Opt-In Gentle Friend Recasts (trust/opt-in gate, E2EE payload codec, and LCS word-diff spans). Asserted identically by Kotlin (:core) and Swift (VipiCore).",
+  "gate_cases": [
+    {
+      "id": "trusted_opt_in_valid",
+      "is_peer_trusted_live": true,
+      "peer_blocked": false,
+      "peer_identity_changed": false,
+      "is_message_request": false,
+      "peer_allow_gentle_recasts": true,
+      "target_message_outgoing": false,
+      "original_text": "Yo quiero ir a la playa mañana",
+      "suggested_text": "Quiero ir a la playa mañana",
+      "expected_allowed": true
+    },
+    {
+      "id": "peer_did_not_opt_in",
+      "is_peer_trusted_live": true,
+      "peer_blocked": false,
+      "peer_identity_changed": false,
+      "is_message_request": false,
+      "peer_allow_gentle_recasts": false,
+      "target_message_outgoing": false,
+      "original_text": "Je suis allé au magasin",
+      "suggested_text": "Je suis allée au magasin",
+      "expected_allowed": false
+    },
+    {
+      "id": "untrusted_message_request_blocked",
+      "is_peer_trusted_live": false,
+      "peer_blocked": false,
+      "peer_identity_changed": false,
+      "is_message_request": true,
+      "peer_allow_gentle_recasts": true,
+      "target_message_outgoing": false,
+      "original_text": "Hola amigo",
+      "suggested_text": "Hola, amigo",
+      "expected_allowed": false
+    },
+    {
+      "id": "changed_identity_keys_blocked",
+      "is_peer_trusted_live": true,
+      "peer_blocked": false,
+      "peer_identity_changed": true,
+      "is_message_request": false,
+      "peer_allow_gentle_recasts": true,
+      "target_message_outgoing": false,
+      "original_text": "Hola amigo",
+      "suggested_text": "Hola, amigo",
+      "expected_allowed": false
+    },
+    {
+      "id": "cannot_recast_own_outgoing_message",
+      "is_peer_trusted_live": true,
+      "peer_blocked": false,
+      "peer_identity_changed": false,
+      "is_message_request": false,
+      "peer_allow_gentle_recasts": true,
+      "target_message_outgoing": true,
+      "original_text": "I goed to the store",
+      "suggested_text": "I went to the store",
+      "expected_allowed": false
+    },
+    {
+      "id": "identical_text_noop_rejected",
+      "is_peer_trusted_live": true,
+      "peer_blocked": false,
+      "peer_identity_changed": false,
+      "is_message_request": false,
+      "peer_allow_gentle_recasts": true,
+      "target_message_outgoing": false,
+      "original_text": "  Buenos días  ",
+      "suggested_text": "buenos días",
+      "expected_allowed": false
+    }
+  ],
+  "wire_cases": [
+    {
+      "id": "valid_with_note",
+      "json": "{\"version\":1,\"target_message_id\":\"550E8400-E29B-41D4-A716-446655440000\",\"suggested_text\":\"¿A qué hora quedamos?\",\"note\":\"More natural for meeting up\",\"language\":\"ES\"}",
+      "expected_valid": true,
+      "expected_target_id": "550e8400-e29b-41d4-a716-446655440000",
+      "expected_suggested": "¿A qué hora quedamos?",
+      "expected_note": "More natural for meeting up",
+      "expected_language": "es"
+    },
+    {
+      "id": "valid_without_note_or_lang",
+      "json": "{\"version\":1,\"target_message_id\":\"123e4567-e89b-12d3-a456-426614174000\",\"suggested_text\":\"Cảm ơn bạn rất nhiều\"}",
+      "expected_valid": true,
+      "expected_target_id": "123e4567-e89b-12d3-a456-426614174000",
+      "expected_suggested": "Cảm ơn bạn rất nhiều",
+      "expected_note": null,
+      "expected_language": null
+    },
+    {
+      "id": "unsupported_future_version_rejected",
+      "json": "{\"version\":2,\"target_message_id\":\"123e4567-e89b-12d3-a456-426614174000\",\"suggested_text\":\"Hola\"}",
+      "expected_valid": false
+    },
+    {
+      "id": "invalid_uuid_rejected",
+      "json": "{\"version\":1,\"target_message_id\":\"not-a-uuid\",\"suggested_text\":\"Hola\"}",
+      "expected_valid": false
+    },
+    {
+      "id": "blank_suggestion_rejected",
+      "json": "{\"version\":1,\"target_message_id\":\"123e4567-e89b-12d3-a456-426614174000\",\"suggested_text\":\"   \"}",
+      "expected_valid": false
+    }
+  ],
+  "diff_cases": [
+    {
+      "id": "single_word_substitution",
+      "original": "I goed to the store",
+      "suggested": "I went to the store",
+      "expected_spans": [
+        {"kind": "equal", "text": "I"},
+        {"kind": "removed", "text": "goed"},
+        {"kind": "suggested", "text": "went"},
+        {"kind": "equal", "text": "to"},
+        {"kind": "equal", "text": "the"},
+        {"kind": "equal", "text": "store"}
+      ]
+    },
+    {
+      "id": "insertion_and_agreement",
+      "original": "Me gusta la agua fría",
+      "suggested": "Me gusta el agua fría",
+      "expected_spans": [
+        {"kind": "equal", "text": "Me"},
+        {"kind": "equal", "text": "gusta"},
+        {"kind": "removed", "text": "la"},
+        {"kind": "suggested", "text": "el"},
+        {"kind": "equal", "text": "agua"},
+        {"kind": "equal", "text": "fría"}
+      ]
+    },
+    {
+      "id": "vietnamese_tone_recast",
+      "original": "Toi muon uong ca phe",
+      "suggested": "Tôi muốn uống cà phê",
+      "expected_spans": [
+        {"kind": "removed", "text": "Toi"},
+        {"kind": "removed", "text": "muon"},
+        {"kind": "removed", "text": "uong"},
+        {"kind": "removed", "text": "ca"},
+        {"kind": "removed", "text": "phe"},
+        {"kind": "suggested", "text": "Tôi"},
+        {"kind": "suggested", "text": "muốn"},
+        {"kind": "suggested", "text": "uống"},
+        {"kind": "suggested", "text": "cà"},
+        {"kind": "suggested", "text": "phê"}
+      ]
+    }
+  ]
+}
