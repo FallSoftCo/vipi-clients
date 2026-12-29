@@ -1219,6 +1219,9 @@ extension ChatSession {
                     return false
                 }
             },
+            onWrongCell: { [weak self] in
+                self?.refreshHomeCellAffinityBestEffort()
+            },
             endpointProvider: { [weak api] in api?.currentEffectiveEndpoint }
         )
     }

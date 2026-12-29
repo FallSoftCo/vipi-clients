@@ -367,6 +367,12 @@ struct AuthenticatedChatProfile: Decodable {
         self.isInBackground = startInBackground
         self.backgroundGate.isInBackground = startInBackground
         mediaOverride = media
+        if let client = api as? ServiceClient {
+            client.onHomeCellRelocated = { [weak self, weak client] relocatedURL in
+                guard let self, let client else { return }
+                self.restartEventsStreamIfPinned(.pinned(relocatedURL), client: client)
+            }
+        }
         if let data = try KeychainStore.read(account: cacheKey) {
             let value = try JSONDecoder().decode(ChatProfile.self, from: data)
             try open(value)

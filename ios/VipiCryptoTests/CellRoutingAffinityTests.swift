@@ -1152,6 +1152,199 @@ final class CellRoutingAffinityTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(100))
         XCTAssertEqual(cellCalls.withLock { $0 }, 2)
     }
+
+    @MainActor
+    func testHttp421CellMovedBodyRepinsPersistsNotifiesAndRetriesOnce() async throws {
+        struct Probe: Decodable, Equatable { let ok: Bool }
+        let (defaults, suiteName) = makeDefaultsSuite()
+        let requests = OSAllocatedUnfairLock(initialState: [(String, String, String)]())
+        CellStubURLProtocol.handler = { req in
+            let host = req.url?.host ?? ""
+            let path = req.url?.path ?? ""
+            let method = req.httpMethod ?? ""
+            let count = requests.withLock { list -> Int in
+                list.append((method, host, path))
+                return list.count
+            }
+            if count == 1 {
+                let resp = HTTPURLResponse(
+                    url: req.url!, statusCode: 421, httpVersion: "HTTP/1.1", headerFields: nil
+                )!
+                let body = Data(
+                    #"{"error":"cell_moved","home_public_url":"HTTPS://EU.API.MAMBOVIPI.APP:443/"}"#.utf8
+                )
+                return (resp, body)
+            }
+            let resp = HTTPURLResponse(
+                url: req.url!, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: nil
+            )!
+            return (resp, Data(#"{"ok":true}"#.utf8))
+        }
+        defer { CellStubURLProtocol.handler = nil }
+
+        let client = try ServiceClient(
+            authentication: StaticTokenSource(),
+            userID: "user_421_body",
+            protocolClasses: [CellStubURLProtocol.self],
+            homeCellDefaultsSuite: suiteName
+        )
+        var relocated: [URL] = []
+        client.onHomeCellRelocated = { relocated.append($0) }
+
+        let result: Probe = try await client.request("GET", "/v1/me")
+        XCTAssertEqual(result, Probe(ok: true))
+        XCTAssertEqual(CellRoutingStore.pinnedHomeCellURL(defaults: defaults), "https://eu.api.mambovipi.app")
+        XCTAssertEqual(relocated, [URL(string: "https://eu.api.mambovipi.app")!])
+        XCTAssertEqual(client.currentEffectiveEndpoint.absoluteString, "https://eu.api.mambovipi.app")
+        let seen = requests.withLock { $0 }
+        XCTAssertEqual(seen.count, 2)
+        XCTAssertEqual(seen[0].1, URL(string: CellRoutingStore.activeBootstrapBaseURL)!.host)
+        XCTAssertEqual(seen[1].1, "eu.api.mambovipi.app")
+        XCTAssertEqual(seen[1].2, "/v1/me")
+    }
+
+    @MainActor
+    func testHttp421CellMovedHeaderRepinsAndRetriesOnce() async throws {
+        struct Probe: Decodable, Equatable { let ok: Bool }
+        let (defaults, suiteName) = makeDefaultsSuite()
+        let hosts = OSAllocatedUnfairLock(initialState: [String]())
+        CellStubURLProtocol.handler = { req in
+            let count = hosts.withLock { list -> Int in
+                list.append(req.url?.host ?? "")
+                return list.count
+            }
+            if count == 1 {
+                let resp = HTTPURLResponse(
+                    url: req.url!,
+                    statusCode: 421,
+                    httpVersion: "HTTP/1.1",
+                    headerFields: [CellRoutingPolicy.headerHomeCellURL: "https://ap.api.mambovipi.app"]
+                )!
+                return (resp, Data())
+            }
+            let resp = HTTPURLResponse(
+                url: req.url!, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: nil
+            )!
+            return (resp, Data(#"{"ok":true}"#.utf8))
+        }
+        defer { CellStubURLProtocol.handler = nil }
+
+        let client = try ServiceClient(
+            authentication: StaticTokenSource(),
+            userID: "user_421_header",
+            protocolClasses: [CellStubURLProtocol.self],
+            homeCellDefaultsSuite: suiteName
+        )
+        var relocated: [URL] = []
+        client.onHomeCellRelocated = { relocated.append($0) }
+
+        let result: Probe = try await client.request("POST", "/v1/messages", body: Data("{}".utf8))
+        XCTAssertEqual(result, Probe(ok: true))
+        XCTAssertEqual(CellRoutingStore.pinnedHomeCellURL(defaults: defaults), "https://ap.api.mambovipi.app")
+        XCTAssertEqual(relocated, [URL(string: "https://ap.api.mambovipi.app")!])
+        XCTAssertEqual(
+            hosts.withLock { $0 },
+            [URL(string: CellRoutingStore.activeBootstrapBaseURL)!.host!, "ap.api.mambovipi.app"]
+        )
+    }
+
+    @MainActor
+    func testHttp421UntrustedUrlRejectedWithoutPinOrRetry() async throws {
+        let (defaults, suiteName) = makeDefaultsSuite()
+        let callCount = OSAllocatedUnfairLock(initialState: 0)
+        var mode = 0
+        CellStubURLProtocol.handler = { req in
+            callCount.withLock { $0 += 1 }
+            let headers =
+                mode == 1 ? [CellRoutingPolicy.headerHomeCellURL: "https://evil.example.com"] : nil
+            let body =
+                mode == 0
+                ? Data(#"{"error":"cell_moved","home_public_url":"https://evil.example.com"}"#.utf8)
+                : Data(#"{"error":"cell_moved","home_public_url":"https://eu.api.mambovipi.app"}"#.utf8)
+            let resp = HTTPURLResponse(
+                url: req.url!, statusCode: 421, httpVersion: "HTTP/1.1", headerFields: headers
+            )!
+            return (resp, body)
+        }
+        defer { CellStubURLProtocol.handler = nil }
+
+        let client = try ServiceClient(
+            authentication: StaticTokenSource(),
+            userID: "user_421_evil",
+            protocolClasses: [CellStubURLProtocol.self],
+            homeCellDefaultsSuite: suiteName
+        )
+        var relocatedCount = 0
+        client.onHomeCellRelocated = { _ in relocatedCount += 1 }
+
+        // Case 1: untrusted body URL
+        do {
+            let _: NoContentResponse = try await client.request("GET", "/v1/me")
+            XCTFail("Expected ServiceFailure 421")
+        } catch let failure as ServiceFailure {
+            XCTAssertEqual(failure.status, 421)
+            XCTAssertEqual(failure.code, "cell_moved")
+            XCTAssertNil(failure.homePublicURL)
+        }
+        XCTAssertEqual(callCount.withLock { $0 }, 1)
+        XCTAssertNil(CellRoutingStore.pinnedHomeCellURL(defaults: defaults))
+        XCTAssertEqual(relocatedCount, 0)
+
+        // Case 2: untrusted header fails closed even if body contains a trusted URL
+        mode = 1
+        do {
+            let _: NoContentResponse = try await client.request("GET", "/v1/me")
+            XCTFail("Expected ServiceFailure 421")
+        } catch let failure as ServiceFailure {
+            XCTAssertEqual(failure.status, 421)
+        }
+        XCTAssertEqual(callCount.withLock { $0 }, 2)
+        XCTAssertNil(CellRoutingStore.pinnedHomeCellURL(defaults: defaults))
+        XCTAssertEqual(relocatedCount, 0)
+    }
+
+    @MainActor
+    func testHttp421RepeatedStopsAfterOneRetry() async throws {
+        let (defaults, suiteName) = makeDefaultsSuite()
+        let hosts = OSAllocatedUnfairLock(initialState: [String]())
+        CellStubURLProtocol.handler = { req in
+            let count = hosts.withLock { list -> Int in
+                list.append(req.url?.host ?? "")
+                return list.count
+            }
+            let target = count == 1 ? "https://eu.api.mambovipi.app" : "https://ap.api.mambovipi.app"
+            let resp = HTTPURLResponse(
+                url: req.url!, statusCode: 421, httpVersion: "HTTP/1.1", headerFields: nil
+            )!
+            let body = Data(#"{"error":"cell_moved","home_public_url":"\#(target)"}"#.utf8)
+            return (resp, body)
+        }
+        defer { CellStubURLProtocol.handler = nil }
+
+        let client = try ServiceClient(
+            authentication: StaticTokenSource(),
+            userID: "user_421_loop",
+            protocolClasses: [CellStubURLProtocol.self],
+            homeCellDefaultsSuite: suiteName
+        )
+        var relocated: [URL] = []
+        client.onHomeCellRelocated = { relocated.append($0) }
+
+        do {
+            let _: NoContentResponse = try await client.request("GET", "/v1/me")
+            XCTFail("Expected ServiceFailure 421 after single retry")
+        } catch let failure as ServiceFailure {
+            XCTAssertEqual(failure.status, 421)
+            XCTAssertEqual(failure.code, "cell_moved")
+            XCTAssertEqual(failure.homePublicURL, "https://ap.api.mambovipi.app")
+        }
+        XCTAssertEqual(
+            hosts.withLock { $0 },
+            [URL(string: CellRoutingStore.activeBootstrapBaseURL)!.host!, "eu.api.mambovipi.app"]
+        )
+        XCTAssertEqual(CellRoutingStore.pinnedHomeCellURL(defaults: defaults), "https://eu.api.mambovipi.app")
+        XCTAssertEqual(relocated, [URL(string: "https://eu.api.mambovipi.app")!])
+    }
 }
 
 @MainActor

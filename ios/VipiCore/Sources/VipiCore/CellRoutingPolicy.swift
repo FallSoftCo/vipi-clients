@@ -26,6 +26,8 @@ public enum CellRoutingPolicy {
     }
     public static let appGroupDefaultsKey = "pinnedHomeCellUrl"
     public static let jsonFieldHomePublicURL = "home_public_url"
+    public static let headerHomeCellURL = "X-Vipi-Home-Cell-Url"
+    public static let errorCodeCellMoved = "cell_moved"
     public static let pathCell = "/v1/cell"
 
     private static let prodSuffixDot = "." + apiHostSuffix
@@ -80,6 +82,30 @@ public enum CellRoutingPolicy {
             let rawCandidate = object[jsonFieldHomePublicURL] as? String
         else { return nil }
         return resolvePinnedHomeCellURL(candidate: rawCandidate, bootstrapBaseURL: bootstrapBaseURL)
+    }
+
+    /// Extracts and strictly validates a relocated home-cell origin from an `HTTP 421` response.
+    /// Prefers `X-Vipi-Home-Cell-Url` when present and non-blank (failing closed if untrusted),
+    /// otherwise accepts JSON `home_public_url` only when `error == "cell_moved"`.
+    public static func resolveCellMovedURL(
+        headerValue: String?,
+        errorCode: String?,
+        bodyHomePublicURL: String?,
+        bootstrapBaseURL: String = defaultBootstrapBaseURL
+    ) -> String? {
+        if let rawHeader = headerValue?.trimmingCharacters(in: .whitespacesAndNewlines),
+            !rawHeader.isEmpty
+        {
+            return resolvePinnedHomeCellURL(
+                candidate: rawHeader,
+                bootstrapBaseURL: bootstrapBaseURL
+            )
+        }
+        guard errorCode == errorCodeCellMoved else { return nil }
+        return resolvePinnedHomeCellURL(
+            candidate: bodyHomePublicURL,
+            bootstrapBaseURL: bootstrapBaseURL
+        )
     }
 
     public static func isProdAPIHostFamily(_ host: String) -> Bool {

@@ -28,6 +28,7 @@ import co.fallsoft.vipi.auth.SessionKeepAliveWorker
 import co.fallsoft.vipi.backup.HistoryTransferFiles
 import co.fallsoft.vipi.chat.ChatSession
 import co.fallsoft.vipi.chat.VoiceCallController
+import co.fallsoft.vipi.chat.refreshHomeCellAffinityBestEffort
 import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.crypto.PrivateRecords
 import co.fallsoft.vipi.immersion.ConversationRef
@@ -1011,6 +1012,9 @@ internal constructor(
                 onGroupInvitationsChanged = current::groupInvitationsChangedEvent,
                 onHello = current::wsHelloEvent,
                 onDeliveryStatus = current::deliveryStatusEvent,
+                onRefreshHomeCell = {
+                    refreshHomeCellAffinityBestEffort(current, ignoreCooldown = false)
+                },
             )
 
     var signingOut by mutableStateOf(false)

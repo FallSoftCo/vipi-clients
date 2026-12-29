@@ -202,6 +202,7 @@ extension AuthenticationManager: ChatAccessTokenSource {}
     static let maxRetryAfterSeconds: TimeInterval = 30.0
     static let default429CooldownSeconds: TimeInterval = 1.0
     static let maxRateLimitScopes = 128
+    static let maxHomeCellRelocations = 1
 
     private var retryNotBeforeByScope: [String: TimeInterval] = [:]
 
@@ -421,6 +422,8 @@ extension AuthenticationManager: ChatAccessTokenSource {}
     var advertisedGroupProtocolVersion = GroupsUpgrade.protocolVersion
     let endpoint: URL
     private let endpointProvider: @Sendable () -> URL
+    private let homeCellDefaultsSuite: String?
+    var onHomeCellRelocated: (@MainActor (URL) -> Void)?
     var currentEffectiveEndpoint: URL { endpointProvider() }
     private let http: URLSession
     private let eventHTTP: URLSession
@@ -439,7 +442,8 @@ extension AuthenticationManager: ChatAccessTokenSource {}
         serverClock: ServerClock = .shared,
         retryJitter: @escaping @Sendable () -> TimeInterval = { Double.random(in: 0.0...0.5) },
         uptimeProvider: @escaping @Sendable () -> TimeInterval = { ProcessInfo.processInfo.systemUptime },
-        endpointProvider: (@Sendable () -> URL)? = nil
+        endpointProvider: (@Sendable () -> URL)? = nil,
+        homeCellDefaultsSuite: String? = nil
     ) throws {
         var permitted = endpoint.scheme == "https"
         #if DEBUG
@@ -452,11 +456,20 @@ extension AuthenticationManager: ChatAccessTokenSource {}
         self.authentication = authentication
         self.userID = userID
         self.endpoint = endpoint
+        let resolvedSuite =
+            homeCellDefaultsSuite
+            ?? (endpoint == Self.defaultBaseURL ? CellRoutingStore.appGroupIdentifier : nil)
+        self.homeCellDefaultsSuite = resolvedSuite
         let resolvedProvider: @Sendable () -> URL
         if let endpointProvider {
             resolvedProvider = endpointProvider
-        } else if endpoint == Self.defaultBaseURL {
-            resolvedProvider = { CellRoutingStore.effectiveAPIBaseURL(bootstrapBaseURL: endpoint) }
+        } else if endpoint == Self.defaultBaseURL, let resolvedSuite {
+            resolvedProvider = {
+                CellRoutingStore.effectiveAPIBaseURL(
+                    bootstrapBaseURL: endpoint,
+                    defaults: UserDefaults(suiteName: resolvedSuite)
+                )
+            }
         } else {
             resolvedProvider = { endpoint }
         }
@@ -521,19 +534,29 @@ extension AuthenticationManager: ChatAccessTokenSource {}
             _ = try await authentication.accessToken(for: userID, rejected: token)
         }
     }
-    func request<T: Decodable>(
-        _ method: String, _ path: String, body: Data? = nil, device: DeviceCredential? = nil,
-        query: [String: String] = [:], as type: T.Type = T.self
-    ) async throws -> T {
-        let activeBase = currentEffectiveEndpoint
+    private enum RequestRetryAction {
+        case retryWithToken(String)
+        case retryWithHomeCell(URL)
+    }
+
+    private static func makeRequestURL(base: URL, path: String, query: [String: String]) throws -> URL {
         guard path.hasPrefix("/v1/"), !path.contains(".."), !path.contains("?"), !path.contains("#"),
-            let url = URL(string: path, relativeTo: activeBase)?.absoluteURL
+            let url = URL(string: path, relativeTo: base)?.absoluteURL
         else { throw ServiceFailure(status: 0, code: "invalid_request") }
         var components = URLComponents(url: url, resolvingAgainstBaseURL: false)!
         components.queryItems =
             query.isEmpty
             ? nil : query.sorted(by: { $0.key < $1.key }).map { URLQueryItem(name: $0.key, value: $0.value) }
         guard let requestURL = components.url else { throw ServiceFailure(status: 0, code: "invalid_request") }
+        return requestURL
+    }
+
+    func request<T: Decodable>(
+        _ method: String, _ path: String, body: Data? = nil, device: DeviceCredential? = nil,
+        query: [String: String] = [:], as type: T.Type = T.self
+    ) async throws -> T {
+        var activeBase = currentEffectiveEndpoint
+        var requestURL = try Self.makeRequestURL(base: activeBase, path: path, query: query)
         try Task.checkCancellation()
         let scope = Self.normalizedRateLimitScope(method: method, path: path)
         let nowUptime = uptimeProvider()
@@ -547,9 +570,12 @@ extension AuthenticationManager: ChatAccessTokenSource {}
             }
             retryNotBeforeByScope.removeValue(forKey: scope)
         }
+        let startSessionGeneration = (authentication as? AuthenticationManager)?.currentSessionGeneration()
         var token = try await authentication.accessToken(for: userID, rejected: nil)
         var didFreshGetRetry = false
-        for attempt in 0...1 {
+        var didRefreshToken = false
+        var relocations = 0
+        while true {
             try Task.checkCancellation()
             var request = URLRequest(url: requestURL)
             request.httpMethod = method
@@ -583,14 +609,22 @@ extension AuthenticationManager: ChatAccessTokenSource {}
                 }
                 return try JSONDecoder().decode(T.self, from: data)
             }
-            if let retryToken = try await handleRequestFailure(
+            switch try await handleRequestFailure(
                 status: response.statusCode, data: data, response: response,
-                path: path, scope: scope, attempt: attempt, token: token)
+                path: path, scope: scope, canRefreshToken: !didRefreshToken,
+                canRelocateHomeCell: relocations < Self.maxHomeCellRelocations,
+                activeBase: activeBase, token: token,
+                startSessionGeneration: startSessionGeneration)
             {
+            case .retryWithToken(let retryToken):
+                didRefreshToken = true
                 token = retryToken
+            case .retryWithHomeCell(let relocatedURL):
+                relocations += 1
+                activeBase = relocatedURL
+                requestURL = try Self.makeRequestURL(base: activeBase, path: path, query: query)
             }
         }
-        throw AuthenticationManager.SessionFailure.signInRequired
     }
 
     private func recordServerClockSample(
@@ -633,10 +667,7 @@ extension AuthenticationManager: ChatAccessTokenSource {}
             let home_public_url: String?
         }
         let targetDefaults =
-            defaults
-            ?? (endpoint == Self.defaultBaseURL
-                ? UserDefaults(suiteName: CellRoutingStore.appGroupIdentifier)
-                : nil)
+            defaults ?? homeCellDefaultsSuite.flatMap { UserDefaults(suiteName: $0) }
         guard let targetDefaults else {
             return .unavailable
         }
@@ -723,8 +754,10 @@ extension AuthenticationManager: ChatAccessTokenSource {}
     }
 
     private func handleRequestFailure(
-        status: Int, data: Data, response: HTTPURLResponse, path: String, scope: String, attempt: Int, token: String
-    ) async throws -> String? {
+        status: Int, data: Data, response: HTTPURLResponse, path: String, scope: String,
+        canRefreshToken: Bool, canRelocateHomeCell: Bool, activeBase: URL, token: String,
+        startSessionGeneration: UUID?
+    ) async throws -> RequestRetryAction {
         let decodedError = try? JSONDecoder().decode(ServiceErrorBody.self, from: data)
         let nonRefreshable401 = ["device_revoked", "recent_sign_in_required", "guest_expired"].contains(
             decodedError?.error ?? "")
@@ -747,15 +780,69 @@ extension AuthenticationManager: ChatAccessTokenSource {}
                 effectiveRetryAfter = ceil(appliedDelay)
             }
         }
-        if attempt == 0, status == 401, !nonRefreshable401 {
-            return try await authentication.accessToken(for: userID, rejected: token)
+        if canRefreshToken, status == 401, !nonRefreshable401 {
+            return .retryWithToken(try await authentication.accessToken(for: userID, rejected: token))
         }
-        let homePublicURL = CellRoutingPolicy.resolvePinnedHomeCellURL(
-            candidate: decodedError?.home_public_url,
-            bootstrapBaseURL: endpoint.absoluteString
-        )
+        let headerHomeCellURL = response.value(forHTTPHeaderField: CellRoutingPolicy.headerHomeCellURL)
+        let validatedCellMovedURL =
+            status == 421
+            ? CellRoutingPolicy.resolveCellMovedURL(
+                headerValue: headerHomeCellURL,
+                errorCode: decodedError?.error,
+                bodyHomePublicURL: decodedError?.home_public_url,
+                bootstrapBaseURL: endpoint.absoluteString
+            ) : nil
+        if status == 421, canRelocateHomeCell, let validated = validatedCellMovedURL,
+            let relocatedURL = persistRelocatedHomeCell(
+                validated,
+                activeBase: activeBase,
+                startSessionGeneration: startSessionGeneration
+            )
+        {
+            return .retryWithHomeCell(relocatedURL)
+        }
+        let homePublicURL =
+            validatedCellMovedURL
+            ?? CellRoutingPolicy.resolvePinnedHomeCellURL(
+                candidate: decodedError?.home_public_url,
+                bootstrapBaseURL: endpoint.absoluteString
+            )
         throw ServiceFailure(
             status: status, code: code, nextChangeAt: decodedError?.next_change_at,
             retryAfterSeconds: effectiveRetryAfter, homePublicURL: homePublicURL)
+    }
+
+    private func persistRelocatedHomeCell(
+        _ validated: String,
+        activeBase: URL,
+        startSessionGeneration: UUID?
+    ) -> URL? {
+        guard !Task.isCancelled,
+            let validatedURL = URL(string: validated),
+            validatedURL != activeBase,
+            let suite = homeCellDefaultsSuite,
+            let targetDefaults = UserDefaults(suiteName: suite)
+        else { return nil }
+        if let startSessionGeneration, let authManager = authentication as? AuthenticationManager,
+            !authManager.checkRefreshGeneration(startSessionGeneration, expectedUser: userID)
+        {
+            return nil
+        }
+        let bootstrap = endpoint.absoluteString
+        let previous = CellRoutingStore.pinnedHomeCellURL(
+            bootstrapBaseURL: bootstrap,
+            defaults: targetDefaults
+        )
+        guard
+            CellRoutingStore.savePinnedHomeCellURL(
+                validated,
+                bootstrapBaseURL: bootstrap,
+                defaults: targetDefaults
+            ) != nil
+        else { return nil }
+        if previous != validated {
+            onHomeCellRelocated?(validatedURL)
+        }
+        return validatedURL
     }
 }
