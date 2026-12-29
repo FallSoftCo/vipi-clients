@@ -270,4 +270,28 @@ import XCTest
         XCTAssertFalse(manager.cancelPendingDeletionIfUnconfirmed())
         XCTAssertTrue(manager.active)
     }
+    func testSweepTemporaryDirectoryRemovesPickerMediaAndSubdirectories() throws {
+        let fm = FileManager.default
+        let tempRoot = fm.temporaryDirectory.appendingPathComponent(
+            "account-deletion-tmp-sweep-" + UUID().uuidString,
+            isDirectory: true
+        )
+        defer { try? fm.removeItem(at: tempRoot) }
+        let nestedDir = tempRoot.appendingPathComponent("picker-staging", isDirectory: true)
+        try fm.createDirectory(at: nestedDir, withIntermediateDirectories: true)
+        let movFile = tempRoot.appendingPathComponent("82021888445__9B16E189-EF64-49F4-B18B-28A35903040B.MOV")
+        let thumbFile = tempRoot.appendingPathComponent(".largeThumbnail")
+        let nestedMovThumb = nestedDir.appendingPathComponent("video-circle.MOV.largeThumbnail")
+        try Data(repeating: 0x01, count: 1024).write(to: movFile)
+        try Data(repeating: 0x02, count: 256).write(to: thumbFile)
+        try Data(repeating: 0x03, count: 128).write(to: nestedMovThumb)
+
+        XCTAssertEqual(
+            try fm.contentsOfDirectory(at: tempRoot, includingPropertiesForKeys: nil, options: []).count,
+            3
+        )
+        AccountDeletion.sweepTemporaryDirectory(tempRoot)
+        let remaining = try fm.contentsOfDirectory(at: tempRoot, includingPropertiesForKeys: nil, options: [])
+        XCTAssertTrue(remaining.isEmpty, "Expected tmp dir empty after sweep, found: \(remaining)")
+    }
 }

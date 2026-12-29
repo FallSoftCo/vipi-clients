@@ -302,6 +302,7 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
         ShareInboxStore.sweepDocumentsInbox()
         ShareDirectDonations.deleteAllDonations()
         AttachmentRepository.sweepTemporaryFiles()
+        Self.sweepTemporaryDirectory()
         UserDefaults.standard.removeObject(forKey: "notifications-enabled-" + record.account.uuidString.lowercased())
         ConversationImmersion.evictActiveMemoryCaches()
         ImmersionQuotaCoordinator.wipeAllActiveForErasure(trigger: .accountDeletion)
@@ -315,6 +316,19 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
         await CallMeSnoozeScheduler.cancelAll(forAccount: record.account, center: reminderCenter)
         await DeferredAlertScheduler.cancelAll(forAccount: record.account, center: deferredAlertCenter)
         UNUserNotificationCenter.current().removeAllDeliveredNotifications()
+    }
+    static func sweepTemporaryDirectory(_ directory: URL = FileManager.default.temporaryDirectory) {
+        let fm = FileManager.default
+        guard
+            let entries = try? fm.contentsOfDirectory(
+                at: directory,
+                includingPropertiesForKeys: nil,
+                options: []
+            )
+        else { return }
+        for entry in entries {
+            try? fm.removeItem(at: entry)
+        }
     }
     func begin(account: UUID, userID: String, closeChat: () throws -> Void) throws {
         if pendingProtectedDataReload { _ = reloadIfNeeded() }
