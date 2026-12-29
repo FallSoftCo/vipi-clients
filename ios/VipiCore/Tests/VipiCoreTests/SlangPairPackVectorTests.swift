@@ -1,0 +1,267 @@
+import CryptoKit
+import Foundation
+import XCTest
+
+@testable import VipiCore
+
+final class SlangPairPackVectorTests: XCTestCase {
+    private static let repoRoot: URL = {
+        URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()  // VipiCoreTests
+            .deletingLastPathComponent()  // Tests
+            .deletingLastPathComponent()  // VipiCore
+            .deletingLastPathComponent()  // ios
+            .deletingLastPathComponent()  // repo root
+    }()
+
+    private struct PairVectorFile: Decodable {
+        let schema: String
+        let version: Int
+        let packs: [String: PairPackVector]
+        let directLookupCases: [DirectLookupCase]
+
+        enum CodingKeys: String, CodingKey {
+            case schema
+            case version
+            case packs
+            case directLookupCases = "direct_lookup_cases"
+        }
+    }
+
+    private struct PairPackVector: Decodable {
+        let pair: String
+        let langA: String
+        let langB: String
+        let base64: String
+        let rawBytes: Int
+        let rawSha256: String
+        let payloadCRC32: String
+        let abCount: Int
+        let baCount: Int
+
+        enum CodingKeys: String, CodingKey {
+            case pair
+            case langA = "lang_a"
+            case langB = "lang_b"
+            case base64
+            case rawBytes = "raw_bytes"
+            case rawSha256 = "raw_sha256"
+            case payloadCRC32 = "payload_crc32"
+            case abCount = "ab_count"
+            case baCount = "ba_count"
+        }
+    }
+
+    private struct DirectLookupCase: Decodable {
+        let id: String
+        let pair: String
+        let sourceLang: String
+        let targetLang: String
+        let input: String
+        let expected: String?
+        let expectedCultural: Bool
+
+        enum CodingKeys: String, CodingKey {
+            case id
+            case pair
+            case sourceLang = "source_lang"
+            case targetLang = "target_lang"
+            case input
+            case expected
+            case expectedCultural = "expected_cultural"
+        }
+    }
+
+    private func loadPairVectors() throws -> PairVectorFile {
+        let url = Self.repoRoot.appendingPathComponent("qa/protocol/slang-pair-vectors-v2.json")
+        let data = try Data(contentsOf: url)
+        return try JSONDecoder().decode(PairVectorFile.self, from: data)
+    }
+
+    private static func hex32(_ value: UInt32) -> String {
+        String(format: "0x%08x", value)
+    }
+
+    private static func sha256Hex(_ data: Data) -> String {
+        SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    }
+
+    func testGoldenVsl2BinaryPacksAndCorruptionRejection() throws {
+        let file = try loadPairVectors()
+        XCTAssertEqual(file.schema, "vipi-slang-pair-vectors-2")
+        XCTAssertEqual(file.version, 2)
+        XCTAssertEqual(Set(file.packs.keys), Set(["ja-ko", "hi-ta", "es-pt", "ar-tr"]))
+
+        for (pairId, spec) in file.packs {
+            let data = try XCTUnwrap(Data(base64Encoded: spec.base64))
+            XCTAssertEqual(data.count, spec.rawBytes, "\(pairId): raw_bytes")
+            XCTAssertEqual(Self.sha256Hex(data), spec.rawSha256, "\(pairId): raw_sha256")
+
+            let reader = try Vsl2PairPackReader(data: data)
+            XCTAssertEqual(reader.pairId, pairId)
+            XCTAssertEqual(reader.langA, spec.langA)
+            XCTAssertEqual(reader.langB, spec.langB)
+            XCTAssertEqual(reader.abCount, spec.abCount)
+            XCTAssertEqual(reader.baCount, spec.baCount)
+            XCTAssertEqual(Self.hex32(reader.payloadCRC32), spec.payloadCRC32)
+
+            for dir in [Vsl2PairPackReader.directionAB, Vsl2PairPackReader.directionBA] {
+                for rec in reader.iterDirection(dir) {
+                    XCTAssertEqual(reader.lookupExact(direction: dir, key: rec.key), rec)
+                }
+            }
+
+            if pairId == "ja-ko" || pairId == "hi-ta" {
+                XCTAssertFalse(reader.iterDirection(0).contains { $0.isFoldedAlias })
+                XCTAssertFalse(reader.iterDirection(1).contains { $0.isFoldedAlias })
+            }
+
+            // Corrupted payload -> CRC32 mismatch
+            var badCrc = data
+            badCrc[badCrc.count - 1] ^= 0xFF
+            XCTAssertThrowsError(try Vsl2PairPackReader(data: badCrc)) { error in
+                guard case Vsl2Error.crcMismatch = error else {
+                    return XCTFail("Expected crcMismatch, got \(error)")
+                }
+            }
+
+            // Bad magic
+            var badMagic = data
+            badMagic[3] = 0x31
+            XCTAssertThrowsError(try Vsl2PairPackReader(data: badMagic)) { error in
+                XCTAssertEqual(error as? Vsl2Error, .invalidMagic)
+            }
+
+            // Unsupported version
+            var badVersion = data
+            badVersion[4] = 9
+            XCTAssertThrowsError(try Vsl2PairPackReader(data: badVersion)) { error in
+                XCTAssertEqual(error as? Vsl2Error, .unsupportedVersion(9))
+            }
+
+            // Non-zero reserved byte
+            var badReserved = data
+            badReserved[60] = 1
+            XCTAssertThrowsError(try Vsl2PairPackReader(data: badReserved)) { error in
+                XCTAssertEqual(error as? Vsl2Error, .nonZeroReservedHeader)
+            }
+
+            // Non-canonical swapped language pair (langA >= langB)
+            var swapped = data
+            for i in 0..<8 {
+                let tmp = swapped[8 + i]
+                swapped[8 + i] = swapped[16 + i]
+                swapped[16 + i] = tmp
+            }
+            XCTAssertThrowsError(try Vsl2PairPackReader(data: swapped)) { error in
+                guard case Vsl2Error.invalidLanguagePair = error else {
+                    return XCTFail("Expected invalidLanguagePair, got \(error)")
+                }
+            }
+
+            // Truncated header
+            XCTAssertThrowsError(try Vsl2PairPackReader(data: data.prefix(32))) { error in
+                XCTAssertEqual(error as? Vsl2Error, .tooShort(32))
+            }
+        }
+    }
+
+    func testDirectLookupCasesAndVsl1Fallback() throws {
+        let file = try loadPairVectors()
+        var readers: [String: Vsl2PairPackReader] = [:]
+        for (pairId, spec) in file.packs {
+            let data = try XCTUnwrap(Data(base64Encoded: spec.base64))
+            readers[pairId] = try Vsl2PairPackReader(data: data)
+        }
+        let pairProvider: (String, String) -> Vsl2PairPackReader? = { a, b in readers["\(a)-\(b)"] }
+
+        XCTAssertGreaterThanOrEqual(file.directLookupCases.count, 19)
+        for tc in file.directLookupCases {
+            let actual = SlangTranslationAugmenter.augment(
+                sourceLang: tc.sourceLang,
+                targetLang: tc.targetLang,
+                text: tc.input,
+                pairPackProvider: pairProvider,
+                packProvider: { _ in nil }
+            )
+            if let expected = tc.expected {
+                guard case let .directBypass(translated, _) = actual else {
+                    return XCTFail("\(tc.id): expected directBypass, got \(actual)")
+                }
+                XCTAssertEqual(translated, expected, tc.id)
+                let pairKey = try XCTUnwrap(SlangPairCatalogParser.canonicalPairId(tc.sourceLang, tc.targetLang))
+                let hit = try XCTUnwrap(
+                    readers[pairKey]?.lookupDirect(
+                        text: tc.input, sourceLang: tc.sourceLang, targetLang: tc.targetLang))
+                XCTAssertEqual(hit.record.isCulturalIdiom, tc.expectedCultural, tc.id)
+            } else {
+                XCTAssertEqual(actual, .passthrough, tc.id)
+            }
+        }
+
+        // Verify LRU mmap lookup provider with temp directory
+        let tmpDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("vipi-vsl2-test-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: tmpDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: tmpDir) }
+
+        let jaKoData = try XCTUnwrap(Data(base64Encoded: try XCTUnwrap(file.packs["ja-ko"]?.base64)))
+        try jaKoData.write(to: tmpDir.appendingPathComponent("ja-ko.vsl2"))
+        let provider = SlangPairPackLookupProvider(storageRoot: tmpDir, maxCachedPacks: 2)
+        let loaded = try XCTUnwrap(provider.reader(for: "ko-KR", and: "ja-JP"))
+        XCTAssertEqual(loaded.pairId, "ja-ko")
+        XCTAssertNil(provider.reader(for: "de", and: "nl"))
+    }
+
+    func testPairCatalogParserValidation() throws {
+        let shaA = String(repeating: "a", count: 64)
+        let shaB = String(repeating: "b", count: 64)
+        let json = """
+            {
+              "schema": "vipi-slang-pair-cdn-catalog-2",
+              "version": 2,
+              "generated_at": "2026-12-29T00:00:00Z",
+              "pair_count": 1,
+              "direction_count": 2,
+              "total_gzip_bytes": 280000,
+              "total_raw_bytes": 680000,
+              "pairs": [
+                {
+                  "pair": "hi-ta",
+                  "lang_a": "hi",
+                  "lang_b": "ta",
+                  "lang_a_name": "Hindi",
+                  "lang_b_name": "Tamil",
+                  "tier": 1,
+                  "remote_path": "pairs/hi-ta/pair-hi-ta-v2-abcdef01.vsl2.gz",
+                  "raw_bytes": 680000,
+                  "raw_sha256": "\(shaA)",
+                  "gzip_bytes": 280000,
+                  "gzip_sha256": "\(shaB)",
+                  "ab_count": 5250,
+                  "ba_count": 5260,
+                  "cultural_ab_count": 210,
+                  "cultural_ba_count": 215,
+                  "refined_ab_count": 620,
+                  "refined_ba_count": 635,
+                  "payload_crc32": "0x12345678"
+                }
+              ]
+            }
+            """
+        let catalog = try XCTUnwrap(SlangPairCatalogParser.parseOrNil(Data(json.utf8)))
+        XCTAssertEqual(catalog.pairCount, 1)
+        XCTAssertEqual(catalog.pack(for: "ta-IN", and: "hi-IN")?.pair, "hi-ta")
+
+        let badOrder = json.replacingOccurrences(of: "\"pair\": \"hi-ta\"", with: "\"pair\": \"ta-hi\"")
+            .replacingOccurrences(of: "\"lang_a\": \"hi\"", with: "\"lang_a\": \"ta\"")
+            .replacingOccurrences(of: "\"lang_b\": \"ta\"", with: "\"lang_b\": \"hi\"")
+        XCTAssertNil(SlangPairCatalogParser.parseOrNil(Data(badOrder.utf8)))
+
+        let badPath = json.replacingOccurrences(
+            of: "pairs/hi-ta/pair-hi-ta-v2-abcdef01.vsl2.gz",
+            with: "pairs/hi-ta/../evil.vsl2.gz"
+        )
+        XCTAssertNil(SlangPairCatalogParser.parseOrNil(Data(badPath.utf8)))
+    }
+}

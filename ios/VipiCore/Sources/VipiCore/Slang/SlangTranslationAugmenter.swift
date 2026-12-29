@@ -48,6 +48,22 @@ public enum SlangTranslationAugmenter {
         text: String,
         packProvider: (String) -> Vsl1PackReader?
     ) -> SlangAugmentResult {
+        augment(
+            sourceLang: sourceLang,
+            targetLang: targetLang,
+            text: text,
+            pairPackProvider: nil,
+            packProvider: packProvider
+        )
+    }
+
+    public static func augment(
+        sourceLang: String,
+        targetLang: String,
+        text: String,
+        pairPackProvider: ((String, String) -> Vsl2PairPackReader?)?,
+        packProvider: (String) -> Vsl1PackReader?
+    ) -> SlangAugmentResult {
         let src = canonicalLanguage(sourceLang)
         let dst = canonicalLanguage(targetLang)
         guard !src.isEmpty, !dst.isEmpty, src != dst,
@@ -56,49 +72,87 @@ public enum SlangTranslationAugmenter {
             return .passthrough
         }
 
-        // Direct L -> en
+        if let pairPackProvider,
+            let direct = augmentDirectPair(
+                src: src, dst: dst, text: text, pairPackProvider: pairPackProvider)
+        {
+            return direct
+        }
+
         if dst == "en" {
-            guard let srcPack = packProvider(src) else { return .passthrough }
-            if let hit = srcPack.lookupWholeUtterance(text: text, lang: src), !hit.record.primary.isEmpty {
-                let primary = firstCleanPhrase(hit.record.primary)
-                let out = SlangNormalizer.reattachEnvelope(
-                    hit.envelope, replacement: primary, targetLang: "en")
-                let gloss = hit.record.gloss.isEmpty ? nil : hit.record.gloss
-                return .directBypass(out, gloss: gloss)
-            }
-            let (rewritten, matched) = srcPack.applyShorthandRewrites(text: text, lang: src)
-            if !matched.isEmpty && rewritten != text {
-                return .canonicalizedForNMT(rewritten)
-            }
-            return .passthrough
+            return augmentToEnglish(src: src, text: text, packProvider: packProvider)
         }
-
-        // Direct en -> L
         if src == "en" {
-            if let dstPack = packProvider(dst),
-                let hit = dstPack.lookupEnglishToLocal(enText: text),
-                !hit.record.primary.isEmpty
-            {
-                let primary = firstCleanPhrase(hit.record.primary)
-                let out = SlangNormalizer.reattachEnvelope(
-                    hit.envelope, replacement: primary, targetLang: dst)
-                return .directBypass(out, gloss: nil)
-            }
-            if let enPack = packProvider("en") {
-                if let hit = enPack.lookupWholeUtterance(text: text, lang: "en"), !hit.record.canon.isEmpty {
-                    let out = SlangNormalizer.reattachEnvelope(
-                        hit.envelope, replacement: hit.record.canon, targetLang: "en")
-                    return .canonicalizedForNMT(out)
-                }
-                let (rewritten, matched) = enPack.applyShorthandRewrites(text: text, lang: "en")
-                if !matched.isEmpty && rewritten != text {
-                    return .canonicalizedForNMT(rewritten)
-                }
-            }
-            return .passthrough
+            return augmentFromEnglish(dst: dst, text: text, packProvider: packProvider)
         }
+        return augmentCrossLanguage(src: src, dst: dst, text: text, packProvider: packProvider)
+    }
 
-        // Cross-pair X -> Y (X != en, Y != en)
+    private static func augmentDirectPair(
+        src: String,
+        dst: String,
+        text: String,
+        pairPackProvider: (String, String) -> Vsl2PairPackReader?
+    ) -> SlangAugmentResult? {
+        let (langA, langB) = src < dst ? (src, dst) : (dst, src)
+        guard let pairPack = pairPackProvider(langA, langB),
+            let hit = pairPack.lookupDirect(text: text, sourceLang: src, targetLang: dst),
+            !hit.record.target.isEmpty
+        else { return nil }
+        let target = firstCleanPhrase(hit.record.target)
+        let out = SlangNormalizer.reattachEnvelope(
+            hit.envelope, replacement: target, targetLang: dst)
+        let gloss = hit.record.gloss.isEmpty ? nil : hit.record.gloss
+        return .directBypass(out, gloss: gloss)
+    }
+
+    private static func augmentToEnglish(
+        src: String,
+        text: String,
+        packProvider: (String) -> Vsl1PackReader?
+    ) -> SlangAugmentResult {
+        guard let srcPack = packProvider(src) else { return .passthrough }
+        if let hit = srcPack.lookupWholeUtterance(text: text, lang: src), !hit.record.primary.isEmpty {
+            let primary = firstCleanPhrase(hit.record.primary)
+            let out = SlangNormalizer.reattachEnvelope(
+                hit.envelope, replacement: primary, targetLang: "en")
+            let gloss = hit.record.gloss.isEmpty ? nil : hit.record.gloss
+            return .directBypass(out, gloss: gloss)
+        }
+        let (rewritten, matched) = srcPack.applyShorthandRewrites(text: text, lang: src)
+        return (!matched.isEmpty && rewritten != text) ? .canonicalizedForNMT(rewritten) : .passthrough
+    }
+
+    private static func augmentFromEnglish(
+        dst: String,
+        text: String,
+        packProvider: (String) -> Vsl1PackReader?
+    ) -> SlangAugmentResult {
+        if let dstPack = packProvider(dst),
+            let hit = dstPack.lookupEnglishToLocal(enText: text),
+            !hit.record.primary.isEmpty
+        {
+            let primary = firstCleanPhrase(hit.record.primary)
+            let out = SlangNormalizer.reattachEnvelope(
+                hit.envelope, replacement: primary, targetLang: dst)
+            return .directBypass(out, gloss: nil)
+        }
+        guard let enPack = packProvider("en") else { return .passthrough }
+        if let hit = enPack.lookupWholeUtterance(text: text, lang: "en"), !hit.record.canon.isEmpty {
+            let out = SlangNormalizer.reattachEnvelope(
+                hit.envelope, replacement: hit.record.canon, targetLang: "en")
+            return .canonicalizedForNMT(out)
+        }
+        let (rewritten, matched) = enPack.applyShorthandRewrites(text: text, lang: "en")
+        return (!matched.isEmpty && rewritten != text) ? .canonicalizedForNMT(rewritten) : .passthrough
+    }
+
+    private static func augmentCrossLanguage(
+        src: String,
+        dst: String,
+        text: String,
+        packProvider: (String) -> Vsl1PackReader?
+    ) -> SlangAugmentResult {
         guard let srcPack = packProvider(src) else { return .passthrough }
         if let srcHit = srcPack.lookupWholeUtterance(text: text, lang: src) {
             if !srcHit.record.primary.isEmpty, let dstPack = packProvider(dst) {
@@ -122,9 +176,6 @@ public enum SlangTranslationAugmenter {
             }
         }
         let (rewritten, matched) = srcPack.applyShorthandRewrites(text: text, lang: src)
-        if !matched.isEmpty && rewritten != text {
-            return .canonicalizedForNMT(rewritten)
-        }
-        return .passthrough
+        return (!matched.isEmpty && rewritten != text) ? .canonicalizedForNMT(rewritten) : .passthrough
     }
 }

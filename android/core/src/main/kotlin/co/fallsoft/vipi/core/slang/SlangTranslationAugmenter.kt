@@ -35,11 +35,37 @@ object SlangTranslationAugmenter {
         sourceLang: String,
         targetLang: String,
         packProvider: (String) -> Vsl1PackReader?,
+    ): SlangAugmentResult =
+        augment(
+            text = text,
+            sourceLang = sourceLang,
+            targetLang = targetLang,
+            pairPackProvider = null,
+            packProvider = packProvider,
+        )
+
+    fun augment(
+        text: String,
+        sourceLang: String,
+        targetLang: String,
+        pairPackProvider: ((String, String) -> Vsl2PairPackReader?)?,
+        packProvider: (String) -> Vsl1PackReader?,
     ): SlangAugmentResult {
         val src = canonicalSlangLanguage(sourceLang)
         val dst = canonicalSlangLanguage(targetLang)
         if (src.isEmpty() || dst.isEmpty() || src == dst || text.isBlank()) {
             return SlangAugmentResult.Passthrough
+        }
+        if (pairPackProvider != null) {
+            val (langA, langB) = if (src < dst) src to dst else dst to src
+            val pairPack = pairPackProvider(langA, langB)
+            pairPack?.lookupDirect(text, sourceLang = src, targetLang = dst)?.let { (rec, env) ->
+                val displayTarget = primaryDisplayVariant(rec.target)
+                if (displayTarget.isNotEmpty()) {
+                    val out = SlangNormalizer.reattachEnvelope(env, displayTarget, targetLang = dst)
+                    return SlangAugmentResult.DirectBypass(out, rec.gloss.ifEmpty { null })
+                }
+            }
         }
         return when {
             dst == "en" -> augmentToEnglish(text, src, packProvider)
