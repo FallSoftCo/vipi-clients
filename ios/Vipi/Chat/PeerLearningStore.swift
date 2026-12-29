@@ -7,6 +7,7 @@ enum PeerLearningStore {
     private static let sentReceiptKind = "sent-learning-context"
     private static let localSnapshotKind = "learning-context-local"
     private static let chatShareKind = "learning-context-chat-share"
+    private static let chatGentleRecastKind = "learning-context-recasts"
     private static let privacyKind = "privacy"
     private static let privacyGlobalShareID = "share-learning-context"
     private static let localKind = "local"
@@ -85,6 +86,32 @@ enum PeerLearningStore {
 
     static func isEffectiveSharingEnabled(in vault: MessageVault?, ref: ConversationRef) -> Bool {
         isGlobalSharingEnabled(in: vault) && isChatSharingEnabled(in: vault, ref: ref)
+    }
+
+    /// Per-conversation opt-in for E2EE gentle phrasing tips (strictly default OFF).
+    static func isGentleRecastsAllowedInTransaction(_ vault: MessageVault, ref: ConversationRef) throws -> Bool {
+        guard let data = try vault.get(chatGentleRecastKind, ref.storageKey) else { return false }
+        return data == Data([1])
+    }
+
+    static func isGentleRecastsAllowed(in vault: MessageVault?, ref: ConversationRef) -> Bool {
+        guard let vault else { return false }
+        return (try? vault.transaction { try isGentleRecastsAllowedInTransaction(vault, ref: ref) }) ?? false
+    }
+
+    static func setGentleRecastsAllowed(
+        in vault: MessageVault,
+        ref: ConversationRef,
+        enabled: Bool,
+        now: Int64 = Int64(Date().timeIntervalSince1970 * 1000)
+    ) throws {
+        try vault.transaction {
+            let previous = try isGentleRecastsAllowedInTransaction(vault, ref: ref)
+            try vault.put(chatGentleRecastKind, ref.storageKey, Data([enabled ? 1 : 0]))
+            if previous != enabled {
+                _ = try reconcileLocalSnapshotInTransaction(vault, ref: ref, now: now)
+            }
+        }
     }
 
     static func setGlobalSharing(
@@ -219,11 +246,13 @@ enum PeerLearningStore {
                     else { return nil }
                     return candidate
                 } ?? base.practice
+            let allowRecasts = try isGentleRecastsAllowedInTransaction(vault, ref: ref)
             let desiredContext = try PeerLearningContext(
                 revision: 1,
                 practice: practice,
                 known: base.known,
-                mode: base.mode
+                mode: base.mode,
+                allowGentleRecasts: allowRecasts
             )
             let fingerprint = desiredContext.fingerprint
             if let existing, existing.fingerprint == fingerprint {
@@ -234,7 +263,8 @@ enum PeerLearningStore {
                 revision: revision,
                 practice: desiredContext.practice,
                 known: desiredContext.known,
-                mode: desiredContext.mode
+                mode: desiredContext.mode,
+                allowGentleRecasts: allowRecasts
             )
             let snapshot = LocalSnapshot(revision: revision, fingerprint: fingerprint, context: updatedContext)
             try vault.put(localSnapshotKind, ref.storageKey, encoder.encode(snapshot))
@@ -378,6 +408,7 @@ enum PeerLearningStore {
         let directStorageKey = ConversationRef.direct(peer).storageKey
         try vault.remove(peerContextKind, peerContextKey(for: .direct(peer), peer: peer))
         try vault.remove(chatShareKind, directStorageKey)
+        try vault.remove(chatGentleRecastKind, directStorageKey)
         try vault.remove(localSnapshotKind, directStorageKey)
         try removePrefixedKeysInTransaction(vault, kind: sentReceiptKind, prefix: directStorageKey + "/")
         // Also ensure no stale direct receipt remains under peer prefix.
@@ -388,6 +419,7 @@ enum PeerLearningStore {
         let groupStorageKey = ConversationRef.group(group).storageKey
         try removePrefixedKeysInTransaction(vault, kind: peerContextKind, prefix: groupStorageKey + ":")
         try vault.remove(chatShareKind, groupStorageKey)
+        try vault.remove(chatGentleRecastKind, groupStorageKey)
         try vault.remove(localSnapshotKind, groupStorageKey)
         try removePrefixedKeysInTransaction(vault, kind: sentReceiptKind, prefix: groupStorageKey + "/")
     }
@@ -512,6 +544,17 @@ extension ChatSession {
         revision += 1
     }
 
+    func isGentleRecastsAllowed(for ref: ConversationRef) -> Bool {
+        _ = revision
+        return PeerLearningStore.isGentleRecastsAllowed(in: vault, ref: ref)
+    }
+
+    func setGentleRecastsAllowed(_ enabled: Bool, for ref: ConversationRef) {
+        guard let vault else { return }
+        try? PeerLearningStore.setGentleRecastsAllowed(in: vault, ref: ref, enabled: enabled, now: now)
+        revision += 1
+    }
+
     func effectiveOwnLearningContext(for ref: ConversationRef, mode: ImmersionMode? = nil) -> PeerLearningContext? {
         _ = revision
         _ = translationGeneration
@@ -519,11 +562,13 @@ extension ChatSession {
             PeerLearningStore.isEffectiveSharingEnabled(in: vault, ref: ref)
         else { return nil }
         let resolvedMode = mode ?? translationMode
+        let allowRecasts = PeerLearningStore.isGentleRecastsAllowed(in: vault, ref: ref)
         return try? PeerLearningContext(
             revision: 1,
             practice: targetLanguage(ref),
             known: translationSource,
-            mode: resolvedMode == .fullMessages ? .deep : .shallow
+            mode: resolvedMode == .fullMessages ? .deep : .shallow,
+            allowGentleRecasts: allowRecasts
         )
     }
 

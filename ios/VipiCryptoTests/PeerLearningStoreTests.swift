@@ -284,4 +284,49 @@ import XCTest
                     vaults[0], ref: .group(groupID), peer: bob, peerDevice: UUID(), now: now + 100))
         }
     }
+
+    func testGentleRecastsOptInDefaultsOffPiggybacksOnToggleAndWipesOnDelete() throws {
+        let env = try makePair()
+        defer { cleanupPair(alice: env.alice, bob: env.bob, root: env.root, vaults: [env.aliceVault, env.bobVault]) }
+        let now = Int64(Date().timeIntervalSince1970 * 1000)
+        let ref = ConversationRef.direct(env.bob)
+        try PeerLearningStore.syncLocalDefaults(in: env.aliceVault, known: "en", practice: "es", mode: .deep)
+        try MessageRequests.accept(env.aliceVault, peer: env.bob)
+        try MessageRequests.accept(env.bobVault, peer: env.alice)
+
+        // Default OFF: wire payload omits allow_gentle_recasts.
+        XCTAssertFalse(PeerLearningStore.isGentleRecastsAllowed(in: env.aliceVault, ref: ref))
+        let msg1 = try env.aliceCore.queue(id: UUID(), peer: env.bob, text: "Hola", createdAt: now, now: now)
+        _ = try env.bobCore.receive(msg1, now: now)
+        let bobBefore = try XCTUnwrap(
+            PeerLearningStore.storedPeerContext(in: env.bobVault, ref: .direct(env.alice), peer: env.alice))
+        XCTAssertEqual(bobBefore.practice, "es")
+        XCTAssertFalse(bobBefore.allowGentleRecasts)
+
+        // Explicit opt-in bumps fingerprint and piggybacks allow_gentle_recasts: true over E2EE.
+        try PeerLearningStore.setGentleRecastsAllowed(in: env.aliceVault, ref: ref, enabled: true, now: now + 50)
+        XCTAssertTrue(PeerLearningStore.isGentleRecastsAllowed(in: env.aliceVault, ref: ref))
+        let msg2 = try env.aliceCore.queue(
+            id: UUID(), peer: env.bob, text: "Yo quiero café", createdAt: now + 60, now: now + 60)
+        _ = try env.bobCore.receive(msg2, now: now + 60)
+        let bobAfter = try XCTUnwrap(
+            PeerLearningStore.storedPeerContext(in: env.bobVault, ref: .direct(env.alice), peer: env.alice))
+        XCTAssertTrue(bobAfter.allowGentleRecasts)
+
+        // Pausing chat sharing forces a cleared tombstone with allowGentleRecasts == false.
+        try PeerLearningStore.setChatSharing(in: env.aliceVault, ref: ref, enabled: false, now: now + 100)
+        let msg3 = try env.aliceCore.queue(
+            id: UUID(), peer: env.bob, text: "Pausado", createdAt: now + 110, now: now + 110)
+        _ = try env.bobCore.receive(msg3, now: now + 110)
+        let bobCleared = try XCTUnwrap(
+            PeerLearningStore.storedPeerContext(in: env.bobVault, ref: .direct(env.alice), peer: env.alice))
+        XCTAssertFalse(bobCleared.isShared)
+        XCTAssertFalse(bobCleared.allowGentleRecasts)
+
+        // Deleting conversation wipes local opt-in state back to default OFF.
+        try env.aliceVault.transaction {
+            try PeerLearningStore.wipeDirectInTransaction(env.aliceVault, peer: env.bob)
+        }
+        XCTAssertFalse(PeerLearningStore.isGentleRecastsAllowed(in: env.aliceVault, ref: ref))
+    }
 }

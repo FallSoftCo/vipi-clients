@@ -43,6 +43,14 @@ import co.fallsoft.vipi.immersion.translationCodes
 import co.fallsoft.vipi.ui.vipiPalette
 import java.util.Locale
 
+internal data class LanguageBridgeSharingControls(
+    val globalSharingEnabled: Boolean,
+    val chatSharingEnabled: Boolean,
+    val onToggleChatSharing: (Boolean) -> Unit,
+    val allowGentleRecasts: Boolean = false,
+    val onToggleAllowGentleRecasts: ((Boolean) -> Unit)? = null,
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun LanguageBridgeSheet(
@@ -51,10 +59,8 @@ internal fun LanguageBridgeSheet(
     youPractice: String,
     youMode: ImmersionMode,
     peerContext: LearningContextPayload?,
+    sharing: LanguageBridgeSharingControls,
     peerLocalTime: PeerLocalTimeStatus? = null,
-    globalSharingEnabled: Boolean,
-    chatSharingEnabled: Boolean,
-    onToggleChatSharing: (Boolean) -> Unit,
     onMatchPeerLanguage: ((String) -> Unit)?,
     mediaCounts: DrawerCountsState? = null,
     onOpenMediaDrawer: (() -> Unit)? = null,
@@ -207,6 +213,14 @@ internal fun LanguageBridgeSheet(
                         summary = peerSummary,
                         accent = peerPractice != null,
                     )
+                    if (peerContext?.allowGentleRecasts == true) {
+                        Text(
+                            text = stringResource(R.string.language_bridge_peer_recasts_open),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = palette.action,
+                            modifier = Modifier.testTag("language-bridge-peer-recasts-badge"),
+                        )
+                    }
                 }
             }
             Text(
@@ -251,50 +265,102 @@ internal fun LanguageBridgeSheet(
                 )
             }
             HorizontalDivider(color = palette.separator.copy(alpha = 0.55f))
-            val effectiveSharing = globalSharingEnabled && chatSharingEnabled
-            val toggleDetail =
-                when {
-                    !globalSharingEnabled ->
-                        stringResource(R.string.language_bridge_share_global_off_detail)
-                    chatSharingEnabled ->
-                        stringResource(R.string.language_bridge_share_on_detail, peerName)
-                    else -> stringResource(R.string.language_bridge_share_paused_detail, peerName)
-                }
-            Row(
-                Modifier.fillMaxWidth()
-                    .testTag("language-bridge-share-toggle")
-                    .toggleable(
-                        value = effectiveSharing,
-                        enabled = globalSharingEnabled,
-                        role = Role.Switch,
-                        onValueChange = onToggleChatSharing,
-                    )
-                    .heightIn(min = 52.dp)
-                    .padding(vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = stringResource(R.string.language_bridge_share_toggle),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color =
-                            if (globalSharingEnabled) MaterialTheme.colorScheme.onSurface
-                            else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                    )
-                    Text(
-                        text = toggleDetail,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Switch(
-                    checked = effectiveSharing,
-                    onCheckedChange = null,
-                    enabled = globalSharingEnabled,
+            LanguageBridgeSharingSection(peerName = peerName, sharing = sharing)
+            Spacer(Modifier.height(2.dp))
+        }
+    }
+}
+
+@Composable
+private fun LanguageBridgeSharingSection(
+    peerName: String,
+    sharing: LanguageBridgeSharingControls,
+) {
+    val effectiveSharing = sharing.globalSharingEnabled && sharing.chatSharingEnabled
+    val toggleDetail =
+        when {
+            !sharing.globalSharingEnabled ->
+                stringResource(R.string.language_bridge_share_global_off_detail)
+            sharing.chatSharingEnabled ->
+                stringResource(R.string.language_bridge_share_on_detail, peerName)
+            else -> stringResource(R.string.language_bridge_share_paused_detail, peerName)
+        }
+    Row(
+        Modifier.fillMaxWidth()
+            .testTag("language-bridge-share-toggle")
+            .toggleable(
+                value = effectiveSharing,
+                enabled = sharing.globalSharingEnabled,
+                role = Role.Switch,
+                onValueChange = sharing.onToggleChatSharing,
+            )
+            .heightIn(min = 52.dp)
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = stringResource(R.string.language_bridge_share_toggle),
+                style = MaterialTheme.typography.bodyLarge,
+                color =
+                    if (sharing.globalSharingEnabled) MaterialTheme.colorScheme.onSurface
+                    else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+            )
+            Text(
+                text = toggleDetail,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(
+            checked = effectiveSharing,
+            onCheckedChange = null,
+            enabled = sharing.globalSharingEnabled,
+        )
+    }
+    val onToggleRecasts = sharing.onToggleAllowGentleRecasts
+    if (onToggleRecasts != null) {
+        val effectiveRecasts = effectiveSharing && sharing.allowGentleRecasts
+        val recastsDetail =
+            if (effectiveSharing) {
+                stringResource(R.string.language_bridge_recasts_detail, peerName)
+            } else {
+                stringResource(R.string.language_bridge_recasts_disabled_detail)
+            }
+        Row(
+            Modifier.fillMaxWidth()
+                .testTag("language-bridge-recasts-toggle")
+                .toggleable(
+                    value = effectiveRecasts,
+                    enabled = effectiveSharing,
+                    role = Role.Switch,
+                    onValueChange = onToggleRecasts,
+                )
+                .heightIn(min = 52.dp)
+                .padding(vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = stringResource(R.string.language_bridge_recasts_toggle),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color =
+                        if (effectiveSharing) MaterialTheme.colorScheme.onSurface
+                        else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                )
+                Text(
+                    text = recastsDetail,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Spacer(Modifier.height(2.dp))
+            Switch(
+                checked = effectiveRecasts,
+                onCheckedChange = null,
+                enabled = effectiveSharing,
+            )
         }
     }
 }

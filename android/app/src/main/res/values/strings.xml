@@ -2376,4 +2376,8 @@
     <string name="me_production_prompt_title" formatted="false">Try using a word you’ve seen</string>
     <string name="me_production_prompt_dismiss_a11y" formatted="false">Dismiss word prompt</string>
     <string name="me_production_prompt_chip_a11y">Use %1$s in your note</string>
+    <string name="language_bridge_recasts_toggle" formatted="false">Allow gentle phrasing tips</string>
+    <string name="language_bridge_recasts_detail">Encrypted end-to-end. Off by default. Lets %1$s suggest gentler phrasing on your messages in this chat.</string>
+    <string name="language_bridge_recasts_disabled_detail" formatted="false">Turn on language sharing in this chat to allow gentle phrasing tips.</string>
+    <string name="language_bridge_peer_recasts_open" formatted="false">Open to gentle phrasing tips</string>
 </resources>

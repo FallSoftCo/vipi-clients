@@ -760,6 +760,8 @@ final class CrossPlatformWireVectorsTests: XCTestCase {
             XCTAssertEqual(ctx.known, entry["expected_known"] as? String, name)
             XCTAssertEqual(ctx.mode?.rawValue, entry["expected_mode"] as? String, name)
             XCTAssertEqual(!ctx.isShared, try XCTUnwrap(entry["expected_is_cleared"] as? Bool), name)
+            let expectedAllowRecasts = (entry["expected_allow_gentle_recasts"] as? Bool) ?? false
+            XCTAssertEqual(ctx.allowGentleRecasts, expectedAllowRecasts, name)
         }
         for entry in try XCTUnwrap(lcSection["invalid_contexts"] as? [[String: Any]]) {
             let name = try XCTUnwrap(entry["name"] as? String)

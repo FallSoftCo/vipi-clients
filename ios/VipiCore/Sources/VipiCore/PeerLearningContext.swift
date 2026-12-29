@@ -16,6 +16,7 @@ public struct PeerLearningContext: Codable, Equatable, Hashable, Sendable {
     public let practice: String?
     public let known: String?
     public let mode: LearningContextMode?
+    public let allowGentleRecasts: Bool
 
     public var isShared: Bool { practice != nil }
 
@@ -24,7 +25,8 @@ public struct PeerLearningContext: Codable, Equatable, Hashable, Sendable {
         revision: Int64,
         practice: String?,
         known: String? = nil,
-        mode: LearningContextMode? = nil
+        mode: LearningContextMode? = nil,
+        allowGentleRecasts: Bool = false
     ) throws {
         guard version == Self.currentVersion, revision > 0 else {
             throw Failure.invalidContext
@@ -39,12 +41,14 @@ public struct PeerLearningContext: Codable, Equatable, Hashable, Sendable {
             self.practice = normalizedPractice
             self.known = normalizedKnown
             self.mode = mode
+            self.allowGentleRecasts = allowGentleRecasts
         } else {
             self.version = version
             self.revision = revision
             self.practice = nil
             self.known = nil
             self.mode = nil
+            self.allowGentleRecasts = false
         }
     }
 
@@ -54,7 +58,8 @@ public struct PeerLearningContext: Codable, Equatable, Hashable, Sendable {
             revision: revision,
             practice: nil,
             known: nil,
-            mode: nil
+            mode: nil,
+            allowGentleRecasts: false
         )
     }
 
@@ -68,6 +73,7 @@ public struct PeerLearningContext: Codable, Equatable, Hashable, Sendable {
         case practice
         case known
         case mode
+        case allowGentleRecasts = "allow_gentle_recasts"
     }
 
     public init(from decoder: Decoder) throws {
@@ -97,17 +103,20 @@ public struct PeerLearningContext: Codable, Equatable, Hashable, Sendable {
             self.practice = nil
             self.known = nil
             self.mode = nil
+            self.allowGentleRecasts = false
             return
         }
         let rawKnown = try? container.decodeIfPresent(String.self, forKey: .known)
         let decodedKnown = Self.normalizeLanguageCode(rawKnown).flatMap { $0 == practiceCode ? nil : $0 }
         let rawMode = try? container.decodeIfPresent(String.self, forKey: .mode)
         let decodedMode = rawMode.flatMap(LearningContextMode.init(rawValue:))
+        let decodedAllowRecasts = (try? container.decodeIfPresent(Bool.self, forKey: .allowGentleRecasts)) ?? false
         self.version = decodedVersion
         self.revision = decodedRevision
         self.practice = practiceCode
         self.known = decodedKnown
         self.mode = decodedMode
+        self.allowGentleRecasts = decodedAllowRecasts
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -128,6 +137,9 @@ public struct PeerLearningContext: Codable, Equatable, Hashable, Sendable {
             try container.encode(mode.rawValue, forKey: .mode)
         } else {
             try container.encodeNil(forKey: .mode)
+        }
+        if practice != nil, allowGentleRecasts {
+            try container.encode(true, forKey: .allowGentleRecasts)
         }
     }
 
@@ -150,14 +162,16 @@ public struct PeerLearningContext: Codable, Equatable, Hashable, Sendable {
             revision: revision,
             practice: practice,
             known: validKnown,
-            mode: mode
+            mode: mode,
+            allowGentleRecasts: allowGentleRecasts
         )
     }
 
     /// Stable local fingerprint distinguishing materially different outbound states.
     public var fingerprint: String {
         guard let practice else { return "0|||" }
-        return "1|\(practice)|\(known ?? "")|\(mode?.rawValue ?? "")"
+        let base = "1|\(practice)|\(known ?? "")|\(mode?.rawValue ?? "")"
+        return allowGentleRecasts ? "\(base)|recast=1" : base
     }
 
     public static func normalizeLanguageCode(_ raw: String?) -> String? {

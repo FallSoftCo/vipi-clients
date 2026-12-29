@@ -40,7 +40,7 @@ class CrossPlatformWireVectorsAppTest {
         assertEquals(LearningContextPayload.VERSION, lc.getInt("version"))
 
         val valid = lc.getJSONArray("valid_contexts")
-        assertEquals(6, valid.length())
+        assertEquals(8, valid.length())
         for (i in 0 until valid.length()) {
             val c = valid.getJSONObject(i)
             val name = c.getString("name")
@@ -56,6 +56,12 @@ class CrossPlatformWireVectorsAppTest {
             assertEquals("$name known", expectedKnown, parsed.known)
             assertEquals("$name mode", expectedMode, LearningContextPayload.modeWire(parsed.mode))
             assertEquals("$name isCleared", c.getBoolean("expected_is_cleared"), parsed.isCleared)
+            val expectedAllowRecasts = c.optBoolean("expected_allow_gentle_recasts", false)
+            assertEquals(
+                "$name allowGentleRecasts",
+                expectedAllowRecasts,
+                parsed.allowGentleRecasts,
+            )
             assertEquals("$name roundtrip", parsed, LearningContextPayload.parse(parsed.toJson()))
         }
 

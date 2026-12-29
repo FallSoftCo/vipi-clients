@@ -2278,4 +2278,8 @@
     <string name="me_production_prompt_title" formatted="false">試著用一個你見過的詞</string>
     <string name="me_production_prompt_dismiss_a11y" formatted="false">關閉詞語提示</string>
     <string name="me_production_prompt_chip_a11y">在筆記中使用 %1$s</string>
+    <string name="language_bridge_recasts_toggle" formatted="false">允許溫和表達建議</string>
+    <string name="language_bridge_recasts_detail">端對端加密，預設關閉。允許 %1$s 在此聊天中為你的訊息提供更自然的表達建議。</string>
+    <string name="language_bridge_recasts_disabled_detail" formatted="false">在此聊天中開啟語言分享後即可允許表達建議。</string>
+    <string name="language_bridge_peer_recasts_open" formatted="false">歡迎溫和表達建議</string>
 </resources>

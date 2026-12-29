@@ -2295,4 +2295,8 @@
     <string name="me_production_prompt_title" formatted="false">Prueba a usar una palabra que ya viste</string>
     <string name="me_production_prompt_dismiss_a11y" formatted="false">Ocultar sugerencia de palabras</string>
     <string name="me_production_prompt_chip_a11y">Usar %1$s en tu nota</string>
+    <string name="language_bridge_recasts_toggle" formatted="false">Permitir sugerencias suaves de fraseo</string>
+    <string name="language_bridge_recasts_detail">Cifrado de extremo a extremo. Desactivado por defecto. Permite que %1$s sugiera formas más naturales para tus mensajes.</string>
+    <string name="language_bridge_recasts_disabled_detail" formatted="false">Activa compartir idioma en este chat para permitir sugerencias suaves.</string>
+    <string name="language_bridge_peer_recasts_open" formatted="false">Acepta sugerencias suaves de fraseo</string>
 </resources>

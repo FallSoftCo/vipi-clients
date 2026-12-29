@@ -2295,4 +2295,8 @@
     <string name="me_production_prompt_title" formatted="false">Prova a usare una parola già vista</string>
     <string name="me_production_prompt_dismiss_a11y" formatted="false">Nascondi suggerimento parole</string>
     <string name="me_production_prompt_chip_a11y">Usa %1$s nella tua nota</string>
+    <string name="language_bridge_recasts_toggle" formatted="false">Consenti suggerimenti di formulazione</string>
+    <string name="language_bridge_recasts_detail">Crittografato end-to-end. Disattivato di default. Consente a %1$s di suggerire formulazioni più naturali per i tuoi messaggi.</string>
+    <string name="language_bridge_recasts_disabled_detail" formatted="false">Attiva la condivisione della lingua in questa chat per consentire i suggerimenti.</string>
+    <string name="language_bridge_peer_recasts_open" formatted="false">Aperto ai suggerimenti di formulazione</string>
 </resources>

@@ -212,3 +212,19 @@ internal fun ChatSession.setChatLanguageSharingEnabled(ref: ConversationRef, ena
     PeerLearningContextStore.setChatSharingEnabled(store, ref, enabled)
     bumpRevision()
 }
+
+internal fun readChatGentleRecastsAllowed(chat: ChatSession, ref: ConversationRef): Boolean {
+    chat.revision
+    val store = chat.sessionVault ?: return false
+    return PeerLearningContextStore.isGentleRecastsAllowed(store, ref)
+}
+
+internal fun updateChatGentleRecastsAllowed(
+    chat: ChatSession,
+    ref: ConversationRef,
+    enabled: Boolean,
+) {
+    val store = chat.sessionVault ?: return
+    PeerLearningContextStore.setGentleRecastsAllowed(store, ref, enabled)
+    chat.bumpRevision()
+}

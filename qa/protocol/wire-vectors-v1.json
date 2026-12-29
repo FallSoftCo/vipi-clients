@@ -2330,7 +2330,28 @@
         "expected_practice": null,
         "expected_known": null,
         "expected_mode": null,
-        "expected_is_cleared": true
+        "expected_is_cleared": true,
+        "expected_allow_gentle_recasts": false
+      },
+      {
+        "name": "active_deep_es_en_allow_recasts",
+        "wire_json": "{\"version\":1,\"revision\":1760000001200,\"practice\":\"es\",\"known\":\"en\",\"mode\":\"deep\",\"allow_gentle_recasts\":true}",
+        "expected_revision": 1760000001200,
+        "expected_practice": "es",
+        "expected_known": "en",
+        "expected_mode": "deep",
+        "expected_is_cleared": false,
+        "expected_allow_gentle_recasts": true
+      },
+      {
+        "name": "clearing_tombstone_forces_recasts_false",
+        "wire_json": "{\"version\":1,\"revision\":1760000001300,\"practice\":null,\"known\":null,\"mode\":null,\"allow_gentle_recasts\":true}",
+        "expected_revision": 1760000001300,
+        "expected_practice": null,
+        "expected_known": null,
+        "expected_mode": null,
+        "expected_is_cleared": true,
+        "expected_allow_gentle_recasts": false
       }
     ],
     "invalid_contexts": [

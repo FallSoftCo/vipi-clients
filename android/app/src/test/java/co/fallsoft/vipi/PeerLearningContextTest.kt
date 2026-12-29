@@ -839,4 +839,46 @@ class PeerLearningContextTest {
             ),
         )
     }
+
+    @Test
+    fun gentleRecastsOptInDefaultsOffUpdatesFingerprintAndWipesCleanly() {
+        val vault = InMemoryVaultStore()
+        val peer = UUID.randomUUID()
+        val ref = ConversationRef.Direct(peer)
+        PeerLearningContextStore.syncGlobalConfig(
+            vault,
+            "en",
+            "es",
+            ImmersionMode.FULL_MESSAGES,
+            1000L,
+        )
+
+        // Default OFF and wire JSON strictly omits allow_gentle_recasts.
+        assertFalse(PeerLearningContextStore.isGentleRecastsAllowed(vault, ref))
+        val baseline = requireNotNull(PeerLearningContextStore.effectiveLocalPayload(vault, ref))
+        assertFalse(baseline.allowGentleRecasts)
+        assertFalse(baseline.toJson().has("allow_gentle_recasts"))
+
+        // Opting in changes fingerprint and emits allow_gentle_recasts: true.
+        PeerLearningContextStore.setGentleRecastsAllowed(vault, ref, enabled = true, now = 2000L)
+        assertTrue(PeerLearningContextStore.isGentleRecastsAllowed(vault, ref))
+        val optedIn = requireNotNull(PeerLearningContextStore.effectiveLocalPayload(vault, ref))
+        assertTrue(optedIn.allowGentleRecasts)
+        assertTrue(optedIn.toJson().optBoolean("allow_gentle_recasts", false))
+        assertTrue(optedIn.fingerprint != baseline.fingerprint)
+        assertEquals(optedIn, LearningContextPayload.parse(JSONObject(optedIn.toJson().toString())))
+
+        // Pausing chat sharing forces cleared tombstone with allowGentleRecasts == false.
+        PeerLearningContextStore.setChatSharingEnabled(vault, ref, enabled = false, now = 3000L)
+        val paused = requireNotNull(PeerLearningContextStore.effectiveLocalPayload(vault, ref))
+        assertTrue(paused.isCleared)
+        assertFalse(paused.allowGentleRecasts)
+        assertFalse(paused.toJson().has("allow_gentle_recasts"))
+
+        // Re-enabling sharing preserves opt-in until peer is wiped; wipe resets to default OFF.
+        PeerLearningContextStore.setChatSharingEnabled(vault, ref, enabled = true, now = 4000L)
+        assertTrue(PeerLearningContextStore.isGentleRecastsAllowed(vault, ref))
+        vault.transaction { PeerLearningContextStore.wipeDirectInTransaction(vault, peer) }
+        assertFalse(PeerLearningContextStore.isGentleRecastsAllowed(vault, ref))
+    }
 }

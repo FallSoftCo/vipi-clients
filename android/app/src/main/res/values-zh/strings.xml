@@ -2278,4 +2278,8 @@
     <string name="me_production_prompt_title" formatted="false">试着用一个你见过的词</string>
     <string name="me_production_prompt_dismiss_a11y" formatted="false">关闭词语提示</string>
     <string name="me_production_prompt_chip_a11y">在笔记中使用 %1$s</string>
+    <string name="language_bridge_recasts_toggle" formatted="false">允许温和表达建议</string>
+    <string name="language_bridge_recasts_detail">端到端加密，默认关闭。允许 %1$s 在此聊天中为你的消息提供更自然的表达建议。</string>
+    <string name="language_bridge_recasts_disabled_detail" formatted="false">在此聊天中开启语言共享后即可允许表达建议。</string>
+    <string name="language_bridge_peer_recasts_open" formatted="false">欢迎温和表达建议</string>
 </resources>

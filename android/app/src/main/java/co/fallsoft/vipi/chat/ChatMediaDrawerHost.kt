@@ -209,6 +209,10 @@ internal fun DirectConversationDrawerOverlays(
             remember(chat.revision, conversation) {
                 chat.isChatLanguageSharingEnabled(conversation)
             }
+        val allowGentleRecasts =
+            remember(chat.revision, conversation) {
+                readChatGentleRecastsAllowed(chat, conversation)
+            }
         val mediaCounts =
             remember(chat.revision, peer) {
                 chat.streakVault?.let {
@@ -221,10 +225,17 @@ internal fun DirectConversationDrawerOverlays(
             youPractice = target,
             youMode = translation?.mode ?: ImmersionMode.NEW_WORD,
             peerContext = peerLearningContext,
+            sharing =
+                LanguageBridgeSharingControls(
+                    globalSharingEnabled = globalSharing,
+                    chatSharingEnabled = chatSharing,
+                    onToggleChatSharing = { chat.setChatLanguageSharingEnabled(conversation, it) },
+                    allowGentleRecasts = allowGentleRecasts,
+                    onToggleAllowGentleRecasts = {
+                        updateChatGentleRecastsAllowed(chat, conversation, it)
+                    },
+                ),
             peerLocalTime = peerLocalTime,
-            globalSharingEnabled = globalSharing,
-            chatSharingEnabled = chatSharing,
-            onToggleChatSharing = { chat.setChatLanguageSharingEnabled(conversation, it) },
             onMatchPeerLanguage = { selected ->
                 val apply =
                     onConversationLanguage ?: { chat.setConversationLanguage(conversation, it) }

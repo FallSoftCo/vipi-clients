@@ -2278,4 +2278,8 @@
     <string name="me_production_prompt_title" formatted="false">見かけた言葉を使ってみよう</string>
     <string name="me_production_prompt_dismiss_a11y" formatted="false">言葉のヒントを閉じる</string>
     <string name="me_production_prompt_chip_a11y">メモに %1$s を使う</string>
+    <string name="language_bridge_recasts_toggle" formatted="false">やさしい言い換え提案を許可</string>
+    <string name="language_bridge_recasts_detail">エンドツーエンド暗号化。初期設定はオフです。このチャットで %1$s が自然な表現を提案できます。</string>
+    <string name="language_bridge_recasts_disabled_detail" formatted="false">言い換え提案を許可するには、このチャットで言語の共有をオンにしてください。</string>
+    <string name="language_bridge_peer_recasts_open" formatted="false">言い換え提案を受け入れ中</string>
 </resources>

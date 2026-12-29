@@ -2295,4 +2295,8 @@
     <string name="me_production_prompt_title" formatted="false">Essaie d’utiliser un mot déjà vu</string>
     <string name="me_production_prompt_dismiss_a11y" formatted="false">Masquer la suggestion de mots</string>
     <string name="me_production_prompt_chip_a11y">Utiliser %1$s dans ta note</string>
+    <string name="language_bridge_recasts_toggle" formatted="false">Autoriser les suggestions de formulation</string>
+    <string name="language_bridge_recasts_detail">Chiffré de bout en bout. Désactivé par défaut. Permet à %1$s de proposer des formulations plus naturelles pour tes messages.</string>
+    <string name="language_bridge_recasts_disabled_detail" formatted="false">Active le partage de langue dans cette discussion pour autoriser les suggestions.</string>
+    <string name="language_bridge_peer_recasts_open" formatted="false">Ouvert aux suggestions de formulation</string>
 </resources>

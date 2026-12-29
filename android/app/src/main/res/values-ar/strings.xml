@@ -2367,4 +2367,8 @@
     <string name="me_production_prompt_title" formatted="false">جرّب استخدام كلمة رأيتها من قبل</string>
     <string name="me_production_prompt_dismiss_a11y" formatted="false">إخفاء اقتراح الكلمات</string>
     <string name="me_production_prompt_chip_a11y">استخدم %1$s في ملاحظتك</string>
+    <string name="language_bridge_recasts_toggle" formatted="false">السماح بنصائح صياغة لطيفة</string>
+    <string name="language_bridge_recasts_detail">مشفّر من طرف إلى طرف. متوقف افتراضيًا. يتيح لـ %1$s اقتراح صياغة ألطف لرسائلك في هذه المحادثة.</string>
+    <string name="language_bridge_recasts_disabled_detail" formatted="false">فعّل مشاركة اللغة في هذه المحادثة للسماح بنصائح الصياغة اللطيفة.</string>
+    <string name="language_bridge_peer_recasts_open" formatted="false">منفتح لنصائح الصياغة اللطيفة</string>
 </resources>

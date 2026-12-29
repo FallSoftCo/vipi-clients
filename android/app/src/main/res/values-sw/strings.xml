@@ -2295,4 +2295,8 @@
     <string name="me_production_prompt_title" formatted="false">Jaribu kutumia neno ulilokwisha ona</string>
     <string name="me_production_prompt_dismiss_a11y" formatted="false">Funga pendekezo la maneno</string>
     <string name="me_production_prompt_chip_a11y">Tumia %1$s kwenye dokezo lako</string>
+    <string name="language_bridge_recasts_toggle" formatted="false">Ruhusu mapendekezo ya lugha ya upole</string>
+    <string name="language_bridge_recasts_detail">Imesimbwa mwanzo hadi mwisho. Imezimwa kwa chaguo-msingi. Humruhusu %1$s kupendekeza misemo bora kwenye ujumbe wako.</string>
+    <string name="language_bridge_recasts_disabled_detail" formatted="false">Washa kushiriki lugha kwenye soga hii ili kuruhusu mapendekezo ya misemo.</string>
+    <string name="language_bridge_peer_recasts_open" formatted="false">Yuko tayari kwa mapendekezo ya misemo</string>
 </resources>

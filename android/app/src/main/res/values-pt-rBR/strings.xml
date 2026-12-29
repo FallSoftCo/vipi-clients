@@ -2295,4 +2295,8 @@
     <string name="me_production_prompt_title" formatted="false">Tente usar uma palavra que você já viu</string>
     <string name="me_production_prompt_dismiss_a11y" formatted="false">Ocultar sugestão de palavras</string>
     <string name="me_production_prompt_chip_a11y">Usar %1$s na sua nota</string>
+    <string name="language_bridge_recasts_toggle" formatted="false">Permitir sugestões suaves de fraseado</string>
+    <string name="language_bridge_recasts_detail">Criptografado de ponta a ponta. Desativado por padrão. Permite que %1$s sugira frases mais naturais nesta conversa.</string>
+    <string name="language_bridge_recasts_disabled_detail" formatted="false">Ative o compartilhamento de idioma nesta conversa para permitir sugestões suaves.</string>
+    <string name="language_bridge_peer_recasts_open" formatted="false">Aberto a sugestões de fraseado</string>
 </resources>

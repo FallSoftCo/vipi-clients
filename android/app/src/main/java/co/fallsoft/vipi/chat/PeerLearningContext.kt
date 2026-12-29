@@ -14,6 +14,7 @@ internal data class LearningContextPayload(
     val practice: String?,
     val known: String?,
     val mode: ImmersionMode?,
+    val allowGentleRecasts: Boolean = false,
 ) {
     val isCleared: Boolean
         get() = practice == null
@@ -21,7 +22,10 @@ internal data class LearningContextPayload(
     val fingerprint: String
         get() =
             if (practice == null) "off"
-            else "on|$practice|${known.orEmpty()}|${modeWire(mode).orEmpty()}"
+            else {
+                val base = "on|$practice|${known.orEmpty()}|${modeWire(mode).orEmpty()}"
+                if (allowGentleRecasts) "$base|recast=1" else base
+            }
 
     fun toJson(): JSONObject =
         JSONObject()
@@ -30,6 +34,11 @@ internal data class LearningContextPayload(
             .put("practice", practice ?: JSONObject.NULL)
             .put("known", known ?: JSONObject.NULL)
             .put("mode", modeWire(mode) ?: JSONObject.NULL)
+            .apply {
+                if (practice != null && allowGentleRecasts) {
+                    put("allow_gentle_recasts", true)
+                }
+            }
 
     companion object {
         const val VERSION = 1
@@ -81,12 +90,19 @@ internal data class LearningContextPayload(
                     }
             val mode =
                 if (!obj.has("mode") || obj.isNull("mode")) null else parseMode(obj.opt("mode"))
+            val allowGentleRecasts =
+                if (obj.has("allow_gentle_recasts") && !obj.isNull("allow_gentle_recasts")) {
+                    obj.opt("allow_gentle_recasts") as? Boolean == true
+                } else {
+                    false
+                }
             LearningContextPayload(
                 version = VERSION,
                 revision = revision,
                 practice = practice,
                 known = known,
                 mode = mode,
+                allowGentleRecasts = allowGentleRecasts,
             )
         }
             .getOrNull()
@@ -109,7 +125,11 @@ internal object PeerLearningContextStore {
         val revision: Long,
     )
 
-    private data class ChatConfig(val sharingEnabled: Boolean, val revision: Long)
+    private data class ChatConfig(
+        val sharingEnabled: Boolean,
+        val revision: Long,
+        val allowGentleRecasts: Boolean = false,
+    )
 
     private data class SentRecord(val fingerprint: String, val revision: Long)
 
@@ -157,8 +177,42 @@ internal object PeerLearningContextStore {
         enabled: Boolean,
         now: Long = System.currentTimeMillis(),
     ) = vault.transaction {
+        val current = readChatInTransaction(vault, ref)
         val nextRev = nextRevisionInTransaction(vault, now)
-        writeChatInTransaction(vault, ref, ChatConfig(sharingEnabled = enabled, revision = nextRev))
+        writeChatInTransaction(
+            vault,
+            ref,
+            ChatConfig(
+                sharingEnabled = enabled,
+                revision = nextRev,
+                allowGentleRecasts = current?.allowGentleRecasts ?: false,
+            ),
+        )
+    }
+
+    /** Per-conversation opt-in for E2EE gentle phrasing tips (strictly default OFF). */
+    fun isGentleRecastsAllowed(vault: VaultStore, ref: ConversationRef): Boolean =
+        vault.transaction {
+            readChatInTransaction(vault, ref)?.allowGentleRecasts ?: false
+        }
+
+    fun setGentleRecastsAllowed(
+        vault: VaultStore,
+        ref: ConversationRef,
+        enabled: Boolean,
+        now: Long = System.currentTimeMillis(),
+    ) = vault.transaction {
+        val current = readChatInTransaction(vault, ref)
+        val nextRev = nextRevisionInTransaction(vault, now)
+        writeChatInTransaction(
+            vault,
+            ref,
+            ChatConfig(
+                sharingEnabled = current?.sharingEnabled ?: true,
+                revision = nextRev,
+                allowGentleRecasts = enabled,
+            ),
+        )
     }
 
     fun syncGlobalConfig(
@@ -200,7 +254,11 @@ internal object PeerLearningContextStore {
         writeChatInTransaction(
             vault,
             ref,
-            ChatConfig(sharingEnabled = current?.sharingEnabled ?: true, revision = nextRev),
+            ChatConfig(
+                sharingEnabled = current?.sharingEnabled ?: true,
+                revision = nextRev,
+                allowGentleRecasts = current?.allowGentleRecasts ?: false,
+            ),
         )
     }
 
@@ -251,6 +309,7 @@ internal object PeerLearningContextStore {
             practice = practice,
             known = known,
             mode = mode,
+            allowGentleRecasts = chat?.allowGentleRecasts ?: false,
         )
     }
 
@@ -505,6 +564,7 @@ internal object PeerLearningContextStore {
         return ChatConfig(
             sharingEnabled = obj.optBoolean("sharing_enabled", true),
             revision = obj.optLong("revision", 0L),
+            allowGentleRecasts = obj.optBoolean("allow_gentle_recasts", false),
         )
     }
 
@@ -518,6 +578,11 @@ internal object PeerLearningContextStore {
                 .put("version", 1)
                 .put("sharing_enabled", config.sharingEnabled)
                 .put("revision", config.revision)
+                .apply {
+                    if (config.allowGentleRecasts) {
+                        put("allow_gentle_recasts", true)
+                    }
+                }
         vault.put(KIND_CHAT, ref.storageKey, json.toString().toByteArray(Charsets.UTF_8))
     }
 

@@ -2295,4 +2295,8 @@
     <string name="me_production_prompt_title" formatted="false">Nutze ein Wort, das du gesehen hast</string>
     <string name="me_production_prompt_dismiss_a11y" formatted="false">Wortvorschlag ausblenden</string>
     <string name="me_production_prompt_chip_a11y">%1$s in deiner Notiz verwenden</string>
+    <string name="language_bridge_recasts_toggle" formatted="false">Sanfte Formulierungstipps erlauben</string>
+    <string name="language_bridge_recasts_detail">Ende-zu-Ende-verschlüsselt. Standardmäßig aus. Erlaubt %1$s, sanfte Formulierungen für deine Nachrichten vorzuschlagen.</string>
+    <string name="language_bridge_recasts_disabled_detail" formatted="false">Aktiviere die Sprachfreigabe in diesem Chat, um Formulierungstipps zu erlauben.</string>
+    <string name="language_bridge_peer_recasts_open" formatted="false">Offen für sanfte Formulierungstipps</string>
 </resources>

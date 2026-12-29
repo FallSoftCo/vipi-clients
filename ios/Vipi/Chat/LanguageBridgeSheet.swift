@@ -66,6 +66,7 @@ struct LanguageBridgeSheet: View {
     let peerContext: PeerLearningContext?
     let globalSharingEnabled: Bool
     @Binding var chatSharingEnabled: Bool
+    var allowGentleRecasts: Binding<Bool> = .constant(false)
     let onMatchLanguage: (String) -> Void
     var peerTimeZoneID: String? = nil
     var sharedMediaSummary: String? = nil
@@ -160,6 +161,12 @@ struct LanguageBridgeSheet: View {
                                 .accessibilityHidden(true)
                             bridgeSide(title: peerName, detail: peerRouteText, alignment: .trailing)
                         }
+                        if peerContext?.allowGentleRecasts == true {
+                            Text("Open to gentle phrasing tips")
+                                .font(.caption.weight(.medium))
+                                .foregroundStyle(VipiDesign.accent)
+                                .accessibilityIdentifier("language-bridge-peer-recasts-badge")
+                        }
                     }
                     .padding(16)
                     .frame(maxWidth: .infinity)
@@ -220,6 +227,33 @@ struct LanguageBridgeSheet: View {
                                         "Encrypted end-to-end. Turning this off clears your practice language on your next message in this chat."
                                 )
                                 : String(localized: "Sharing is turned off globally in Privacy settings.")
+                        )
+                        .font(.footnote)
+                        .foregroundStyle(VipiDesign.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                        Divider()
+                            .padding(.vertical, 4)
+
+                        let effectiveSharing = globalSharingEnabled && chatSharingEnabled
+                        Toggle(
+                            "Allow gentle phrasing tips",
+                            isOn: Binding(
+                                get: { effectiveSharing && allowGentleRecasts.wrappedValue },
+                                set: { allowGentleRecasts.wrappedValue = $0 }
+                            )
+                        )
+                        .disabled(!effectiveSharing)
+                        .accessibilityIdentifier("language-bridge-recasts-toggle")
+                        Text(
+                            effectiveSharing
+                                ? String(
+                                    localized:
+                                        "Encrypted end-to-end. Off by default. Lets \(peerName) suggest gentler phrasing on your messages in this chat."
+                                )
+                                : String(
+                                    localized: "Turn on language sharing in this chat to allow gentle phrasing tips."
+                                )
                         )
                         .font(.footnote)
                         .foregroundStyle(VipiDesign.secondary)
@@ -387,6 +421,10 @@ extension FriendConversationView {
             chatSharingEnabled: Binding(
                 get: { chat.isChatLearningSharingEnabled(for: conversationRef) },
                 set: { chat.setChatLearningSharing($0, for: conversationRef) }
+            ),
+            allowGentleRecasts: Binding(
+                get: { chat.isGentleRecastsAllowed(for: conversationRef) },
+                set: { chat.setGentleRecastsAllowed($0, for: conversationRef) }
             ),
             onMatchLanguage: { target in
                 languageSelection.select(target)
