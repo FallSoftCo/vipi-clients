@@ -146,7 +146,7 @@ struct ShareHostHomeModifier: ViewModifier {
 
     private var handoffTaskKey: String {
         let handoffID = state.shareCoordinator.pendingConversationHandoff?.id.uuidString ?? ""
-        let chatReady = chat != nil && chat?.closed == false && chat?.profile != nil
+        let chatReady = chat != nil && chat?.closed == false && chat?.profile != nil && chat?.ready == true
         return "\(handoffID)-\(chatReady)"
     }
 
@@ -159,9 +159,9 @@ struct ShareHostHomeModifier: ViewModifier {
                 ShareRosterExporter.syncFromSession(
                     chat: chat, groups: groupSession, isAuthenticated: state.isAuthenticated, isGuest: isGuest)
             }
-            .task(id: handoffTaskKey) {
+            .onChange(of: handoffTaskKey, initial: true) { _, _ in
                 guard let handoff = state.shareCoordinator.pendingConversationHandoff,
-                    let chat, !chat.closed, let account = chat.profile?.id
+                    let chat, !chat.closed, chat.ready, let account = chat.profile?.id
                 else { return }
                 switch handoff.target {
                 case .friend(let peer):
@@ -177,7 +177,14 @@ struct ShareHostHomeModifier: ViewModifier {
                         path = [.group(groupID)]
                     }
                 }
-                await state.shareCoordinator.completeConversationHandoff(handoff, chat: chat, groups: groupSession)
+                // Run decoupled from `.task(id: handoffTaskKey)` because `completeConversationHandoff`
+                // clears `pendingConversationHandoff = nil` before awaiting `AttachmentRepository.prepare`;
+                // running inside `.task(id:)` immediately cancelled file preparation with `CancellationError`.
+                let coordinator = state.shareCoordinator
+                let groups = groupSession
+                Task { @MainActor in
+                    await coordinator.completeConversationHandoff(handoff, chat: chat, groups: groups)
+                }
             }
             .sheet(
                 item: Binding(

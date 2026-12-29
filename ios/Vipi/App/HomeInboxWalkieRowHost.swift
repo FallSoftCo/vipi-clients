@@ -8,6 +8,7 @@ import VipiCore
 final class HomeInboxWalkieControllerStore {
     let coordinator = WalkieFlowSessionCoordinator()
     let audioPipeline = WalkieAudioPipeline()
+    let videoCirclePipeline = WalkieVideoCirclePipeline()
     private var controllers: [String: WalkieSwipeRowController] = [:]
 
     func controller(for threadId: String) -> WalkieSwipeRowController {
@@ -91,19 +92,38 @@ struct HomeInboxWalkieRowView<RowContent: View>: View {
         let rowActions = WalkieSwipeRowActions(
             onOpenThread: { if selectionMode { onToggleSelect() } else { onOpen() } },
             onCallMeTap: { if let directPeer { onCallMe(directPeer) } },
-            onExpressStarted: { _ in
+            onExpressStarted: { mode in
                 guard let dispatchTarget, !isGuestRow, isTrusted else { return }
-                walkieStore.audioPipeline.begin(target: dispatchTarget, threadKey: rowKey)
+                switch mode {
+                case .walkiePtt:
+                    walkieStore.videoCirclePipeline.cancel()
+                    walkieStore.audioPipeline.begin(target: dispatchTarget, threadKey: rowKey)
+                case .videoCircle:
+                    walkieStore.audioPipeline.cancel()
+                    walkieStore.videoCirclePipeline.begin(target: dispatchTarget, threadKey: rowKey)
+                }
             },
-            onExpressCommitted: { _ in
-                walkieStore.audioPipeline.commitAndSend(
-                    chat: chat,
-                    groups: chat.groups,
-                    fallbackTarget: dispatchTarget
-                )
+            onExpressCommitted: { committed in
+                switch committed.mode {
+                case .videoCircle:
+                    walkieStore.audioPipeline.cancel()
+                    walkieStore.videoCirclePipeline.commitAndSend(
+                        chat: chat,
+                        groups: chat.groups,
+                        fallbackTarget: dispatchTarget
+                    )
+                case .walkiePtt:
+                    walkieStore.videoCirclePipeline.cancel()
+                    walkieStore.audioPipeline.commitAndSend(
+                        chat: chat,
+                        groups: chat.groups,
+                        fallbackTarget: dispatchTarget
+                    )
+                }
             },
             onExpressCancelled: {
                 walkieStore.audioPipeline.cancel()
+                walkieStore.videoCirclePipeline.cancel()
             },
             onTriageAction: { kind in
                 switch kind {
@@ -125,7 +145,10 @@ struct HomeInboxWalkieRowView<RowContent: View>: View {
             state: rowState,
             actions: rowActions,
             controller: walkieStore.controller(for: rowKey),
-            openRowId: $openWalkieRowID
+            openRowId: $openWalkieRowID,
+            cameraPreviewContent: AnyView(
+                WalkieVideoCircleLivePreviewView(pipeline: walkieStore.videoCirclePipeline)
+            )
         ) {
             HStack(spacing: 12) {
                 if selectionMode {

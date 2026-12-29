@@ -101,9 +101,16 @@ import VipiCore
 
     private func attemptOpenHostApp(url: URL, completion: @escaping @Sendable (Bool) -> Void) {
         let selector = NSSelectorFromString("openURL:options:completionHandler:")
+        let applicationClass: AnyClass? = NSClassFromString("UIApplication")
         var responder: UIResponder? = self
         while let current = responder {
-            if current.responds(to: selector),
+            // On iOS 18+/27+, UIScene precedes UIApplication in the responder chain and responds to
+            // `openURL:options:completionHandler:` with a `UISceneOpenExternalURLOptions` parameter
+            // rather than `NSDictionary`. Never invoke that selector via unsafeBitCast on UIScene.
+            if let applicationClass,
+                !(current is UIScene),
+                current.isKind(of: applicationClass),
+                current.responds(to: selector),
                 let imp = class_getMethodImplementation(type(of: current), selector)
             {
                 typealias OpenFunc =
@@ -121,6 +128,18 @@ import VipiCore
                 return
             }
             responder = current.next
+        }
+        if let scene = view.window?.windowScene {
+            scene.open(url, options: nil) { opened in
+                completion(opened)
+            }
+            return
+        }
+        if let context = extensionContext {
+            context.open(url) { opened in
+                completion(opened)
+            }
+            return
         }
         completion(false)
     }

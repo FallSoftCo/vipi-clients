@@ -166,7 +166,7 @@ public struct WalkieSwipeChatRowView<RowContent: View>: View {
     @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @State private var lastPanEndUptime: TimeInterval = 0
-    @State private var notifiedCaptureId: String? = nil
+    @State private var notifiedCaptureKey: String? = nil
 
     public init(
         state: WalkieSwipeRowUiState,
@@ -365,7 +365,7 @@ public struct WalkieSwipeChatRowView<RowContent: View>: View {
     }
 
     private func handlePanBegan(startXDp: Int, widthDp: Int) {
-        notifiedCaptureId = nil
+        notifiedCaptureKey = nil
         _ = controller.onDragBegan(
             config: swipeConfig,
             startXInRowDp: startXDp,
@@ -383,9 +383,12 @@ public struct WalkieSwipeChatRowView<RowContent: View>: View {
             nowMs: Self.currentWallMs()
         )
         emitHaptic(cue)
-        if let active = controller.activeCaptureFor(state.threadId), notifiedCaptureId != active.captureId {
-            notifiedCaptureId = active.captureId
-            actions.onExpressStarted(active.mode)
+        if let active = controller.activeCaptureFor(state.threadId) {
+            let key = "\(active.captureId)-\(active.mode.rawValue)"
+            if notifiedCaptureKey != key {
+                notifiedCaptureKey = key
+                actions.onExpressStarted(active.mode)
+            }
         }
         let lock = controller.gestureState.directionLock
         if lock == .express || lock == .triage {
@@ -395,8 +398,8 @@ public struct WalkieSwipeChatRowView<RowContent: View>: View {
 
     private func handlePanEnded() {
         lastPanEndUptime = ProcessInfo.processInfo.systemUptime
-        let hadStartedCapture = (notifiedCaptureId != nil)
-        notifiedCaptureId = nil
+        let hadStartedCapture = (notifiedCaptureKey != nil)
+        notifiedCaptureKey = nil
         let outcome = controller.onDragEnded(config: swipeConfig, nowMs: Self.currentWallMs())
         switch outcome.kind {
         case .committedWalkiePtt, .committedVideoCircle:
@@ -420,7 +423,7 @@ public struct WalkieSwipeChatRowView<RowContent: View>: View {
 
     private func handlePanCancelled() {
         lastPanEndUptime = ProcessInfo.processInfo.systemUptime
-        notifiedCaptureId = nil
+        notifiedCaptureKey = nil
         controller.onDragCancelled(threadId: state.threadId)
         actions.onExpressCancelled()
     }
@@ -476,7 +479,7 @@ private struct WalkieExpressLeadingBackdropView: View {
     let reduceMotion: Bool
 
     private var isCancel: Bool { phase == .expressCancelZone }
-    private var isVideo: Bool { false }
+    private var isVideo: Bool { phase == .expressVideoCircle }
 
     private var containerColor: Color {
         if isCancel { return VipiDesign.destructive.opacity(0.16) }

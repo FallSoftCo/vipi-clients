@@ -182,13 +182,24 @@ struct MediaPlaybackButton: View {
                     Text(
                         "\(manifest.kind == .voice ? String(localized: "Voice message") : String(localized: "Video")) · \(Duration.milliseconds(ms).formatted(.time(pattern: .minuteSecond)))"
                     )
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
                 } else {
                     Text(manifest.kind == .voice ? "Voice message" : "Video")
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
                 }
             } icon: {
                 Image(systemName: "play.circle")
             }
+            .font(.subheadline.weight(.medium))
+            .padding(.horizontal, 14)
+            .padding(.top, 10)
+            .padding(.bottom, 4)
+            .contentShape(Rectangle())
         }
+        .accessibilityIdentifier("video-attachment-button-\(manifest.id)")
         .disabled(!available)
         .sheet(isPresented: $showing, onDismiss: clear) {
             NavigationStack {

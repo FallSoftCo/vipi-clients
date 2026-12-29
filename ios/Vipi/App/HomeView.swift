@@ -305,7 +305,10 @@ struct HomeView: View {
                                 Text(notice).font(.body).foregroundStyle(VipiDesign.secondary)
                                     .vipiBannerTransition()
                             }
-                            if let walkieError = walkieStore.audioPipeline.lastError, !walkieError.isEmpty {
+                            if let walkieError = walkieStore.videoCirclePipeline.lastError
+                                ?? walkieStore.audioPipeline.lastError,
+                                !walkieError.isEmpty
+                            {
                                 Text(walkieError).font(.footnote.weight(.medium))
                                     .foregroundStyle(VipiDesign.destructiveText)
                                     .accessibilityIdentifier("home-walkie-error-banner")
