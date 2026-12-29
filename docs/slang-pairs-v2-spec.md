@@ -28,8 +28,8 @@ However, routing non-English pairs `X → Y` through an English hub (`X → en �
 - Shared deduplicated UTF-8 string pool:
   - Because `A` strings serve as both keys in `A → B` and targets in `B → A` (and symmetrically for `B`), virtually every phrase string is stored **once** rather than twice!
   - Typical pool size: `~260–420 KB` (even for multi-byte Indic/CJK scripts).
-- **Total raw `.vsl2` size**: **~600–850 KB** (strict hard ceiling `< 1,048,576 B` / `< 1 MB` enforced by compiler).
-- **Total gzipped `.vsl2.gz` size**: **~220–360 KB**.
+- **Total raw `.vsl2` size**: **~650–900 KB** for Latin/CJK/Arabic/Cyrillic pairs and **~1.0–1.25 MB** for dual 3-byte Indic-Indic pairs (strict hard ceiling `< 1.5 MiB` enforced by compiler).
+- **Total gzipped `.vsl2.gz` size**: **~250–420 KB**.
 
 ### Full 65-Language Matrix Storage Projection
 - Unordered bidirectional pairs across all 65 languages: `C(65, 2) = 2,080` pairs (`4,160` ordered directions).
@@ -147,4 +147,4 @@ Every compiled pair MUST pass all mandatory QA gates before emission:
 3. **Zero control chars, U+FFFD mojibake, placeholders (`{0}`, `%s`, `<...>`, `TODO`), or markdown numbering prefixes**.
 4. **Native script verification & formal-register lint** on both `lang_a` and `lang_b` using `scripts/slang_lang_profiles.py`.
 5. **0% False-Positive Negative Corpus Gate** across formal/literal sentences in both `lang_a` and `lang_b`.
-6. **Size cap `< 1 MB` raw**, deterministic gzip (`mtime=0`), and **100% O(log N) binary-search round-trip verification** for every single record in both `ab` and `ba`.
+6. **Size cap `< 1.5 MiB` raw**, deterministic gzip (`mtime=0`), and **100% O(log N) binary-search round-trip verification** for every single record in both `ab` and `ba`.

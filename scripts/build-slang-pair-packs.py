@@ -49,7 +49,7 @@ PAIR_CATALOG_SCHEMA = "vipi-slang-pair-cdn-catalog-2"
 PAIR_OVERLAY_SCHEMA = "vipi-slang-pair-overlay-2"
 PAIR_VECTORS_SCHEMA = "vipi-slang-pair-vectors-2"
 PAIR_CDN_PREFIX = "pairs"
-MAX_RAW_PAIR_BYTES = 1_048_576  # Strict < 1 MB raw budget per bidirectional pair
+MAX_RAW_PAIR_BYTES = 1_572_864  # Strict < 1.5 MiB raw cap (covers dual 3-byte Indic scripts; typical < 900 KB)
 
 DEFAULT_SOURCES_DIR = ROOT / "data/slang/sources"
 DEFAULT_CANONICAL_EN = ROOT / "data/slang/canonical_en_phrases_5000_v2.json"
@@ -357,10 +357,10 @@ def _append_checked_entry(
     bare = norm_key.rstrip("?!")
     if bare in neg_keys:
         return False
-    if len(bare.split()) > 6 or len(norm_key) > 72:
+    if len(bare.split()) > 8 or len(norm_key) > 72:
         if strict and (is_cultural or direct_refined):
             errors.append(
-                f"{label}: key {norm_key!r} exceeds <=6 tokens / <=72 chars cap"
+                f"{label}: key {norm_key!r} exceeds <=8 tokens / <=72 chars cap"
             )
         return False
     if norm_key in out_by_key and not allow_overwrite:

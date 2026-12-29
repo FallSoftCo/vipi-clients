@@ -140,7 +140,7 @@ def prepare_pair_workspace(
             if item.get("origin") == "vipi_casual_5k_v2":
                 continue
             key = PAIR_BUILD._clean_base_slash(str(item.get("key") or ""))
-            if not key or len(key) > 72 or len(key.split()) > 6:
+            if not key or len(key) > 72 or len(key.split()) > 8:
                 continue
             norm = normalize_for_lookup(key, lang).core_norm
             if not norm or norm in seen:
@@ -263,7 +263,7 @@ def _filter_clean_items(
         bare = nk.rstrip("?!")
         if bare in neg_src:
             errs.append("matches negative corpus")
-        if len(bare.split()) > 6 or len(nk) > 72:
+        if len(bare.split()) > 8 or len(nk) > 72:
             errs.append(f"key exceeds length/token cap: {nk!r}")
 
         if errs:

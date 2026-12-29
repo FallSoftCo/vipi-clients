@@ -50,7 +50,9 @@ def audit_catalog(
         pack = Vsl2PairPack(raw_bytes)
 
         if len(raw_bytes) >= PAIR_BUILD.MAX_RAW_PAIR_BYTES:
-            violations.append(f"[{pair_id}] Raw bytes {len(raw_bytes)} >= 1 MB")
+            violations.append(
+                f"[{pair_id}] Raw bytes {len(raw_bytes)} >= {PAIR_BUILD.MAX_RAW_PAIR_BYTES}"
+            )
 
         # Verify zero slashes & zero illegal folded aliases across every compiled record
         slash_leaks = 0
