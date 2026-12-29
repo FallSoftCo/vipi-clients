@@ -219,6 +219,7 @@ struct ChatPayload: Codable {
     // field must never discard an otherwise valid authenticated chat message.
     var profile_avatar: EncodedProfileAvatar? = nil
     var learning_context: EncodedLearningContext? = nil
+    var gentle_recast: EncodedGentleRecast? = nil
     var timezone_hint: EncodedTimezoneHint? = nil
     var routine_hint: EncodedRoutineHint? = nil
     var etiquette: EncodedEtiquettePayload? = nil

@@ -277,6 +277,7 @@ targets:
       - path: Vipi/Chat/ChatFeatures.swift
       - path: Vipi/Chat/MessageReactions.swift
       - path: Vipi/Chat/PeerLearningStore.swift
+      - path: Vipi/Chat/GentleRecastStore.swift
       - path: Vipi/Chat/PeerTimezoneStore.swift
       - path: Vipi/Chat/LocalRoutineStore.swift
       - path: Vipi/Chat/EtiquetteHoldStore.swift

@@ -191,9 +191,12 @@ internal object PeerLearningContextStore {
     }
 
     /** Per-conversation opt-in for E2EE gentle phrasing tips (strictly default OFF). */
+    fun isGentleRecastsAllowedInTransaction(vault: VaultStore, ref: ConversationRef): Boolean =
+        readChatInTransaction(vault, ref)?.allowGentleRecasts ?: false
+
     fun isGentleRecastsAllowed(vault: VaultStore, ref: ConversationRef): Boolean =
         vault.transaction {
-            readChatInTransaction(vault, ref)?.allowGentleRecasts ?: false
+            isGentleRecastsAllowedInTransaction(vault, ref)
         }
 
     fun setGentleRecastsAllowed(

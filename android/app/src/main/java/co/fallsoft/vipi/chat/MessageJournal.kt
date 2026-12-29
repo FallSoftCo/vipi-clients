@@ -591,6 +591,18 @@ internal class MessageJournal(private val vault: VaultStore) {
                 isGuest = trustCtx.isGuest,
             )
         }
+        payload.opt(GentleRecastStore.WIRE_FIELD_NAME)?.let { rawRecast ->
+            val trustCtx = LocalRoutineStore.trustContextInTransaction(vault, envelope.sender)
+            GentleRecastStore.receiveDirectInTransaction(
+                vault = vault,
+                sender = envelope.sender,
+                rawField = rawRecast,
+                isTrusted = trustCtx.isTrusted,
+                isBlocked = trustCtx.isBlocked,
+                hasUnreviewedIdentityChange = trustCtx.hasUnreviewedIdentityChange,
+                nowMs = now,
+            )
+        }
         Wave6BChatHooks.onDirectReceiveInTransaction(
             vault,
             envelope.sender,

@@ -2297,4 +2297,7 @@
     <string name="reader_karaoke_close" formatted="false">關閉朗讀</string>
     <string name="reader_karaoke_step_word" formatted="false">下一個詞</string>
     <string name="reader_karaoke_next_paragraph" formatted="false">下一段</string>
+    <string name="gentle_recast_chip_title" formatted="false">溫和表達建議</string>
+    <string name="gentle_recast_dismiss" formatted="false">關閉建議</string>
+    <string name="gentle_recast_practice_action" formatted="false">練習</string>
 </resources>

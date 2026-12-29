@@ -2314,4 +2314,7 @@
     <string name="reader_karaoke_close" formatted="false">Fermer la lecture</string>
     <string name="reader_karaoke_step_word" formatted="false">Mot suivant</string>
     <string name="reader_karaoke_next_paragraph" formatted="false">Paragraphe suivant</string>
+    <string name="gentle_recast_chip_title" formatted="false">Conseil de formulation</string>
+    <string name="gentle_recast_dismiss" formatted="false">Fermer le conseil</string>
+    <string name="gentle_recast_practice_action" formatted="false">Pratiquer</string>
 </resources>

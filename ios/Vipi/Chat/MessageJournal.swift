@@ -671,6 +671,10 @@ final class MessageJournal {
         try receiveCustomSoundInTransaction(
             payload: payload, sender: envelope.sender, trust: trust.messaging,
             isGuestAccount: isGuestAccount, now: now)
+        if let recast = payload.gentle_recast?.value {
+            try GentleRecastStore.receiveInTransaction(
+                vault, sender: envelope.sender, payload: recast, trustMessaging: trust.messaging, now: now)
+        }
         let rawCollab = payload.collab_obj?.value?.validated()
         let validCollab = trust.messaging ? rawCollab : nil
         if let validCollab {

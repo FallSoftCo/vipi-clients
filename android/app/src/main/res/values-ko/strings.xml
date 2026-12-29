@@ -2297,4 +2297,7 @@
     <string name="reader_karaoke_close" formatted="false">소리 내어 읽기 닫기</string>
     <string name="reader_karaoke_step_word" formatted="false">다음 단어</string>
     <string name="reader_karaoke_next_paragraph" formatted="false">다음 문단</string>
+    <string name="gentle_recast_chip_title" formatted="false">부드러운 표현 팁</string>
+    <string name="gentle_recast_dismiss" formatted="false">팁 닫기</string>
+    <string name="gentle_recast_practice_action" formatted="false">연습하기</string>
 </resources>

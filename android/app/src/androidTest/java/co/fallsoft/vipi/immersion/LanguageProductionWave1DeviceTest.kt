@@ -3,6 +3,7 @@ package co.fallsoft.vipi.immersion
 import android.os.ParcelFileDescriptor
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import co.fallsoft.vipi.chat.GentleRecastStore
 import co.fallsoft.vipi.chat.PeerLearningContextStore
 import co.fallsoft.vipi.crypto.MessageVault
 import co.fallsoft.vipi.pronunciation.ProsodyMirrorCore
@@ -111,6 +112,30 @@ class LanguageProductionWave1DeviceTest {
         val vault = MessageVault(context, account)
         try {
             assertFalse(PeerLearningContextStore.isGentleRecastsAllowed(vault, ref))
+            val msgId = UUID.randomUUID().toString()
+            val wire =
+                GentleRecastStore.encodeAuxiliaryJson(
+                    GentleRecastCore.Payload.create(
+                        targetMessageId = msgId,
+                        suggestedText = "Fui al mercado",
+                        note = "Past tense of ir",
+                        language = "es",
+                    )!!
+                )
+            val droppedOff = vault.transaction {
+                GentleRecastStore.receiveDirectInTransaction(
+                    vault = vault,
+                    sender = peer,
+                    rawField = wire,
+                    isTrusted = true,
+                    isBlocked = false,
+                    hasUnreviewedIdentityChange = false,
+                    nowMs = 1_700_000_200_000L,
+                )
+            }
+            assertFalse(droppedOff)
+            assertEquals(null, GentleRecastStore.readForMessage(vault, peer, msgId))
+
             PeerLearningContextStore.setGentleRecastsAllowed(
                 vault,
                 ref,
@@ -118,6 +143,25 @@ class LanguageProductionWave1DeviceTest {
                 now = 1_700_000_200_000L,
             )
             assertTrue(PeerLearningContextStore.isGentleRecastsAllowed(vault, ref))
+            val storedOn = vault.transaction {
+                GentleRecastStore.receiveDirectInTransaction(
+                    vault = vault,
+                    sender = peer,
+                    rawField = wire,
+                    isTrusted = true,
+                    isBlocked = false,
+                    hasUnreviewedIdentityChange = false,
+                    nowMs = 1_700_000_200_500L,
+                )
+            }
+            assertTrue(storedOn)
+            assertEquals(
+                "Fui al mercado",
+                GentleRecastStore.readForMessage(vault, peer, msgId)?.suggestedText,
+            )
+
+            vault.transaction { GentleRecastStore.clearPeerInTransaction(vault, peer) }
+            assertEquals(null, GentleRecastStore.readForMessage(vault, peer, msgId))
 
             PeerLearningContextStore.setGentleRecastsAllowed(
                 vault,

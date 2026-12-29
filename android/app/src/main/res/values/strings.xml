@@ -2395,4 +2395,7 @@
     <string name="reader_karaoke_close" formatted="false">Close read aloud</string>
     <string name="reader_karaoke_step_word" formatted="false">Next word</string>
     <string name="reader_karaoke_next_paragraph" formatted="false">Next paragraph</string>
+    <string name="gentle_recast_chip_title" formatted="false">Gentle phrasing tip</string>
+    <string name="gentle_recast_dismiss" formatted="false">Dismiss tip</string>
+    <string name="gentle_recast_practice_action" formatted="false">Practice</string>
 </resources>

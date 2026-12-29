@@ -2297,4 +2297,7 @@
     <string name="reader_karaoke_close" formatted="false">音読を閉じる</string>
     <string name="reader_karaoke_step_word" formatted="false">次の単語</string>
     <string name="reader_karaoke_next_paragraph" formatted="false">次の段落</string>
+    <string name="gentle_recast_chip_title" formatted="false">やさしい言い換えヒント</string>
+    <string name="gentle_recast_dismiss" formatted="false">ヒントを閉じる</string>
+    <string name="gentle_recast_practice_action" formatted="false">練習する</string>
 </resources>

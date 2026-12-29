@@ -2386,4 +2386,7 @@
     <string name="reader_karaoke_close" formatted="false">إغلاق القراءة</string>
     <string name="reader_karaoke_step_word" formatted="false">الكلمة التالية</string>
     <string name="reader_karaoke_next_paragraph" formatted="false">الفقرة التالية</string>
+    <string name="gentle_recast_chip_title" formatted="false">نصيحة لطيفة للصياغة</string>
+    <string name="gentle_recast_dismiss" formatted="false">إغلاق النصيحة</string>
+    <string name="gentle_recast_practice_action" formatted="false">تدرّب</string>
 </resources>

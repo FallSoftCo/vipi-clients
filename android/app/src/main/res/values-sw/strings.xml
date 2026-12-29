@@ -2314,4 +2314,7 @@
     <string name="reader_karaoke_close" formatted="false">Funga kusoma kwa sauti</string>
     <string name="reader_karaoke_step_word" formatted="false">Neno linalofuata</string>
     <string name="reader_karaoke_next_paragraph" formatted="false">Aya inayofuata</string>
+    <string name="gentle_recast_chip_title" formatted="false">Kidokezo cha upole cha usemi</string>
+    <string name="gentle_recast_dismiss" formatted="false">Funga kidokezo</string>
+    <string name="gentle_recast_practice_action" formatted="false">Fanya mazoezi</string>
 </resources>
