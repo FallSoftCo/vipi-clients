@@ -56,6 +56,7 @@ import co.fallsoft.vipi.chat.VipiProfileShellMode
 import co.fallsoft.vipi.chat.rememberBroadcastVoicePostcardController
 import co.fallsoft.vipi.horizon.LivingHorizonUiState
 import co.fallsoft.vipi.horizon.MeFirstRunWizardSurface
+import co.fallsoft.vipi.immersion.EncounteredVocabStore
 import co.fallsoft.vipi.immersion.GrammarCatalog
 import co.fallsoft.vipi.immersion.GrammarLanguageDetection
 import co.fallsoft.vipi.immersion.GrammarOverlayHost
@@ -65,6 +66,8 @@ import co.fallsoft.vipi.immersion.GrammarZoomInlineSection
 import co.fallsoft.vipi.immersion.grammarPinchZoom
 import co.fallsoft.vipi.mebot.MeBotContact
 import co.fallsoft.vipi.mebot.MeJournalGrammarHooks
+import co.fallsoft.vipi.mebot.MeProductionPromptWord
+import co.fallsoft.vipi.mebot.MeProductionReflectionConfig
 import co.fallsoft.vipi.mebot.MeSpaceCallbacks
 import co.fallsoft.vipi.mebot.MeSpaceScreen
 import co.fallsoft.vipi.mirror.MirrorAvatarCanvas
@@ -390,6 +393,11 @@ private fun SpatialFloorMinus1CenterMeStage(
             remember(mirrorState.installedPackIds) { coordinator.mirrorVault.currentCatalog() }
         var editingSelfDisplayName by remember { mutableStateOf(false) }
         val meGrammar = rememberMeJournalGrammarController(coordinator.meStore.targetLanguage)
+        val meProductionReflection =
+            rememberMeProductionReflectionConfig(
+                chat = chat,
+                targetLanguage = coordinator.meStore.targetLanguage,
+            )
         val ownProfile = chat?.profile
         val selfLivingData =
             remember(ownProfile, coordinator.meStore.horizonRhythm) {
@@ -430,6 +438,7 @@ private fun SpatialFloorMinus1CenterMeStage(
                     onSelectDirectoryDestination = { coordinator.routeMeDirectoryDestination(it) },
                     onReturnToChats = { coordinator.jumpToChats() },
                     journalGrammarHooks = meGrammar.hooks,
+                    productionReflection = meProductionReflection,
                 ),
             modifier = Modifier.fillMaxSize(),
             timelineListState = meListState,
@@ -526,6 +535,65 @@ private class MeJournalGrammarController(
     val onDismiss: () -> Unit,
     val onShrinkToInline: (() -> Unit)?,
 )
+
+@Composable
+private fun rememberMeProductionReflectionConfig(
+    chat: ChatSession?,
+    targetLanguage: String,
+): MeProductionReflectionConfig {
+    val scope = rememberCoroutineScope()
+    val vocabRevision = EncounteredVocabStore.revision
+    var words by remember { mutableStateOf<List<MeProductionPromptWord>>(emptyList()) }
+    androidx.compose.runtime.LaunchedEffect(chat?.profile?.id, targetLanguage, vocabRevision) {
+        val session =
+            chat
+                ?: run {
+                    words = emptyList()
+                    return@LaunchedEffect
+                }
+        val vault =
+            session.streakVault
+                ?: run {
+                    words = emptyList()
+                    return@LaunchedEffect
+                }
+        words =
+            session.vaultWork.run {
+                EncounteredVocabStore.readReadyToProduce(
+                        vault = vault,
+                        targetLanguage = targetLanguage,
+                        limit = 3,
+                    )
+                    .map { ready ->
+                        MeProductionPromptWord(
+                            lemma = ready.lemma,
+                            knownHint = null,
+                            seenCount = ready.encounter.count,
+                        )
+                    }
+            }
+    }
+    return remember(words, chat, targetLanguage) {
+        MeProductionReflectionConfig(
+            words = words,
+            onNoteCommitted = { noteText ->
+                val session = chat ?: return@MeProductionReflectionConfig
+                val vault = session.streakVault ?: return@MeProductionReflectionConfig
+                val sourceId = "me:${System.currentTimeMillis()}"
+                scope.launch {
+                    session.vaultWork.run {
+                        EncounteredVocabStore.recordProducedText(
+                            vault = vault,
+                            sourceId = sourceId,
+                            targetLanguage = targetLanguage,
+                            text = noteText,
+                        )
+                    }
+                }
+            },
+        )
+    }
+}
 
 @Composable
 private fun rememberMeJournalGrammarController(

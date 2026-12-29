@@ -2275,4 +2275,7 @@
     <string name="prosody_mirror_pitch_label" formatted="false">억양 일치</string>
     <string name="prosody_mirror_mic_denied" formatted="false">기기에서 음성을 비교하려면 마이크 접근을 허용해 주세요.</string>
     <string name="prosody_mirror_ram_privacy" formatted="false">메모리에서만 분석 · 저장되거나 전송되지 않음</string>
+    <string name="me_production_prompt_title" formatted="false">전에 본 단어를 써 보세요</string>
+    <string name="me_production_prompt_dismiss_a11y" formatted="false">단어 제안 닫기</string>
+    <string name="me_production_prompt_chip_a11y">메모에 %1$s 사용하기</string>
 </resources>

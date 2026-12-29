@@ -494,6 +494,8 @@ struct SpatialFloorMinus1StageView: View {
     @State private var meTimelineIsAtTop = true
     @State private var inlineMeGrammarEntryID: String?
     @State private var meGrammarSheetTarget: MeGrammarSheetTarget?
+    @State private var readyToProduceWords: [MeProductionPromptWord] = []
+    @State private var meProductionRevision = 0
     var targetLanguage: String? = nil
     var knownLanguage: String? = nil
     var allowCellularDownloads: Bool? = nil
@@ -541,35 +543,7 @@ struct SpatialFloorMinus1StageView: View {
                 )
                 MeSpaceView(
                     store: coordinator.meStore, sanctuaryActive: sanctuaryActive,
-                    callbacks: MeSpaceCallbacks(
-                        onStepLeadingMirror: { coordinator.openMinus1SideRoom(.leadingMirror) },
-                        onStepTrailingAloneTime: { coordinator.openMinus1SideRoom(.trailingAloneTime) },
-                        onOpenPeerChat: { rawPeer in
-                            if let uuid = SpatialShellProjection.resolvePeerUUID(rawPeer, chat: chat) {
-                                coordinator.returnToChatsForNavigation()
-                                callbacks.onOpenPeer(uuid)
-                            }
-                        },
-                        onSelectDirectoryDestination: { coordinator.routeMeDirectoryDestination($0) },
-                        onReturnToChats: { coordinator.jumpToChats() },
-                        onTopPullChanged: { pullDownPt, isAtTop in
-                            coordinator.onTopPullChanged(
-                                pullDistancePt: pullDownPt,
-                                gestureStartedAtTop: isAtTop
-                            )
-                        },
-                        onTopPullRelease: { pullDownPt, velPt, isAtTop in
-                            coordinator.onTopPullReleaseFromMe(
-                                pullDownPt: pullDownPt,
-                                flingVelocityPtPerSec: velPt,
-                                isAtTop: isAtTop,
-                                reduceMotion: reduceMotion
-                            )
-                        },
-                        onTimelineAtTopChanged: { isAtTop in
-                            meTimelineIsAtTop = isAtTop
-                        }
-                    ),
+                    callbacks: makeMeSpaceCallbacks(),
                     wizardView: AnyView(
                         MeFirstRunWizardView(
                             store: coordinator.meStore,
@@ -705,11 +679,116 @@ struct SpatialFloorMinus1StageView: View {
                     }
                 )
                 .accessibilityIdentifier("spatial-floor-minus1-me")
+                .task(id: meProductionTaskKey) {
+                    await reloadReadyToProduceWords()
+                }
             }
         }
         .onChange(of: chat?.profile?.id) { _, _ in
             inlineMeGrammarEntryID = nil
             meGrammarSheetTarget = nil
+            readyToProduceWords = []
+        }
+    }
+
+    private var effectiveMeTargetLanguage: String {
+        targetLanguage ?? coordinator.meStore.engine.targetLanguage
+    }
+
+    private func makeMeSpaceCallbacks() -> MeSpaceCallbacks {
+        MeSpaceCallbacks(
+            onStepLeadingMirror: { coordinator.openMinus1SideRoom(.leadingMirror) },
+            onStepTrailingAloneTime: { coordinator.openMinus1SideRoom(.trailingAloneTime) },
+            onOpenPeerChat: { rawPeer in
+                if let uuid = SpatialShellProjection.resolvePeerUUID(rawPeer, chat: chat) {
+                    coordinator.returnToChatsForNavigation()
+                    callbacks.onOpenPeer(uuid)
+                }
+            },
+            onSelectDirectoryDestination: { coordinator.routeMeDirectoryDestination($0) },
+            onReturnToChats: { coordinator.jumpToChats() },
+            onTopPullChanged: { pullDownPt, isAtTop in
+                coordinator.onTopPullChanged(
+                    pullDistancePt: pullDownPt,
+                    gestureStartedAtTop: isAtTop
+                )
+            },
+            onTopPullRelease: { pullDownPt, velPt, isAtTop in
+                coordinator.onTopPullReleaseFromMe(
+                    pullDownPt: pullDownPt,
+                    flingVelocityPtPerSec: velPt,
+                    isAtTop: isAtTop,
+                    reduceMotion: reduceMotion
+                )
+            },
+            onTimelineAtTopChanged: { isAtTop in
+                meTimelineIsAtTop = isAtTop
+            },
+            productionReflection: MeProductionReflectionConfig(
+                words: readyToProduceWords,
+                onNoteCommitted: { noteText in
+                    recordMeReflectionProduction(noteText: noteText)
+                }
+            )
+        )
+    }
+
+    private var meProductionTaskKey: String {
+        "\(chat?.profile?.id.uuidString ?? "")|\(effectiveMeTargetLanguage)|\(meProductionRevision)"
+    }
+
+    private func reloadReadyToProduceWords() async {
+        guard let chat, let vault = chat.vault else {
+            readyToProduceWords = []
+            return
+        }
+        let targetLang = effectiveMeTargetLanguage
+        let vaultWork = chat.vaultWork
+        let generation = vaultWork.currentGeneration
+        let loaded = try? await vaultWork.run(expectedGeneration: generation) { () -> [MeProductionPromptWord] in
+            let abort: () -> Bool = {
+                Task.isCancelled || vaultWork.isClosed || vaultWork.currentGeneration != generation
+            }
+            guard !abort() else { throw CancellationError() }
+            let entries = SpacedExposureStore.loadAll(vault, shouldAbort: abort)
+            return SpacedExposureStore.wordsReadyToProduce(
+                entries: entries,
+                targetLanguage: targetLang,
+                limit: 3
+            ).map { entry in
+                MeProductionPromptWord(
+                    lemma: entry.lemma,
+                    knownHint: entry.sourceLemma,
+                    seenCount: entry.count
+                )
+            }
+        }
+        guard !Task.isCancelled else { return }
+        readyToProduceWords = loaded ?? []
+    }
+
+    private func recordMeReflectionProduction(noteText: String) {
+        guard let chat, let vault = chat.vault else { return }
+        let targetLang = effectiveMeTargetLanguage
+        let vaultWork = chat.vaultWork
+        let generation = vaultWork.currentGeneration
+        let provenanceID = "me:\(Int64(Date().timeIntervalSince1970 * 1000))"
+        Task {
+            _ = try? await vaultWork.run(expectedGeneration: generation) {
+                let abort: () -> Bool = {
+                    Task.isCancelled || vaultWork.isClosed || vaultWork.currentGeneration != generation
+                }
+                guard !abort() else { throw CancellationError() }
+                try vault.transaction(shouldAbort: abort) {
+                    try SpacedExposureStore.recordProducedWordsInTransaction(
+                        vault,
+                        targetLanguage: targetLang,
+                        text: noteText,
+                        provenanceID: provenanceID
+                    )
+                }
+            }
+            meProductionRevision &+= 1
         }
     }
 

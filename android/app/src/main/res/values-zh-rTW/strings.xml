@@ -2275,4 +2275,7 @@
     <string name="prosody_mirror_pitch_label" formatted="false">音高比對</string>
     <string name="prosody_mirror_mic_denied" formatted="false">請允許存取麥克風，以在裝置本機比對發音。</string>
     <string name="prosody_mirror_ram_privacy" formatted="false">僅在記憶體中分析 · 絕不儲存或傳送</string>
+    <string name="me_production_prompt_title" formatted="false">試著用一個你見過的詞</string>
+    <string name="me_production_prompt_dismiss_a11y" formatted="false">關閉詞語提示</string>
+    <string name="me_production_prompt_chip_a11y">在筆記中使用 %1$s</string>
 </resources>

@@ -2292,4 +2292,7 @@
     <string name="prosody_mirror_pitch_label" formatted="false">Tonverlauf</string>
     <string name="prosody_mirror_mic_denied" formatted="false">Erlaube den Mikrofonzugriff, um deine Stimme lokal zu vergleichen.</string>
     <string name="prosody_mirror_ram_privacy" formatted="false">Nur im Arbeitsspeicher analysiert · nie gespeichert oder gesendet</string>
+    <string name="me_production_prompt_title" formatted="false">Nutze ein Wort, das du gesehen hast</string>
+    <string name="me_production_prompt_dismiss_a11y" formatted="false">Wortvorschlag ausblenden</string>
+    <string name="me_production_prompt_chip_a11y">%1$s in deiner Notiz verwenden</string>
 </resources>

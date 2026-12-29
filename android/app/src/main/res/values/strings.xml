@@ -2373,4 +2373,7 @@
     <string name="grammar_packs_remove_confirm" formatted="false">Remove</string>
     <string name="grammar_packs_cancel" formatted="false">Cancel</string>
     <string name="grammar_packs_pinch_a11y" formatted="false">Pinch or tap to zoom grammar breakdown</string>
+    <string name="me_production_prompt_title" formatted="false">Try using a word you’ve seen</string>
+    <string name="me_production_prompt_dismiss_a11y" formatted="false">Dismiss word prompt</string>
+    <string name="me_production_prompt_chip_a11y">Use %1$s in your note</string>
 </resources>

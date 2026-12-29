@@ -2275,4 +2275,7 @@
     <string name="prosody_mirror_pitch_label" formatted="false">ピッチ一致</string>
     <string name="prosody_mirror_mic_denied" formatted="false">端末内で発音を比較するにはマイクへのアクセスを許可してください。</string>
     <string name="prosody_mirror_ram_privacy" formatted="false">メモリ内のみで解析 · 保存や送信は一切されません</string>
+    <string name="me_production_prompt_title" formatted="false">見かけた言葉を使ってみよう</string>
+    <string name="me_production_prompt_dismiss_a11y" formatted="false">言葉のヒントを閉じる</string>
+    <string name="me_production_prompt_chip_a11y">メモに %1$s を使う</string>
 </resources>

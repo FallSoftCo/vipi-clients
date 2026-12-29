@@ -129,6 +129,69 @@ struct LanguageProductionWave1Tests {
         #expect(good.rhythmMatch > 0.85)
     }
 
+    @Test("Me reflection prompt insertion matches Android and graduates words on note commit")
+    func meReflectionInsertionAndGraduation() throws {
+        #expect(MeProductionReflectionPolicy.insertWord("madrugada", into: "") == "madrugada ")
+        #expect(MeProductionReflectionPolicy.insertWord(" madrugada ", into: "   ") == "madrugada ")
+        #expect(MeProductionReflectionPolicy.insertWord("madrugada", into: "Hoy de") == "Hoy de madrugada ")
+        #expect(MeProductionReflectionPolicy.insertWord("madrugada", into: "Hoy de ") == "Hoy de madrugada ")
+        #expect(MeProductionReflectionPolicy.insertWord("   ", into: "Hoy") == "Hoy")
+
+        let (vault, dir, _) = try openTempVault()
+        defer {
+            try? vault.close()
+            try? FileManager.default.removeItem(at: dir)
+        }
+        let word = WordReplacement(start: 0, length: 4, source: "dawn", target: "madrugada", reading: nil)
+        for i in 1...4 {
+            try vault.transaction {
+                try SpacedExposureStore.recordChatEncountersInTransaction(
+                    vault,
+                    sourceLanguage: "en",
+                    targetLanguage: "es",
+                    words: [word],
+                    messageID: "me-seed-\(i)",
+                    now: TimeInterval(10_000 + i * 100)
+                )
+            }
+        }
+        #expect(
+            SpacedExposureStore.wordsReadyToProduce(
+                entries: SpacedExposureStore.loadAll(vault),
+                targetLanguage: "es",
+                limit: 3
+            ).isEmpty
+        )
+        try vault.transaction {
+            try SpacedExposureStore.recordChatEncountersInTransaction(
+                vault,
+                sourceLanguage: "en",
+                targetLanguage: "es",
+                words: [word],
+                messageID: "me-seed-5",
+                now: 10_500
+            )
+        }
+        let readyBefore = SpacedExposureStore.wordsReadyToProduce(
+            entries: SpacedExposureStore.loadAll(vault),
+            targetLanguage: "es",
+            limit: 3
+        )
+        #expect(readyBefore.map(\.lemma) == ["madrugada"])
+        #expect(readyBefore.first?.sourceLemma == "dawn")
+
+        SpacedExposureStore.recordProducedWords(
+            vault: vault,
+            targetLanguage: "es",
+            text: "Me desperté de madrugada para estudiar",
+            provenanceID: "me:9001",
+            now: 20_000
+        )
+        let after = SpacedExposureStore.loadAll(vault)
+        #expect(SpacedExposureStore.wordsReadyToProduce(entries: after, targetLanguage: "es", limit: 3).isEmpty)
+        #expect(after.first { $0.lemma == "madrugada" }?.producedCount == 1)
+    }
+
     private func synthesizeSweep(startHz: Double, endHz: Double, durationSec: Double) -> [Int16] {
         let sr = 16_000.0
         let count = Int((durationSec * sr).rounded())

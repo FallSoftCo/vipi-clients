@@ -2292,4 +2292,7 @@
     <string name="prosody_mirror_pitch_label" formatted="false">Entonación</string>
     <string name="prosody_mirror_mic_denied" formatted="false">Permite el acceso al micrófono para comparar tu voz en el dispositivo.</string>
     <string name="prosody_mirror_ram_privacy" formatted="false">Analizado solo en memoria · nunca se guarda ni se envía</string>
+    <string name="me_production_prompt_title" formatted="false">Prueba a usar una palabra que ya viste</string>
+    <string name="me_production_prompt_dismiss_a11y" formatted="false">Ocultar sugerencia de palabras</string>
+    <string name="me_production_prompt_chip_a11y">Usar %1$s en tu nota</string>
 </resources>

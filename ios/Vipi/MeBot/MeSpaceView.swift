@@ -12,6 +12,7 @@ struct MeSpaceCallbacks: Sendable {
     var onTopPullRelease:
         (@MainActor @Sendable (_ pullDownPt: Int, _ flingVelocityPtPerSec: Int, _ isAtTop: Bool) -> Bool)?
     var onTimelineAtTopChanged: (@MainActor @Sendable (_ isAtTop: Bool) -> Void)?
+    var productionReflection: MeProductionReflectionConfig? = nil
 }
 
 private struct MeScrollMetrics: Equatable {
@@ -39,6 +40,7 @@ struct MeSpaceView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
     @State private var draftText = ""
+    @State private var dismissedProductionPrompt = false
     @State private var activeTopOverscrollPt = 0
     @State private var timelineIsAtTop = true
     @FocusState private var composerFocused: Bool
@@ -90,6 +92,23 @@ struct MeSpaceView: View {
                         horizonAnchorPill
                     }
                     timelineSection
+                    if !dismissedProductionPrompt,
+                        store.composerMode == .note,
+                        let reflection = callbacks.productionReflection,
+                        !reflection.words.isEmpty
+                    {
+                        MeProductionReflectionStrip(
+                            words: reflection.words,
+                            colors: colors,
+                            onSelectWord: { word in
+                                draftText = MeProductionReflectionPolicy.insertWord(word, into: draftText)
+                                composerFocused = true
+                            },
+                            onDismiss: {
+                                dismissedProductionPrompt = true
+                            }
+                        )
+                    }
                     floatingPillComposer
                 }
                 .offset(y: reduceMotion ? 0 : topPullFraction * 28)
@@ -416,6 +435,7 @@ struct MeSpaceView: View {
             _ = store.submitChecklist(items)
         } else {
             _ = store.processTurn(trimmed)
+            callbacks.productionReflection?.onNoteCommitted(trimmed)
         }
         draftText = ""
     }

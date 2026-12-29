@@ -2,6 +2,7 @@ package co.fallsoft.vipi.immersion
 
 import co.fallsoft.vipi.chat.LiveComposerLensController
 import co.fallsoft.vipi.crypto.VaultStore
+import co.fallsoft.vipi.mebot.insertMeReflectionWord
 import co.fallsoft.vipi.pronunciation.ProsodyMirrorCore
 import co.fallsoft.vipi.readings.FullMessageReading
 import java.util.UUID
@@ -351,6 +352,56 @@ class LanguageProductionWave1UnitTest {
             goodMatch.pitchMatch - badMatch.pitchMatch > 0.30,
         )
         assertTrue(goodMatch.rhythmMatch > 0.85)
+    }
+
+    @Test
+    fun meReflectionWordInsertionAndZeroLlmGraduationLoop() {
+        assertEquals("madrugada ", insertMeReflectionWord("", "madrugada"))
+        assertEquals("madrugada ", insertMeReflectionWord("   ", " madrugada "))
+        assertEquals("Hoy de madrugada ", insertMeReflectionWord("Hoy de", "madrugada"))
+        assertEquals("Hoy de madrugada ", insertMeReflectionWord("Hoy de ", "madrugada"))
+        assertEquals("Hoy", insertMeReflectionWord("Hoy", "   "))
+
+        val vault = InMemoryVault()
+        for (i in 1..4) {
+            vault.transaction {
+                EncounteredVocabStore.recordEncountersInTransaction(
+                    vault = vault,
+                    sourceId = "chat:$i",
+                    entries = listOf("es" to "madrugada"),
+                    nowMs = 1_000_000L + i * 1_000L,
+                )
+            }
+        }
+        // Below familiarity threshold (5), word stays receptive-only and is not nudged yet.
+        assertTrue(EncounteredVocabStore.readReadyToProduce(vault, "es", limit = 3).isEmpty())
+
+        vault.transaction {
+            EncounteredVocabStore.recordEncountersInTransaction(
+                vault = vault,
+                sourceId = "chat:5",
+                entries = listOf("es" to "madrugada"),
+                nowMs = 1_005_000L,
+            )
+        }
+        val ready = EncounteredVocabStore.readReadyToProduce(vault, "es", limit = 3)
+        assertEquals(listOf("madrugada"), ready.map { it.lemma })
+
+        // Committing a "-1 Me" note using the prompted word graduates it out of readyToProduce.
+        assertTrue(
+            EncounteredVocabStore.recordProducedText(
+                vault = vault,
+                sourceId = "me:9001",
+                targetLanguage = "es",
+                text = "Me desperté de madrugada para estudiar",
+                nowMs = 2_000_000L,
+            )
+        )
+        assertTrue(EncounteredVocabStore.readReadyToProduce(vault, "es", limit = 3).isEmpty())
+        val updated =
+            EncounteredVocabStore.readEncounters(vault, "es", listOf("madrugada"))["madrugada"]
+        assertNotNull(updated)
+        assertEquals(1, updated!!.producedCount)
     }
 
     private fun synthesizeSweepNormalized(

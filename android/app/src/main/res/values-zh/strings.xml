@@ -2275,4 +2275,7 @@
     <string name="prosody_mirror_pitch_label" formatted="false">音高匹配</string>
     <string name="prosody_mirror_mic_denied" formatted="false">请允许访问麦克风以在设备本地对比发音。</string>
     <string name="prosody_mirror_ram_privacy" formatted="false">仅在内存中分析 · 永不保存或发送</string>
+    <string name="me_production_prompt_title" formatted="false">试着用一个你见过的词</string>
+    <string name="me_production_prompt_dismiss_a11y" formatted="false">关闭词语提示</string>
+    <string name="me_production_prompt_chip_a11y">在笔记中使用 %1$s</string>
 </resources>

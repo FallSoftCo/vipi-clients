@@ -2364,4 +2364,7 @@
     <string name="prosody_mirror_pitch_label" formatted="false">تطابق النبرة</string>
     <string name="prosody_mirror_mic_denied" formatted="false">اسمح بالوصول إلى الميكروفون لمقارنة صوتك على الجهاز.</string>
     <string name="prosody_mirror_ram_privacy" formatted="false">يُحلَّل في الذاكرة فقط · لا يُحفظ ولا يُرسل</string>
+    <string name="me_production_prompt_title" formatted="false">جرّب استخدام كلمة رأيتها من قبل</string>
+    <string name="me_production_prompt_dismiss_a11y" formatted="false">إخفاء اقتراح الكلمات</string>
+    <string name="me_production_prompt_chip_a11y">استخدم %1$s في ملاحظتك</string>
 </resources>

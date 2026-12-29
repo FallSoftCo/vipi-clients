@@ -2292,4 +2292,7 @@
     <string name="prosody_mirror_pitch_label" formatted="false">Mlio wa sauti</string>
     <string name="prosody_mirror_mic_denied" formatted="false">Ruhusu maikrofoni ili kulinganisha sauti yako kwenye kifaa.</string>
     <string name="prosody_mirror_ram_privacy" formatted="false">Huchanganuliwa kwenye kumbukumbu pekee · haihifadhiwi wala kutumwa</string>
+    <string name="me_production_prompt_title" formatted="false">Jaribu kutumia neno ulilokwisha ona</string>
+    <string name="me_production_prompt_dismiss_a11y" formatted="false">Funga pendekezo la maneno</string>
+    <string name="me_production_prompt_chip_a11y">Tumia %1$s kwenye dokezo lako</string>
 </resources>

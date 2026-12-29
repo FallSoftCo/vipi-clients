@@ -93,6 +93,7 @@ data class MeSpaceCallbacks(
     val onSelectDirectoryDestination: (MeDirectoryDestination) -> Unit = {},
     val onReturnToChats: (() -> Unit)? = null,
     val journalGrammarHooks: MeJournalGrammarHooks? = null,
+    val productionReflection: MeProductionReflectionConfig? = null,
 )
 
 /** Host-injected Grammar pinch-zoom & inline `1×` hooks (keeps `mebot` strictly DAG-clean). */
@@ -146,6 +147,8 @@ fun MeSpaceScreen(
         )
 
     val showingWizard = store.shouldPresentSetupWizard && wizardContent != null
+    var draftText by rememberSaveable { mutableStateOf("") }
+    var dismissedProductionPrompt by rememberSaveable { mutableStateOf(false) }
     Box(modifier = modifier.fillMaxSize().background(colors.canvas).background(grainBrush)) {
         if (showingWizard) {
             wizardContent()
@@ -206,15 +209,37 @@ fun MeSpaceScreen(
                     modifier = Modifier.weight(1f),
                 )
 
+                val reflection = callbacks.productionReflection
+                if (
+                    !dismissedProductionPrompt &&
+                        store.composerMode == MeComposerMode.NOTE &&
+                        reflection != null &&
+                        reflection.words.isNotEmpty()
+                ) {
+                    MeProductionReflectionStrip(
+                        words = reflection.words,
+                        colors = colors,
+                        onSelectWord = { word ->
+                            draftText = insertMeReflectionWord(draftText, word)
+                        },
+                        onDismiss = { dismissedProductionPrompt = true },
+                    )
+                }
+
                 MeSpaceFloatingPillComposer(
                     store = store,
                     colors = colors,
+                    draftText = draftText,
+                    onDraftChange = { draftText = it },
                     onToggleMode = {
                         VipiHaptics.selectionTick(view)
                         val next =
                             if (store.composerMode == MeComposerMode.CHECKLIST) MeComposerMode.NOTE
                             else MeComposerMode.CHECKLIST
                         store.setComposerModeValue(next)
+                    },
+                    onNoteCommitted = { noteText ->
+                        callbacks.productionReflection?.onNoteCommitted?.invoke(noteText)
                     },
                     onCommitted = { VipiHaptics.sendCommit(view) },
                 )
@@ -798,10 +823,12 @@ private fun MeSpacePromptInlineBlock(
 private fun MeSpaceFloatingPillComposer(
     store: MeSpaceStore,
     colors: MeThemeResolvedColors,
+    draftText: String,
+    onDraftChange: (String) -> Unit,
     onToggleMode: () -> Unit,
+    onNoteCommitted: (String) -> Unit,
     onCommitted: () -> Unit,
 ) {
-    var draftText by rememberSaveable { mutableStateOf("") }
     val isChecklist = store.composerMode == MeComposerMode.CHECKLIST
     val toggleA11y = stringResource(R.string.me_toggle_checklist_a11y)
     val sendA11y = stringResource(R.string.me_composer_send_action)
@@ -851,7 +878,7 @@ private fun MeSpaceFloatingPillComposer(
 
             TextField(
                 value = draftText,
-                onValueChange = { draftText = it },
+                onValueChange = onDraftChange,
                 placeholder = { Text(placeholderText, color = colors.secondaryInk) },
                 modifier = Modifier.weight(1f),
                 colors =
@@ -890,8 +917,9 @@ private fun MeSpaceFloatingPillComposer(
                                     store.submitChecklist(lines)
                                 } else {
                                     store.processTurn(current)
+                                    onNoteCommitted(current)
                                 }
-                                draftText = ""
+                                onDraftChange("")
                                 onCommitted()
                             }
                         },
