@@ -33,8 +33,8 @@ However, routing non-English pairs `X → Y` through an English hub (`X → en �
 
 ### Full 65-Language Matrix Storage Projection
 - Unordered bidirectional pairs across all 65 languages: `C(65, 2) = 2,080` pairs (`4,160` ordered directions).
-- Projected total CDN storage (gzipped): `2,080 × ~300 KB ≈ 625 MB` (**comfortably under 1 GB total CDN storage!**).
-- Projected on-device storage per user: users install only their active conversation pairs (typically 1–3 pairs = **~0.7–2.2 MB raw**).
+- Projected total CDN storage (gzipped, empirically calibrated from all 30 Tier-1 pairs averaging `369 KB` gzipped): `2,080 × 369 KB ≈ 750 MiB` (`0.73 GiB`, **comfortably under 1 GB total CDN storage!**).
+- Projected on-device storage per user: users install only their active conversation pairs (typically 1–3 pairs = **~0.8–2.5 MB raw**).
 
 ### iOS Notification Service Extension (`< 24 MB`) Memory Safety
 - `Vsl2PairPackReader` opens files via `Data(contentsOf: url, options: .mappedIfSafe)` on iOS and `FileChannel.map(READ_ONLY)` on Android.
@@ -52,10 +52,10 @@ All multi-byte integers are **little-endian** with zero implicit padding.
 |---:|---:|---|---|---|
 | 0 | 4 | `char[4]` | `magic` | Exact ASCII bytes `"VSL2"` (`0x56 0x53 0x4C 0x32`) |
 | 4 | 2 | `u16` | `version` | Format version: strictly `2` |
-| 6 | 2 | `u16` | `flags` | Pack flags: bit 0 = `PACK_FLAG_DIRECT_REFINED` (`1 << 0`), bits 1..15 reserved (`0`) |
-| 8 | 8 | `char[8]` | `lang_a` | Canonical lowercase ISO code of language A, NUL-padded (`lang_a < lang_b` strictly!) |
-| 16 | 8 | `char[8]` | `lang_b` | Canonical lowercase ISO code of language B, NUL-padded (`lang_a < lang_b` strictly!) |
-| 24 | 4 | `u32` | `ab_off` | Byte offset to sorted `A → B` record array (`>= 64`) |
+| 6 | 2 | `u16` | `flags` | Pack flags: bit 0 = `PACK_FLAG_DIRECT_REFINED` (`1 << 0`); bits 1..15 MUST be `0` (rejected if non-zero) |
+| 8 | 8 | `char[8]` | `lang_a` | Canonical lowercase ISO code of language A, trailing-NUL-padded only (interior NULs rejected; `lang_a < lang_b` strictly!) |
+| 16 | 8 | `char[8]` | `lang_b` | Canonical lowercase ISO code of language B, trailing-NUL-padded only (interior NULs rejected; `lang_a < lang_b` strictly!) |
+| 24 | 4 | `u32` | `ab_off` | Byte offset to sorted `A → B` record array (`>= 64`, strictly disjoint from `ba` when both non-empty) |
 | 28 | 4 | `u32` | `ab_count` | Number of 32-byte records in `A → B` table |
 | 32 | 4 | `u32` | `ba_off` | Byte offset to sorted `B → A` record array |
 | 36 | 4 | `u32` | `ba_count` | Number of 32-byte records in `B → A` table |

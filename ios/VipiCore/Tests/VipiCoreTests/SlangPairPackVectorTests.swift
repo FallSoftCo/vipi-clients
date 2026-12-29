@@ -72,10 +72,24 @@ final class SlangPairPackVectorTests: XCTestCase {
         }
     }
 
+    private struct Vsl1VectorFile: Decodable {
+        let packs: [String: Vsl1PackVector]
+    }
+
+    private struct Vsl1PackVector: Decodable {
+        let base64: String
+    }
+
     private func loadPairVectors() throws -> PairVectorFile {
         let url = Self.repoRoot.appendingPathComponent("qa/protocol/slang-pair-vectors-v2.json")
         let data = try Data(contentsOf: url)
         return try JSONDecoder().decode(PairVectorFile.self, from: data)
+    }
+
+    private func loadVsl1Vectors() throws -> Vsl1VectorFile {
+        let url = Self.repoRoot.appendingPathComponent("qa/protocol/slang-norm-vectors-v1.json")
+        let data = try Data(contentsOf: url)
+        return try JSONDecoder().decode(Vsl1VectorFile.self, from: data)
     }
 
     private static func hex32(_ value: UInt32) -> String {
@@ -159,6 +173,31 @@ final class SlangPairPackVectorTests: XCTestCase {
                 }
             }
 
+            // Reserved pack-level header flag bit (bit 1) must fail
+            var badPackFlags = data
+            badPackFlags[6] = 0x03
+            XCTAssertThrowsError(try Vsl2PairPackReader(data: badPackFlags)) { error in
+                XCTAssertEqual(error as? Vsl2Error, .nonZeroReservedPackFlags(0x0003))
+            }
+
+            // Interior-NUL garbage in langA must fail
+            var badInteriorNul = data
+            badInteriorNul[12] = 0x78
+            XCTAssertThrowsError(try Vsl2PairPackReader(data: badInteriorNul)) { error in
+                guard case Vsl2Error.invalidLanguagePair = error else {
+                    return XCTFail("Expected invalidLanguagePair, got \(error)")
+                }
+            }
+
+            // Overlapping ab/ba byte ranges must fail (point ba_off to ab_off)
+            var overlapping = data
+            for i in 0..<4 {
+                overlapping[32 + i] = overlapping[24 + i]
+            }
+            XCTAssertThrowsError(try Vsl2PairPackReader(data: overlapping)) { error in
+                XCTAssertEqual(error as? Vsl2Error, .overlappingTables)
+            }
+
             // Truncated header
             XCTAssertThrowsError(try Vsl2PairPackReader(data: data.prefix(32))) { error in
                 XCTAssertEqual(error as? Vsl2Error, .tooShort(32))
@@ -198,6 +237,36 @@ final class SlangPairPackVectorTests: XCTestCase {
                 XCTAssertEqual(actual, .passthrough, tc.id)
             }
         }
+
+        // Verify genuine VSL2 -> VSL1 two-hop and Sec 2 fallback when VSL2 is absent or misses
+        let v1File = try loadVsl1Vectors()
+        let esV1 = try Vsl1PackReader(
+            data: try XCTUnwrap(Data(base64Encoded: try XCTUnwrap(v1File.packs["es"]?.base64)))
+        )
+        let frV1 = try Vsl1PackReader(
+            data: try XCTUnwrap(Data(base64Encoded: try XCTUnwrap(v1File.packs["fr"]?.base64)))
+        )
+        let v1Provider: (String) -> Vsl1PackReader? = { ["es": esV1, "fr": frV1][$0] }
+
+        // es -> fr is NOT installed in VSL2 `readers`, so augmenter falls back to VSL1 two-hop
+        let fallbackTwoHop = SlangTranslationAugmenter.augment(
+            sourceLang: "es",
+            targetLang: "fr",
+            text: "no mames",
+            pairPackProvider: pairProvider,
+            packProvider: v1Provider
+        )
+        XCTAssertEqual(fallbackTwoHop, .directBypass("pas question", gloss: "disbelief"))
+
+        // es -> pt IS installed in VSL2 `readers`, and VSL2 miss falls back to VSL1 Sec 2 rewrite
+        let fallbackSec2 = SlangTranslationAugmenter.augment(
+            sourceLang: "es",
+            targetLang: "pt",
+            text: "ntp, nos vemos",
+            pairPackProvider: pairProvider,
+            packProvider: v1Provider
+        )
+        XCTAssertEqual(fallbackSec2, .canonicalizedForNMT("no te preocupes, nos vemos"))
 
         // Verify LRU mmap lookup provider with temp directory
         let tmpDir = FileManager.default.temporaryDirectory
@@ -263,6 +332,27 @@ final class SlangPairPackVectorTests: XCTestCase {
             with: "pairs/hi-ta/../evil.vsl2.gz"
         )
         XCTAssertNil(SlangPairCatalogParser.parseOrNil(Data(badPath.utf8)))
+
+        let badDigest = json.replacingOccurrences(
+            of: "pairs/hi-ta/pair-hi-ta-v2-abcdef01.vsl2.gz",
+            with: "pairs/hi-ta/pair-hi-ta-v2-ABCD1234.vsl2.gz"
+        )
+        XCTAssertNil(SlangPairCatalogParser.parseOrNil(Data(badDigest.utf8)))
+
+        let badExtraSlash = json.replacingOccurrences(
+            of: "pairs/hi-ta/pair-hi-ta-v2-abcdef01.vsl2.gz",
+            with: "pairs/hi-ta/pair-hi-ta-v2-abcd/ef01.vsl2.gz"
+        )
+        XCTAssertNil(SlangPairCatalogParser.parseOrNil(Data(badExtraSlash.utf8)))
+
+        let badUpperSha = json.replacingOccurrences(of: shaA, with: shaA.uppercased())
+        XCTAssertNil(SlangPairCatalogParser.parseOrNil(Data(badUpperSha.utf8)))
+
+        let badDirectionCount = json.replacingOccurrences(
+            of: "\"direction_count\": 2",
+            with: "\"direction_count\": 3"
+        )
+        XCTAssertNil(SlangPairCatalogParser.parseOrNil(Data(badDirectionCount.utf8)))
     }
 
     func testRealRepoPairsCatalogV2ContainsAllTier1Pairs() throws {
@@ -272,7 +362,11 @@ final class SlangPairPackVectorTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(catalog.pairCount, 30)
         XCTAssertEqual(catalog.directionCount, catalog.pairCount * 2)
 
-        for (a, b) in [("ja", "ko"), ("hi", "ta"), ("ml", "ta"), ("es", "pt"), ("ar", "tr"), ("id", "ms"), ("de", "nl"), ("ru", "uk")] {
+        let probes = [
+            ("ja", "ko"), ("hi", "ta"), ("ml", "ta"), ("es", "pt"),
+            ("ar", "tr"), ("id", "ms"), ("de", "nl"), ("ru", "uk")
+        ]
+        for (a, b) in probes {
             let fwd = try XCTUnwrap(catalog.pack(for: a, and: b), "Missing \(a)-\(b)")
             let rev = try XCTUnwrap(catalog.pack(for: b, and: a), "Missing reverse \(b)-\(a)")
             XCTAssertEqual(fwd, rev)

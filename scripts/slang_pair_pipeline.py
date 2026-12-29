@@ -445,6 +445,9 @@ def merge_and_compile_pair(
     pair_dist.mkdir(parents=True, exist_ok=True)
     gz_name = Path(meta["remote_path"]).name
     raw_name = gz_name.removesuffix(".gz")
+    for stale in pair_dist.glob(f"pair-{canon_pair}-v2-*.vsl2*"):
+        if stale.name not in (raw_name, gz_name):
+            stale.unlink()
     (pair_dist / raw_name).write_bytes(raw)
     (pair_dist / gz_name).write_bytes(gz)
 
@@ -505,10 +508,14 @@ def main() -> int:
     )
     p_merge.add_argument("--dist-dir", type=Path, required=True)
     p_merge.add_argument("--min-cultural", type=int, default=150)
+    p_merge.add_argument("--tier", type=int, default=1)
 
     args = parser.parse_args()
-    if args.pairs.strip().lower() == "tier1":
+    raw_pairs = args.pairs.strip().lower()
+    if raw_pairs == "tier1":
         pair_list = [f"{a}-{b}" for a, b, _ in PAIR_BUILD.FLAGSHIP_TIER1_PAIRS]
+    elif raw_pairs == "tier2":
+        pair_list = [f"{a}-{b}" for a, b, _ in PAIR_BUILD.TIER2_PAIRS]
     else:
         pair_list = [p.strip().lower() for p in args.pairs.split(",") if p.strip()]
 
@@ -530,6 +537,7 @@ def main() -> int:
                 args.work_dir,
                 args.overlays_dir,
                 args.dist_dir,
+                tier=args.tier,
                 min_cultural=args.min_cultural,
             )
             for pid in pair_list

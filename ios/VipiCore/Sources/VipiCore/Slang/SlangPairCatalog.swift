@@ -143,6 +143,7 @@ public struct SlangPairCatalog: Codable, Equatable, Sendable {
     public let totalGzipBytes: Int64
     public let totalRawBytes: Int64
     public let pairs: [SlangPairPackSpec]
+    private let pairsByKey: [String: SlangPairPackSpec]
 
     public init(
         schema: String,
@@ -162,6 +163,10 @@ public struct SlangPairCatalog: Codable, Equatable, Sendable {
         self.totalGzipBytes = totalGzipBytes
         self.totalRawBytes = totalRawBytes
         self.pairs = pairs
+        self.pairsByKey = Dictionary(
+            pairs.map { ($0.pair, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
     }
 
     enum CodingKeys: String, CodingKey {
@@ -175,9 +180,48 @@ public struct SlangPairCatalog: Codable, Equatable, Sendable {
         case pairs
     }
 
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let schema = try c.decode(String.self, forKey: .schema)
+        let version = try c.decode(Int.self, forKey: .version)
+        let generatedAt = try c.decodeIfPresent(String.self, forKey: .generatedAt)
+        let pairCount = try c.decode(Int.self, forKey: .pairCount)
+        let directionCount = try c.decode(Int.self, forKey: .directionCount)
+        let totalGzipBytes = try c.decode(Int64.self, forKey: .totalGzipBytes)
+        let totalRawBytes = try c.decode(Int64.self, forKey: .totalRawBytes)
+        let pairs = try c.decode([SlangPairPackSpec].self, forKey: .pairs)
+        self.schema = schema
+        self.version = version
+        self.generatedAt = generatedAt
+        self.pairCount = pairCount
+        self.directionCount = directionCount
+        self.totalGzipBytes = totalGzipBytes
+        self.totalRawBytes = totalRawBytes
+        self.pairs = pairs
+        var index: [String: SlangPairPackSpec] = [:]
+        index.reserveCapacity(pairs.count)
+        for spec in pairs where index[spec.pair] == nil {
+            index[spec.pair] = spec
+        }
+        self.pairsByKey = index
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(schema, forKey: .schema)
+        try c.encode(version, forKey: .version)
+        try c.encodeIfPresent(generatedAt, forKey: .generatedAt)
+        try c.encode(pairCount, forKey: .pairCount)
+        try c.encode(directionCount, forKey: .directionCount)
+        try c.encode(totalGzipBytes, forKey: .totalGzipBytes)
+        try c.encode(totalRawBytes, forKey: .totalRawBytes)
+        try c.encode(pairs, forKey: .pairs)
+    }
+
+    /// Looks up a pair pack spec in O(1) time by canonical unordered language pair.
     public func pack(for lang1: String, and lang2: String) -> SlangPairPackSpec? {
         guard let key = SlangPairCatalogParser.canonicalPairId(lang1, lang2) else { return nil }
-        return pairs.first { $0.pair == key }
+        return pairsByKey[key]
     }
 }
 
@@ -205,7 +249,8 @@ public enum SlangPairCatalogParser {
         guard let catalog = try? JSONDecoder().decode(SlangPairCatalog.self, from: data),
             catalog.schema == expectedSchema,
             catalog.version == 2,
-            catalog.pairCount == catalog.pairs.count
+            catalog.pairCount == catalog.pairs.count,
+            catalog.directionCount == catalog.pairCount * 2
         else { return nil }
         var seen = Set<String>()
         for spec in catalog.pairs {
@@ -230,20 +275,22 @@ public enum SlangPairCatalogParser {
     }
 
     private static func isSafeRelativePath(_ path: String, pair: String) -> Bool {
-        guard !path.isEmpty, !path.hasPrefix("/"),
-            !path.contains(".."), !path.contains("//"),
-            !path.contains("://"), !path.contains("\\"),
-            !path.contains("?"), !path.contains("#"),
-            path.hasPrefix("pairs/\(pair)/pair-\(pair)-v2-"),
-            path.hasSuffix(".vsl2.gz")
+        let prefix = "pairs/\(pair)/pair-\(pair)-v2-"
+        let suffix = ".vsl2.gz"
+        guard path.count == prefix.count + 8 + suffix.count,
+            path.hasPrefix(prefix),
+            path.hasSuffix(suffix)
         else { return false }
-        return true
+        let digestStart = path.index(path.startIndex, offsetBy: prefix.count)
+        let digestEnd = path.index(path.endIndex, offsetBy: -suffix.count)
+        return path[digestStart..<digestEnd].utf8.allSatisfy { isLowerHex($0) }
     }
 
     private static func isHexSHA256(_ value: String) -> Bool {
-        value.count == 64
-            && value.utf8.allSatisfy { b in
-                (0x30...0x39).contains(b) || (0x61...0x66).contains(b) || (0x41...0x46).contains(b)
-            }
+        value.count == 64 && value.utf8.allSatisfy { isLowerHex($0) }
+    }
+
+    private static func isLowerHex(_ byte: UInt8) -> Bool {
+        (0x30...0x39).contains(byte) || (0x61...0x66).contains(byte)
     }
 }

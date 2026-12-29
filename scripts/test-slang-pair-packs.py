@@ -177,10 +177,26 @@ class TestVsl2BinaryCodec(unittest.TestCase):
         bad[-1] ^= 0xFF
         with self.assertRaises(ValueError):
             Vsl2PairPack(bytes(bad))
-        # Non-canonical lang_a >= lang_b in header (recomputed CRC)
+        # Non-canonical lang_a >= lang_b in header
         bad = bytearray(raw)
         bad[8:16] = b"ta\x00\x00\x00\x00\x00\x00"
         bad[16:24] = b"hi\x00\x00\x00\x00\x00\x00"
+        with self.assertRaises(ValueError):
+            Vsl2PairPack(bytes(bad))
+        # Reserved pack-level header flag bit (bit 1) rejected
+        bad = bytearray(raw)
+        struct.pack_into("<H", bad, 6, 1 << 1)
+        with self.assertRaises(ValueError):
+            Vsl2PairPack(bytes(bad))
+        # Interior-NUL trailing garbage in lang_a rejected
+        bad = bytearray(raw)
+        bad[8:16] = b"hi\x00x\x00\x00\x00\x00"
+        with self.assertRaises(ValueError):
+            Vsl2PairPack(bytes(bad))
+        # Overlapping ab/ba byte ranges rejected
+        bad = bytearray(raw)
+        ab_off = struct.unpack_from("<I", bad, 24)[0]
+        struct.pack_into("<I", bad, 32, ab_off)  # point ba_off right on top of ab_off
         with self.assertRaises(ValueError):
             Vsl2PairPack(bytes(bad))
 

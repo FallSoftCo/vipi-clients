@@ -96,6 +96,84 @@ FLAGSHIP_TIER1_PAIRS: tuple[tuple[str, str, str], ...] = (
     ("de", "it", "euro_slavic"),
 )
 
+# Canonical Milestone 2 Tier-2 high-impact bidirectional pairs (70 new pairs -> 100 total = 200 directions).
+TIER2_PAIRS: tuple[tuple[str, str, str], ...] = (
+    # South Asian (9)
+    ("bn", "ta", "south_asian"),
+    ("ml", "te", "south_asian"),
+    ("kn", "ml", "south_asian"),
+    ("kn", "te", "south_asian"),
+    ("mr", "ta", "south_asian"),
+    ("bn", "ur", "south_asian"),
+    ("mr", "ur", "south_asian"),
+    ("gu", "mr", "south_asian"),
+    ("gu", "ur", "south_asian"),
+    # SE Asian & East Asian cross-regional (13)
+    ("id", "tl", "se_east_asian"),
+    ("ms", "tl", "se_east_asian"),
+    ("th", "vi", "se_east_asian"),
+    ("id", "th", "se_east_asian"),
+    ("id", "vi", "se_east_asian"),
+    ("id", "zh", "se_east_asian"),
+    ("ms", "zh", "se_east_asian"),
+    ("ja", "th", "se_east_asian"),
+    ("ja", "vi", "se_east_asian"),
+    ("ko", "vi", "se_east_asian"),
+    ("ko", "th", "se_east_asian"),
+    ("id", "ja", "se_east_asian"),
+    ("id", "ko", "se_east_asian"),
+    # Romance & European (24)
+    ("es", "nl", "romance_euro"),
+    ("fr", "nl", "romance_euro"),
+    ("it", "pt", "romance_euro"),
+    ("ca", "fr", "romance_euro"),
+    ("ca", "it", "romance_euro"),
+    ("es", "gl", "romance_euro"),
+    ("gl", "pt", "romance_euro"),
+    ("es", "eu", "romance_euro"),
+    ("fr", "ro", "romance_euro"),
+    ("it", "ro", "romance_euro"),
+    ("es", "ro", "romance_euro"),
+    ("de", "pl", "romance_euro"),
+    ("cs", "de", "romance_euro"),
+    ("de", "hu", "romance_euro"),
+    ("de", "sv", "romance_euro"),
+    ("da", "de", "romance_euro"),
+    ("de", "nb", "romance_euro"),
+    ("de", "ru", "romance_euro"),
+    ("fr", "ru", "romance_euro"),
+    ("es", "ru", "romance_euro"),
+    ("it", "ru", "romance_euro"),
+    ("de", "el", "romance_euro"),
+    ("de", "hr", "romance_euro"),
+    ("de", "sk", "romance_euro"),
+    # Middle East, Turkic, Slavic, Nordic & African (24)
+    ("ar", "de", "me_turkic_slavic_nordic"),
+    ("ar", "es", "me_turkic_slavic_nordic"),
+    ("ar", "he", "me_turkic_slavic_nordic"),
+    ("ar", "id", "me_turkic_slavic_nordic"),
+    ("ar", "it", "me_turkic_slavic_nordic"),
+    ("ar", "ms", "me_turkic_slavic_nordic"),
+    ("ar", "ru", "me_turkic_slavic_nordic"),
+    ("ar", "sw", "me_turkic_slavic_nordic"),
+    ("fa", "tr", "me_turkic_slavic_nordic"),
+    ("fa", "ur", "me_turkic_slavic_nordic"),
+    ("az", "tr", "me_turkic_slavic_nordic"),
+    ("az", "ru", "me_turkic_slavic_nordic"),
+    ("ru", "tr", "me_turkic_slavic_nordic"),
+    ("pl", "uk", "me_turkic_slavic_nordic"),
+    ("pl", "ru", "me_turkic_slavic_nordic"),
+    ("cs", "sk", "me_turkic_slavic_nordic"),
+    ("hr", "sr", "me_turkic_slavic_nordic"),
+    ("bs", "hr", "me_turkic_slavic_nordic"),
+    ("bs", "sr", "me_turkic_slavic_nordic"),
+    ("da", "nb", "me_turkic_slavic_nordic"),
+    ("da", "sv", "me_turkic_slavic_nordic"),
+    ("nb", "sv", "me_turkic_slavic_nordic"),
+    ("et", "fi", "me_turkic_slavic_nordic"),
+    ("fi", "sv", "me_turkic_slavic_nordic"),
+)
+
 # Extended formal/literal negative corpus ensuring every Tier-1 language has strict 0% FP gating.
 EXTRA_NEGATIVE_CORPUS: tuple[tuple[str, str], ...] = (
     ("ml", "നാളെ രാവിലെ ഒൻപത് മണിക്ക് യോഗം ആരംഭിക്കും."),
@@ -128,6 +206,37 @@ EXTRA_NEGATIVE_CORPUS: tuple[tuple[str, str], ...] = (
     ("id", "Mohon kirimkan laporan sebelum hari Jumat."),
     ("ms", "Mesyuarat akan bermula esok pagi pukul sembilan."),
     ("ms", "Sila hantarkan laporan sebelum hari Jumaat."),
+    # Tier-2 formal/literal negative coverage (all 15 additional Tier-2 languages)
+    ("az", "İclas sabah səhər saat doqquzda başlayacaq."),
+    ("az", "Zəhmət olmasa hesabatı cümə gününə qədər göndərin."),
+    ("bs", "Sastanak će početi sutra ujutro u devet sati."),
+    ("bs", "Molimo vas da dostavite izvještaj prije petka."),
+    ("cs", "Schůzka začne zítra ráno v devět hodin."),
+    ("cs", "Prosím odešlete zprávu do pátku odpoledne."),
+    ("da", "Mødet begynder i morgen tidlig klokken ni."),
+    ("da", "Venligst indsend rapporten inden fredag."),
+    ("el", "Η συνάντηση θα ξεκινήσει αύριο το πρωί στις εννέα."),
+    ("el", "Παρακαλώ υποβάλετε την αναφορά πριν την Παρασκευή."),
+    ("et", "Koosolek algab homme hommikul kell üheksa."),
+    ("et", "Palun esitage aruanne enne reedet."),
+    ("eu", "Bilera bihar goizeko bederatzietan hasiko da."),
+    ("eu", "Mesedez, bidali txostena ostirala baino lehen."),
+    ("gl", "A reunión comezará mañá pola mañá ás nove."),
+    ("gl", "Por favor, envíe o informe antes do venres."),
+    ("he", "הפגישה תתחיל מחר בבוקר בשעה תשע."),
+    ("he", "אנא הגש את הדוח לפני יום שישי."),
+    ("hr", "Sastanak će započeti sutra ujutro u devet sati."),
+    ("hr", "Molimo pošaljite izvješće prije petka."),
+    ("nb", "Møtet begynner i morgen tidlig klokken ni."),
+    ("nb", "Vennligst send inn rapporten før fredag."),
+    ("sk", "Stretnutie sa začne zajtra ráno o deviatej hodine."),
+    ("sk", "Prosím odošlite správu do piatka popoludní."),
+    ("sr", "Састанак ће почети сутра ујутру у девет сати."),
+    ("sr", "Молимо вас да пошаљете извештај пре петка."),
+    ("sv", "Mötet börjar imorgon bitti klockan nio."),
+    ("sv", "Vänligen skicka in rapporten före fredag."),
+    ("tl", "Magsisimula ang pulong bukas ng umaga sa alas-nuwebe."),
+    ("tl", "Mangyaring isumite ang ulat bago mag-Biyernes."),
 )
 
 _SLASH_SEP_RE = re.compile(r"(?:\s+/\s+|／)")
@@ -1339,6 +1448,9 @@ def build_all_overlays(
         pair_dir.mkdir(parents=True, exist_ok=True)
         gz_name = Path(meta["remote_path"]).name
         raw_name = gz_name.removesuffix(".gz")
+        for stale in pair_dir.glob(f"pair-{meta['pair']}-v2-*.vsl2*"):
+            if stale.name not in (raw_name, gz_name):
+                stale.unlink()
         (pair_dir / raw_name).write_bytes(raw)
         (pair_dir / gz_name).write_bytes(gz)
         metas.append(meta)

@@ -48,6 +48,7 @@ assert VSL2_RECORD_STRUCT.size == VSL2_RECORD_SIZE
 
 # Pack-level flags (u16 in header)
 PACK_FLAG_DIRECT_REFINED = 1 << 0
+ALLOWED_PACK_FLAGS = PACK_FLAG_DIRECT_REFINED
 
 # Entry-level flags (u16 in record)
 FLAG_IS_CULTURAL_IDIOM = 1 << 3
@@ -228,6 +229,8 @@ def encode_vsl2(
         raise ValueError(
             f"VSL2 requires canonical sorted lang_a < lang_b, got {a!r} >= {b!r}"
         )
+    if flags & ~ALLOWED_PACK_FLAGS:
+        raise ValueError(f"Non-zero reserved VSL2 pack flags: 0x{flags:04x}")
 
     a_padded = a.encode("utf-8").ljust(8, b"\x00")
     b_padded = b.encode("utf-8").ljust(8, b"\x00")
@@ -322,6 +325,8 @@ class Vsl2PairPack:
             raise ValueError(f"Invalid VSL2 magic: {magic!r}")
         if version != VSL2_VERSION:
             raise ValueError(f"Unsupported VSL2 version: {version}")
+        if flags & ~ALLOWED_PACK_FLAGS:
+            raise ValueError(f"Non-zero reserved VSL2 pack flags: 0x{flags:04x}")
         if reserved != b"\x00" * 12:
             raise ValueError("Non-zero reserved header bytes in VSL2")
 
@@ -354,6 +359,12 @@ class Vsl2PairPack:
                 raise ValueError(
                     f"VSL2 direction table out of bounds: offset={off}, count={cnt}"
                 )
+        ab_end = ab_off + ab_cnt * VSL2_RECORD_SIZE
+        ba_end = ba_off + ba_cnt * VSL2_RECORD_SIZE
+        if ab_cnt > 0 and ba_cnt > 0 and not (ab_end <= ba_off or ba_end <= ab_off):
+            raise ValueError(
+                f"Overlapping VSL2 direction tables: ab=[{ab_off},{ab_end}), ba=[{ba_off},{ba_end})"
+            )
 
         self._data = data
         self.flags = flags

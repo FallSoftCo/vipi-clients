@@ -90,6 +90,7 @@ data class SlangPairCatalog(
             require(version == 2) { "Unsupported slang pair catalog version: $version" }
             val generatedAt = (root["generated_at"] as? String).orEmpty()
             val pairCount = root["pair_count"] as? Long
+            val directionCount = root["direction_count"] as? Long
             val totalGzipBytes = (root["total_gzip_bytes"] as? Long) ?: 0L
             val totalRawBytes = (root["total_raw_bytes"] as? Long) ?: 0L
             val rawPairs =
@@ -108,6 +109,11 @@ data class SlangPairCatalog(
             if (pairCount != null) {
                 require(pairCount.toInt() == pairs.size) {
                     "Slang pair catalog pair_count ($pairCount) != pairs.size (${pairs.size})"
+                }
+            }
+            if (directionCount != null) {
+                require(directionCount.toInt() == pairs.size * 2) {
+                    "Slang pair catalog direction_count ($directionCount) != pairs.size * 2 (${pairs.size * 2})"
                 }
             }
             return SlangPairCatalog(

@@ -5,9 +5,11 @@ public enum Vsl2Error: Error, Equatable, Sendable {
     case tooShort(Int)
     case invalidMagic
     case unsupportedVersion(UInt16)
+    case nonZeroReservedPackFlags(UInt16)
     case nonZeroReservedHeader
     case nonZeroReservedRecord(Int)
     case invalidLanguagePair(String, String)
+    case overlappingTables
     case crcMismatch(expected: UInt32, actual: UInt32)
     case invalidBounds(String)
     case invalidUTF8
@@ -76,6 +78,7 @@ public final class Vsl2PairPackReader: Sendable {
     public static let directionAB = 0
     public static let directionBA = 1
     public static let packFlagDirectRefined: UInt16 = 1 << 0
+    public static let allowedPackFlags: UInt16 = packFlagDirectRefined
     private static let magic: (UInt8, UInt8, UInt8, UInt8) = (0x56, 0x53, 0x4C, 0x32)  // "VSL2"
 
     private let data: Data
@@ -122,6 +125,9 @@ public final class Vsl2PairPackReader: Sendable {
                 throw Vsl2Error.unsupportedVersion(version)
             }
             let flags = Self.readU16LE(raw, at: 6)
+            guard (flags & ~Self.allowedPackFlags) == 0 else {
+                throw Vsl2Error.nonZeroReservedPackFlags(flags)
+            }
             for idx in 52..<64 where raw[idx] != 0 {
                 throw Vsl2Error.nonZeroReservedHeader
             }
@@ -149,6 +155,13 @@ public final class Vsl2PairPackReader: Sendable {
                     cnt <= (poolOff - off) / Self.recordSize
                 else {
                     throw Vsl2Error.invalidBounds(name)
+                }
+            }
+            if ab.1 > 0 && ba.1 > 0 {
+                let abEnd = ab.0 + ab.1 * Self.recordSize
+                let baEnd = ba.0 + ba.1 * Self.recordSize
+                guard abEnd <= ba.0 || baEnd <= ab.0 else {
+                    throw Vsl2Error.overlappingTables
                 }
             }
             return (flags, langA, langB, ab, ba, poolOff, poolBytes, expectedCRC)

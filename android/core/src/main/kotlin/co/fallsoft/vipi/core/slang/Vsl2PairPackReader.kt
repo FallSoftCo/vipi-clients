@@ -211,6 +211,7 @@ private constructor(
         const val DIRECTION_AB = 0
         const val DIRECTION_BA = 1
         const val PACK_FLAG_DIRECT_REFINED = 1 shl 0
+        const val ALLOWED_PACK_FLAGS = PACK_FLAG_DIRECT_REFINED
         const val FLAG_IS_CULTURAL_IDIOM = 1 shl 3
         const val FLAG_DIRECT_REFINED = 1 shl 9
 
@@ -271,6 +272,9 @@ private constructor(
             val version = buffer.getShort(4).toInt() and 0xFFFF
             require(version == VSL2_VERSION) { "Unsupported VSL2 version: $version" }
             val flags = buffer.getShort(6).toInt() and 0xFFFF
+            require((flags and ALLOWED_PACK_FLAGS.inv()) == 0) {
+                "Non-zero reserved VSL2 pack flags: 0x${flags.toString(16).padStart(4, '0')}"
+            }
             for (i in 52 until 64) {
                 require(buffer.get(i).toInt() == 0) { "Non-zero reserved header bytes in VSL2" }
             }
@@ -301,11 +305,16 @@ private constructor(
             ) {
                 "VSL2 string pool bounds do not match file length"
             }
-            require(abOff >= headerSize && abOff + abCnt * recSize <= poolOff) {
+            val abEnd = abOff + abCnt * recSize
+            val baEnd = baOff + baCnt * recSize
+            require(abOff >= headerSize && abEnd <= poolOff) {
                 "VSL2 ab table out of bounds: offset=$abOff, count=$abCnt"
             }
-            require(baOff >= headerSize && baOff + baCnt * recSize <= poolOff) {
+            require(baOff >= headerSize && baEnd <= poolOff) {
                 "VSL2 ba table out of bounds: offset=$baOff, count=$baCnt"
+            }
+            require(abCnt == 0L || baCnt == 0L || abEnd <= baOff || baEnd <= abOff) {
+                "Overlapping VSL2 direction tables: ab=[$abOff,$abEnd), ba=[$baOff,$baEnd)"
             }
 
             val actualCrc = computePayloadCrc32(buffer, size)
@@ -330,7 +339,10 @@ private constructor(
 
         private fun readPaddedLang(buffer: ByteBuffer, offset: Int): String {
             val raw = ByteArray(8) { idx -> buffer.get(offset + idx) }
-            val end = raw.indexOf(0.toByte()).let { if (it < 0) raw.size else it }
+            var end = raw.size
+            while (end > 0 && raw[end - 1] == 0.toByte()) {
+                end--
+            }
             return String(raw, 0, end, Charsets.UTF_8).lowercase(Locale.ROOT)
         }
 

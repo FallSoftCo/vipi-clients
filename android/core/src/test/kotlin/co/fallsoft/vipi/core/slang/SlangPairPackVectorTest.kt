@@ -129,6 +129,29 @@ class SlangPairPackVectorTest {
                 Vsl2PairPackReader.fromBytes(swappedLangs)
             }
 
+            // Reserved pack-level flag bit (bit 1) rejected
+            val badPackFlags = bytes.copyOf()
+            badPackFlags[6] = 0x03
+            assertThrowsIllegal("non-zero reserved pack flags") {
+                Vsl2PairPackReader.fromBytes(badPackFlags)
+            }
+
+            // Interior-NUL garbage in lang_a rejected (aligned with Swift & Python)
+            val badInteriorNul = bytes.copyOf()
+            badInteriorNul[12] = 'x'.code.toByte()
+            assertThrowsIllegal("interior-NUL lang garbage") {
+                Vsl2PairPackReader.fromBytes(badInteriorNul)
+            }
+
+            // Overlapping ab/ba byte ranges rejected (set ba_off == ab_off)
+            val overlapping = bytes.copyOf()
+            for (i in 0 until 4) {
+                overlapping[32 + i] = overlapping[24 + i]
+            }
+            assertThrowsIllegal("overlapping ab/ba tables") {
+                Vsl2PairPackReader.fromBytes(overlapping)
+            }
+
             assertThrowsIllegal("truncated") { Vsl2PairPackReader.fromBytes(bytes.copyOf(32)) }
         }
     }
