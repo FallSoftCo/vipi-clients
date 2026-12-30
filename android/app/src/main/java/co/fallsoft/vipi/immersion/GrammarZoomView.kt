@@ -29,10 +29,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.OpenInFull
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -63,6 +61,9 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
@@ -71,6 +72,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.chat.EmbeddedMessageVerticalPadding
 import co.fallsoft.vipi.core.SpeechSpan
 import co.fallsoft.vipi.media.LocalSwipeExclusionRegistry
 import co.fallsoft.vipi.speech.ConversationSpeech
@@ -336,11 +338,35 @@ internal data class GrammarInlineBubbleStyle(
 
 internal val LocalGrammarInlineBubbleStyle = compositionLocalOf<GrammarInlineBubbleStyle?> { null }
 
+internal fun buildGrammarInlineCustomActions(
+    expandLabel: String,
+    collapseLabel: String,
+    canExpand: Boolean,
+    onExpand: () -> Unit,
+    onCollapse: () -> Unit,
+): List<CustomAccessibilityAction> = buildList {
+    if (canExpand) {
+        add(
+            CustomAccessibilityAction(expandLabel) {
+                onExpand()
+                true
+            }
+        )
+    }
+    add(
+        CustomAccessibilityAction(collapseLabel) {
+            onCollapse()
+            true
+        }
+    )
+}
+
 /**
  * Editorial inline grammar breakdown. Inside DM and Group bubbles (when
  * [LocalGrammarInlineBubbleStyle] is provided), it replaces the resting message text inside the
- * bubble container itself with a single calm header row and theme-matched backdrop contrast. Legacy
- * non-bubble hosts retain the hairline-separated layout.
+ * bubble container with pure flat interlinear words and glosses — zero header bar, zero icon
+ * buttons, zero POS legend — while exposing expand/collapse via pinch gestures and TalkBack custom
+ * accessibility actions. Legacy non-bubble hosts retain the hairline-separated header layout.
  */
 @Composable
 internal fun GrammarZoomInlineSection(
@@ -383,10 +409,8 @@ internal fun GrammarZoomInlineSection(
         )
     var selectedTokIdx by remember(target.messageId, session.activeLang) { mutableIntStateOf(-1) }
     val closeDesc = stringResource(R.string.grammar_close)
-    val speakDesc = stringResource(R.string.grammar_speak)
     val expandDesc = stringResource(R.string.grammar_expand_2x)
     val langLabel = localizedGrammarLanguageName(session.activeLang)
-    val offlineLabel = stringResource(R.string.grammar_offline_badge)
     val readyState = session.loadState as? GrammarLoadState.Ready
 
     CompositionLocalProvider(
@@ -408,12 +432,27 @@ internal fun GrammarZoomInlineSection(
                         }
                     }
                     .then(
-                        if (inBubble) Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                        else
+                        if (inBubble) {
+                            Modifier.padding(
+                                    horizontal = 15.dp,
+                                    vertical = EmbeddedMessageVerticalPadding,
+                                )
+                                .semantics {
+                                    customActions =
+                                        buildGrammarInlineCustomActions(
+                                            expandLabel = expandDesc,
+                                            collapseLabel = closeDesc,
+                                            canExpand = readyState != null,
+                                            onExpand = { onExpandFull(selectedTokIdx) },
+                                            onCollapse = onCollapse,
+                                        )
+                                }
+                        } else {
                             Modifier.animateContentSize(
                                     spring(stiffness = Spring.StiffnessMediumLow)
                                 )
                                 .padding(horizontal = 4.dp, vertical = 4.dp)
+                        }
                     )
                     .testTag("grammar-inline-card-${target.messageId}"),
             verticalArrangement = Arrangement.spacedBy(if (inBubble) 4.dp else 6.dp),
@@ -421,42 +460,30 @@ internal fun GrammarZoomInlineSection(
             if (showTopDivider) {
                 HorizontalDivider(color = hairlineColor, thickness = 0.5.dp)
             }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(
-                    text = "$langLabel · $offlineLabel",
-                    color = palette.secondary,
-                    fontSize = 11.5.sp,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f).testTag("grammar-inline-lang-label"),
-                )
-                if (inBubble && readyState != null) {
-                    GrammarIconAction(
-                        icon = Icons.AutoMirrored.Outlined.VolumeUp,
-                        description = speakDesc,
-                        tint = palette.action,
-                        onClick = { session.onSpeak(target.text, session.activeLang) },
+            if (!inBubble) {
+                val offlineLabel = stringResource(R.string.grammar_offline_badge)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = "$langLabel · $offlineLabel",
+                        color = palette.secondary,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f).testTag("grammar-inline-lang-label"),
                     )
                     GrammarIconAction(
-                        icon = Icons.Outlined.OpenInFull,
-                        description = expandDesc,
-                        tint = palette.action,
-                        onClick = { onExpandFull(selectedTokIdx) },
-                        tag = "grammar-expand-2x-${target.messageId}",
+                        icon = Icons.Outlined.Close,
+                        description = closeDesc,
+                        tint = palette.secondary,
+                        onClick = onCollapse,
+                        tag = "grammar-collapse-1x-${target.messageId}",
                     )
                 }
-                GrammarIconAction(
-                    icon = Icons.Outlined.Close,
-                    description = closeDesc,
-                    tint = palette.secondary,
-                    onClick = onCollapse,
-                    tag = "grammar-collapse-1x-${target.messageId}",
-                )
             }
             when (val state = session.loadState) {
                 GrammarLoadState.Loading -> GrammarLoadingBox(langLabel, palette)
@@ -483,7 +510,16 @@ internal fun GrammarZoomInlineSection(
                         selectedTokIdx = selectedTokIdx,
                         palette = palette,
                         onSelectTok = { idx ->
-                            selectedTokIdx = if (selectedTokIdx == idx) -1 else idx
+                            val next = if (selectedTokIdx == idx) -1 else idx
+                            selectedTokIdx = next
+                            if (inBubble && next >= 0) {
+                                val tapped = state.message.tokens.getOrNull(next)
+                                val spoken =
+                                    tapped?.primary?.reading?.ifEmpty { tapped.raw } ?: tapped?.raw
+                                if (!spoken.isNullOrBlank()) {
+                                    session.onSpeak(spoken, session.activeLang)
+                                }
+                            }
                         },
                         onExpandFull = { onExpandFull(selectedTokIdx) },
                         onSpeak = { session.onSpeak(target.text, session.activeLang) },
@@ -563,10 +599,8 @@ internal fun GrammarOverlayHost(
                         .testTag("grammar-fullscreen-loading-2x")
             ) {
                 GrammarFullHeader(
-                    lang = session.activeLang,
                     palette = palette,
                     onClose = onDismiss,
-                    onShrinkToInline = onShrinkToInline,
                 )
                 HorizontalDivider(color = palette.separator.copy(alpha = 0.65f), thickness = 0.5.dp)
                 Box(

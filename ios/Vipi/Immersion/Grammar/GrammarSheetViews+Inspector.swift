@@ -82,6 +82,14 @@ struct GrammarTokenEntryInspectorCard: View {
         }
     }
 
+    static func shouldShowMorphemes(_ morphemes: [MorphemePiece], surface: String) -> Bool {
+        if morphemes.count >= 2 { return true }
+        guard let only = morphemes.first else { return false }
+        let form = only.form.trimmingCharacters(in: .whitespacesAndNewlines)
+        let raw = surface.trimmingCharacters(in: .whitespacesAndNewlines)
+        return !form.isEmpty && form.caseInsensitiveCompare(raw) != .orderedSame
+    }
+
     @ViewBuilder private func entryDetails(_ entry: UniversalEntry) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             if !entry.shortGloss.isEmpty {
@@ -98,7 +106,7 @@ struct GrammarTokenEntryInspectorCard: View {
             }
         }
 
-        if !entry.morphemes.isEmpty {
+        if Self.shouldShowMorphemes(entry.morphemes, surface: token.raw) {
             morphemeLegoStrip(entry.morphemes)
         }
 

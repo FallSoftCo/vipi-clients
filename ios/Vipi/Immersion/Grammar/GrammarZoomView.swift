@@ -468,6 +468,7 @@ struct GrammarZoomInlineView: View {
     let onCollapse: () -> Void
 
     @State private var analysis: UniversalMessage?
+    @State private var sentenceExplanation: GrammarSentenceExplanation?
     @State private var analysisError: String?
     @State private var selectedTokenIndex: Int?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -494,8 +495,10 @@ struct GrammarZoomInlineView: View {
     }
 
     var body: some View {
-        VStack(alignment: isRTL ? .trailing : .leading, spacing: 10) {
-            headerBar
+        VStack(alignment: isRTL ? .trailing : .leading, spacing: inBubble ? 8 : 10) {
+            if !inBubble {
+                headerBar
+            }
             if resolvedLanguage == nil {
                 Text("Couldn’t analyze this message offline.")
                     .font(.caption)
@@ -524,6 +527,14 @@ struct GrammarZoomInlineView: View {
         .task(id: "\(canonicalLang)|\(text)|\(isInstalled)") {
             await loadAnalysisIfReady()
         }
+        .modifier(
+            InBubbleGrammarAccessibilityActions(
+                enabled: inBubble,
+                canExpand: resolvedLanguage != nil,
+                onExpandFull: onExpandFull,
+                onCollapse: onCollapse
+            )
+        )
         .accessibilityIdentifier("grammar-inline-1x")
     }
 
@@ -681,7 +692,24 @@ struct GrammarZoomInlineView: View {
         }
         .frame(maxWidth: .infinity, alignment: isRTL ? .trailing : .leading)
 
-        if !families.isEmpty {
+        if let summary = sentenceExplanation?.summary, !summary.isEmpty {
+            VStack(alignment: .leading, spacing: 6) {
+                Rectangle()
+                    .fill(dividerColor)
+                    .frame(height: 0.5)
+                Text(summary)
+                    .font(.footnote)
+                    .lineSpacing(2.5)
+                    .foregroundStyle(secondaryInk)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .environment(\.layoutDirection, .leftToRight)
+            }
+            .padding(.top, 2)
+            .accessibilityIdentifier("grammar-inline-sentence-explanation")
+        }
+
+        if !inBubble && !families.isEmpty {
             GrammarPOSLegendBar(families: families, isRTL: isRTL)
                 .padding(.top, 2)
         }
@@ -694,27 +722,52 @@ struct GrammarZoomInlineView: View {
             .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
         }
 
-        Button(action: onExpandFull) {
-            HStack(spacing: 5) {
-                Text(
-                    wordEntries.count > Self.maxInlineWords
-                        ? String(format: String(localized: "Full breakdown (%lld words)"), wordEntries.count)
-                        : String(localized: "Full breakdown")
-                )
-                .font(.caption.weight(.semibold))
-                Image(systemName: "arrow.up.right")
-                    .font(.caption2.weight(.bold))
+        if !inBubble {
+            Button(action: onExpandFull) {
+                HStack(spacing: 5) {
+                    Text(
+                        wordEntries.count > Self.maxInlineWords
+                            ? String(format: String(localized: "Full breakdown (%lld words)"), wordEntries.count)
+                            : String(localized: "Full breakdown")
+                    )
+                    .font(.caption.weight(.semibold))
+                    Image(systemName: "arrow.up.right")
+                        .font(.caption2.weight(.bold))
+                }
+                .foregroundStyle(actionInk)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
             }
-            .foregroundStyle(actionInk)
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
+            .buttonStyle(.plain)
         }
-        .buttonStyle(.plain)
+    }
+
+    private struct InBubbleGrammarAccessibilityActions: ViewModifier {
+        let enabled: Bool
+        let canExpand: Bool
+        let onExpandFull: () -> Void
+        let onCollapse: () -> Void
+
+        func body(content: Content) -> some View {
+            if enabled {
+                if canExpand {
+                    content
+                        .accessibilityAction(named: Text("Expand full grammar"), onExpandFull)
+                        .accessibilityAction(named: Text("Collapse grammar"), onCollapse)
+                } else {
+                    content
+                        .accessibilityAction(named: Text("Collapse grammar"), onCollapse)
+                }
+            } else {
+                content
+            }
+        }
     }
 
     private func loadAnalysisIfReady() async {
         guard resolvedLanguage != nil, let dbURL = packStore.databaseURL(for: canonicalLang) else {
             analysis = nil
+            sentenceExplanation = nil
             analysisError = nil
             selectedTokenIndex = nil
             return
@@ -722,8 +775,10 @@ struct GrammarZoomInlineView: View {
         analysisError = nil
         do {
             let result = try await GrammarEngine.shared.explain(text: text, language: canonicalLang, databaseURL: dbURL)
+            let concepts = await GrammarEngine.shared.concepts(language: canonicalLang)
             guard !Task.isCancelled else { return }
             analysis = result
+            sentenceExplanation = GrammarSentenceExplainer.explain(result, concepts: concepts)
             selectedTokenIndex = nil
         } catch {
             if !Task.isCancelled { analysisError = String(localized: "Couldn’t analyze this message offline.") }

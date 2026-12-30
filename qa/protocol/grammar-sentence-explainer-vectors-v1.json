@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "description": "Shared canonical golden vectors for cross-platform offline GrammarSentenceExplainer (Android :core and iOS VipiCore).",
+  "cases": [
+    {
+      "name": "spanish_imminent_future_clitic_and_cuando_subjunctive",
+      "lang": "es",
+      "input": "Ya te llamo en cinco minutos cuando llegue a la estación",
+      "registerStatus": "casual",
+      "tokens": [
+        { "raw": "Ya", "lemma": "ya", "pos": "adv", "gloss": "already / now", "features": {} },
+        { "raw": "te", "lemma": "tú", "pos": "pron", "gloss": "you (object)", "features": { "Case": "Acc", "Person": "2" } },
+        { "raw": "llamo", "lemma": "llamar", "pos": "verb", "gloss": "call", "features": { "Mood": "Ind", "Tense": "Pres", "Person": "1", "Number": "Sing" } },
+        { "raw": "en", "lemma": "en", "pos": "prep", "gloss": "in / on / at", "features": {} },
+        { "raw": "cinco", "lemma": "cinco", "pos": "num", "gloss": "five", "features": {} },
+        { "raw": "minutos", "lemma": "minuto", "pos": "noun", "gloss": "minute", "features": { "Gender": "Masc", "Number": "Plur" } },
+        { "raw": "cuando", "lemma": "cuando", "pos": "conj", "gloss": "when", "features": {} },
+        { "raw": "llegue", "lemma": "llegar", "pos": "verb", "gloss": "arrive", "features": { "Mood": "Sub", "Tense": "Pres", "Person": "1", "Number": "Sing" } },
+        { "raw": "a", "lemma": "a", "pos": "prep", "gloss": "to / at", "features": {} },
+        { "raw": "la", "lemma": "el", "pos": "det", "gloss": "the (f.)", "features": { "Gender": "Fem", "Number": "Sing" } },
+        { "raw": "estación", "lemma": "estación", "pos": "noun", "gloss": "station", "features": { "Gender": "Fem", "Number": "Sing" } }
+      ],
+      "phrases": [],
+      "constructions": [],
+      "summaryMustContainAll": ["te llamo", "cuando llegue", "subjunctive"],
+      "paragraphMustContainAll": ["te llamo", "object pronoun", "cuando llegue", "subjunctive", "a la estación"],
+      "mustNotContain": ["POS:", "Part of speech:"]
+    },
+    {
+      "name": "french_negation_and_construction",
+      "lang": "fr",
+      "input": "Je ne sais pas encore",
+      "registerStatus": "neutral",
+      "tokens": [
+        { "raw": "Je", "lemma": "je", "pos": "pron", "gloss": "I", "features": { "Person": "1", "Number": "Sing" } },
+        { "raw": "ne", "lemma": "ne", "pos": "part", "gloss": "not", "features": { "Polarity": "Neg" } },
+        { "raw": "sais", "lemma": "savoir", "pos": "verb", "gloss": "know", "features": { "Mood": "Ind", "Tense": "Pres", "Person": "1", "Number": "Sing" } },
+        { "raw": "pas", "lemma": "pas", "pos": "adv", "gloss": "not", "features": { "Polarity": "Neg" } },
+        { "raw": "encore", "lemma": "encore", "pos": "adv", "gloss": "yet", "features": {} }
+      ],
+      "phrases": [
+        {
+          "id": "fr_ne_pas",
+          "displayForm": "ne … pas",
+          "meaning": "not",
+          "explanation": "Standard French wraps the conjugated verb between «ne» and «pas» to form a negation."
+        }
+      ],
+      "constructions": [],
+      "summaryMustContainAll": ["ne", "pas"],
+      "paragraphMustContainAll": ["ne", "pas", "negation"],
+      "mustNotContain": ["POS:"]
+    },
+    {
+      "name": "japanese_polite_topic_particle",
+      "lang": "ja",
+      "input": "駅に着いたら電話します",
+      "registerStatus": "polite",
+      "tokens": [
+        { "raw": "駅", "lemma": "駅", "pos": "noun", "gloss": "station", "features": {} },
+        { "raw": "に", "lemma": "に", "pos": "part", "gloss": "at / to", "features": {} },
+        { "raw": "着いたら", "lemma": "着く", "pos": "verb", "gloss": "when I arrive", "features": { "Mood": "Cnd" } },
+        { "raw": "電話します", "lemma": "電話する", "pos": "verb", "gloss": "will call", "features": { "Polite": "Form" } }
+      ],
+      "phrases": [],
+      "constructions": [],
+      "summaryMustContainAll": ["polite"],
+      "paragraphMustContainAll": ["polite", "電話します"],
+      "mustNotContain": ["POS:"]
+    },
+    {
+      "name": "short_greeting_clean_fallback",
+      "lang": "es",
+      "input": "¡Muchas gracias!",
+      "registerStatus": "casual",
+      "tokens": [
+        { "raw": "Muchas", "lemma": "mucho", "pos": "det", "gloss": "many", "features": { "Gender": "Fem", "Number": "Plur" } },
+        { "raw": "gracias", "lemma": "gracias", "pos": "noun", "gloss": "thanks", "features": { "Gender": "Fem", "Number": "Plur" } }
+      ],
+      "phrases": [],
+      "constructions": [],
+      "summaryMustContainAll": ["Muchas gracias"],
+      "paragraphMustContainAll": ["Muchas gracias"],
+      "mustNotContain": ["POS:"]
+    }
+  ]
+}

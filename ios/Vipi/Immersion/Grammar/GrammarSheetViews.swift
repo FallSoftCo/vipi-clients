@@ -14,6 +14,7 @@ struct GrammarSheetView: View {
     let onDismiss: () -> Void
 
     @State private var analysis: UniversalMessage?
+    @State private var sentenceExplanation: GrammarSentenceExplanation?
     @State private var analysisError: String?
     @State private var selectedTokenIndex: Int?
     @State private var selectedBracketID: String?
@@ -56,6 +57,9 @@ struct GrammarSheetView: View {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 14) {
                             heroSentenceStage(analysis)
+                            if let paragraph = sentenceExplanation?.paragraph, !paragraph.isEmpty {
+                                sentenceExplanationSection(paragraph)
+                            }
                             if !analysis.constructions.isEmpty || !analysis.phrases.isEmpty {
                                 clauseAndPhraseStrip(analysis)
                             }
@@ -142,7 +146,6 @@ struct GrammarSheetView: View {
                 }
             )
             .background(VipiPalette.color(.canvas).ignoresSafeArea())
-            .navigationTitle(Text("Grammar"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -274,12 +277,7 @@ struct GrammarSheetView: View {
 
     private func heroSentenceStage(_ message: UniversalMessage) -> some View {
         let conceptHits = Set(activeConcept.flatMap { message.conceptOccurrences[$0.conceptId] } ?? [])
-        let families = GrammarAnatomyPalette.presentFamilies(in: message)
         return VStack(alignment: isRTL ? .trailing : .leading, spacing: 14) {
-            Text(languageDisplayName)
-                .font(.caption)
-                .foregroundStyle(VipiPalette.color(.secondary))
-
             GrammarFlowLayout(spacing: 12, lineSpacing: 16, isRTL: isRTL) {
                 ForEach(Array(message.tokens.enumerated()), id: \.offset) { idx, token in
                     if token.kind == "word" {
@@ -317,30 +315,27 @@ struct GrammarSheetView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
 
-            HStack(spacing: 12) {
-                GrammarPOSLegendBar(families: families, isRTL: isRTL)
-                Spacer(minLength: 6)
-                if let speech {
-                    Button {
-                        speech.cycleTap(message: messageID, spans: [(text, canonicalLang)])
-                    } label: {
-                        Label("Listen", systemImage: "speaker.wave.2")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(VipiPalette.color(.action))
-                            .frame(minHeight: 44)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(VipiPressStyle(scale: 0.95))
-                    .accessibilityLabel("Play message")
-                    .accessibilityIdentifier("grammar-hero-listen-button")
-                }
+            if sentenceExplanation == nil {
+                Divider().overlay(VipiPalette.color(.separator))
             }
-
-            Divider().overlay(VipiPalette.color(.separator))
         }
         .padding(.top, 4)
         .environment(\.layoutDirection, isRTL ? .rightToLeft : .leftToRight)
         .accessibilityIdentifier("grammar-hero-stage")
+    }
+
+    private func sentenceExplanationSection(_ paragraph: String) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(paragraph)
+                .font(.system(size: 15))
+                .lineSpacing(4)
+                .foregroundStyle(VipiPalette.color(.ink))
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityIdentifier("grammar-sheet-sentence-explanation")
+
+            Divider().overlay(VipiPalette.color(.separator))
+        }
     }
 
     private func clauseAndPhraseStrip(_ message: UniversalMessage) -> some View {
@@ -573,8 +568,10 @@ struct GrammarSheetView: View {
             let result = try await GrammarEngine.shared.explain(
                 text: text, language: canonicalLang, databaseURL: dbURL
             )
+            let concepts = await GrammarEngine.shared.concepts(language: canonicalLang)
             guard !Task.isCancelled else { return }
             analysis = result
+            sentenceExplanation = GrammarSentenceExplainer.explain(result, concepts: concepts)
             if selectedTokenIndex == nil {
                 selectedTokenIndex =
                     result.tokens.firstIndex { $0.kind == "word" && $0.resolved }

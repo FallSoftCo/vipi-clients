@@ -106,6 +106,25 @@ class SpanishGrammarFunctionWordsUnitTest {
             assertEquals("Pronoun", displayPosLabel(elHe?.pos))
             val elThe = es.explain("el libro").tokens.first { it.raw == "el" }.primary
             assertEquals("det", elThe?.pos)
+
+            val fullMsg = es.explain("Ya te llamo en cinco minutos cuando llegue a la estación")
+            val explanation = GrammarSentenceExplainer.explain(fullMsg, es.concepts)
+            println("REAL_SQLITE_ES_SUMMARY: ${explanation.summary}")
+            println("REAL_SQLITE_ES_PARAGRAPH: ${explanation.paragraph}")
+            assertTrue(
+                "summary=${explanation.summary}",
+                explanation.summary.contains("te llamo") &&
+                    explanation.summary.contains("cuando llegue") &&
+                    explanation.summary.contains("subjunctive", ignoreCase = true),
+            )
+            assertTrue(
+                "paragraph=${explanation.paragraph}",
+                explanation.paragraph.contains("te llamo") &&
+                    explanation.paragraph.contains("object pronoun", ignoreCase = true) &&
+                    explanation.paragraph.contains("cuando llegue") &&
+                    explanation.paragraph.contains("subjunctive", ignoreCase = true) &&
+                    explanation.paragraph.contains("a la estación"),
+            )
         }
     }
 

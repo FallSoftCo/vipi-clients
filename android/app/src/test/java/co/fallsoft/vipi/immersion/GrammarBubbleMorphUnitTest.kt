@@ -227,6 +227,428 @@ class GrammarBubbleMorphUnitTest {
     private fun stripComments(src: String): String =
         src.replace(Regex("""/\*[\s\S]*?\*/"""), "").replace(Regex("""//[^\n]*"""), "")
 
+    private fun extractBlockBody(src: String, startMarker: String): String {
+        val markerIdx = src.indexOf(startMarker)
+        assertTrue("Expected marker '$startMarker' to exist", markerIdx >= 0)
+        val openParen = src.indexOf('(', markerIdx)
+        assertTrue("Expected '(' after '$startMarker'", openParen >= 0)
+        var parenDepth = 0
+        var closeParen = -1
+        for (i in openParen until src.length) {
+            when (src[i]) {
+                '(' -> parenDepth++
+                ')' -> {
+                    parenDepth--
+                    if (parenDepth == 0) {
+                        closeParen = i
+                        break
+                    }
+                }
+            }
+        }
+        assertTrue("Unbalanced parentheses after '$startMarker'", closeParen >= 0)
+        val openBrace = src.indexOf('{', closeParen)
+        assertTrue("Expected '{' after parameter list of '$startMarker'", openBrace >= 0)
+        val closeBrace = matchingCloseBrace(src, openBrace)
+        assertTrue("Unbalanced braces after '$startMarker'", closeBrace >= 0)
+        return src.substring(openBrace + 1, closeBrace)
+    }
+
+    private fun removeGuardedBlocks(src: String, conditionRegex: Regex): String {
+        var result = src
+        while (true) {
+            val match = conditionRegex.find(result) ?: break
+            val openBrace = result.indexOf('{', match.range.last)
+            if (openBrace < 0) break
+            var depth = 0
+            var closeBrace = -1
+            for (i in openBrace until result.length) {
+                when (result[i]) {
+                    '{' -> depth++
+                    '}' -> {
+                        depth--
+                        if (depth == 0) {
+                            closeBrace = i
+                            break
+                        }
+                    }
+                }
+            }
+            if (closeBrace < 0) break
+            result = result.removeRange(match.range.first, closeBrace + 1)
+        }
+        return result
+    }
+
+    private fun matchingCloseBrace(src: String, openBrace: Int): Int {
+        var depth = 0
+        for (i in openBrace until src.length) {
+            when (src[i]) {
+                '{' -> depth++
+                '}' -> {
+                    depth--
+                    if (depth == 0) return i
+                }
+            }
+        }
+        return -1
+    }
+
+    private fun removeElseOfGuardedBlocks(src: String, conditionRegex: Regex): String {
+        var result = src
+        var searchFrom = 0
+        while (true) {
+            val match = conditionRegex.find(result, searchFrom) ?: break
+            val ifOpen = result.indexOf('{', match.range.last)
+            if (ifOpen < 0) break
+            val ifClose = matchingCloseBrace(result, ifOpen)
+            if (ifClose < 0) break
+            val elseMatch = Regex("""^\s*else\s*\{""").find(result.substring(ifClose + 1))
+            if (elseMatch != null) {
+                val elseStart = ifClose + 1
+                val elseOpen = elseStart + elseMatch.range.last
+                val elseClose = matchingCloseBrace(result, elseOpen)
+                if (elseClose >= 0) {
+                    result = result.removeRange(elseStart, elseClose + 1)
+                }
+            }
+            searchFrom = ifClose + 1
+        }
+        return result
+    }
+
+    @Test
+    fun inlineBubbleCustomAccessibilityActionsExposeExpandAndCollapse() {
+        var expandCalls = 0
+        var collapseCalls = 0
+        val readyActions =
+            buildGrammarInlineCustomActions(
+                expandLabel = "Full breakdown",
+                collapseLabel = "Close",
+                canExpand = true,
+                onExpand = { expandCalls++ },
+                onCollapse = { collapseCalls++ },
+            )
+        assertEquals(listOf("Full breakdown", "Close"), readyActions.map { it.label })
+        assertTrue(readyActions[0].action())
+        assertEquals(1, expandCalls)
+        assertEquals(0, collapseCalls)
+        assertTrue(readyActions[1].action())
+        assertEquals(1, collapseCalls)
+
+        val unreadyActions =
+            buildGrammarInlineCustomActions(
+                expandLabel = "Full breakdown",
+                collapseLabel = "Close",
+                canExpand = false,
+                onExpand = { expandCalls++ },
+                onCollapse = { collapseCalls++ },
+            )
+        assertEquals(listOf("Close"), unreadyActions.map { it.label })
+        assertTrue(unreadyActions[0].action())
+        assertEquals(1, expandCalls)
+        assertEquals(2, collapseCalls)
+    }
+
+    @Test
+    fun simplifiedOneXInBubbleAndTwoXFullScreenOmitExtraControlsAndLegends() {
+        val mainDir = File(androidAppRoot(), "src/main/java/co/fallsoft/vipi")
+        val zoomView = stripComments(File(mainDir, "immersion/GrammarZoomView.kt").readText())
+        val zoomPane = stripComments(File(mainDir, "immersion/GrammarZoomPane.kt").readText())
+        val anatomy =
+            stripComments(File(mainDir, "immersion/GrammarAnatomyComponents.kt").readText())
+
+        // 1× in-bubble section: header bar + speaker/expand/close buttons strictly excluded when
+        // inBubble == true; TalkBack custom actions and resting bubble padding remain attached.
+        val inlineSectionBody = extractBlockBody(zoomView, "internal fun GrammarZoomInlineSection(")
+        val inlineSectionWithoutNonBubbleBlocks =
+            removeGuardedBlocks(inlineSectionBody, Regex("""if\s*\(\s*!inBubble\s*\)\s*"""))
+        assertFalse(
+            "1× in-bubble grammar must not render language/offline header label",
+            inlineSectionWithoutNonBubbleBlocks.contains("grammar-inline-lang-label"),
+        )
+        assertFalse(
+            "1× in-bubble grammar must not render offline badge",
+            inlineSectionWithoutNonBubbleBlocks.contains("grammar_offline_badge"),
+        )
+        assertFalse(
+            "1× in-bubble grammar must not render close icon button",
+            inlineSectionWithoutNonBubbleBlocks.contains("grammar-collapse-1x-"),
+        )
+        assertFalse(
+            "1× in-bubble grammar must not render expand icon button",
+            inlineSectionWithoutNonBubbleBlocks.contains("grammar-expand-2x-"),
+        )
+        assertFalse(
+            "1× in-bubble grammar must not render icon action buttons",
+            inlineSectionWithoutNonBubbleBlocks.contains("GrammarIconAction("),
+        )
+        assertFalse(
+            "1× in-bubble grammar must not render VolumeUp button",
+            inlineSectionWithoutNonBubbleBlocks.contains("VolumeUp"),
+        )
+        assertTrue(
+            "1× in-bubble grammar must attach custom accessibility actions",
+            inlineSectionBody.contains("customActions =") &&
+                inlineSectionBody.contains("buildGrammarInlineCustomActions("),
+        )
+        assertTrue(
+            "1× in-bubble grammar must match resting message bubble padding",
+            inlineSectionBody.contains("horizontal = 15.dp") &&
+                inlineSectionBody.contains("vertical = EmbeddedMessageVerticalPadding"),
+        )
+        assertTrue(
+            "1× in-bubble grammar must speak tapped word",
+            inlineSectionBody.contains("if (inBubble && next >= 0)") &&
+                inlineSectionBody.contains("session.onSpeak("),
+        )
+
+        assertTrue(
+            "1× in-bubble grammar must pass compactHeader = inBubble",
+            inlineSectionBody.contains("compactHeader = inBubble"),
+        )
+
+        // 1× inline gloss card: zero header, zero phrase cards, zero POS legend, zero spotlight
+        // button chrome, and zero truncation button when compactHeader == true (in-bubble).
+        val glossCardBody = extractBlockBody(anatomy, "internal fun GrammarInlineGlossCard(")
+        val glossCardNoNegated =
+            removeGuardedBlocks(
+                glossCardBody,
+                Regex("""if\s*\([^)]*!compactHeader[^)]*\)\s*"""),
+            )
+        val glossCardInBubble =
+            removeElseOfGuardedBlocks(
+                glossCardNoNegated,
+                Regex("""if\s*\(\s*compactHeader\s*\)\s*"""),
+            )
+        assertFalse(
+            "1× in-bubble gloss card must not render POS color legend",
+            glossCardInBubble.contains("GrammarPosLegendRow("),
+        )
+        assertFalse(
+            "1× in-bubble gloss card must not render spotlight toolbar chrome",
+            glossCardInBubble.contains("GrammarWordSpotlightStrip("),
+        )
+        assertFalse(
+            "1× in-bubble gloss card must not render phrase accent speaker cards",
+            glossCardInBubble.contains("GrammarPhraseAccentCard("),
+        )
+        assertFalse(
+            "1× in-bubble gloss card must not render icon action buttons",
+            glossCardInBubble.contains("GrammarIconAction("),
+        )
+        assertFalse(
+            "1× in-bubble gloss card must not render expand button",
+            glossCardInBubble.contains("grammar-expand-2x-"),
+        )
+        assertFalse(
+            "1× in-bubble gloss card must not render full-breakdown truncation button",
+            glossCardInBubble.contains("grammar-full-breakdown-"),
+        )
+        assertTrue(
+            "1× in-bubble gloss card must keep pure interlinear word tokens",
+            glossCardInBubble.contains("GrammarEditorialToken("),
+        )
+        assertTrue(
+            "1× in-bubble gloss card must keep concise 1-line tapped word note",
+            glossCardInBubble.contains("GrammarCompactWordNote("),
+        )
+        assertTrue(
+            "1× in-bubble gloss card must render GrammarSentenceExplainer summary directly",
+            glossCardInBubble.contains("explanation.summary") &&
+                glossCardInBubble.contains("grammar-inline-summary-"),
+        )
+        assertTrue(
+            "1× in-bubble summary must use WCAG-safe resolveInlineSecondaryInk",
+            glossCardInBubble.contains("resolveInlineSecondaryInk("),
+        )
+
+        // 2× full-screen header: ONLY back icon + single trailing speaker icon.
+        val fullHeaderBody = extractBlockBody(zoomPane, "internal fun GrammarFullHeader(")
+        assertTrue(fullHeaderBody.contains("grammar-close-2x"))
+        assertTrue(fullHeaderBody.contains("Icons.AutoMirrored.Outlined.ArrowBack"))
+        assertTrue(fullHeaderBody.contains("Icons.AutoMirrored.Outlined.VolumeUp"))
+        assertTrue(fullHeaderBody.contains("grammar-speak-2x"))
+        assertFalse(
+            "2× top bar must not render redundant 'Back to chat' text",
+            fullHeaderBody.contains("Text("),
+        )
+        assertFalse(
+            "2× top bar must not render redundant language micro-label",
+            fullHeaderBody.contains("localizedGrammarLanguageName(") ||
+                fullHeaderBody.contains("grammar-language-label"),
+        )
+        assertFalse(
+            "2× top bar must not render extra shrink fullscreen button",
+            fullHeaderBody.contains("CloseFullscreen") ||
+                fullHeaderBody.contains("grammar-shrink-1x"),
+        )
+
+        // 2× sentence rail: ZERO duplicate Listen button and ZERO POS color legend row.
+        val sentenceRailBody = extractBlockBody(zoomPane, "private fun GrammarSentenceRail(")
+        assertFalse(
+            "2× sentence rail must not render POS color legend row",
+            sentenceRailBody.contains("GrammarPosLegendRow("),
+        )
+        assertFalse(
+            "2× sentence rail must not render duplicate Listen button",
+            sentenceRailBody.contains("VolumeUp") ||
+                sentenceRailBody.contains("grammar_speak") ||
+                sentenceRailBody.contains("onSpeak"),
+        )
+
+        // 2× full-screen body: GrammarSentenceExplainer paragraph is immediately visible (NOT
+        // hidden behind GrammarDisclosureCard or showExtras!).
+        val fullScreenBody = extractBlockBody(zoomPane, "internal fun GrammarFullScreenPane(")
+        assertTrue(
+            "2× full-screen pane must compute GrammarSentenceExplainer.explain",
+            fullScreenBody.contains("GrammarSentenceExplainer.explain("),
+        )
+        val scrollBody = extractBlockBody(zoomPane, "private fun GrammarPaneScrollBody(")
+        val paragraphTagIdx = scrollBody.indexOf("grammar-paragraph-2x")
+        val phrasesIdx = scrollBody.indexOf("if (data.phrases.isNotEmpty())")
+        val whenCurrentIdx = scrollBody.indexOf("when (current)")
+        val showExtrasIfIdx = scrollBody.indexOf("if (showExtras")
+        assertTrue("2× body must render grammar-paragraph-2x", paragraphTagIdx >= 0)
+        assertTrue(
+            "2× explanation paragraph must appear above phrases and word inspector",
+            paragraphTagIdx < phrasesIdx && paragraphTagIdx < whenCurrentIdx,
+        )
+        assertFalse(
+            "2× explanation paragraph must not be hidden inside GrammarDisclosureCard",
+            scrollBody.contains("GrammarDisclosureCard("),
+        )
+        assertTrue(
+            "2× explanation paragraph must not be gated by showExtras",
+            showExtrasIfIdx < 0 || paragraphTagIdx < showExtrasIfIdx,
+        )
+        val paragraphPrefix = scrollBody.substring(scrollBody.indexOf("Column("), paragraphTagIdx)
+        assertTrue(
+            "2× explanation paragraph must be gated solely on non-blank paragraph text",
+            paragraphPrefix.contains("if (explanation.paragraph.isNotBlank())"),
+        )
+    }
+
+    @Test
+    fun spanishSentenceExplainerHandlesSqliteTokensWithoutMoodSubTag() {
+        fun tok(
+            raw: String,
+            lemma: String,
+            pos: String,
+            gloss: String,
+            features: Map<String, String> = emptyMap(),
+        ) =
+            UniversalToken(
+                kind = "word",
+                raw = raw,
+                startUtf16 = 0,
+                endUtf16 = raw.length,
+                resolved = true,
+                primary =
+                    UniversalEntry(
+                        surface = raw,
+                        reading = "",
+                        shortGloss = gloss,
+                        senses = listOf(gloss),
+                        lemma = lemma,
+                        pos = pos,
+                        subpos = "",
+                        morphemes = emptyList(),
+                        features = features,
+                        paradigm = emptyMap(),
+                        chars = emptyList(),
+                        extraNote = "",
+                        cards = emptyList(),
+                        conceptIds = emptyList(),
+                    ),
+            )
+
+        // Mirrors real SQLite EsGrammarAnalyzer output where `llegue` omits explicit
+        // Mood=Sub/mood=subj.
+        val msg =
+            UniversalMessage(
+                lang = "es",
+                isRtl = false,
+                input = "Ya te llamo en cinco minutos cuando llegue a la estación",
+                registerStatus = "standard",
+                registerFlags = emptyList(),
+                phrases = emptyList(),
+                constructions = emptyList(),
+                conceptOccurrences = emptyMap(),
+                tokens =
+                    listOf(
+                        tok("Ya", "ya", "adv", "already / now"),
+                        tok("te", "tú", "pron", "you (object)"),
+                        tok("llamo", "llamar", "verb", "call"),
+                        tok("en", "en", "prep", "in / on / at"),
+                        tok("cinco", "cinco", "num", "five"),
+                        tok("minutos", "minuto", "noun", "minute"),
+                        tok("cuando", "cuando", "conj", "when"),
+                        tok("llegue", "llegar", "verb", "arrive", features = emptyMap()),
+                        tok("a", "a", "prep", "to / at"),
+                        tok("la", "el", "det", "the (f.)"),
+                        tok(
+                            "estación",
+                            "estación",
+                            "noun",
+                            "station",
+                            features = mapOf("gen" to "f"),
+                        ),
+                    ),
+            )
+        val explanation = GrammarSentenceExplainer.explain(msg)
+        assertTrue(explanation.summary.isNotBlank())
+        assertTrue(explanation.paragraph.isNotBlank())
+        assertTrue("summary=${explanation.summary}", explanation.summary.contains("te llamo"))
+        assertTrue("summary=${explanation.summary}", explanation.summary.contains("cuando llegue"))
+        assertTrue(
+            "summary=${explanation.summary}",
+            explanation.summary.contains("subjunctive", ignoreCase = true),
+        )
+        assertTrue("paragraph=${explanation.paragraph}", explanation.paragraph.contains("te llamo"))
+        assertTrue(
+            "paragraph=${explanation.paragraph}",
+            explanation.paragraph.contains("object pronoun", ignoreCase = true),
+        )
+        assertTrue(
+            "paragraph=${explanation.paragraph}",
+            explanation.paragraph.contains("cuando llegue"),
+        )
+        assertTrue(
+            "paragraph=${explanation.paragraph}",
+            explanation.paragraph.contains("subjunctive", ignoreCase = true),
+        )
+        assertTrue(
+            "paragraph=${explanation.paragraph}",
+            explanation.paragraph.contains("a la estación"),
+        )
+        assertFalse(explanation.summary.contains("POS:"))
+        assertFalse(explanation.paragraph.contains("POS:"))
+
+        // Also assert resolveInlineSecondaryInk hits >= 4.5:1 across all 6 themes × Light/Dark × HC
+        // × backdrops.
+        for (theme in VipiThemeId.entries) {
+            for (dark in listOf(false, true)) {
+                for (increased in listOf(false, true)) {
+                    val palette = VipiThemePalettes.resolve(theme, dark, increased)
+                    for ((name, bg) in
+                        listOf(
+                            "incoming" to palette.incoming,
+                            "outgoing" to palette.outgoing,
+                            "surface" to palette.surface,
+                        )) {
+                        val fg = resolveInlineSecondaryInk(bg, palette)
+                        val ratio = contrastRatio(fg, bg)
+                        assertTrue(
+                            "${theme.name} dark=$dark hc=$increased $name inline secondary contrast $ratio < 4.5:1",
+                            ratio >= 4.5f,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
     @Test
     fun directAndGroupRowsMorphInBubbleWithoutDetachedSectionAndPromoteFullScreen() {
         val mainDir = File(androidAppRoot(), "src/main/java/co/fallsoft/vipi")

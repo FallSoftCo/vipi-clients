@@ -35,6 +35,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -726,6 +727,7 @@ internal fun GrammarInlineGlossCard(
     val expandDesc = stringResource(R.string.grammar_expand_2x)
     val selectedTok =
         data.tokens.getOrNull(selectedTokIdx)?.takeIf { it.kind == "word" && it.primary != null }
+    val explanation = remember(data) { GrammarSentenceExplainer.explain(data) }
 
     Column(
         modifier = Modifier.fillMaxWidth().testTag("grammar-inline-zoom-$messageId"),
@@ -760,27 +762,18 @@ internal fun GrammarInlineGlossCard(
                     tag = "grammar-expand-2x-$messageId",
                 )
             }
-        } else if (data.registerFlags.isNotEmpty() || data.phrases.isNotEmpty()) {
-            Text(
-                text = hdr,
-                color = if (data.registerFlags.isNotEmpty()) palette.failed else palette.secondary,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        if (data.phrases.isNotEmpty()) {
-            data.phrases.take(2).forEachIndexed { pIdx, phrase ->
-                GrammarPhraseAccentCard(
-                    title = phrase.displayForm,
-                    subtitle = phrase.meaning,
-                    isDark = isDark,
-                    palette = palette,
-                    onSpeak = { onSpeakPhrase(phrase.displayForm) },
-                    tag = "grammar-inline-phrase-$messageId-$pIdx",
-                    speakTag = "grammar-phrase-speak-$messageId-$pIdx",
-                )
+            if (data.phrases.isNotEmpty()) {
+                data.phrases.take(2).forEachIndexed { pIdx, phrase ->
+                    GrammarPhraseAccentCard(
+                        title = phrase.displayForm,
+                        subtitle = phrase.meaning,
+                        isDark = isDark,
+                        palette = palette,
+                        onSpeak = { onSpeakPhrase(phrase.displayForm) },
+                        tag = "grammar-inline-phrase-$messageId-$pIdx",
+                        speakTag = "grammar-phrase-speak-$messageId-$pIdx",
+                    )
+                }
             }
         }
         CompositionLocalProvider(LocalLayoutDirection provides dir) {
@@ -808,25 +801,60 @@ internal fun GrammarInlineGlossCard(
                 }
             }
         }
-        if (selectedTok != null) {
-            GrammarWordSpotlightStrip(
-                tok = selectedTok,
-                isRtl = data.isRtl,
-                isDark = isDark,
-                palette = palette,
-                onSpeakWord = {
-                    val spoken =
-                        selectedTok.primary?.reading?.ifEmpty { selectedTok.raw } ?: selectedTok.raw
-                    onSpeakPhrase(spoken)
-                },
-                onExpandFull = onExpandFull,
-                messageId = messageId,
+        if (truncated && compactHeader) {
+            Text(
+                text = "…",
+                color = palette.secondary,
+                fontSize = 13.sp,
             )
         }
-        if (presentRoles.isNotEmpty()) {
+        if (compactHeader && explanation.summary.isNotBlank()) {
+            val dividerColor =
+                LocalGrammarDividerColor.current ?: palette.separator.copy(alpha = 0.5f)
+            HorizontalDivider(
+                color = dividerColor,
+                thickness = 0.5.dp,
+                modifier = Modifier.padding(top = 2.dp),
+            )
+            Text(
+                text = explanation.summary,
+                color = resolveInlineSecondaryInk(effectiveGrammarBackdrop(palette), palette),
+                fontSize = 12.5.sp,
+                lineHeight = 17.5.sp,
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .padding(top = 2.dp)
+                        .testTag("grammar-inline-summary-$messageId"),
+            )
+        }
+        if (selectedTok != null) {
+            if (compactHeader) {
+                GrammarCompactWordNote(
+                    tok = selectedTok,
+                    palette = palette,
+                    messageId = messageId,
+                )
+            } else {
+                GrammarWordSpotlightStrip(
+                    tok = selectedTok,
+                    isRtl = data.isRtl,
+                    isDark = isDark,
+                    palette = palette,
+                    onSpeakWord = {
+                        val spoken =
+                            selectedTok.primary?.reading?.ifEmpty { selectedTok.raw }
+                                ?: selectedTok.raw
+                        onSpeakPhrase(spoken)
+                    },
+                    onExpandFull = onExpandFull,
+                    messageId = messageId,
+                )
+            }
+        }
+        if (!compactHeader && presentRoles.isNotEmpty()) {
             GrammarPosLegendRow(roles = presentRoles, isDark = isDark, palette = palette)
         }
-        if (truncated) {
+        if (truncated && !compactHeader) {
             Box(
                 modifier =
                     Modifier.heightIn(min = 48.dp)
@@ -843,8 +871,33 @@ internal fun GrammarInlineGlossCard(
                     fontWeight = FontWeight.SemiBold,
                 )
             }
-        } else if (messageText.isNotBlank()) {
+        } else if (messageText.isNotBlank() && !compactHeader) {
             Spacer(Modifier.height(2.dp))
         }
     }
+}
+
+@Composable
+private fun GrammarCompactWordNote(
+    tok: UniversalToken,
+    palette: VipiPalette,
+    messageId: String,
+) {
+    val entry = tok.primary ?: return
+    val posLabel = displayPosLabel(entry.pos, entry.subpos, posRoleFor(entry.pos, entry.subpos))
+    val gloss =
+        entry.senses.firstOrNull()?.takeIf { it.isNotBlank() }
+            ?: entry.shortGloss.takeIf { it.isNotBlank() }
+            ?: ""
+    val line = if (gloss.isNotEmpty()) "$posLabel · $gloss" else posLabel
+    Text(
+        text = line,
+        color = palette.secondary,
+        fontSize = 12.sp,
+        lineHeight = 16.sp,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier =
+            Modifier.fillMaxWidth().padding(top = 2.dp).testTag("grammar-word-note-$messageId"),
+    )
 }

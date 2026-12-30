@@ -25,9 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
-import androidx.compose.material.icons.outlined.CloseFullscreen
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -110,6 +108,8 @@ internal fun GrammarFullScreenPane(
 
     val current = navStack.last()
     val hiSet = computeHighlightSet(current, data, activeConstrIdx)
+    val explanation =
+        remember(data, engine.concepts) { GrammarSentenceExplainer.explain(data, engine.concepts) }
     val currentOnShrinkOrClose by rememberUpdatedState(onShrinkToInline ?: onClose)
     val pullThresholdPx = with(LocalDensity.current) { 64.dp.toPx() }
     LaunchedEffect(current) { scrollState.scrollTo(0) }
@@ -169,10 +169,8 @@ internal fun GrammarFullScreenPane(
                 .testTag("grammar-fullscreen-2x")
     ) {
         GrammarFullHeader(
-            lang = engine.lang,
             palette = palette,
             onClose = onClose,
-            onShrinkToInline = onShrinkToInline,
             onSpeak = { onSpeak(messageText) },
         )
         HorizontalDivider(color = palette.separator.copy(alpha = 0.65f), thickness = 0.5.dp)
@@ -182,7 +180,6 @@ internal fun GrammarFullScreenPane(
             hiSet = hiSet,
             compact = scrollState.value > 60,
             palette = palette,
-            onSpeak = { onSpeak(messageText) },
             onSelectToken = { idx ->
                 activeConstrIdx = -1
                 navStack.clear()
@@ -205,6 +202,7 @@ internal fun GrammarFullScreenPane(
         GrammarPaneScrollBody(
             engine = engine,
             data = data,
+            explanation = explanation,
             paneState =
                 GrammarPaneScrollState(
                     current = current,
@@ -270,6 +268,7 @@ private data class GrammarPaneScrollState(
 private fun GrammarPaneScrollBody(
     engine: GrammarPackEngine,
     data: UniversalMessage,
+    explanation: GrammarSentenceExplanation,
     paneState: GrammarPaneScrollState,
     palette: VipiPalette,
     onCycleAlt: (Int) -> Unit,
@@ -306,6 +305,16 @@ private fun GrammarPaneScrollBody(
                 .testTag("grammar-entry-pane-2x"),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
+        if (explanation.paragraph.isNotBlank()) {
+            Text(
+                text = explanation.paragraph,
+                color = palette.ink,
+                fontSize = 15.sp,
+                lineHeight = 22.sp,
+                modifier = Modifier.fillMaxWidth().testTag("grammar-paragraph-2x"),
+            )
+            HorizontalDivider(color = palette.separator.copy(alpha = 0.55f), thickness = 0.5.dp)
+        }
         if (data.phrases.isNotEmpty()) {
             data.phrases.forEachIndexed { pIdx, phrase ->
                 GrammarPhraseAccentCard(
@@ -401,69 +410,31 @@ private fun GrammarPaneScrollBody(
 
 @Composable
 internal fun GrammarFullHeader(
-    lang: String,
     palette: VipiPalette,
     onClose: () -> Unit,
-    onShrinkToInline: (() -> Unit)? = null,
     onSpeak: (() -> Unit)? = null,
 ) {
     val backLabel = stringResource(R.string.grammar_back_to_chat)
     val speakDesc = stringResource(R.string.grammar_speak)
-    val shrinkDesc = stringResource(R.string.grammar_shrink_1x)
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            modifier =
-                Modifier.heightIn(min = 48.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .clickable(role = Role.Button, onClick = onClose)
-                    .semantics { contentDescription = backLabel }
-                    .padding(horizontal = 8.dp)
-                    .testTag("grammar-close-2x"),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Icon(
-                Icons.AutoMirrored.Outlined.ArrowBack,
-                contentDescription = null,
-                tint = palette.action,
-            )
-            Text(
-                backLabel,
-                color = palette.action,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Medium,
-            )
-        }
-        Spacer(Modifier.weight(1f))
-        Text(
-            text = localizedGrammarLanguageName(lang),
-            color = palette.secondary,
-            fontSize = 12.5.sp,
-            fontWeight = FontWeight.Medium,
-            modifier =
-                Modifier.padding(
-                        end = if (onSpeak == null && onShrinkToInline == null) 12.dp else 4.dp
-                    )
-                    .testTag("grammar-language-label"),
+        GrammarIconAction(
+            icon = Icons.AutoMirrored.Outlined.ArrowBack,
+            description = backLabel,
+            tint = palette.action,
+            onClick = onClose,
+            tag = "grammar-close-2x",
         )
+        Spacer(Modifier.weight(1f))
         if (onSpeak != null) {
             GrammarIconAction(
-                Icons.AutoMirrored.Outlined.VolumeUp,
-                speakDesc,
-                palette.action,
-                onSpeak,
-            )
-        }
-        if (onShrinkToInline != null) {
-            GrammarIconAction(
-                Icons.Outlined.CloseFullscreen,
-                shrinkDesc,
-                palette.ink,
-                onShrinkToInline,
-                tag = "grammar-shrink-1x",
+                icon = Icons.AutoMirrored.Outlined.VolumeUp,
+                description = speakDesc,
+                tint = palette.action,
+                onClick = onSpeak,
+                tag = "grammar-speak-2x",
             )
         }
     }
@@ -477,12 +448,9 @@ private fun GrammarSentenceRail(
     hiSet: Set<Int>,
     compact: Boolean,
     palette: VipiPalette,
-    onSpeak: () -> Unit,
     onSelectToken: (Int) -> Unit,
 ) {
     val isDark = isDarkGrammarPalette(palette)
-    val presentRoles = presentPosRoles(data)
-    val speakDesc = stringResource(R.string.grammar_speak)
     val summary =
         when {
             data.registerFlags.isNotEmpty() ->
@@ -535,51 +503,14 @@ private fun GrammarSentenceRail(
                 }
             }
         }
-        if (!compact) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                GrammarPosLegendRow(
-                    roles = presentRoles,
-                    isDark = isDark,
-                    palette = palette,
-                    modifier = Modifier.weight(1f),
-                )
-                Row(
-                    modifier =
-                        Modifier.heightIn(min = 40.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable(role = Role.Button, onClick = onSpeak)
-                            .semantics { contentDescription = speakDesc }
-                            .padding(horizontal = 6.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Outlined.VolumeUp,
-                        contentDescription = null,
-                        tint = palette.action,
-                        modifier = Modifier.size(16.dp),
-                    )
-                    Text(
-                        text = speakDesc,
-                        color = palette.action,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-            }
-            if (summary.isNotEmpty()) {
-                Text(
-                    text = summary,
-                    color = palette.secondary,
-                    fontSize = 12.5.sp,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+        if (!compact && summary.isNotEmpty()) {
+            Text(
+                text = summary,
+                color = palette.secondary,
+                fontSize = 12.5.sp,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

@@ -18,6 +18,20 @@ internal fun grammarContrastRatio(fg: Color, bg: Color): Float {
 }
 
 /**
+ * Resolves a calm editorial secondary ink guaranteed to achieve WCAG AA `>= 4.5:1` contrast against
+ * an arbitrary bubble or surface [backdrop] across all 6 themes in Light/Dark modes.
+ */
+internal fun resolveInlineSecondaryInk(backdrop: Color, palette: VipiPalette): Color {
+    if (grammarContrastRatio(palette.secondary, backdrop) >= GRAMMAR_WCAG_AA_TEXT_RATIO) {
+        return palette.secondary
+    }
+    if (grammarContrastRatio(palette.ink, backdrop) >= GRAMMAR_WCAG_AA_TEXT_RATIO) {
+        return palette.ink
+    }
+    return if (backdrop.luminance() < 0.4f) Color(0xFFF3F4F6) else Color(0xFF1F242D)
+}
+
+/**
  * Semantic Part-of-Speech color families shared across `1×` inline and `2×` full-screen Grammar
  * Lens views. Refined hex values and active surface alphas guarantee WCAG AA contrast (`>= 4.5:1`
  * text / `>= 3:1` graphical accent) in both Light and Dark modes.

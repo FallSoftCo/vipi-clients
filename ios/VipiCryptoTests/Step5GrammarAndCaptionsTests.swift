@@ -722,10 +722,135 @@ final class Step5GrammarAndCaptionsTests: XCTestCase {
         )
 
         let zoomSource = try sourceText("Vipi/Immersion/Grammar/GrammarZoomView.swift")
-        XCTAssertTrue(zoomSource.contains("grammar-inline-listen"))
-        XCTAssertTrue(zoomSource.contains("grammar-inline-expand"))
-        XCTAssertTrue(zoomSource.contains("grammar-inline-close"))
+        let inlineBodyIdx = try XCTUnwrap(zoomSource.range(of: "var body: some View")?.lowerBound)
+        let headerBarIdx = try XCTUnwrap(zoomSource.range(of: "private var headerBar")?.lowerBound)
+        let inlineBodySlice = String(zoomSource[inlineBodyIdx..<headerBarIdx])
+        XCTAssertTrue(
+            inlineBodySlice.contains("if !inBubble {\n                headerBar\n            }"),
+            "1× in-bubble grammar must omit the entire inline header row"
+        )
+        XCTAssertTrue(
+            inlineBodySlice.contains("InBubbleGrammarAccessibilityActions("),
+            "1× in-bubble grammar must attach VoiceOver accessibilityAction controls"
+        )
+        let tokensBodyIdx = try XCTUnwrap(
+            zoomSource.range(of: "@ViewBuilder private func inlineTokensBody")?.lowerBound
+        )
+        let loadAnalysisIdx = try XCTUnwrap(zoomSource.range(of: "private func loadAnalysisIfReady")?.lowerBound)
+        let tokensBodySlice = String(zoomSource[tokensBodyIdx..<loadAnalysisIdx])
+        XCTAssertTrue(
+            tokensBodySlice.contains("if !inBubble && !families.isEmpty {"),
+            "1× in-bubble grammar must omit the POS color legend"
+        )
+        XCTAssertTrue(
+            tokensBodySlice.contains("if !inBubble {\n            Button(action: onExpandFull)"),
+            "1× in-bubble grammar must omit the redundant Full breakdown button"
+        )
+        XCTAssertTrue(
+            tokensBodySlice.contains(".accessibilityAction(named: Text(\"Expand full grammar\"), onExpandFull)"),
+            "1× in-bubble grammar must keep Expand full grammar VoiceOver action"
+        )
+        XCTAssertTrue(
+            tokensBodySlice.contains(".accessibilityAction(named: Text(\"Collapse grammar\"), onCollapse)"),
+            "1× in-bubble grammar must keep Collapse grammar VoiceOver action"
+        )
+        XCTAssertTrue(
+            zoomSource.contains("GrammarSentenceExplainer.explain(result, concepts: concepts)"),
+            "1× inline grammar must compute natural-language sentence explanation"
+        )
+        XCTAssertTrue(
+            tokensBodySlice.contains("grammar-inline-sentence-explanation")
+                && tokensBodySlice.contains("dividerColor")
+                && tokensBodySlice.contains("secondaryInk"),
+            "1× inline grammar must render sentence summary beneath words with whisper hairline and bubble-aware ink"
+        )
         for line in zoomSource.split(separator: "\n") {
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            if trimmed.contains("@State") && trimmed.contains("var ") {
+                XCTAssertTrue(trimmed.contains("private"), "Forbidden non-private @State: \(trimmed)")
+            }
+        }
+
+        let sheetSource = try sourceText("Vipi/Immersion/Grammar/GrammarSheetViews.swift")
+        XCTAssertTrue(
+            sheetSource.contains("GrammarSentenceExplainer.explain(result, concepts: concepts)"),
+            "2× GrammarSheetView must compute natural-language paragraph explanation"
+        )
+        XCTAssertTrue(
+            sheetSource.contains("sentenceExplanationSection(paragraph)")
+                && sheetSource.contains("grammar-sheet-sentence-explanation")
+                && !sheetSource.contains("DisclosureGroup"),
+            "2× GrammarSheetView must render paragraph explanation prominently with zero accordion"
+        )
+        XCTAssertFalse(
+            sheetSource.contains(".navigationTitle(Text(\"Grammar\"))"),
+            "2× GrammarSheetView must omit the redundant Grammar navigation title"
+        )
+        XCTAssertFalse(
+            sheetSource.contains("grammar-hero-listen-button"),
+            "2× GrammarSheetView must omit the duplicate hero Listen button"
+        )
+        XCTAssertFalse(
+            sheetSource.contains("Label(\"Listen\""),
+            "2× GrammarSheetView must omit the duplicate Listen button label"
+        )
+        XCTAssertFalse(
+            sheetSource.contains("GrammarPOSLegendBar("),
+            "2× GrammarSheetView must omit the POS color legend row"
+        )
+        let heroIdx = try XCTUnwrap(sheetSource.range(of: "private func heroSentenceStage")?.lowerBound)
+        let clauseIdx = try XCTUnwrap(sheetSource.range(of: "private func clauseAndPhraseStrip")?.lowerBound)
+        let heroSlice = String(sheetSource[heroIdx..<clauseIdx])
+        XCTAssertFalse(
+            heroSlice.contains("Text(languageDisplayName)"),
+            "2× GrammarSheetView hero stage must omit the redundant language micro-label"
+        )
+        XCTAssertTrue(
+            sheetSource.contains("ToolbarItem(placement: .topBarLeading)")
+                && sheetSource.contains("speaker.wave.2.fill")
+                && sheetSource.contains("Button(\"Done\", action: onDismiss)"),
+            "2× GrammarSheetView top bar must keep single leading speaker button and trailing Done button"
+        )
+        for line in sheetSource.split(separator: "\n") {
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            if trimmed.contains("@State") && trimmed.contains("var ") {
+                XCTAssertTrue(trimmed.contains("private"), "Forbidden non-private @State: \(trimmed)")
+            }
+        }
+
+        let inspectorSource = try sourceText("Vipi/Immersion/Grammar/GrammarSheetViews+Inspector.swift")
+        XCTAssertTrue(inspectorSource.contains("if Self.shouldShowMorphemes(entry.morphemes, surface: token.raw)"))
+        XCTAssertFalse(
+            GrammarTokenEntryInspectorCard.shouldShowMorphemes([], surface: "Ya")
+        )
+        XCTAssertFalse(
+            GrammarTokenEntryInspectorCard.shouldShowMorphemes(
+                [MorphemePiece(form: "ya", gloss: "already", role: "stem")],
+                surface: "Ya"
+            )
+        )
+        XCTAssertFalse(
+            GrammarTokenEntryInspectorCard.shouldShowMorphemes(
+                [MorphemePiece(form: "  ", gloss: "already", role: "stem")],
+                surface: "Ya"
+            )
+        )
+        XCTAssertTrue(
+            GrammarTokenEntryInspectorCard.shouldShowMorphemes(
+                [MorphemePiece(form: "habl", gloss: "speak", role: "stem")],
+                surface: "hablaste"
+            )
+        )
+        XCTAssertTrue(
+            GrammarTokenEntryInspectorCard.shouldShowMorphemes(
+                [
+                    MorphemePiece(form: "habl", gloss: "speak", role: "stem"),
+                    MorphemePiece(form: "aste", gloss: "2sg.past", role: "suffix")
+                ],
+                surface: "hablaste"
+            )
+        )
+        for line in inspectorSource.split(separator: "\n") {
             let trimmed = line.trimmingCharacters(in: .whitespaces)
             if trimmed.contains("@State") && trimmed.contains("var ") {
                 XCTAssertTrue(trimmed.contains("private"), "Forbidden non-private @State: \(trimmed)")
@@ -846,14 +971,69 @@ final class Step5GrammarAndCaptionsTests: XCTestCase {
                 try await waitUntil {
                     host.view.layoutIfNeeded()
                     return host.sizeThatFits(in: CGSize(width: 344, height: CGFloat.greatestFiniteMagnitude)).height
-                        > 80
+                        > 44
                 }
                 let fitted = host.sizeThatFits(in: CGSize(width: 344, height: CGFloat.greatestFiniteMagnitude))
                 XCTAssertLessThanOrEqual(fitted.width, 344.5)
-                XCTAssertGreaterThan(fitted.height, 80)
+                XCTAssertGreaterThan(fitted.height, 44)
                 window.isHidden = true
                 window.rootViewController = nil
             }
         }
+
+        // Verify at runtime that 1× inBubble: true omits the header, legend, and Full breakdown link
+        // compared to inBubble: false for the exact same installed SQLite analysis.
+        let compactHost = UIHostingController(
+            rootView: GrammarZoomInlineView(
+                text: "hola amigo",
+                language: "es",
+                messageID: "bubble-height-compact",
+                allowCellularDownloads: true,
+                packStore: store,
+                inBubble: true,
+                onExpandFull: {},
+                onCollapse: {}
+            )
+            .frame(width: 344)
+        )
+        let fullChromeHost = UIHostingController(
+            rootView: GrammarZoomInlineView(
+                text: "hola amigo",
+                language: "es",
+                messageID: "bubble-height-chrome",
+                allowCellularDownloads: true,
+                packStore: store,
+                inBubble: false,
+                onExpandFull: {},
+                onCollapse: {}
+            )
+            .frame(width: 344)
+        )
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        window.rootViewController = compactHost
+        window.makeKeyAndVisible()
+        try await waitUntil {
+            compactHost.view.layoutIfNeeded()
+            return compactHost.sizeThatFits(in: CGSize(width: 344, height: CGFloat.greatestFiniteMagnitude)).height
+                > 44
+        }
+        let compactHeight = compactHost.sizeThatFits(in: CGSize(width: 344, height: CGFloat.greatestFiniteMagnitude))
+            .height
+        window.rootViewController = fullChromeHost
+        window.makeKeyAndVisible()
+        try await waitUntil {
+            fullChromeHost.view.layoutIfNeeded()
+            return fullChromeHost.sizeThatFits(in: CGSize(width: 344, height: CGFloat.greatestFiniteMagnitude)).height
+                > compactHeight + 70
+        }
+        let fullChromeHeight = fullChromeHost.sizeThatFits(
+            in: CGSize(width: 344, height: CGFloat.greatestFiniteMagnitude)
+        ).height
+        XCTAssertGreaterThan(
+            fullChromeHeight - compactHeight, 70,
+            "inBubble: true (\(compactHeight)pt) must omit header, legend, and Full breakdown (\(fullChromeHeight)pt)"
+        )
+        window.isHidden = true
+        window.rootViewController = nil
     }
 }
