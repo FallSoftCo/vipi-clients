@@ -95,6 +95,15 @@ internal constructor(
     },
     private val deferInitialDiskRead: Boolean = false,
 ) : AndroidViewModel(application) {
+    internal val myPhoneTranslator: LanguageTranslation
+        get() = translator
+
+    private val myPhoneAiLazy = lazy {
+        co.fallsoft.vipi.mebot.MyPhoneAiStore.fromContext(application)
+    }
+
+    internal val myPhoneAi: co.fallsoft.vipi.mebot.MyPhoneAiStore by myPhoneAiLazy
+
     constructor(
         application: Application,
         savedStateHandle: SavedStateHandle,
@@ -880,6 +889,12 @@ internal constructor(
 
     internal fun openConversation(peer: UUID) = openDirectConversation(peer)
 
+    internal fun openMyPhoneConversation() {
+        pendingDeveloperChat = false
+        myPhoneAi.refreshAvailability()
+        navigateToScreen(Screen.MY_PHONE)
+    }
+
     internal fun openNotification(
         peer: String?,
         account: String? = null,
@@ -1411,6 +1426,7 @@ internal constructor(
         shareHost.clearTransientState()
         if (languageDownloadsSetup.isInitialized()) languageDownloads.close()
         if (tourSetup.isInitialized()) tourDownloads.close()
+        if (myPhoneAiLazy.isInitialized()) myPhoneAi.close()
         translator.close()
         chat?.onPushRegistrationRetired = null
         chat?.onDeviceReady = null

@@ -614,6 +614,7 @@ internal class AccountDeletion(
             StudioPhrasesStore.clearForAccountDeletion(context)
             co.fallsoft.vipi.mirror.MirrorLocalVault.clearForAccountDeletion(context)
             MeSpaceStore.clearForAccountDeletion(context)
+            co.fallsoft.vipi.mebot.MyPhoneAiStore.clearForAccountDeletion(context)
             AloneTimeLocalStore.clearForAccountDeletion(context)
             BroadcastsLocalStore.clearForAccountDeletion(context)
             runCatching { co.fallsoft.vipi.immersion.GrammarPackStore.deleteAll(context) }

@@ -222,6 +222,7 @@ private fun VipiAppContent(model: VipiModel) {
                 val nowAllowed = model.notificationPrompts.refreshAvailability()
                 if (!wasAllowed && nowAllowed) model.notificationPermissionChanged()
                 model.ensurePushRegistered()
+                model.myPhoneAi.refreshAvailability()
                 NotificationManagerCompat.from(model.getApplication()).cancel(1)
                 PushDelivery.clearFallbackAlert(model.getApplication())
                 syncScope.launch {
@@ -431,6 +432,16 @@ private fun VipiSecondaryScreenDestination(
             }
         target.screen == Screen.LICENSES ->
             LegalNoticesScreen(initialAudioNotices = model.openAudioNoticesOnEntry) { model.back() }
+        target.screen == Screen.MY_PHONE ->
+            co.fallsoft.vipi.chat.MyPhoneAiConversationScreen(
+                store = model.myPhoneAi,
+                knownLanguage = model.knownLanguage,
+                defaultTargetLanguage = model.targetLanguage,
+                initialMode = model.immersionMode,
+                translator = model.myPhoneTranslator,
+                waterClock = waterClock,
+                onBack = { model.back() },
+            )
         target.screen == Screen.CONVERSATION && activeChat != null && peer != null ->
             FriendConversationRoute(model, activeChat, peer, waterClock)
         else -> VipiScrollScaffoldDestination(model, target, activeChat, peer, largeText)
@@ -502,6 +513,7 @@ private fun VipiScrollScaffoldDestination(
                     Screen.DELETE_ACCOUNT -> DeleteAccountDestination(model, activeChat)
                     Screen.BACKUP -> SignedInUnavailableDestination(model)
                     Screen.CONVERSATION -> MissingConversationDestination(model, peer)
+                    Screen.MY_PHONE,
                     Screen.HOME,
                     Screen.GROUPS,
                     Screen.LICENSES -> Unit

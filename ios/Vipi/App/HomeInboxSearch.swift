@@ -1,7 +1,7 @@
 import Foundation
 import VipiCore
 
-enum HomeDestination: Hashable { case friend(UUID), group(UUID), archived }
+enum HomeDestination: Hashable { case friend(UUID), group(UUID), archived, myPhone }
 
 enum InboxConversation: Identifiable {
     case friend(ChatThread)
