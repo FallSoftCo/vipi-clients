@@ -599,4 +599,19 @@ final class MyPhoneAiStoreAndEngineTests: XCTestCase {
         let leftovers = (try? FileManager.default.contentsOfDirectory(atPath: slowStore.mediaDirectoryURL.path)) ?? []
         XCTAssertTrue(leftovers.isEmpty, "Expected no orphaned blobs after clearChat, got \(leftovers)")
     }
+
+    func testCanonicalDirectoryPathNormalizesPrivateVarAndTmpAliases() {
+        let varURL = URL(fileURLWithPath: "/var/mobile/Containers/Data/Application/ABC/my_phone_media")
+        let privateVarURL = URL(fileURLWithPath: "/private/var/mobile/Containers/Data/Application/ABC/my_phone_media")
+        XCTAssertEqual(
+            MyPhoneAiEncryptedStorage.canonicalDirectoryPath(varURL),
+            MyPhoneAiEncryptedStorage.canonicalDirectoryPath(privateVarURL)
+        )
+        let tmpURL = URL(fileURLWithPath: "/tmp/vipi_media_test")
+        let privateTmpURL = URL(fileURLWithPath: "/private/tmp/vipi_media_test")
+        XCTAssertEqual(
+            MyPhoneAiEncryptedStorage.canonicalDirectoryPath(tmpURL),
+            MyPhoneAiEncryptedStorage.canonicalDirectoryPath(privateTmpURL)
+        )
+    }
 }

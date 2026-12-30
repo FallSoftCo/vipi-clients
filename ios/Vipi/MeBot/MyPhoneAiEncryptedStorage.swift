@@ -85,6 +85,17 @@ enum MyPhoneAiEncryptedStorage {
         return data
     }
 
+    static func canonicalDirectoryPath(_ url: URL) -> String {
+        let resolved = url.resolvingSymlinksInPath().standardizedFileURL.path
+        if resolved == "/private/var" || resolved.hasPrefix("/private/var/") {
+            return String(resolved.dropFirst("/private".count))
+        }
+        if resolved == "/private/tmp" || resolved.hasPrefix("/private/tmp/") {
+            return String(resolved.dropFirst("/private".count))
+        }
+        return resolved
+    }
+
     static func writeEncryptedBlob(
         data: Data,
         relativePath: String,
@@ -101,7 +112,10 @@ enum MyPhoneAiEncryptedStorage {
         }
         try ensureProtectedDirectory(mediaDirectory)
         let target = mediaDirectory.appendingPathComponent(relativePath, isDirectory: false)
-        guard target.standardizedFileURL.deletingLastPathComponent() == mediaDirectory.standardizedFileURL else {
+        guard
+            canonicalDirectoryPath(target.deletingLastPathComponent())
+                == canonicalDirectoryPath(mediaDirectory)
+        else {
             throw MyPhoneAiMediaStoreError.invalidRelativePath
         }
         let sealed = try AES.GCM.seal(data, using: key)
@@ -124,7 +138,10 @@ enum MyPhoneAiEncryptedStorage {
             throw MyPhoneAiMediaStoreError.invalidRelativePath
         }
         let target = mediaDirectory.appendingPathComponent(relativePath, isDirectory: false)
-        guard target.standardizedFileURL.deletingLastPathComponent() == mediaDirectory.standardizedFileURL else {
+        guard
+            canonicalDirectoryPath(target.deletingLastPathComponent())
+                == canonicalDirectoryPath(mediaDirectory)
+        else {
             throw MyPhoneAiMediaStoreError.invalidRelativePath
         }
         guard let key = keyProvider.loadKey() else {
