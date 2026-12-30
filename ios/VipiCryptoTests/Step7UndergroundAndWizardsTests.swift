@@ -211,8 +211,14 @@ final class Step7UndergroundAndWizardsTests: XCTestCase {
         )
         XCTAssertEqual(PersonalFloorLabel.openSpaceButtonTitle(displayName: "Arjun"), "Open Arjun")
         XCTAssertEqual(PersonalFloorLabel.openSpaceButtonTitle(displayName: nil), "Open your space")
-        XCTAssertEqual(PersonalFloorLabel.justYoursTitle(displayName: "Arjun"), "Just Arjun")
-        XCTAssertEqual(PersonalFloorLabel.justYoursTitle(displayName: nil), "Just yours")
+        XCTAssertEqual(
+            PersonalFloorLabel.justYoursTitle(displayName: "Arjun"),
+            "Private notes & settings"
+        )
+        XCTAssertEqual(
+            PersonalFloorLabel.justYoursTitle(displayName: nil),
+            "Private notes & settings"
+        )
         XCTAssertEqual(PersonalFloorLabel.customizeActionTitle(displayName: "Arjun"), "Customize in Arjun")
         XCTAssertEqual(PersonalFloorLabel.customizeActionTitle(displayName: nil), "Customize your look")
         XCTAssertEqual(PersonalFloorLabel.jumpAccessibilityLabel(displayName: "Arjun"), "Jump to Arjun’s space")

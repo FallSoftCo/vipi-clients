@@ -94,6 +94,25 @@ internal fun selectPriorityFloatingIssue(
         else -> null
     }
 
+internal const val FLOATING_CHAT_RAIL_BOTTOM_OFFSET_DP = 10
+internal const val FLOATING_CHAT_RAIL_BUTTON_SIZE_DP = 44
+internal const val FLOATING_CHAT_RAIL_BUTTON_GAP_DP = 8
+internal const val FLOATING_CHAT_RAIL_CLEARANCE_GAP_DP = 12
+internal const val BASE_TIMELINE_BOTTOM_PADDING_DP = 18
+
+internal fun floatingChatRailBottomClearanceDp(
+    actionVisible: Boolean,
+    voicePillVisible: Boolean,
+    baseBottomPaddingDp: Int = BASE_TIMELINE_BOTTOM_PADDING_DP,
+): Int {
+    val buttonCount = (if (actionVisible) 1 else 0) + (if (voicePillVisible) 1 else 0)
+    if (buttonCount == 0) return baseBottomPaddingDp
+    val railHeight =
+        buttonCount * FLOATING_CHAT_RAIL_BUTTON_SIZE_DP +
+            (buttonCount - 1) * FLOATING_CHAT_RAIL_BUTTON_GAP_DP
+    return FLOATING_CHAT_RAIL_BOTTOM_OFFSET_DP + railHeight + FLOATING_CHAT_RAIL_CLEARANCE_GAP_DP
+}
+
 internal fun shouldShowFloatingChatAction(
     actionPresent: Boolean,
     suppressed: Boolean,
@@ -134,7 +153,7 @@ internal fun FloatingChatActionRail(
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.End,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(FLOATING_CHAT_RAIL_BUTTON_GAP_DP.dp),
     ) {
         AnimatedVisibility(
             visible = visibleAction != null,
@@ -217,7 +236,7 @@ private fun FloatingChatActionButton(
                 else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.75f),
             ),
         modifier =
-            Modifier.size(44.dp)
+            Modifier.size(FLOATING_CHAT_RAIL_BUTTON_SIZE_DP.dp)
                 .semantics {
                     role = Role.Button
                     contentDescription = action.contentDescription

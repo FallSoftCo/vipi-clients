@@ -1579,7 +1579,7 @@
     <string name="grammar_offline_badge">Offline</string>
 
     <string name="media_file" formatted="false">Ficheiro</string>
-    <string name="share_target_me" formatted="false">Eu</string>
+    <string name="share_target_me" formatted="false">As minhas notas</string>
     <string name="share_sheet_title" formatted="false">Partilhar no Vipi</string>
     <string name="share_preparing" formatted="false">A preparar…</string>
     <string name="share_stage_failed" formatted="false">Não foi possível ler o item partilhado. Tenta novamente.</string>
@@ -1725,7 +1725,7 @@
 
     <string name="mirror_studio_title">O teu visual</string>
     <string name="mirror_studio_subtitle">Crie a sua personagem ou embrulhe um presente para um amigo</string>
-    <string name="mirror_studio_back_action">Voltar para Eu</string>
+    <string name="mirror_studio_back_action">Voltar</string>
     <string name="mirror_studio_stage_description">Avatar %1$s em palco, pose %2$s. Toque para saltar.</string>
     <string name="mirror_mode_section_title">Como os amigos o veem</string>
     <string name="mirror_mode_avatar">Avatar</string>
@@ -1809,7 +1809,7 @@
 
     <!-- Floor -1: Me, Alone Time & Universal Omnibar -->
     <string name="me_space_title">Eu</string>
-    <string name="me_space_subtitle">Diário privado offline, ritmo e definições</string>
+    <string name="me_space_subtitle">Notas privadas, listas e definições</string>
     <string name="me_space_step_mirror">O teu visual</string>
     <string name="me_space_step_alone_time">Tempo a sós</string>
     <string name="me_space_more_directory">Mais opções</string>
@@ -1829,16 +1829,16 @@
     <string name="me_confirm_action">Confirmar</string>
     <string name="me_keep_as_note_action">Manter como nota</string>
     <string name="me_receipt_theme_switched">✓ Tema definido para %1$s</string>
-    <string name="me_receipt_action_applied">✓ Atualizado em Eu · %1$s</string>
+    <string name="me_receipt_action_applied">✓ Atualizado · %1$s</string>
     <string name="me_receipt_undone">↩ Última alteração desfeita</string>
     <string name="me_empty_welcome" formatted="false">Anote um pensamento privado, crie uma lista ou ajuste horas calmas — 100 % offline neste dispositivo.</string>
-    <string name="me_directory_title">Diretório Eu</string>
+    <string name="me_directory_title">Ferramentas e definições</string>
     <string name="me_directory_routine">Rotina e horas calmas</string>
     <string name="me_directory_sounds">Sons personalizados</string>
     <string name="me_directory_backup">Cópia encriptada do histórico</string>
     <string name="me_directory_memory">Expressões aprendidas</string>
     <string name="me_directory_delete_account">Eliminar conta</string>
-    <string name="alone_time_back_to_me">Voltar a Eu</string>
+    <string name="alone_time_back_to_me">Voltar</string>
     <string name="alone_time_sanctuary_subtitle">Saia do ecrã contínuo para uma pausa tranquila. As mensagens não urgentes aguardam suavemente o seu regresso.</string>
     <string name="alone_time_preset_25m">25 min</string>
     <string name="alone_time_preset_45m">45 min</string>
@@ -1860,13 +1860,13 @@
     <string name="alone_time_moments_offramps_count">%1$d pausas apreciadas</string>
     <string name="alone_time_moments_notes_count">%1$d notas de fecho</string>
     <string name="alone_time_breath_guide">Inspire 4 s · expire suavemente 6 s</string>
-    <string name="alone_time_unwind_placeholder">Nota opcional de 10 segundos para Eu…</string>
+    <string name="alone_time_unwind_placeholder">Nota opcional de 10 segundos para si…</string>
     <string name="alone_time_unwind_done_cta">Guardar e concluir</string>
     <string name="omnibar_placeholder">Pesquisar ou perguntar a %1$s</string>
     <string name="omnibar_jump_to_me_a11y">Ir para %1$s</string>
     <string name="omnibar_route_peer">Abrir conversa · %1$s</string>
-    <string name="omnibar_route_me_command">Executar em Eu</string>
-    <string name="omnibar_route_save_to_me">Guardar em Eu</string>
+    <string name="omnibar_route_me_command">Atualizar definição</string>
+    <string name="omnibar_route_save_to_me">Guardar como nota</string>
     <string name="omnibar_route_wayfinder_honesty">Wayfinder · Serviço local · Sem E2EE</string>
 
     <!-- Floor +0.5: Living Horizon & Parcel Unwrap -->
@@ -2101,8 +2101,8 @@
     <string name="me_wizard_continue">Continuar</string>
     <string name="me_wizard_back">Voltar</string>
     <string name="me_wizard_open_me">Abrir %1$s</string>
-    <string name="me_wizard_step1_title">Só seu</string>
-    <string name="me_wizard_step1_body">Me é o seu caderno privado offline e espaço tranquilo. Nunca é um perfil público, nunca é um feed e ninguém mais vê.</string>
+    <string name="me_wizard_step1_title">Notas privadas e definições</string>
+    <string name="me_wizard_step1_body">Escreva notas privadas, mantenha listas e ajuste as definições do Vipi num só lugar. Tudo aqui fica offline neste telemóvel — nunca é um perfil público nem um feed.</string>
     <string name="me_wizard_step1_pill_offline">Fica neste dispositivo</string>
     <string name="me_wizard_step1_pill_no_profile">Nunca é perfil público</string>
     <string name="me_wizard_step1_pill_zero_feed">Sem seguidores nem feed</string>
@@ -2136,7 +2136,7 @@
     <string name="me_wizard_day_wfh">Teletrabalho</string>
     <string name="me_wizard_day_office">Escritório</string>
     <string name="me_wizard_day_school">Escola / Campus</string>
-    <string name="me_wizard_day_studio">Estúdio / Oficina</string>
+    <string name="me_wizard_day_studio">Estúdio</string>
     <string name="me_wizard_day_cafe">Café</string>
     <string name="me_wizard_day_clinic">Clínica / Turno</string>
     <string name="me_wizard_day_outdoors">Ar livre</string>
@@ -2146,13 +2146,13 @@
     <string name="me_wizard_eve_dinner">Cozinhar / Jantar</string>
     <string name="me_wizard_eve_park">Passeio no parque</string>
     <string name="me_wizard_eve_reading">Leitura / Descanso</string>
-    <string name="me_wizard_eve_studio">Estúdio à noite</string>
+    <string name="me_wizard_eve_studio">Trabalho noturno</string>
     <string name="me_wizard_weekend_slower">Fins de semana tranquilos · manhãs mais tardes, parques e cafés</string>
     <string name="me_wizard_sleep_quiet_label">Horas silenciosas e lanterna suave</string>
     <string name="me_wizard_step5_title">O seu ambiente</string>
     <string name="me_wizard_step5_body">Escolha uma paleta de papel combinada com o céu do Horizonte e sons suaves.</string>
     <string name="me_wizard_gentle_sounds">Sons suaves de amigos</string>
-    <string name="me_wizard_immersion_comfort">Mantenha premido em Me para mostrar o seu idioma principal</string>
+    <string name="me_wizard_immersion_comfort">Mantenha premida qualquer nota para mostrar o seu idioma principal</string>
     <string name="me_horizon_chip_format">%1$s · %2$s</string>
     <string name="me_receipt_horizon_override">✓ Horizonte atualizado · %1$s</string>
     <string name="floor0_video_circle_recipient_badge">→ %1$s</string>

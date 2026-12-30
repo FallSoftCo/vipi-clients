@@ -1678,7 +1678,7 @@
     <string name="grammar_offline_badge">Offline</string>
 
     <string name="media_file" formatted="false">File</string>
-    <string name="share_target_me" formatted="false">Me</string>
+    <string name="share_target_me" formatted="false">My notes</string>
     <string name="share_sheet_title" formatted="false">Share to Vipi</string>
     <string name="share_preparing" formatted="false">Preparing…</string>
     <string name="share_stage_failed" formatted="false">Couldn’t read the shared item. Try again.</string>
@@ -1827,7 +1827,7 @@
     <!-- Floor -1 Your Look & Vector Avatar Renderer -->
     <string name="mirror_studio_title">Your Look</string>
     <string name="mirror_studio_subtitle">Craft your character or wrap a gift for a friend</string>
-    <string name="mirror_studio_back_action">Back to Me</string>
+    <string name="mirror_studio_back_action">Back</string>
     <string name="mirror_studio_stage_description">%1$s avatar on stage, %2$s pose. Tap to bounce.</string>
     <string name="mirror_mode_section_title">How friends see you</string>
     <string name="mirror_mode_avatar">Avatar</string>
@@ -1911,7 +1911,7 @@
 
     <!-- Floor -1: Me, Alone Time & Universal Omnibar -->
     <string name="me_space_title">You</string>
-    <string name="me_space_subtitle">Private offline journal, rhythm &amp; settings</string>
+    <string name="me_space_subtitle">Private notes, checklists &amp; settings</string>
     <string name="me_space_step_mirror">Your Look</string>
     <string name="me_space_step_alone_time">Alone Time</string>
     <string name="me_space_more_directory">More options</string>
@@ -1944,16 +1944,16 @@
     <string name="me_confirm_action">Confirm</string>
     <string name="me_keep_as_note_action">Keep as note</string>
     <string name="me_receipt_theme_switched">✓ Theme set to %1$s</string>
-    <string name="me_receipt_action_applied">✓ Updated in Me · %1$s</string>
+    <string name="me_receipt_action_applied">✓ Updated · %1$s</string>
     <string name="me_receipt_undone">↩ Undid last change</string>
     <string name="me_empty_welcome" formatted="false">Jot a private thought, make a checklist, or adjust quiet hours—100% offline on this device.</string>
-    <string name="me_directory_title">Me Directory</string>
+    <string name="me_directory_title">Tools &amp; settings</string>
     <string name="me_directory_routine">Routine &amp; Quiet Hours</string>
     <string name="me_directory_sounds">Custom Sounds</string>
     <string name="me_directory_backup">Encrypted History Backup</string>
     <string name="me_directory_memory">Learned Phrases</string>
     <string name="me_directory_delete_account">Delete Account</string>
-    <string name="alone_time_back_to_me">Back to Me</string>
+    <string name="alone_time_back_to_me">Back</string>
     <string name="alone_time_sanctuary_subtitle">Step off the scroll into quiet stillness. Non-urgent messages wait gently until you return.</string>
     <string name="alone_time_preset_25m">25m</string>
     <string name="alone_time_preset_45m">45m</string>
@@ -1975,13 +1975,13 @@
     <string name="alone_time_moments_offramps_count">%1$d off-ramps enjoyed</string>
     <string name="alone_time_moments_notes_count">%1$d unwind notes</string>
     <string name="alone_time_breath_guide">Breathe in 4s · exhale gently 6s</string>
-    <string name="alone_time_unwind_placeholder">Optional 10-second unwind note for Me…</string>
+    <string name="alone_time_unwind_placeholder">Optional 10-second note for yourself…</string>
     <string name="alone_time_unwind_done_cta">Save &amp; finish window</string>
     <string name="omnibar_placeholder">Search or ask %1$s</string>
     <string name="omnibar_jump_to_me_a11y">Jump to %1$s</string>
     <string name="omnibar_route_peer">Open chat · %1$s</string>
-    <string name="omnibar_route_me_command">Run in Me</string>
-    <string name="omnibar_route_save_to_me">Save to Me</string>
+    <string name="omnibar_route_me_command">Update setting</string>
+    <string name="omnibar_route_save_to_me">Save as note</string>
     <string name="omnibar_route_wayfinder_honesty">Wayfinder · Local Service · Not E2EE</string>
 
     <!-- Floor +0.5: Living Horizon & Parcel Unwrap -->
@@ -2218,8 +2218,8 @@
     <string name="me_wizard_continue">Continue</string>
     <string name="me_wizard_back">Back</string>
     <string name="me_wizard_open_me">Open %1$s</string>
-    <string name="me_wizard_step1_title">Just yours</string>
-    <string name="me_wizard_step1_body">Your private offline notebook and quiet control room. Never a public profile, never a feed, never seen by anyone.</string>
+    <string name="me_wizard_step1_title">Private notes &amp; settings</string>
+    <string name="me_wizard_step1_body">Jot private notes, keep a checklist, and adjust your Vipi settings in one place. Everything here stays offline on this phone — never a public profile or feed.</string>
     <string name="me_wizard_step1_pill_offline">Stays on this device</string>
     <string name="me_wizard_step1_pill_no_profile">Never a public profile</string>
     <string name="me_wizard_step1_pill_zero_feed">No followers or feed</string>
@@ -2253,7 +2253,7 @@
     <string name="me_wizard_day_wfh">Work from Home</string>
     <string name="me_wizard_day_office">Office</string>
     <string name="me_wizard_day_school">School / Campus</string>
-    <string name="me_wizard_day_studio">Studio / Workshop</string>
+    <string name="me_wizard_day_studio">Studio</string>
     <string name="me_wizard_day_cafe">Cafe</string>
     <string name="me_wizard_day_clinic">Clinic / Shift</string>
     <string name="me_wizard_day_outdoors">Outdoors</string>
@@ -2263,7 +2263,7 @@
     <string name="me_wizard_eve_dinner">Cooking / Dinner</string>
     <string name="me_wizard_eve_park">Park Walk</string>
     <string name="me_wizard_eve_reading">Reading / Wind-Down</string>
-    <string name="me_wizard_eve_studio">Late Studio</string>
+    <string name="me_wizard_eve_studio">Evening work</string>
     <string name="me_wizard_weekend_slower">Slower weekends · later mornings, parks &amp; cafes</string>
     <string name="me_wizard_sleep_quiet_label">Quiet hours &amp; dimmed screen</string>
     <string name="me_wizard_step5_title">Your theme</string>
@@ -2279,7 +2279,7 @@
     <string name="custom_sound_vignette_idle">Tap any chime to hear your sound</string>
     <string name="custom_sound_vignette_recording">Listening to your recording…</string>
     <string name="me_wizard_gentle_sounds">Gentle friend chimes</string>
-    <string name="me_wizard_immersion_comfort">Hold anywhere in Me to reveal your home language</string>
+    <string name="me_wizard_immersion_comfort">Hold any note to reveal your home language</string>
     <string name="me_horizon_chip_format">%1$s · %2$s</string>
     <string name="me_receipt_horizon_override">✓ Horizon updated · %1$s</string>
     <string name="floor0_video_circle_recipient_badge">→ %1$s</string>

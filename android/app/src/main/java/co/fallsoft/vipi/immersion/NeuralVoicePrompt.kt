@@ -186,6 +186,34 @@ internal fun shouldShowConversationVoiceUpgradeBanner(
     imeVisible: Boolean = false,
 ): Boolean = !suppressed && !imeVisible && banner != null
 
+@Composable
+internal fun rememberFloatingNaturalVoicePillVisible(
+    target: String,
+    speech: SpeechPlayback,
+    downloadsEnabled: Boolean,
+    suppressed: Boolean,
+    imeVisible: Boolean,
+): Boolean {
+    val context = LocalContext.current
+    NeuralVoiceStore.revision
+    val spec = NeuralVoiceCatalog.forLanguage(target)
+    val neuralState =
+        if (spec != null) NeuralVoiceStore.stateFor(context, target) else NeuralVoiceState.Idle
+    val activeBanner =
+        resolveVoiceBannerKind(
+            downloadsEnabled = downloadsEnabled,
+            needsBetterVoice = speech.needsBetterVoice,
+            catalogApproxMb = spec?.approximateMegabytes,
+            neuralState = neuralState,
+        )
+    return shouldShowFloatingNaturalVoicePill(
+        banner = activeBanner,
+        dismissed = false,
+        suppressedByOverlay = suppressed,
+        imeVisible = imeVisible,
+    )
+}
+
 /**
  * Compact `44dp` frosted trailing icon-first circle surfaced unobtrusively above the composer
  * (never a wide text pill or inside the bottom toolbar) so natural-voice install/retry stays one

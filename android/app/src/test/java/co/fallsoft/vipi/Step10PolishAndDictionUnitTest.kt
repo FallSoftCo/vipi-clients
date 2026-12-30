@@ -83,6 +83,16 @@ class Step10PolishAndDictionUnitTest {
                 Regex("""VIP Breakthrough""", RegexOption.IGNORE_CASE),
                 Regex("""Sanctuary active""", RegexOption.IGNORE_CASE),
                 Regex("""1×,\s*2×"""),
+                Regex("""Just yours""", RegexOption.IGNORE_CASE),
+                Regex("""Just for you""", RegexOption.IGNORE_CASE),
+                Regex("""quiet control room""", RegexOption.IGNORE_CASE),
+                Regex("""Me is your""", RegexOption.IGNORE_CASE),
+                Regex("""Studio\s*/\s*Workshop""", RegexOption.IGNORE_CASE),
+                Regex("""Open Me\b"""),
+                Regex("""About Me\b"""),
+                Regex("""\bin Me\b"""),
+                Regex("""\bto Me\b"""),
+                Regex("""\bfor Me\b"""),
             )
 
         val violations = mutableListOf<String>()
@@ -270,6 +280,25 @@ class Step10PolishAndDictionUnitTest {
         val multiplierRx = Regex("""[012]×""")
         val parameterizedPersonalKeys =
             setOf("omnibar_placeholder", "omnibar_jump_to_me_a11y", "me_wizard_open_me")
+        val noLiteralMeKeys =
+            setOf(
+                "me_wizard_step1_title",
+                "me_wizard_step1_body",
+                "me_space_subtitle",
+                "me_wizard_immersion_comfort",
+                "me_directory_title",
+                "me_receipt_action_applied",
+                "mirror_studio_back_action",
+                "alone_time_back_to_me",
+                "alone_time_unwind_placeholder",
+                "omnibar_route_me_command",
+                "omnibar_route_save_to_me",
+                "share_target_me",
+                "me_wizard_day_studio",
+                "me_wizard_eve_studio",
+                "horizon_parcel_archived_note",
+            )
+        val literalMeRx = Regex("""(?<![A-Za-zÀ-ÿ])Me(?![A-Za-zÀ-ÿ])""")
         val violations = mutableListOf<String>()
         for (file in xmlFiles) {
             val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
@@ -284,6 +313,9 @@ class Step10PolishAndDictionUnitTest {
                 }
                 if ("4-beat story" in text.lowercase()) {
                     violations += "${file.parentFile?.name}:$name leaked 4-beat story"
+                }
+                if (name in noLiteralMeKeys && literalMeRx.containsMatchIn(text)) {
+                    violations += "${file.parentFile?.name}:$name leaked literal 'Me': '$text'"
                 }
                 if (name in multiplierKeys && multiplierRx.containsMatchIn(text)) {
                     violations += "${file.parentFile?.name}:$name leaked multiplier '$text'"
@@ -386,5 +418,58 @@ class Step10PolishAndDictionUnitTest {
                 .readText()
         assertTrue(onboardingKt.contains("R.string.mambo_welcome_subtitle"))
         assertTrue(onboardingKt.contains("R.string.mambo_meaning"))
+    }
+
+    @Test
+    fun directTimelineBottomPaddingClearsFloatingChatActionRail() {
+        val base = co.fallsoft.vipi.chat.BASE_TIMELINE_BOTTOM_PADDING_DP
+        val offset = co.fallsoft.vipi.chat.FLOATING_CHAT_RAIL_BOTTOM_OFFSET_DP
+        val buttonSize = co.fallsoft.vipi.chat.FLOATING_CHAT_RAIL_BUTTON_SIZE_DP
+        val gap = co.fallsoft.vipi.chat.FLOATING_CHAT_RAIL_BUTTON_GAP_DP
+        assertEquals(
+            base,
+            co.fallsoft.vipi.chat.floatingChatRailBottomClearanceDp(
+                actionVisible = false,
+                voicePillVisible = false,
+            ),
+        )
+        val oneButton =
+            co.fallsoft.vipi.chat.floatingChatRailBottomClearanceDp(
+                actionVisible = false,
+                voicePillVisible = true,
+            )
+        assertEquals(
+            oneButton,
+            co.fallsoft.vipi.chat.floatingChatRailBottomClearanceDp(true, false),
+        )
+        assertTrue(
+            "Single floating button clearance ($oneButton dp) must exceed bottom offset + button height (${offset + buttonSize} dp)",
+            oneButton >= offset + buttonSize + 8,
+        )
+        val twoButtons =
+            co.fallsoft.vipi.chat.floatingChatRailBottomClearanceDp(
+                actionVisible = true,
+                voicePillVisible = true,
+            )
+        assertTrue(
+            "Two stacked floating buttons clearance ($twoButtons dp) must exceed stack top (${offset + buttonSize * 2 + gap} dp)",
+            twoButtons >= offset + buttonSize * 2 + gap + 8,
+        )
+
+        val hostSlots =
+            File(
+                    androidAppRoot(),
+                    "src/main/java/co/fallsoft/vipi/chat/FriendConversationHostSlots.kt",
+                )
+                .readText()
+        assertTrue(hostSlots.contains("floatingChatRailBottomClearanceDp("))
+        assertTrue(hostSlots.contains("bottomPadding = timelineBottomPadding"))
+        val chrome =
+            File(
+                    androidAppRoot(),
+                    "src/main/java/co/fallsoft/vipi/chat/FriendConversationChrome.kt",
+                )
+                .readText()
+        assertTrue(chrome.contains("bottom = bottomPadding"))
     }
 }

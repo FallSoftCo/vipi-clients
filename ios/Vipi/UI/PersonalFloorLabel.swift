@@ -89,10 +89,8 @@ enum PersonalFloorLabel: Sendable {
     }
 
     nonisolated static func justYoursTitle(displayName: String?) -> String {
-        if isFallback(displayName: displayName) {
-            return String(localized: "Just yours")
-        }
-        return String(format: String(localized: "Just %1$@"), resolve(displayName: displayName))
+        _ = displayName
+        return String(localized: "Private notes & settings")
     }
 
     nonisolated static func lookOnFriendsHorizonsTitle(displayName: String?) -> String {

@@ -1579,7 +1579,7 @@
     <string name="grammar_offline_badge">Nje ya mtandao</string>
 
     <string name="media_file" formatted="false">Faili</string>
-    <string name="share_target_me" formatted="false">Mimi</string>
+    <string name="share_target_me" formatted="false">Madokezo yangu</string>
     <string name="share_sheet_title" formatted="false">Shiriki kwenye Vipi</string>
     <string name="share_preparing" formatted="false">Inaandaa…</string>
     <string name="share_stage_failed" formatted="false">Haikuweza kusoma kipengee kilichoshirikiwa. Jaribu tena.</string>
@@ -1725,7 +1725,7 @@
 
     <string name="mirror_studio_title">Mwonekano wako</string>
     <string name="mirror_studio_subtitle">Unda mhusika wako au funga zawadi kwa ajili ya rafiki</string>
-    <string name="mirror_studio_back_action">Rudi kwa Mimi</string>
+    <string name="mirror_studio_back_action">Rudi</string>
     <string name="mirror_studio_stage_description">Avatar ya %1$s jukwaani, pozi la %2$s. Gusa ili kuruka.</string>
     <string name="mirror_mode_section_title">Jinsi marafiki wanavyokuona</string>
     <string name="mirror_mode_avatar">Avatar</string>
@@ -1809,7 +1809,7 @@
 
     <!-- Floor -1: Me, Alone Time & Universal Omnibar -->
     <string name="me_space_title">Mimi</string>
-    <string name="me_space_subtitle">Shajara ya faragha nje ya mtandao, mdundo na mipangilio</string>
+    <string name="me_space_subtitle">Madokezo binafsi, orodha na mipangilio</string>
     <string name="me_space_step_mirror">Mwonekano wako</string>
     <string name="me_space_step_alone_time">Muda wa Utulivu</string>
     <string name="me_space_more_directory">Chaguo zaidi</string>
@@ -1829,16 +1829,16 @@
     <string name="me_confirm_action">Thibitisha</string>
     <string name="me_keep_as_note_action">Weka kama dokezo</string>
     <string name="me_receipt_theme_switched">✓ Mandhari imewekwa kuwa %1$s</string>
-    <string name="me_receipt_action_applied">✓ Imesasishwa katika Mimi · %1$s</string>
+    <string name="me_receipt_action_applied">✓ Imesasishwa · %1$s</string>
     <string name="me_receipt_undone">↩ Mabadiliko ya mwisho yametenduliwa</string>
     <string name="me_empty_welcome" formatted="false">Andika wazo la faragha, tengeneza orodha, au rekebisha saa za utulivu—100% nje ya mtandao kwenye kifaa hiki.</string>
-    <string name="me_directory_title">Saraka ya Mimi</string>
+    <string name="me_directory_title">Zana na mipangilio</string>
     <string name="me_directory_routine">Ratiba na Saa za Utulivu</string>
     <string name="me_directory_sounds">Sauti Maalum</string>
     <string name="me_directory_backup">Hifadhi Nakala Iliyosimbwa</string>
     <string name="me_directory_memory">Misemo Iliyojifunzwa</string>
     <string name="me_directory_delete_account">Futa Akaunti</string>
-    <string name="alone_time_back_to_me">Rudi kwa Mimi</string>
+    <string name="alone_time_back_to_me">Rudi</string>
     <string name="alone_time_sanctuary_subtitle">Ondoka kwenye kusogeza uingie kwenye utulivu. Ujumbe usio wa dharura unasubiri kwa upole hadi utakaporudi.</string>
     <string name="alone_time_preset_25m">Dak 25</string>
     <string name="alone_time_preset_45m">Dak 45</string>
@@ -1860,13 +1860,13 @@
     <string name="alone_time_moments_offramps_count">Mapumziko %1$d yaliyofurahiwa</string>
     <string name="alone_time_moments_notes_count">Madokezo %1$d ya kutulia</string>
     <string name="alone_time_breath_guide">Vuta pumzi sek 4 · toa polepole sek 6</string>
-    <string name="alone_time_unwind_placeholder">Dokezo la hiari la sekunde 10 kwa Mimi…</string>
+    <string name="alone_time_unwind_placeholder">Dokezo la hiari la sekunde 10 kwako…</string>
     <string name="alone_time_unwind_done_cta">Hifadhi na maliza</string>
     <string name="omnibar_placeholder">Tafuta au muulize %1$s</string>
     <string name="omnibar_jump_to_me_a11y">Ruka hadi %1$s</string>
     <string name="omnibar_route_peer">Fungua gumzo · %1$s</string>
-    <string name="omnibar_route_me_command">Endesha katika Mimi</string>
-    <string name="omnibar_route_save_to_me">Hifadhi katika Mimi</string>
+    <string name="omnibar_route_me_command">Sasisha mpangilio</string>
+    <string name="omnibar_route_save_to_me">Hifadhi kama dokezo</string>
     <string name="omnibar_route_wayfinder_honesty">Wayfinder · Huduma ya Kifaa · Sio E2EE</string>
 
     <!-- Floor +0.5: Living Horizon & Parcel Unwrap -->
@@ -2101,8 +2101,8 @@
     <string name="me_wizard_continue">Endelea</string>
     <string name="me_wizard_back">Nyuma</string>
     <string name="me_wizard_open_me">Fungua %1$s</string>
-    <string name="me_wizard_step1_title">Yako pekee</string>
-    <string name="me_wizard_step1_body">Me ni daftari lako la faragha nje ya mtandao na chumba chako tulivu. Si wasifu wa umma wala mpasho, na hakuna mtu anayeiona.</string>
+    <string name="me_wizard_step1_title">Madokezo binafsi na mipangilio</string>
+    <string name="me_wizard_step1_body">Andika madokezo binafsi, weka orodha ya mambo, na urekebishe mipangilio yako ya Vipi mahali pamoja. Kila kitu hapa kinabaki nje ya mtandao kwenye simu hii — si wasifu wa umma wala mpasho.</string>
     <string name="me_wizard_step1_pill_offline">Hubaki kwenye kifaa hiki</string>
     <string name="me_wizard_step1_pill_no_profile">Si wasifu wa umma kamwe</string>
     <string name="me_wizard_step1_pill_zero_feed">Hakuna wafuasi wala mpasho</string>
@@ -2136,7 +2136,7 @@
     <string name="me_wizard_day_wfh">Kazi nyumbani</string>
     <string name="me_wizard_day_office">Ofisi</string>
     <string name="me_wizard_day_school">Shule / Chuoni</string>
-    <string name="me_wizard_day_studio">Studio / Karakana</string>
+    <string name="me_wizard_day_studio">Studio</string>
     <string name="me_wizard_day_cafe">Mkahawa</string>
     <string name="me_wizard_day_clinic">Kliniki / Zamu</string>
     <string name="me_wizard_day_outdoors">Nje</string>
@@ -2146,13 +2146,13 @@
     <string name="me_wizard_eve_dinner">Kupika / Chakula cha jioni</string>
     <string name="me_wizard_eve_park">Matembezi bustanini</string>
     <string name="me_wizard_eve_reading">Kusoma / Kupumzika</string>
-    <string name="me_wizard_eve_studio">Studio ya usiku</string>
+    <string name="me_wizard_eve_studio">Kazi ya jioni</string>
     <string name="me_wizard_weekend_slower">Wikendi tulivu · asubuhi za taratibu, bustani na mikahawa</string>
     <string name="me_wizard_sleep_quiet_label">Wakati wa utulivu na taa hafifu</string>
     <string name="me_wizard_step5_title">Mandhari yako</string>
     <string name="me_wizard_step5_body">Chagua rangi ya karatasi inayoendana na anga la Upeo wako na sauti tulivu.</string>
     <string name="me_wizard_gentle_sounds">Mlio mpole wa marafiki</string>
-    <string name="me_wizard_immersion_comfort">Shikilia popote ndani ya Me kuonyesha lugha yako kuu</string>
+    <string name="me_wizard_immersion_comfort">Shikilia dokezo lolote ili kuonyesha lugha yako kuu</string>
     <string name="me_horizon_chip_format">%1$s · %2$s</string>
     <string name="me_receipt_horizon_override">✓ Upeo umesasishwa · %1$s</string>
     <string name="floor0_video_circle_recipient_badge">→ %1$s</string>

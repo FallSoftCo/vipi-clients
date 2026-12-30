@@ -760,36 +760,7 @@ public struct Floor1BroadcastsView: View {
     }
 
     private var calmHorizonEmptyDockCard: some View {
-        VStack(spacing: 12) {
-            Text(String(localized: "Quiet sky in your circle"))
-                .font(.system(size: 19, weight: .medium, design: .serif))
-                .foregroundStyle(Color(red: 0.14, green: 0.09, blue: 0.13))
-                .multilineTextAlignment(.center)
-
-            Button {
-                composerOpen = true
-            } label: {
-                Text("+ " + String(localized: "Share to Circle"))
-                    .font(.system(size: 13, weight: .semibold, design: .rounded))
-                    .foregroundStyle(Color(red: 1.0, green: 0.988, blue: 0.969))
-                    .padding(.horizontal, 18)
-                    .padding(.vertical, 9)
-                    .frame(minWidth: 44, minHeight: 44)
-                    .background(Color(red: 0.769, green: 0.333, blue: 0.247), in: Capsule())
-            }
-            .buttonStyle(VipiPressStyle())
-        }
-        .padding(.horizontal, 24)
-        .padding(.vertical, 22)
-        .frame(maxWidth: .infinity)
-        .background(
-            PostcardCottonPaperView(
-                seedKey: "empty-horizon-dock",
-                showCorrespondenceLines: false,
-                showAirmailBorder: true,
-                showCenterDivider: false
-            )
-        )
+        CalmHorizonEmptyDockCard(onShare: { composerOpen = true })
     }
 
     private func resolvePlaceDisplayName(for senderId: String?) -> String {
@@ -847,5 +818,43 @@ public struct Floor1BroadcastsView: View {
                 avatarSlot: c.avatarSlot
             )
         }
+    }
+}
+
+struct CalmHorizonEmptyDockCard: View {
+    let onShare: () -> Void
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        let isDark = colorScheme == .dark
+        VStack(spacing: 12) {
+            Text(String(localized: "Quiet sky in your circle"))
+                .font(.system(size: 19, weight: .medium, design: .serif))
+                .foregroundStyle(PostcardStationeryPalette.ink(isDark: isDark))
+                .multilineTextAlignment(.center)
+
+            Button(action: onShare) {
+                Text("+ " + String(localized: "Share to Circle"))
+                    .font(.system(size: 13, weight: .semibold, design: .rounded))
+                    .foregroundStyle(PostcardStationeryPalette.onTerracotta(isDark: isDark))
+                    .padding(.horizontal, 18)
+                    .padding(.vertical, 9)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .background(PostcardStationeryPalette.terracotta(isDark: isDark), in: Capsule())
+            }
+            .buttonStyle(VipiPressStyle())
+        }
+        .padding(.horizontal, 24)
+        .padding(.vertical, 22)
+        .frame(maxWidth: .infinity)
+        .background(
+            PostcardCottonPaperView(
+                seedKey: "empty-horizon-dock",
+                showCorrespondenceLines: false,
+                showAirmailBorder: true,
+                showCenterDivider: false
+            )
+        )
+        .accessibilityIdentifier("calm-horizon-empty-dock-card")
     }
 }

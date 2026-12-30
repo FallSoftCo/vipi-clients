@@ -633,7 +633,7 @@ private struct MeSpaceEditorialEntryRow: View {
         } else if entry.intentWire == MeBotIntent.undoLast.rawValue {
             label = String(localized: "↩ Undid last change")
         } else {
-            label = String(format: String(localized: "✓ Updated in Me · %1$@"), entry.text)
+            label = String(format: String(localized: "✓ Updated privately · %1$@"), entry.text)
         }
 
         return Text(verbatim: label)

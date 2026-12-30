@@ -76,13 +76,13 @@ import java.time.LocalDate
 import java.time.LocalTime
 
 /**
- * Interactive 5-beat First-Run Setup Wizard on Floor `-1` `"Me"` (grounded in stoic., Rise,
- * Joi/WHOOP, Headspace, and Duolingo calm tactile onboarding):
- * 1. `Just yours` (Private offline clarity — never a public profile or feed)
+ * Interactive 5-beat First-Run Setup Wizard on the personal notes & settings floor (grounded in
+ * stoic., Rise, Joi/WHOOP, Headspace, and Duolingo calm tactile onboarding):
+ * 1. `Private notes & settings` (Offline clarity — never a public profile or feed)
  * 2. `Your look on friends' Horizons` (Live interactive Mirror stage + quick look spin)
  * 3. `Place your Horizon` (Zero-GPS offline visual neighborhood picker + live `v6.2` streetscape)
  * 4. `Your Rhythm` (Live `08:00 -> 23:00` day-scrub Horizon + `54+` building-backed routine)
- * 5. `Your Feel` (Live 4-theme paper/sky swatches + gentle sound & immersion comfort -> `Open Me`)
+ * 5. `Your theme` (Live 4-theme paper/sky swatches + gentle sound & immersion comfort)
  */
 @Composable
 fun MeFirstRunWizardSurface(

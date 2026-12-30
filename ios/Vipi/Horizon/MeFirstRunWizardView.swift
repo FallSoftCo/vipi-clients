@@ -2,7 +2,7 @@ import SwiftUI
 import VipiCore
 
 /// Interactive full-screen First-Run Setup Wizard on Floor `-1` (`{user name}`):
-/// 1. `Just yours` / `Just {name}` (Private offline clarity — never a public profile or feed)
+/// 1. `Private notes & settings` (Private offline clarity — never a public profile or feed)
 /// 2. `Your look on friends’ Horizons` / `{name} on friends’ Horizons` (Large Mirror stage + look spin)
 /// 3. `Place your Horizon` (Visual Horizon artwork grid + live streetscape)
 /// 4. `Your Rhythm` (Live `08:00 -> 23:00` day-scrub Horizon + illustrated home styles)
@@ -213,7 +213,7 @@ struct MeFirstRunWizardView: View {
                 .foregroundStyle(colors.ink)
 
             Text(
-                "Your private offline notebook and quiet control room. Never a public profile, never a feed, never seen by anyone."
+                "Jot private notes, keep a checklist, and adjust your Vipi settings in one place. Everything here stays offline on this phone — never a public profile or feed."
             )
             .font(.system(size: 17, design: .serif))
             .lineSpacing(5)
@@ -393,7 +393,7 @@ struct MeFirstRunWizardView: View {
     }
 }
 
-/// Subtle single-pill Horizon Place & Rhythm anchor resting gently below the `Me` top bar once the
+/// Subtle single-pill Horizon Place & Rhythm anchor resting gently below the personal space top bar once the
 /// wizard has dissolved, allowing 1-tap place or rhythm tweaks anytime.
 struct MeHorizonSubtleAnchorChipView: View {
     let store: MeSpaceStore

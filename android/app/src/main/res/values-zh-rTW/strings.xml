@@ -1563,7 +1563,7 @@
     <string name="grammar_offline_badge">離線</string>
 
     <string name="media_file" formatted="false">檔案</string>
-    <string name="share_target_me" formatted="false">我</string>
+    <string name="share_target_me" formatted="false">我的筆記</string>
     <string name="share_sheet_title" formatted="false">分享到 Vipi</string>
     <string name="share_preparing" formatted="false">正在準備…</string>
     <string name="share_stage_failed" formatted="false">無法讀取分享的內容，請重試。</string>
@@ -1708,7 +1708,7 @@
 
     <string name="mirror_studio_title">你的形象</string>
     <string name="mirror_studio_subtitle">訂製你的專屬角色，或為好友打包一份形象禮物</string>
-    <string name="mirror_studio_back_action">返回「我」</string>
+    <string name="mirror_studio_back_action">返回</string>
     <string name="mirror_studio_stage_description">舞台上的%1$s形象，目前動作：%2$s。輕點可彈跳。</string>
     <string name="mirror_mode_section_title">好友眼中的你</string>
     <string name="mirror_mode_avatar">虛擬形象</string>
@@ -1792,7 +1792,7 @@
 
     <!-- Floor -1: Me, Alone Time & Universal Omnibar -->
     <string name="me_space_title">我</string>
-    <string name="me_space_subtitle">離線私人筆記、作息與設定</string>
+    <string name="me_space_subtitle">私密筆記、清單與設定</string>
     <string name="me_space_step_mirror">你的形象</string>
     <string name="me_space_step_alone_time">獨處時光</string>
     <string name="me_space_more_directory">更多選項</string>
@@ -1812,16 +1812,16 @@
     <string name="me_confirm_action">確認</string>
     <string name="me_keep_as_note_action">保留為筆記</string>
     <string name="me_receipt_theme_switched">✓ 主題已切換為 %1$s</string>
-    <string name="me_receipt_action_applied">✓ 已在「我」中更新 · %1$s</string>
+    <string name="me_receipt_action_applied">✓ 已更新 · %1$s</string>
     <string name="me_receipt_undone">↩ 已復原上一步變更</string>
     <string name="me_empty_welcome" formatted="false">隨手記錄私密想法、建立清單或調整安靜時段——100% 在本機離線完成。</string>
-    <string name="me_directory_title">「我」的功能目錄</string>
+    <string name="me_directory_title">工具與設定</string>
     <string name="me_directory_routine">作息與安靜時段</string>
     <string name="me_directory_sounds">自訂提示音</string>
     <string name="me_directory_backup">加密歷史備份</string>
     <string name="me_directory_memory">已學習的快捷短語</string>
     <string name="me_directory_delete_account">刪除帳號</string>
-    <string name="alone_time_back_to_me">返回「我」</string>
+    <string name="alone_time_back_to_me">返回</string>
     <string name="alone_time_sanctuary_subtitle">離開無盡滑動，步入寧靜片刻。非緊急訊息會安靜等待你歸來。</string>
     <string name="alone_time_preset_25m">25分鐘</string>
     <string name="alone_time_preset_45m">45分鐘</string>
@@ -1843,13 +1843,13 @@
     <string name="alone_time_moments_offramps_count">%1$d 次舒緩小事</string>
     <string name="alone_time_moments_notes_count">%1$d 則放鬆隨筆</string>
     <string name="alone_time_breath_guide">吸氣 4 秒 · 輕柔呼氣 6 秒</string>
-    <string name="alone_time_unwind_placeholder">寫一句可選的 10 秒放鬆隨筆存入「我」…</string>
+    <string name="alone_time_unwind_placeholder">寫一句可選的 10 秒筆記留給自己…</string>
     <string name="alone_time_unwind_done_cta">儲存並完成</string>
     <string name="omnibar_placeholder">搜尋或問%1$s</string>
     <string name="omnibar_jump_to_me_a11y">跳轉到%1$s</string>
     <string name="omnibar_route_peer">打開聊天 · %1$s</string>
-    <string name="omnibar_route_me_command">在「我」中執行</string>
-    <string name="omnibar_route_save_to_me">儲存到「我」</string>
+    <string name="omnibar_route_me_command">更新設定</string>
+    <string name="omnibar_route_save_to_me">存為筆記</string>
     <string name="omnibar_route_wayfinder_honesty">尋路 · 本機服務 · 非端對端加密</string>
 
     <!-- Floor +0.5: Living Horizon & Parcel Unwrap -->
@@ -2084,8 +2084,8 @@
     <string name="me_wizard_continue">繼續</string>
     <string name="me_wizard_back">返回</string>
     <string name="me_wizard_open_me">開啟%1$s</string>
-    <string name="me_wizard_step1_title">只屬於你</string>
-    <string name="me_wizard_step1_body">Me 是你的私密離線筆記本與安靜控制室。它絕不是公開個人檔案，也不是動態牆，任何人都無法看到。</string>
+    <string name="me_wizard_step1_title">私密筆記與設定</string>
+    <string name="me_wizard_step1_body">在一處記錄私密筆記、管理清單，並調整你的 Vipi 設定。這裡的所有內容都離線儲存在本機上 — 絕不是公開個人檔案或動態牆。</string>
     <string name="me_wizard_step1_pill_offline">僅儲存在此裝置</string>
     <string name="me_wizard_step1_pill_no_profile">絕非公開個人檔案</string>
     <string name="me_wizard_step1_pill_zero_feed">無追蹤者與動態牆</string>
@@ -2119,7 +2119,7 @@
     <string name="me_wizard_day_wfh">居家辦公</string>
     <string name="me_wizard_day_office">辦公室</string>
     <string name="me_wizard_day_school">學校 / 校園</string>
-    <string name="me_wizard_day_studio">工作室 / 工坊</string>
+    <string name="me_wizard_day_studio">工作室</string>
     <string name="me_wizard_day_cafe">咖啡館</string>
     <string name="me_wizard_day_clinic">診所 / 輪班</string>
     <string name="me_wizard_day_outdoors">戶外</string>
@@ -2129,13 +2129,13 @@
     <string name="me_wizard_eve_dinner">下廚 / 晚餐</string>
     <string name="me_wizard_eve_park">公園散步</string>
     <string name="me_wizard_eve_reading">閱讀 / 放鬆</string>
-    <string name="me_wizard_eve_studio">夜間工作室</string>
+    <string name="me_wizard_eve_studio">晚間工作</string>
     <string name="me_wizard_weekend_slower">慢節奏週末 · 晚起、公園與咖啡館</string>
     <string name="me_wizard_sleep_quiet_label">靜謐睡眠與微光燈籠</string>
     <string name="me_wizard_step5_title">你的質感與氛圍</string>
     <string name="me_wizard_step5_body">挑選與地平線天空相配的紙張色調，並開啟溫和提示音。</string>
     <string name="me_wizard_gentle_sounds">溫和好友提示音</string>
-    <string name="me_wizard_immersion_comfort">在 Me 中任意位置長按即可顯示母語</string>
+    <string name="me_wizard_immersion_comfort">長按任意筆記即可顯示你的母語</string>
     <string name="me_horizon_chip_format">%1$s · %2$s</string>
     <string name="me_receipt_horizon_override">✓ 地平線已更新 · %1$s</string>
     <string name="floor0_video_circle_recipient_badge">→ %1$s</string>

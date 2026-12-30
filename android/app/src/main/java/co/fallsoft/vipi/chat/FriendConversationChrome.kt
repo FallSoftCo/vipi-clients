@@ -659,6 +659,7 @@ internal fun BoxScope.FriendConversationTimeline(
     state: FriendTimelineState,
     host: FriendTimelineHost,
     actions: FriendTimelineActions,
+    bottomPadding: androidx.compose.ui.unit.Dp = BASE_TIMELINE_BOTTOM_PADDING_DP.dp,
 ) {
     val (
         chat,
@@ -777,7 +778,7 @@ internal fun BoxScope.FriendConversationTimeline(
                     start = 18.dp,
                     end = 18.dp,
                     top = ParticipantChatHorizonPolicy.TIMELINE_OVERLAP_DP.dp + 12.dp,
-                    bottom = 18.dp,
+                    bottom = bottomPadding,
                 ),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {

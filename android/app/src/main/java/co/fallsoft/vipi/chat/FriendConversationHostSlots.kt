@@ -252,9 +252,40 @@ internal fun DirectConversationTimelineWithTooltips(
                 voiceActive = chrome.voiceActive,
             )
         }
+    val railSuppressed = suppressVoicePill || chrome.voiceActive || !chrome.onChatPage
+    val railAllowed = !state.blocked && !state.isMessageRequest
+    val actionVisible =
+        railAllowed &&
+            shouldShowFloatingChatAction(
+                actionPresent = floatingAction != null,
+                suppressed = railSuppressed,
+                imeVisible = chrome.imeVisible,
+            )
+    val voicePillVisible =
+        railAllowed &&
+            speech != null &&
+            co.fallsoft.vipi.immersion.rememberFloatingNaturalVoicePillVisible(
+                target = chrome.targetLanguageCode,
+                speech = speech,
+                downloadsEnabled = downloadsEnabled,
+                suppressed = railSuppressed,
+                imeVisible = chrome.imeVisible,
+            )
+    val timelineBottomPadding =
+        floatingChatRailBottomClearanceDp(
+                actionVisible = actionVisible,
+                voicePillVisible = voicePillVisible,
+            )
+            .dp
     Box(Modifier.fillMaxSize().recordTimelineViewportTop(data.gestures.actions)) {
         CompositionLocalProvider(LocalDirectGestureTooltipHost provides tooltipHost) {
-            FriendConversationTimeline(data, state, host, actions)
+            FriendConversationTimeline(
+                data = data,
+                state = state,
+                host = host,
+                actions = actions,
+                bottomPadding = timelineBottomPadding,
+            )
         }
         LongPressDisambiguationTooltip(
             coach = coach,
@@ -262,15 +293,17 @@ internal fun DirectConversationTimelineWithTooltips(
             nativeLanguageCode = chrome.nativeLanguageCode,
             modifier = Modifier.align(Alignment.BottomCenter),
         )
-        if (!state.blocked && !state.isMessageRequest) {
+        if (railAllowed) {
             FloatingChatActionRail(
                 action = floatingAction,
                 targetLanguage = chrome.targetLanguageCode,
                 speech = speech,
                 downloadsEnabled = downloadsEnabled,
-                suppressed = suppressVoicePill || chrome.voiceActive || !chrome.onChatPage,
+                suppressed = railSuppressed,
                 imeVisible = chrome.imeVisible,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 14.dp, bottom = 10.dp),
+                modifier =
+                    Modifier.align(Alignment.BottomEnd)
+                        .padding(end = 14.dp, bottom = FLOATING_CHAT_RAIL_BOTTOM_OFFSET_DP.dp),
             )
         }
     }

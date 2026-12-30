@@ -51,10 +51,17 @@ enum PostcardStationeryPalette {
             : Color(red: 0.36, green: 0.22, blue: 0.19).opacity(0.72)
     }
 
+    static let lightTerracottaHex: UInt32 = 0xBA4A38
+    static let darkTerracottaHex: UInt32 = 0xE38269
+    static let lightOnTerracottaHex: UInt32 = 0xFFFCF7
+    static let darkOnTerracottaHex: UInt32 = 0x2C1E18
+
     static func terracotta(isDark: Bool) -> Color {
-        isDark
-            ? Color(red: 0.89, green: 0.51, blue: 0.41)
-            : Color(red: 0.73, green: 0.29, blue: 0.22)
+        color(isDark ? darkTerracottaHex : lightTerracottaHex)
+    }
+
+    static func onTerracotta(isDark: Bool) -> Color {
+        color(isDark ? darkOnTerracottaHex : lightOnTerracottaHex)
     }
 
     static func airmailCrimson(isDark: Bool) -> Color {

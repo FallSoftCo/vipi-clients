@@ -289,12 +289,21 @@ final class Step10PolishWordmarkAndDictionTests: XCTestCase {
             "4-beat story",
             "@rjuniyer",
             "Save your account",
-            "Message gestures"
+            "Message gestures",
+            "Just yours",
+            "Just for you",
+            "quiet control room",
+            "Me is your",
+            "private offline journal"
         ]
         for key in [
             "Horizon, quiet sky",
             "Set your routine",
             "Your theme",
+            "Private notes & settings",
+            "Jot private notes, keep a checklist, and adjust your Vipi settings in one place. Everything here stays offline on this phone — never a public profile or feed.",
+            "Saved in your private notes",
+            "✓ Updated privately · %1$@",
             "Create your account before subscribing.",
             "Create your account to keep using this feature.",
             "Create your account to make voice calls.",
@@ -308,6 +317,114 @@ final class Step10PolishWordmarkAndDictionTests: XCTestCase {
                 )
             }
         }
+    }
+
+    func testPersonalSpaceDictionCleanupAndEveningEmptyHorizonCardContrast() throws {
+        XCTAssertEqual(PersonalFloorLabel.justYoursTitle(displayName: nil), "Private notes & settings")
+        XCTAssertEqual(PersonalFloorLabel.justYoursTitle(displayName: "Arjun"), "Private notes & settings")
+        XCTAssertFalse(PersonalFloorLabel.justYoursTitle(displayName: "Arjun").contains("Just "))
+
+        let iosRoot = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let bannedPhrases = [
+            "Just yours",
+            "Just for you",
+            "quiet control room",
+            "Me is your",
+            "private offline journal"
+        ]
+        for rel in [
+            "Vipi/UI/PersonalFloorLabel.swift",
+            "Vipi/Horizon/MeFirstRunWizardView.swift",
+            "Vipi/MeBot/MeSpaceView.swift",
+            "Vipi/MeBot/MeSpaceStore.swift",
+            "Vipi/MeBot/MeSpaceThemes.swift",
+            "Vipi/App/SpatialUndergroundFloorViews.swift",
+            "Vipi/App/SpatialUndergroundPrivacyFloorView.swift",
+            "Vipi/Horizon/HorizonParcelUnwrapView.swift"
+        ] {
+            let src = try String(contentsOf: iosRoot.appendingPathComponent(rel), encoding: .utf8)
+            for phrase in bannedPhrases {
+                XCTAssertFalse(
+                    src.localizedCaseInsensitiveContains(phrase),
+                    "\(rel) still contains banned diction '\(phrase)'"
+                )
+            }
+        }
+
+        let wizardSrc = try String(
+            contentsOf: iosRoot.appendingPathComponent("Vipi/Horizon/MeFirstRunWizardView.swift"),
+            encoding: .utf8
+        )
+        XCTAssertTrue(
+            wizardSrc.contains(
+                "Jot private notes, keep a checklist, and adjust your Vipi settings in one place. Everything here stays offline on this phone — never a public profile or feed."
+            )
+        )
+
+        func relativeLuminance(_ hex: UInt32) -> Double {
+            func linear(_ channel: UInt32) -> Double {
+                let s = Double(channel & 0xFF) / 255.0
+                return s <= 0.03928 ? s / 12.92 : pow((s + 0.055) / 1.055, 2.4)
+            }
+            return 0.2126 * linear(hex >> 16) + 0.7152 * linear(hex >> 8) + 0.0722 * linear(hex)
+        }
+        func contrastRatio(_ a: UInt32, _ b: UInt32) -> Double {
+            let la = relativeLuminance(a)
+            let lb = relativeLuminance(b)
+            return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+        }
+
+        // Light-sky daytime empty Horizon card meets WCAG AA (>= 4.5:1) against both gradient stops.
+        XCTAssertGreaterThanOrEqual(
+            contrastRatio(PostcardStationeryPalette.lightInkHex, PostcardStationeryPalette.lightTopHex), 4.5
+        )
+        XCTAssertGreaterThanOrEqual(
+            contrastRatio(PostcardStationeryPalette.lightInkHex, PostcardStationeryPalette.lightBottomHex), 4.5
+        )
+        XCTAssertGreaterThanOrEqual(
+            contrastRatio(
+                PostcardStationeryPalette.lightOnTerracottaHex,
+                PostcardStationeryPalette.lightTerracottaHex
+            ),
+            4.5
+        )
+
+        // Evening/night dark-sky empty Horizon card uses crisp off-white ink (>= 4.5:1), never dark ink.
+        XCTAssertGreaterThanOrEqual(
+            contrastRatio(PostcardStationeryPalette.darkInkHex, PostcardStationeryPalette.darkTopHex), 4.5
+        )
+        XCTAssertGreaterThanOrEqual(
+            contrastRatio(PostcardStationeryPalette.darkInkHex, PostcardStationeryPalette.darkBottomHex), 4.5
+        )
+        XCTAssertGreaterThanOrEqual(
+            contrastRatio(
+                PostcardStationeryPalette.darkOnTerracottaHex,
+                PostcardStationeryPalette.darkTerracottaHex
+            ),
+            4.5
+        )
+
+        let broadcastsSrc = try String(
+            contentsOf: iosRoot.appendingPathComponent("Vipi/Broadcasts/Floor1BroadcastsView.swift"),
+            encoding: .utf8
+        )
+        XCTAssertFalse(
+            broadcastsSrc.contains(
+                "Text(String(localized: \"Quiet sky in your circle\"))\n                .font(.system(size: 19, weight: .medium, design: .serif))\n                .foregroundStyle(Color(red: 0.14, green: 0.09, blue: 0.13))"
+            )
+        )
+        XCTAssertTrue(broadcastsSrc.contains("PostcardStationeryPalette.ink(isDark: isDark)"))
+
+        assertHostsCleanly(
+            CalmHorizonEmptyDockCard(onShare: {}).environment(\.colorScheme, .light),
+            size: CGSize(width: 354, height: 140)
+        )
+        assertHostsCleanly(
+            CalmHorizonEmptyDockCard(onShare: {}).environment(\.colorScheme, .dark),
+            size: CGSize(width: 354, height: 140)
+        )
     }
 
     // MARK: - 6. Floating Manual-Action FAB Policy & Keyboard Auto-Hide (#49)

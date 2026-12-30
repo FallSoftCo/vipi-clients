@@ -1563,7 +1563,7 @@
     <string name="grammar_offline_badge">オフライン</string>
 
     <string name="media_file" formatted="false">ファイル</string>
-    <string name="share_target_me" formatted="false">自分</string>
+    <string name="share_target_me" formatted="false">個人メモ</string>
     <string name="share_sheet_title" formatted="false">Vipiで共有</string>
     <string name="share_preparing" formatted="false">準備中…</string>
     <string name="share_stage_failed" formatted="false">共有された項目を読み込めませんでした。もう一度お試しください。</string>
@@ -1708,7 +1708,7 @@
 
     <string name="mirror_studio_title">あなたの姿</string>
     <string name="mirror_studio_subtitle">キャラクターを仕立てたり、友だちへのギフトを包んだりできます</string>
-    <string name="mirror_studio_back_action">自分へ戻る</string>
+    <string name="mirror_studio_back_action">戻る</string>
     <string name="mirror_studio_stage_description">ステージ上の%1$sアバター、ポーズ：%2$s。タップして弾みます。</string>
     <string name="mirror_mode_section_title">友だちからの見え方</string>
     <string name="mirror_mode_avatar">アバター</string>
@@ -1792,7 +1792,7 @@
 
     <!-- Floor -1: Me, Alone Time & Universal Omnibar -->
     <string name="me_space_title">自分</string>
-    <string name="me_space_subtitle">オフラインの個人ノート・リズム・設定</string>
+    <string name="me_space_subtitle">個人メモ・チェックリスト・設定</string>
     <string name="me_space_step_mirror">あなたの姿</string>
     <string name="me_space_step_alone_time">ひとりの時間</string>
     <string name="me_space_more_directory">その他のオプション</string>
@@ -1812,16 +1812,16 @@
     <string name="me_confirm_action">確定</string>
     <string name="me_keep_as_note_action">ノートとして残す</string>
     <string name="me_receipt_theme_switched">✓ テーマを「%1$s」に変更</string>
-    <string name="me_receipt_action_applied">✓「自分」で更新 · %1$s</string>
+    <string name="me_receipt_action_applied">✓ 更新しました · %1$s</string>
     <string name="me_receipt_undone">↩ 直前の変更を元に戻しました</string>
     <string name="me_empty_welcome" formatted="false">メモやチェックリストの作成、おやすみ時間の調整まで、この端末内だけで100%オフラインで完結します。</string>
-    <string name="me_directory_title">自分ディレクトリ</string>
+    <string name="me_directory_title">ツールと設定</string>
     <string name="me_directory_routine">ルーティンとおやすみ時間</string>
     <string name="me_directory_sounds">カスタム通知音</string>
     <string name="me_directory_backup">暗号化された履歴バックアップ</string>
     <string name="me_directory_memory">学習したフレーズ</string>
     <string name="me_directory_delete_account">アカウントを削除</string>
-    <string name="alone_time_back_to_me">自分へ戻る</string>
+    <string name="alone_time_back_to_me">戻る</string>
     <string name="alone_time_sanctuary_subtitle">スクロールから離れて静かなひとときへ。急ぎでない通知は戻ってくるまで静かに待機します。</string>
     <string name="alone_time_preset_25m">25分</string>
     <string name="alone_time_preset_45m">45分</string>
@@ -1843,13 +1843,13 @@
     <string name="alone_time_moments_offramps_count">心地よい寄り道 %1$d回</string>
     <string name="alone_time_moments_notes_count">振り返りメモ %1$d件</string>
     <string name="alone_time_breath_guide">4秒吸って · 6秒ゆっくり吐く</string>
-    <string name="alone_time_unwind_placeholder">「自分」に残す10秒ひとことメモ（任意）…</string>
+    <string name="alone_time_unwind_placeholder">自分向けの10秒ひとことメモ（任意）…</string>
     <string name="alone_time_unwind_done_cta">保存して終了</string>
     <string name="omnibar_placeholder">検索、または%1$sに質問</string>
     <string name="omnibar_jump_to_me_a11y">%1$sへ移動</string>
     <string name="omnibar_route_peer">チャットを開く · %1$s</string>
-    <string name="omnibar_route_me_command">「自分」で実行</string>
-    <string name="omnibar_route_save_to_me">「自分」に保存</string>
+    <string name="omnibar_route_me_command">設定を変更</string>
+    <string name="omnibar_route_save_to_me">メモに保存</string>
     <string name="omnibar_route_wayfinder_honesty">ウェイファインダー · ローカル機能 · E2EE対象外</string>
 
     <!-- Floor +0.5: Living Horizon & Parcel Unwrap -->
@@ -1888,7 +1888,7 @@
     <string name="horizon_parcel_dismiss_later">あとで見る</string>
     <string name="horizon_parcel_next_card">次のカード</string>
     <string name="horizon_parcel_done_action">完了</string>
-    <string name="horizon_parcel_archived_note">「Me」とAtlasに静かにアーカイブされました</string>
+    <string name="horizon_parcel_archived_note">メモにアーカイブしました</string>
     <string name="group_etiquette_title">通知のペース</string>
     <string name="group_etiquette_mode_default">デフォルト</string>
     <string name="group_etiquette_mode_next_open">次の受信可能時間</string>
@@ -2084,8 +2084,8 @@
     <string name="me_wizard_continue">続ける</string>
     <string name="me_wizard_back">戻る</string>
     <string name="me_wizard_open_me">%1$sを開く</string>
-    <string name="me_wizard_step1_title">あなただけの場所</string>
-    <string name="me_wizard_step1_body">Meはオフラインで使えるあなた専用のノートであり、静かな整え場所です。公開プロフィールでもフィードでもなく、誰にも見られません。</string>
+    <string name="me_wizard_step1_title">個人メモと設定</string>
+    <string name="me_wizard_step1_body">プライベートなメモやチェックリスト、Vipiの設定をひとつの場所にまとめました。内容はすべてこの端末にオフライン保存され、公開プロフィールやフィードになることはありません。</string>
     <string name="me_wizard_step1_pill_offline">この端末だけに保存</string>
     <string name="me_wizard_step1_pill_no_profile">公開プロフィールなし</string>
     <string name="me_wizard_step1_pill_zero_feed">フォロワーもフィードもなし</string>
@@ -2119,7 +2119,7 @@
     <string name="me_wizard_day_wfh">在宅ワーク</string>
     <string name="me_wizard_day_office">オフィス</string>
     <string name="me_wizard_day_school">学校・キャンパス</string>
-    <string name="me_wizard_day_studio">アトリエ・工房</string>
+    <string name="me_wizard_day_studio">アトリエ</string>
     <string name="me_wizard_day_cafe">カフェ</string>
     <string name="me_wizard_day_clinic">クリニック・シフト勤務</string>
     <string name="me_wizard_day_outdoors">屋外・フィールド</string>
@@ -2129,13 +2129,13 @@
     <string name="me_wizard_eve_dinner">料理・夕食</string>
     <string name="me_wizard_eve_park">公園の散歩</string>
     <string name="me_wizard_eve_reading">読書・くつろぎ</string>
-    <string name="me_wizard_eve_studio">夜のアトリエ</string>
+    <string name="me_wizard_eve_studio">夜の作業</string>
     <string name="me_wizard_weekend_slower">ゆったり週末 · 遅めの朝、公園とカフェ</string>
     <string name="me_wizard_sleep_quiet_label">おやすみ時間と灯りを落としたランタン</string>
     <string name="me_wizard_step5_title">紙と空の心地よさ</string>
     <string name="me_wizard_step5_body">ホライズンの空と調和する紙の色合いと、穏やかな通知音を選びましょう。</string>
     <string name="me_wizard_gentle_sounds">友だちの穏やかなチャイム</string>
-    <string name="me_wizard_immersion_comfort">Meのどこでも長押しすると母語表示に切り替えられます</string>
+    <string name="me_wizard_immersion_comfort">メモを長押しすると母語表示を確認できます</string>
     <string name="me_horizon_chip_format">%1$s · %2$s</string>
     <string name="me_receipt_horizon_override">✓ ホライズンを更新 · %1$s</string>
     <string name="floor0_video_circle_recipient_badge">→ %1$s</string>
