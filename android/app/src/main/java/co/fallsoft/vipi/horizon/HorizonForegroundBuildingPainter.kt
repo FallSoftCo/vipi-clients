@@ -267,7 +267,7 @@ object HorizonForegroundBuildingPainter {
             )
         }
 
-        val featherPx = minOf(segW * 0.26f, 48f * pxPerPt).coerceAtLeast(16f * pxPerPt)
+        val featherPx = minOf(segW * 0.36f, 92f * pxPerPt).coerceAtLeast(24f * pxPerPt)
         val visibleSlices = ArrayList<CyclicSliceParams>()
         for (idx in 0 until count) {
             val pid = placeIds[idx]
@@ -443,7 +443,9 @@ object HorizonForegroundBuildingPainter {
                             brush =
                                 Brush.horizontalGradient(
                                     0f to Color.Transparent,
+                                    0.25f to Color.Black.copy(alpha = 0.146f),
                                     0.5f to Color.Black.copy(alpha = 0.5f),
+                                    0.75f to Color.Black.copy(alpha = 0.854f),
                                     1f to Color.Black,
                                     startX = fadeStart,
                                     endX = fadeEnd,

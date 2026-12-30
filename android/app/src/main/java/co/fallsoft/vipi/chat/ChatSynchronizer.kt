@@ -566,7 +566,14 @@ private suspend fun ChatSession.handleDirectPacket(
                 }
             }
         enqueueDurableTranslation(ConversationRef.Direct(outcome.sender), msgIdStr)
-        notifyNewMessage(outcome.sender, msgIdStr, received.text, !isHeld, received.attachments)
+        notifyNewMessage(
+            outcome.sender,
+            msgIdStr,
+            received.text,
+            !isHeld,
+            received.attachments,
+            received.silent,
+        )
         if (
             !isGuest &&
                 outcome.sender in acceptedPeers &&

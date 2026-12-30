@@ -17,7 +17,10 @@ import VipiCore
     let collab = CollabPlansSheetRouter()
     let voiceAutoAdvance = VoiceNoteAutoAdvanceCoordinator()
     let voiceNotePlayback = VoiceNotePlaybackController()
+    let walkieAutoplay = WalkieAutoplayDeduplicator()
     let composerLens = LiveComposerLensController()
+    let deepStuckTracker = DeepImmersionStuckTracker()
+    var immersionToggleFrame: CGRect = .zero
     @ObservationIgnored let timelineGeometry = DirectTimelineGeometryBox()
     @ObservationIgnored let scrollController = DirectScrollPositionController()
     @ObservationIgnored let directGrammarCache = DirectGrammarResolutionCache()
@@ -34,6 +37,8 @@ import VipiCore
     var animateMessageInsertions = false
     var unreadDigest: UnreadDigest?
     var savedMessageIDs: Set<UUID> = []
+    var voiceCaptionTexts: [String: String] = [:]
+    var walkieAutoplaySeeded = false
     var unseenIncoming = Set<UUID>()
     var highlightedMessage: UUID?
     var autoRequestedPairs: Set<TranslationPair> = []
@@ -59,8 +64,6 @@ import VipiCore
     var showSecurityNumber = false
     var showVoiceHelp = false
     var showTranslationHelp = false
-    var showGesturesGuide = false
-    var gesturesGuideDismissed = false
     var showContactProfile = false
     var showLanguageBridge = false
     var showMediaDrawer = false
@@ -70,6 +73,10 @@ import VipiCore
     var reactionCornerRetired = false
     var translationHelpPair: TranslationPair?
     var showMessageStatus = false
+    var userRequestedVoiceAction = false
+    var dismissedNeuralVoiceLanguages: Set<String> = []
+    var horizonCollapseSignal = 0
+    var topSafeAreaInset: CGFloat? = nil
     var reporting: HumanReportSelection?
     var choosingReport = false
     var chosenReportMessage: ChatItem?

@@ -17,6 +17,7 @@ public struct Floor1BroadcastsUiState: Equatable, Sendable {
     public let peerPlaceIds: [String]
     public let peerPlaceLabels: [String: String]
     public let syncError: String?
+    public let diegeticRitualLit: Bool
 
     public init(
         deck: BroadcastDeckResult,
@@ -32,7 +33,8 @@ public struct Floor1BroadcastsUiState: Equatable, Sendable {
         placeId: String = "us/ny/nyc/brooklyn/williamsburg",
         peerPlaceIds: [String] = [],
         peerPlaceLabels: [String: String] = [:],
-        syncError: String? = nil
+        syncError: String? = nil,
+        diegeticRitualLit: Bool = false
     ) {
         self.deck = deck
         self.keepsakeLedger = keepsakeLedger
@@ -48,6 +50,7 @@ public struct Floor1BroadcastsUiState: Equatable, Sendable {
         self.peerPlaceIds = peerPlaceIds
         self.peerPlaceLabels = peerPlaceLabels
         self.syncError = syncError
+        self.diegeticRitualLit = diegeticRitualLit
     }
 
     public var localMinuteOfDay: Int {
@@ -73,6 +76,8 @@ public struct Floor1BroadcastsActions {
     public let onPublishRitual: (GreetingRitualKind, String, String?) -> Void
     public let onPublishRitualAsync: (@MainActor (BroadcastInnerContent, BroadcastsLocalStore) async -> Bool)?
     public let onReciprocateRitual: (GreetingRitualKind, String?) -> Void
+    public let onDiegeticRitualTapped: (() -> Void)?
+    public let onDarkSkyStatusBarChanged: (@MainActor (Bool) -> Void)?
 
     public init(
         onReturnToHorizon: @escaping () -> Void = {},
@@ -84,7 +89,9 @@ public struct Floor1BroadcastsActions {
         onPublishVoicePostcardMedia: ((URL, Int64, [Int]) -> Void)? = nil,
         onPublishRitual: @escaping (GreetingRitualKind, String, String?) -> Void = { _, _, _ in },
         onPublishRitualAsync: (@MainActor (BroadcastInnerContent, BroadcastsLocalStore) async -> Bool)? = nil,
-        onReciprocateRitual: @escaping (GreetingRitualKind, String?) -> Void = { _, _ in }
+        onReciprocateRitual: @escaping (GreetingRitualKind, String?) -> Void = { _, _ in },
+        onDiegeticRitualTapped: (() -> Void)? = nil,
+        onDarkSkyStatusBarChanged: (@MainActor (Bool) -> Void)? = nil
     ) {
         self.onReturnToHorizon = onReturnToHorizon
         self.onCardSeen = onCardSeen
@@ -96,6 +103,8 @@ public struct Floor1BroadcastsActions {
         self.onPublishRitual = onPublishRitual
         self.onPublishRitualAsync = onPublishRitualAsync
         self.onReciprocateRitual = onReciprocateRitual
+        self.onDiegeticRitualTapped = onDiegeticRitualTapped
+        self.onDarkSkyStatusBarChanged = onDarkSkyStatusBarChanged
     }
 }
 
@@ -118,12 +127,13 @@ public struct Floor1BroadcastsView: View {
     public let actions: Floor1BroadcastsActions
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
     @State private var activeCardId: String?
     @State private var composerOpen: Bool = false
     @State private var didInitializeState: Bool = false
     @State private var isPagingCards: Bool = false
     @State private var measuredCardHeights: [String: CGFloat] = [:]
-    @State private var activeRitualSheet: DailyRitualSheetPresentation?
+    @State private var localRitualLitOverride: Bool?
 
     public init(state: Floor1BroadcastsUiState, actions: Floor1BroadcastsActions) {
         self.state = state
@@ -142,11 +152,24 @@ public struct Floor1BroadcastsView: View {
         let focusedSenderId = activeCard.flatMap {
             DailyRitualMomentPolicy.senderId(for: $0, selfUserId: state.selfUserId)
         }
+        let statusBarRitualActive = DailyRitualMomentPolicy.activeRitualWindow(
+            nowMs: state.nowMs,
+            localZoneId: state.localZoneId
+        ).isActive
+        let lightSkyWash = HorizonSceneGeometry.resolveSkyWash(
+            localMinuteOfDay: state.localMinuteOfDay,
+            darkTheme: false,
+            aloneTimeActive: state.aloneTimeActive,
+            activeRitualWindow: statusBarRitualActive
+        )
+        let isDarkSky = ParticipantChatHorizonPolicy.prefersLightStatusBarText(
+            zenithArgb: lightSkyWash.zenithArgb
+        )
 
         GeometryReader { proxy in
             let fullW = max(240, proxy.size.width)
             let fullH = max(480, proxy.size.height)
-            let stageH = max(320, fullH * 0.60)
+            let stageH = min(max(fullH * 0.46, 260), 440)
             let horizonLayout = HorizonSceneGeometry.resolveScene(
                 HorizonSceneInput(
                     viewportWidthPt: fullW,
@@ -160,6 +183,16 @@ public struct Floor1BroadcastsView: View {
                 nowMs: state.nowMs,
                 localZoneId: state.localZoneId
             )
+            let ritualWindowKey = DiegeticRitualTimeWindow.windowKey(
+                nowMs: state.nowMs,
+                timeZone: TimeZone(identifier: state.localZoneId) ?? .current,
+                minuteOfDayOverride: state.localMinuteOfDay
+            )
+            let isRitualLit =
+                localRitualLitOverride
+                ?? (state.diegeticRitualLit
+                    || BroadcastsLocalStore.activeInstanceOrNull()?.isDiegeticRitualLit(windowKey: ritualWindowKey)
+                        == true)
             let horizonUiState = LivingHorizonUiState(
                 expandFraction: 1,
                 fullFillHeightPt: stageH,
@@ -170,7 +203,10 @@ public struct Floor1BroadcastsView: View {
                 focusedPeerId: focusedSenderId,
                 showInSpaceBroadcastStrip: false,
                 placeId: state.placeId,
-                peerPlaceIds: state.peerPlaceIds
+                peerPlaceIds: state.peerPlaceIds,
+                diegeticRitualLit: isRitualLit,
+                showDiegeticRitualObject: true,
+                diegeticObjectTopClearancePt: 58
             )
             let resolvedScene = HorizonFlattenedWorldPainter.resolvePlaceScene(state.placeId)
             let stageViewport = HorizonFlattenedWorldPainter.computePlaceSceneViewport(
@@ -264,6 +300,8 @@ public struct Floor1BroadcastsView: View {
                 .padding(.bottom, 14)
             }
         }
+        .preferredColorScheme(isDarkSky ? .dark : nil)
+        .toolbarColorScheme(isDarkSky ? .dark : nil, for: .navigationBar)
         .onAppear {
             if !didInitializeState {
                 composerOpen = state.initialComposerOpen
@@ -277,6 +315,13 @@ public struct Floor1BroadcastsView: View {
                 didInitializeState = true
             }
             notifyCardSeen(at: resolveActiveIndex(in: cards), in: cards)
+            actions.onDarkSkyStatusBarChanged?(isDarkSky)
+        }
+        .onChange(of: isDarkSky) { _, nextIsDark in
+            actions.onDarkSkyStatusBarChanged?(nextIsDark)
+        }
+        .onDisappear {
+            actions.onDarkSkyStatusBarChanged?(false)
         }
         .onChange(of: activeCardId) { _, _ in
             notifyCardSeen(at: resolveActiveIndex(in: cards), in: cards)
@@ -288,21 +333,6 @@ public struct Floor1BroadcastsView: View {
         .accessibilityAction(named: Text(String(localized: "Next broadcast card"))) {
             guard resolvedIndex + 1 < cards.count else { return }
             stepToCard(at: resolvedIndex + 1, in: cards)
-        }
-        .sheet(item: $activeRitualSheet) { presentation in
-            DailyRitualMomentSheet(
-                initialKind: presentation.kind,
-                initialSceneId: presentation.sceneId,
-                broadcastsStore: BroadcastsLocalStore.activeInstanceOrNull(),
-                onPublishRitual: { content, store in
-                    if let asyncHandler = actions.onPublishRitualAsync {
-                        return await asyncHandler(content, store)
-                    }
-                    guard case .greetingRitual(let ritual) = content else { return false }
-                    actions.onPublishRitual(ritual.ritualKind, ritual.sceneId, ritual.note)
-                    return true
-                }
-            )
         }
     }
 
@@ -345,8 +375,12 @@ public struct Floor1BroadcastsView: View {
                             }
                         },
                         onToggleHorizonStage: actions.onReturnToHorizon,
-                        onLampTapped: {
-                            activeRitualSheet = .current(for: state.localMinuteOfDay)
+                        onDiegeticRitualTapped: {
+                            if let custom = actions.onDiegeticRitualTapped {
+                                custom()
+                            } else {
+                                toggleDiegeticRitualDirectly()
+                            }
                         }
                     ),
                     reduceMotionOverride: reduceMotion,
@@ -432,6 +466,36 @@ public struct Floor1BroadcastsView: View {
         }
     }
 
+    private func toggleDiegeticRitualDirectly() {
+        let tz = TimeZone(identifier: state.localZoneId) ?? .current
+        let windowKey = DiegeticRitualTimeWindow.windowKey(
+            nowMs: state.nowMs,
+            timeZone: tz,
+            minuteOfDayOverride: state.localMinuteOfDay
+        )
+        let kind = HorizonDiegeticObjectKind.forMinuteOfDay(state.localMinuteOfDay)
+        guard let store = BroadcastsLocalStore.activeInstanceOrNull() else {
+            localRitualLitOverride = !(localRitualLitOverride ?? state.diegeticRitualLit)
+            return
+        }
+        let outcome = store.toggleDiegeticRitual(windowKey: windowKey)
+        localRitualLitOverride = outcome.isNowLit
+        guard outcome.shouldBroadcastE2ee else { return }
+        let content = kind.makeBroadcastContent()
+        if let asyncHandler = actions.onPublishRitualAsync {
+            Task { @MainActor in
+                let ok = await asyncHandler(content, store)
+                if !ok {
+                    store.rollbackDiegeticRitualBroadcastGate(windowKey: windowKey)
+                }
+            }
+        } else if case .greetingRitual(let ritual) = content {
+            actions.onPublishRitual(ritual.ritualKind, ritual.sceneId, ritual.note)
+        } else if case .statusNote(let note) = content {
+            actions.onPublishStatusNote(note.text, note.moodEmoji)
+        }
+    }
+
     private func notifyCardSeen(at index: Int, in cards: [BroadcastDeckCard]) {
         guard cards.indices.contains(index) else { return }
         actions.onCardSeen(cards[index].cardId)
@@ -439,8 +503,9 @@ public struct Floor1BroadcastsView: View {
 
     @ViewBuilder
     private func floatingTopChrome(placeLabel: String, minuteOfDay: Int) -> some View {
-        let mod = ((minuteOfDay % 1440) + 1440) % 1440
-        let clock = String(format: "%02d:%02d", mod / 60, mod % 60)
+        let badgeText = PostcardGeometry.formatSinglePlaceAndClock(
+            placeLabel: placeLabel, minuteOfDay: minuteOfDay
+        )
         HStack {
             Button {
                 VipiHaptics.selectionChanged()
@@ -459,7 +524,7 @@ public struct Floor1BroadcastsView: View {
 
             Spacer()
 
-            Text(verbatim: "\(placeLabel) · \(clock)")
+            Text(verbatim: badgeText)
                 .font(.system(size: 13, weight: .medium, design: .serif))
                 .foregroundStyle(Color(red: 0.14, green: 0.09, blue: 0.13))
                 .padding(.horizontal, 14)
@@ -496,10 +561,11 @@ public struct Floor1BroadcastsView: View {
                 tail.addLine(to: CGPoint(x: tipX, y: size.height - 11))
                 tail.addLine(to: CGPoint(x: tipX + 11, y: size.height))
                 tail.closeSubpath()
-                context.fill(tail, with: .color(Color(red: 1.0, green: 0.988, blue: 0.973)))
+                let isDark = colorScheme == .dark
+                context.fill(tail, with: .color(PostcardStationeryPalette.paperTop(isDark: isDark)))
                 context.stroke(
                     tail,
-                    with: .color(Color(red: 0.769, green: 0.333, blue: 0.247).opacity(0.30)),
+                    with: .color(PostcardStationeryPalette.borderRule(isDark: isDark)),
                     lineWidth: 1
                 )
             }
@@ -536,12 +602,9 @@ public struct Floor1BroadcastsView: View {
                 ForEach(Array(cards.enumerated()), id: \.element.cardId) { idx, card in
                     let sender = DailyRitualMomentPolicy.senderId(for: card, selfUserId: state.selfUserId)
                     let slot = contacts.first(where: { $0.senderId == sender })?.avatarSlot ?? (idx % 12)
-                    let mod = ((state.localMinuteOfDay % 1440) + 1440) % 1440
-                    let placeClock = String(
-                        format: "%@ · %02d:%02d",
-                        resolvePlaceDisplayName(for: sender),
-                        mod / 60,
-                        mod % 60
+                    let placeClock = PostcardGeometry.formatSinglePlaceAndClock(
+                        placeLabel: resolvePlaceDisplayName(for: sender),
+                        minuteOfDay: state.localMinuteOfDay
                     )
                     let cardView = Floor1TetheredDeckCardView(
                         card: card,
@@ -720,24 +783,24 @@ public struct Floor1BroadcastsView: View {
         .padding(.vertical, 22)
         .frame(maxWidth: .infinity)
         .background(
-            Color(red: 1.0, green: 0.988, blue: 0.973).opacity(0.96),
-            in: RoundedRectangle(cornerRadius: 26, style: .continuous)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 26, style: .continuous)
-                .strokeBorder(Color(red: 0.14, green: 0.09, blue: 0.13).opacity(0.12), lineWidth: 1)
+            PostcardCottonPaperView(
+                seedKey: "empty-horizon-dock",
+                showCorrespondenceLines: false,
+                showAirmailBorder: true,
+                showCenterDivider: false
+            )
         )
     }
 
     private func resolvePlaceDisplayName(for senderId: String?) -> String {
         if let senderId, let label = state.peerPlaceLabels[senderId], !label.isEmpty {
-            return label
+            return PostcardGeometry.stripEmbeddedClock(label)
         }
         if let geo = HorizonFlattenedWorldPainter.resolveGeoBiomeFallback(state.placeId) {
-            return geo.name
+            return PostcardGeometry.stripEmbeddedClock(geo.name)
         }
         let tail = state.placeId.split(separator: "/").last.map(String.init) ?? "Horizon"
-        return tail.replacingOccurrences(of: "_", with: " ").capitalized
+        return PostcardGeometry.stripEmbeddedClock(tail.replacingOccurrences(of: "_", with: " ").capitalized)
     }
 
     static func buildToolbarContacts(cards: [BroadcastDeckCard], selfUserId: String) -> [BroadcastToolbarContact] {

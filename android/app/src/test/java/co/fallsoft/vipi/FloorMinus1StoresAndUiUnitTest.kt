@@ -15,7 +15,6 @@ import co.fallsoft.vipi.alonetime.SanctuaryChatCandidate
 import co.fallsoft.vipi.etiquette.EtiquetteTrustContext
 import co.fallsoft.vipi.etiquette.LocalRoutineSchedule
 import co.fallsoft.vipi.etiquette.RoutineWindowKind
-import co.fallsoft.vipi.horizon.HorizonAtlasDestination
 import co.fallsoft.vipi.horizon.OmnibarRouteKind
 import co.fallsoft.vipi.horizon.UniversalOmnibarController
 import co.fallsoft.vipi.mebot.MeBotContact
@@ -38,9 +37,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Real JVM unit verification for Floor `-1` (`"Me"`, `Alone Time` Sanctuary, and `UniversalOmnibar`
- * + `[ ⊞ ]` Capability Atlas) stores, persistence, 15-step Undo, narrative guard, VIP cap, 30m
- *   anti-nag cooldown, `Moments Kept` ledger, and zero-residue `AccountDeletion` wipe.
+ * Real JVM unit verification for Floor `-1` (`"Me"`, `Alone Time` Sanctuary, and
+ * `UniversalOmnibar`) stores, persistence, 15-step Undo, narrative guard, VIP cap, 30m anti-nag
+ * cooldown, `Moments Kept` ledger, and zero-residue `AccountDeletion` wipe.
  */
 class FloorMinus1StoresAndUiUnitTest {
     private val trustedContacts =
@@ -439,7 +438,7 @@ class FloorMinus1StoresAndUiUnitTest {
     }
 
     @Test
-    fun universalOmnibarRoutesDeterministicallyAndFiltersCapabilityAtlas() {
+    fun universalOmnibarRoutesDeterministicallyWithoutCapabilityAtlas() {
         val engine =
             MeBotEngine(
                 knownLanguage = "en",
@@ -471,32 +470,9 @@ class FloorMinus1StoresAndUiUnitTest {
         assertEquals(OmnibarRouteKind.ROUTE_WAYFINDER, controller.routeDecision.kind)
         assertFalse(controller.routeDecision.isE2eeSurface)
 
-        // 6. Tapping [ ⊞ ] opens Live Capability Atlas and filters all 8 spatial destinations
-        // cleanly.
-        controller.tapOpenAtlas()
-        assertTrue(controller.isAtlasOpen)
-        assertEquals(OmnibarRouteKind.OPEN_CAPABILITY_ATLAS, controller.routeDecision.kind)
-
-        val labels =
-            mapOf(
-                HorizonAtlasDestination.ME to "Me",
-                HorizonAtlasDestination.MIRROR to "Mirror",
-                HorizonAtlasDestination.ALONE_TIME to "Alone Time",
-                HorizonAtlasDestination.BROADCASTS to "Broadcasts",
-                HorizonAtlasDestination.APP_THEMES to "App Themes",
-                HorizonAtlasDestination.GRAMMAR to "Grammar",
-                HorizonAtlasDestination.CUSTOM_SOUNDS to "Custom Sounds",
-                HorizonAtlasDestination.ETIQUETTE to "Etiquette",
-                HorizonAtlasDestination.SHARE_TARGET to "Share Target",
-            )
-        assertEquals(9, controller.filterDestinations(labels).size)
-        controller.updateAtlasFilter("alone")
-        assertEquals(
-            listOf(HorizonAtlasDestination.ALONE_TIME),
-            controller.filterDestinations(labels),
-        )
-        controller.dismissAtlas()
-        assertFalse(controller.isAtlasOpen)
+        // 6. Legacy "[atlas]" token falls back to standard search (Capability Atlas removed).
+        controller.updateQuery("[atlas]")
+        assertEquals(OmnibarRouteKind.SEARCH_PEOPLE_AND_MESSAGES, controller.routeDecision.kind)
     }
 
     private fun withTempDir(block: (File) -> Unit) {

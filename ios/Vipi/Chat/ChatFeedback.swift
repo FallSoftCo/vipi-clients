@@ -131,10 +131,18 @@ struct FundingSurveyCard: View {
     let choose: (FundingChoice) -> Void
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Would you pay US$1 a month for Vipi?")
-                .font(.title3.bold()).accessibilityAddTraits(.isHeader)
-            Text("We’re exploring how to fund private chats. Vipi is free today.")
-                .font(.body).foregroundStyle(VipiDesign.secondary)
+            VipiBrandText(
+                "Would you pay US$1 a month for Vipi?",
+                font: .title3.bold(),
+                baseFontSize: 20
+            )
+            .accessibilityAddTraits(.isHeader)
+            VipiBrandText(
+                "We’re exploring how to fund private chats. Vipi is free today.",
+                font: .body,
+                baseFontSize: 17,
+                foregroundColor: VipiDesign.secondary
+            )
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 8) { answers.fixedSize(horizontal: true, vertical: false) }
                 VStack(alignment: .leading, spacing: 4) { answers }

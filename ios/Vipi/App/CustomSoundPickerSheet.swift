@@ -2,9 +2,7 @@ import SwiftUI
 import UIKit
 import VipiCore
 
-/// Settings screen for Phase 3 Recordable Custom Notification Sounds:
-/// global sovereignty policy (locked default `allowTrustedFriends`), outgoing 1:1 `message`
-/// sound, and distinct `call_me` knock sound.
+/// Warm editorial screen for Recordable Custom Notification Sounds (zero generic `Form`, zero `.sheet` drawer).
 struct CustomSoundSettingsView: View {
     private struct SlotPickerItem: Identifiable {
         let slot: CustomSoundSlot
@@ -13,71 +11,98 @@ struct CustomSoundSettingsView: View {
 
     let chat: ChatSession
 
+    @Environment(\.colorScheme) private var colorScheme
     @State private var globalPolicy: CustomSoundGlobalPolicy = CustomSoundsPolicy.defaultGlobalPolicy
     @State private var activeSlotPicker: SlotPickerItem? = nil
     @State private var saveError = false
 
+    private var colors: MeThemeResolvedColors {
+        let theme = MeSpaceStore.activeInstanceOrNull()?.activeTheme ?? .guavaCream
+        return theme.resolvedForAppearance(darkMode: colorScheme == .dark, sanctuaryDesaturated: false)
+    }
+
     var body: some View {
-        Form {
-            sovereigntySection
-            ownSoundsSection
-            if saveError {
-                Section {
+        let mirrorVault = MirrorLocalVault.shared
+        let identity = mirrorVault.currentOrRandomIdentity()
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                CustomSoundCharacterVignetteView(
+                    identity: identity,
+                    catalog: mirrorVault.currentCatalog(),
+                    pulseState: CustomSoundPulseState.resolve(
+                        phase: .idle,
+                        isPlayingPreview: false,
+                        selectedPreset: nil
+                    ),
+                    pulseToken: 0,
+                    colors: colors
+                )
+
+                SpatialEditorialUndergroundCard(colors: colors) {
+                    Text("Friends’ notification sounds")
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(colors.ink)
+                    Picker("Friends’ notification sounds", selection: $globalPolicy) {
+                        Text("Allow trusted friends").tag(CustomSoundGlobalPolicy.allowTrustedFriends)
+                        Text("Ask per friend").tag(CustomSoundGlobalPolicy.askPerFriend)
+                        Text("Always use my default").tag(CustomSoundGlobalPolicy.alwaysDefault)
+                    }
+                    .pickerStyle(.segmented)
+                    .onChange(of: globalPolicy) { _, next in
+                        do {
+                            try chat.setCustomSoundGlobalPolicy(next)
+                            saveError = false
+                        } catch {
+                            saveError = true
+                        }
+                    }
+                    .accessibilityIdentifier("custom-sounds-global-policy")
+                    Text(
+                        "Trusted friends’ chimes are softly leveled and automatically silenced during downtime, quiet hours, bursts, or message requests."
+                    )
+                    .font(.caption)
+                    .foregroundStyle(colors.secondaryInk)
+                }
+
+                SpatialEditorialUndergroundCard(colors: colors) {
+                    Text("My sounds")
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(colors.ink)
+                    slotRow(
+                        title: String(localized: "Message sound"),
+                        symbol: "waveform",
+                        slot: .message,
+                        identifier: "custom-sounds-slot-message"
+                    )
+                    Divider().overlay(colors.separator)
+                    slotRow(
+                        title: String(localized: "Call Me knock sound"),
+                        symbol: "phone.arrow.up.right",
+                        slot: .callMe,
+                        identifier: "custom-sounds-slot-call-me"
+                    )
+                    Text("Live voice calls always keep your full ringtone.")
+                        .font(.caption)
+                        .foregroundStyle(colors.secondaryInk)
+                }
+
+                if saveError {
                     Text("Couldn’t save this change. Try again.")
                         .font(.footnote)
                         .foregroundStyle(VipiDesign.destructiveText)
+                        .padding(.horizontal, 4)
                 }
             }
+            .padding(.horizontal, 18)
+            .padding(.top, 8)
+            .padding(.bottom, 32)
         }
+        .background(colors.canvas.ignoresSafeArea())
         .navigationTitle("Notification sounds")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear(perform: loadPolicy)
-        .sheet(item: $activeSlotPicker) { item in
+        .fullScreenCover(item: $activeSlotPicker) { item in
             CustomSoundPickerSheet(chat: chat, mode: .ownSlot(item.slot))
-        }
-    }
-
-    private var sovereigntySection: some View {
-        Section {
-            Picker("Friends’ notification sounds", selection: $globalPolicy) {
-                Text("Allow trusted friends").tag(CustomSoundGlobalPolicy.allowTrustedFriends)
-                Text("Ask per friend").tag(CustomSoundGlobalPolicy.askPerFriend)
-                Text("Always use my default").tag(CustomSoundGlobalPolicy.alwaysDefault)
-            }
-            .onChange(of: globalPolicy) { _, next in
-                do {
-                    try chat.setCustomSoundGlobalPolicy(next)
-                    saveError = false
-                } catch {
-                    saveError = true
-                }
-            }
-            .accessibilityIdentifier("custom-sounds-global-policy")
-        } footer: {
-            Text(
-                "Trusted friends’ chimes are softly leveled and automatically silenced during downtime, quiet hours, bursts, or message requests."
-            )
-        }
-    }
-
-    private var ownSoundsSection: some View {
-        Section {
-            slotRow(
-                title: String(localized: "Message sound"),
-                symbol: "waveform",
-                slot: .message,
-                identifier: "custom-sounds-slot-message"
-            )
-            slotRow(
-                title: String(localized: "Call Me knock sound"),
-                symbol: "phone.arrow.up.right",
-                slot: .callMe,
-                identifier: "custom-sounds-slot-call-me"
-            )
-        } header: {
-            Text("My sounds")
-        } footer: {
-            Text("Live voice calls always keep your full ringtone.")
         }
     }
 
@@ -89,14 +114,25 @@ struct CustomSoundSettingsView: View {
     ) -> some View {
         let summary = CustomSoundLabels.summary(for: chat.ownCustomSound(slot: slot)?.wire)
         return Button {
+            VipiHaptics.selectionChanged()
             activeSlotPicker = SlotPickerItem(slot: slot)
         } label: {
-            LabeledContent {
-                Text(summary).foregroundStyle(VipiDesign.secondary)
-            } label: {
-                Label(title, systemImage: symbol).foregroundStyle(VipiDesign.ink)
+            HStack(spacing: 12) {
+                StudioTileIconBadge(systemImage: symbol, tint: colors.accentSwatch)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: title)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(colors.ink)
+                    Text(verbatim: summary)
+                        .font(.caption)
+                        .foregroundStyle(colors.accentSwatch)
+                }
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(colors.secondaryInk)
             }
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -133,8 +169,8 @@ enum CustomSoundLabels {
     }
 }
 
-/// Unified picker, recorder, inline trimmer, normalized previewer, and receiver override sheet
-/// supporting 1:1 own slots (`message`, `call_me`), per-peer controls, and Groups v2 shared sound.
+/// Full-screen open-canvas Custom Sounds studio featuring the animated Mirror character vignette
+/// with concentric sound-wave arcs & floating musical notes, with controls anchored in the lower thumb zone.
 struct CustomSoundPickerSheet: View {
     enum Mode: Equatable, Sendable {
         case ownSlot(CustomSoundSlot)
@@ -146,85 +182,136 @@ struct CustomSoundPickerSheet: View {
     let mode: Mode
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
     @State private var engine = CustomSoundAudioEngine()
     @State private var selectedPreset: CustomSoundPreset? = nil
     @State private var peerOverride: CustomSoundPeerOverride = .inherit
     @State private var saving = false
     @State private var errorMessage: String? = nil
+    @State private var pulseToken = 0
+    @State private var pulseBurstActive = false
+    @State private var burstTask: Task<Void, Never>?
+
+    private var colors: MeThemeResolvedColors {
+        let theme = MeSpaceStore.activeInstanceOrNull()?.activeTheme ?? .guavaCream
+        return theme.resolvedForAppearance(darkMode: colorScheme == .dark, sanctuaryDesaturated: false)
+    }
 
     private var canEditSound: Bool {
         switch mode {
-        case .ownSlot, .groupSlot:
-            return true
-        case .peerControl:
-            return false
+        case .ownSlot, .groupSlot: true
+        case .peerControl: false
         }
     }
 
-    private var navigationTitleText: String {
+    private var headerTitle: String {
         switch mode {
-        case .ownSlot(.message):
-            return String(localized: "Message sound")
-        case .ownSlot(.callMe):
-            return String(localized: "Call Me knock sound")
-        case .ownSlot(.group):
-            return String(localized: "Group notification sound")
-        case .peerControl:
-            return String(localized: "Notification sound")
-        case .groupSlot:
-            return String(localized: "Group notification sound")
+        case .ownSlot(.message): String(localized: "Message sound")
+        case .ownSlot(.callMe): String(localized: "Call Me knock")
+        case .ownSlot(.group): String(localized: "Group sound")
+        case .peerControl(_, let peerName): peerName
+        case .groupSlot(_, let groupTitle): groupTitle
         }
     }
 
     var body: some View {
-        NavigationStack {
-            Form {
-                if !canEditSound {
-                    peerReceiverSection
-                } else {
-                    if case .groupSlot = mode {
-                        groupReceiverOverrideSection
+        let mirrorVault = MirrorLocalVault.shared
+        let identity = mirrorVault.currentOrRandomIdentity()
+        let pulseState = CustomSoundPulseState.resolve(
+            phase: engine.phase,
+            isPlayingPreview: engine.isPlayingPreview,
+            selectedPreset: selectedPreset,
+            pulseBurstActive: pulseBurstActive
+        )
+
+        VStack(spacing: 0) {
+            topBar
+            GeometryReader { proxy in
+                ScrollView {
+                    VStack(spacing: 16) {
+                        CustomSoundCharacterVignetteView(
+                            identity: identity,
+                            catalog: mirrorVault.currentCatalog(),
+                            pulseState: pulseState,
+                            pulseToken: pulseToken,
+                            colors: colors,
+                            meterSamples: engine.meterSamples
+                        )
+                        .padding(.top, 8)
+
+                        Spacer(minLength: 0)
+
+                        if !canEditSound {
+                            peerControlsCard
+                        } else {
+                            if case .groupSlot = mode {
+                                groupOverrideCard
+                            }
+                            presetsGridCard
+                            recorderCard
+                            if engine.encodedSound != nil {
+                                previewAndSaveCard
+                            }
+                            revertButton
+                        }
+
+                        if let errorMessage {
+                            Text(errorMessage)
+                                .font(.footnote.weight(.medium))
+                                .foregroundStyle(VipiDesign.destructiveText)
+                                .multilineTextAlignment(.center)
+                                .padding(.horizontal, 12)
+                        }
                     }
-                    presetsSection
-                    recorderSection
-                    if engine.encodedSound != nil {
-                        previewAndSaveSection
-                    }
-                    revertSection
-                }
-                if let errorMessage {
-                    Section {
-                        Text(errorMessage)
-                            .font(.footnote)
-                            .foregroundStyle(VipiDesign.destructiveText)
-                    }
+                    .padding(.horizontal, 18)
+                    .padding(.bottom, 28)
+                    .frame(minHeight: proxy.size.height, alignment: .top)
                 }
             }
-            .navigationTitle(navigationTitleText)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") {
-                        engine.stopRecordingAndPreview()
-                        dismiss()
-                    }
-                }
-            }
-            .onAppear(perform: loadInitialState)
-            .onDisappear { engine.stopRecordingAndPreview() }
         }
+        .background(colors.canvas.ignoresSafeArea())
+        .onAppear(perform: loadInitialState)
+        .onDisappear {
+            burstTask?.cancel()
+            engine.stopRecordingAndPreview()
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("custom-sound-fullscreen-studio")
+    }
+
+    private var topBar: some View {
+        HStack {
+            Text(verbatim: headerTitle)
+                .font(.system(size: 24, weight: .bold, design: .serif))
+                .foregroundStyle(colors.ink)
+                .lineLimit(1)
+            Spacer()
+            Button("Done") {
+                VipiHaptics.selectionChanged()
+                burstTask?.cancel()
+                engine.stopRecordingAndPreview()
+                dismiss()
+            }
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(colors.accentSwatch)
+            .padding(.horizontal, 14)
+            .frame(minHeight: 40)
+            .background(colors.surface, in: Capsule())
+            .overlay(Capsule().strokeBorder(colors.separator, lineWidth: 1))
+            .accessibilityIdentifier("custom-sound-done-button")
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 10)
     }
 
     @ViewBuilder
-    private var peerReceiverSection: some View {
+    private var peerControlsCard: some View {
         if case .peerControl(let peer, _) = mode {
-            Section {
-                Picker("Sound for this chat", selection: $peerOverride) {
-                    ForEach(CustomSoundPeerOverride.allCases, id: \.self) { option in
-                        Text(CustomSoundLabels.overrideTitle(option)).tag(option)
-                    }
-                }
-                .onChange(of: peerOverride) { _, next in
+            SpatialEditorialUndergroundCard(colors: colors) {
+                Text("Sound for this chat")
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(colors.ink)
+                overridePillGrid { next in
                     do {
                         try chat.setCustomSoundPeerOverride(next, direct: peer)
                         errorMessage = nil
@@ -238,6 +325,7 @@ struct CustomSoundPickerSheet: View {
                     !wire.removed
                 {
                     Button {
+                        triggerPulseBurst()
                         previewPeerSound(wire: wire, entityId: peer.uuidString.lowercased())
                     } label: {
                         Label(
@@ -246,27 +334,32 @@ struct CustomSoundPickerSheet: View {
                                 : String(localized: "Preview their sound"),
                             systemImage: engine.isPlayingPreview ? "stop.fill" : "play.fill"
                         )
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(colors.onAction)
+                        .frame(maxWidth: .infinity, minHeight: 50)
+                        .background(colors.actionFill, in: Capsule())
                     }
+                    .buttonStyle(VipiPressStyle())
                     .accessibilityIdentifier("custom-sound-preview-peer")
                 }
-            } footer: {
+
                 Text(
-                    "Trusted friends’ chimes are softly leveled and automatically silenced during downtime, quiet hours, bursts, or message requests."
+                    "Trusted friends’ chimes are softly leveled and silenced during downtime, quiet hours, bursts, or message requests."
                 )
+                .font(.caption)
+                .foregroundStyle(colors.secondaryInk)
             }
         }
     }
 
     @ViewBuilder
-    private var groupReceiverOverrideSection: some View {
+    private var groupOverrideCard: some View {
         if case .groupSlot(let groupID, _) = mode {
-            Section {
-                Picker("Sound for this chat", selection: $peerOverride) {
-                    ForEach(CustomSoundPeerOverride.allCases, id: \.self) { option in
-                        Text(CustomSoundLabels.overrideTitle(option)).tag(option)
-                    }
-                }
-                .onChange(of: peerOverride) { _, next in
+            SpatialEditorialUndergroundCard(colors: colors) {
+                Text("Sound for this group")
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(colors.ink)
+                overridePillGrid { next in
                     do {
                         try chat.setCustomSoundGroupOverride(next, groupID: groupID)
                         errorMessage = nil
@@ -275,113 +368,180 @@ struct CustomSoundPickerSheet: View {
                     }
                 }
                 .accessibilityIdentifier("custom-sound-group-override")
-            } footer: {
                 Text("One shared sound for this group. Individual members’ personal chimes never play here.")
+                    .font(.caption)
+                    .foregroundStyle(colors.secondaryInk)
             }
         }
     }
 
-    private var presetsSection: some View {
-        Section {
-            ForEach(CustomSoundPreset.allCases) { preset in
+    private func overridePillGrid(onSelect: @escaping (CustomSoundPeerOverride) -> Void) -> some View {
+        LazyVGrid(
+            columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)],
+            spacing: 8
+        ) {
+            ForEach(CustomSoundPeerOverride.allCases, id: \.self) { option in
+                let selected = peerOverride == option
                 Button {
-                    selectedPreset = preset
-                    errorMessage = nil
-                    Task {
-                        await engine.selectPreset(preset)
-                        engine.playPreview()
-                    }
+                    VipiHaptics.selectionChanged()
+                    peerOverride = option
+                    onSelect(option)
                 } label: {
-                    HStack(spacing: 12) {
-                        Image(systemName: preset.systemImage)
-                            .foregroundStyle(VipiDesign.highlight)
-                            .frame(width: 24)
-                        Text(preset.localizedTitle)
-                            .foregroundStyle(VipiDesign.ink)
-                        Spacer()
-                        if selectedPreset == preset {
-                            Image(systemName: "checkmark")
-                                .foregroundStyle(VipiDesign.highlight)
-                        }
-                    }
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
+                    Text(CustomSoundLabels.overrideTitle(option))
+                        .font(.caption.weight(selected ? .bold : .medium))
+                        .foregroundStyle(selected ? colors.onAction : colors.ink)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity, minHeight: 46)
+                        .padding(.horizontal, 8)
+                        .background(
+                            selected ? colors.actionFill : colors.canvas,
+                            in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .strokeBorder(selected ? .clear : colors.separator, lineWidth: 1)
+                        )
                 }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("custom-sound-preset-\(preset.rawValue)")
+                .buttonStyle(VipiPressStyle())
             }
-        } header: {
-            Text("Built-in presets")
         }
     }
 
-    private var recorderSection: some View {
-        Section {
+    private var presetsGridCard: some View {
+        SpatialEditorialUndergroundCard(colors: colors) {
+            Text("Built-in chimes")
+                .font(.caption.weight(.bold))
+                .foregroundStyle(colors.secondaryInk)
+            LazyVGrid(
+                columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)],
+                spacing: 10
+            ) {
+                ForEach(CustomSoundPreset.allCases) { preset in
+                    let selected = selectedPreset == preset
+                    Button {
+                        VipiHaptics.selectionChanged()
+                        selectedPreset = preset
+                        errorMessage = nil
+                        triggerPulseBurst()
+                        Task {
+                            await engine.selectPreset(preset)
+                            engine.playPreview()
+                        }
+                    } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: preset.systemImage)
+                                .font(.body.weight(.semibold))
+                                .foregroundStyle(selected ? colors.onAction : colors.accentSwatch)
+                            Text(preset.localizedTitle)
+                                .font(.subheadline.weight(.bold))
+                                .foregroundStyle(selected ? colors.onAction : colors.ink)
+                            Spacer(minLength: 0)
+                            if selected {
+                                Image(systemName: "checkmark.circle.fill")
+                                    .font(.caption.weight(.bold))
+                                    .foregroundStyle(colors.onAction)
+                            }
+                        }
+                        .padding(.horizontal, 14)
+                        .frame(maxWidth: .infinity, minHeight: 54)
+                        .background(
+                            selected ? colors.actionFill : colors.canvas,
+                            in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                .strokeBorder(
+                                    selected ? colors.actionFill : colors.separator,
+                                    lineWidth: 1
+                                )
+                        )
+                    }
+                    .buttonStyle(VipiPressStyle())
+                    .accessibilityIdentifier("custom-sound-preset-\(preset.rawValue)")
+                }
+            }
+        }
+    }
+
+    private var recorderCard: some View {
+        SpatialEditorialUndergroundCard(colors: colors) {
             HStack(spacing: 12) {
                 Button {
+                    VipiHaptics.selectionChanged()
                     selectedPreset = nil
                     errorMessage = nil
                     if engine.phase == .recording {
                         engine.stopRecording()
                     } else {
+                        triggerPulseBurst()
                         Task { await engine.startRecording() }
                     }
                 } label: {
-                    Label(
-                        engine.phase == .recording
-                            ? String(localized: "Stop recording")
-                            : String(localized: "Record chime (up to 5s)"),
-                        systemImage: engine.phase == .recording ? "stop.circle.fill" : "mic.circle.fill"
-                    )
+                    HStack(spacing: 8) {
+                        Image(systemName: engine.phase == .recording ? "stop.circle.fill" : "mic.circle.fill")
+                            .font(.title3)
+                        Text(
+                            engine.phase == .recording
+                                ? String(localized: "Stop recording")
+                                : String(localized: "Record chime (up to 5s)")
+                        )
+                        .font(.subheadline.weight(.bold))
+                    }
                     .foregroundStyle(
-                        engine.phase == .recording ? VipiDesign.destructiveText : VipiDesign.highlight
+                        engine.phase == .recording ? VipiDesign.destructiveText : colors.ink
+                    )
+                    .frame(maxWidth: .infinity, minHeight: 50)
+                    .background(colors.canvas, in: Capsule())
+                    .overlay(
+                        Capsule().strokeBorder(
+                            engine.phase == .recording ? VipiDesign.destructiveText : colors.separator,
+                            lineWidth: 1.5
+                        )
                     )
                 }
+                .buttonStyle(VipiPressStyle())
                 .disabled(saving)
                 .accessibilityIdentifier("custom-sound-record-button")
-                Spacer()
+
                 if engine.phase == .recording {
                     Text(String(format: "%.1fs", engine.elapsedSeconds))
-                        .font(.footnote.monospacedDigit())
-                        .foregroundStyle(VipiDesign.secondary)
+                        .font(.footnote.monospacedDigit().weight(.bold))
+                        .foregroundStyle(VipiDesign.destructiveText)
                 }
             }
 
-            if !engine.meterSamples.isEmpty {
-                CustomSoundWaveformStrip(samples: engine.meterSamples)
+            if !engine.meterSamples.isEmpty && engine.phase != .recording {
+                CustomSoundWaveformStrip(samples: engine.meterSamples, tint: colors.accentSwatch)
                     .frame(height: 36)
-                    .padding(.vertical, 4)
             }
 
             if engine.phase == .denied {
                 Text("Microphone access is off. Turn it on in Settings to record a custom sound.")
-                    .font(.footnote)
-                    .foregroundStyle(VipiDesign.secondary)
+                    .font(.caption)
+                    .foregroundStyle(colors.secondaryInk)
             } else if case .failed(let reason) = engine.phase {
                 Text(reason)
-                    .font(.footnote)
+                    .font(.caption)
                     .foregroundStyle(VipiDesign.destructiveText)
             }
 
             if engine.encodedSound != nil, selectedPreset == nil, engine.rawDurationSeconds > 0.3 {
                 trimControls
             }
-        } header: {
-            Text("Record your own")
-        } footer: {
+
             Text("All sounds are mastered to a calm level with a gentle fade-in before encryption.")
+                .font(.caption2)
+                .foregroundStyle(colors.secondaryInk)
         }
     }
 
     private var trimControls: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Trim")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(VipiDesign.secondary)
+                .font(.caption.weight(.bold))
+                .foregroundStyle(colors.secondaryInk)
             HStack {
-                Text("Start")
-                    .font(.caption)
-                    .foregroundStyle(VipiDesign.secondary)
+                Text("Start").font(.caption).foregroundStyle(colors.secondaryInk)
                 Slider(
                     value: Binding(
                         get: { engine.trimStartSeconds },
@@ -396,9 +556,7 @@ struct CustomSoundPickerSheet: View {
                 )
             }
             HStack {
-                Text("End")
-                    .font(.caption)
-                    .foregroundStyle(VipiDesign.secondary)
+                Text("End").font(.caption).foregroundStyle(colors.secondaryInk)
                 Slider(
                     value: Binding(
                         get: { engine.trimEndSeconds },
@@ -416,46 +574,66 @@ struct CustomSoundPickerSheet: View {
         }
     }
 
-    private var previewAndSaveSection: some View {
-        Section {
+    private var previewAndSaveCard: some View {
+        HStack(spacing: 10) {
             Button {
+                VipiHaptics.selectionChanged()
                 if engine.isPlayingPreview {
                     engine.stopPreview()
+                    pulseBurstActive = false
                 } else {
+                    triggerPulseBurst()
                     engine.playPreview()
                 }
             } label: {
                 Label(
-                    engine.isPlayingPreview
-                        ? String(localized: "Stop preview")
-                        : String(localized: "Preview normalized sound"),
+                    engine.isPlayingPreview ? String(localized: "Stop") : String(localized: "Preview"),
                     systemImage: engine.isPlayingPreview ? "stop.fill" : "play.fill"
                 )
+                .font(.subheadline.weight(.bold))
+                .foregroundStyle(colors.ink)
+                .frame(minWidth: 112, minHeight: 52)
+                .background(colors.surface, in: Capsule())
+                .overlay(Capsule().strokeBorder(colors.separator, lineWidth: 1))
             }
+            .buttonStyle(VipiPressStyle())
             .accessibilityIdentifier("custom-sound-preview-button")
 
-            Button {
-                saveActiveSound()
-            } label: {
-                HStack {
-                    Text("Save sound")
-                        .fontWeight(.semibold)
-                    Spacer()
-                    if saving { ProgressView() }
+            Button(action: saveActiveSound) {
+                HStack(spacing: 8) {
+                    if saving { ProgressView().tint(colors.onAction) }
+                    Text("Save sound").font(.subheadline.weight(.bold))
                 }
+                .foregroundStyle(colors.onAction)
+                .frame(maxWidth: .infinity, minHeight: 52)
+                .background(colors.actionFill, in: Capsule())
             }
+            .buttonStyle(VipiPressStyle())
             .disabled(saving || engine.encodedSound == nil)
             .accessibilityIdentifier("custom-sound-save-button")
         }
     }
 
-    private var revertSection: some View {
-        Section {
-            Button("Revert to default", role: .destructive) {
-                revertToDefault()
+    private var revertButton: some View {
+        Button("Revert to default", role: .destructive) {
+            revertToDefault()
+        }
+        .font(.subheadline.weight(.semibold))
+        .foregroundStyle(VipiDesign.destructiveText)
+        .frame(maxWidth: .infinity, minHeight: 44)
+        .disabled(saving)
+        .accessibilityIdentifier("custom-sound-revert-default")
+    }
+
+    private func triggerPulseBurst() {
+        pulseToken += 1
+        pulseBurstActive = true
+        burstTask?.cancel()
+        burstTask = Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(950))
+            if !Task.isCancelled {
+                pulseBurstActive = false
             }
-            .disabled(saving)
-            .accessibilityIdentifier("custom-sound-revert-default")
         }
     }
 
@@ -548,6 +726,7 @@ struct CustomSoundPickerSheet: View {
                     groupID: targetGroupID,
                     chat: chat
                 )
+                burstTask?.cancel()
                 engine.stopRecordingAndPreview()
                 dismiss()
             } catch {
@@ -589,6 +768,7 @@ struct CustomSoundPickerSheet: View {
 
 private struct CustomSoundWaveformStrip: View {
     let samples: [Float]
+    var tint: Color = VipiDesign.highlight
 
     var body: some View {
         GeometryReader { proxy in
@@ -599,7 +779,7 @@ private struct CustomSoundWaveformStrip: View {
             HStack(alignment: .center, spacing: barSpacing) {
                 ForEach(Array(samples.enumerated()), id: \.offset) { _, value in
                     Capsule()
-                        .fill(VipiDesign.highlight.opacity(0.85))
+                        .fill(tint.opacity(0.85))
                         .frame(
                             width: barWidth,
                             height: max(4, proxy.size.height * CGFloat(min(1, max(0.08, value))))

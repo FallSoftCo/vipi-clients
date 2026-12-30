@@ -40,6 +40,7 @@ struct BundledImmersionPreview: View {
     let pair: TranslationPair
     let mode: ImmersionMode
     var reading: ChatReadingState? = nil
+    var minimalOnboarding: Bool = false
     @State private var speech = SpeechPlayback()
     @State private var localReading = ChatReadingState()
     @Environment(\.scenePhase) private var scenePhase
@@ -50,19 +51,21 @@ struct BundledImmersionPreview: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Label {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("Example")
-                    Text(
-                        "\(VipiLanguage.named(pair.source).localizedName) → \(VipiLanguage.named(pair.target).localizedName)"
-                    )
+            if !minimalOnboarding {
+                Label {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Example")
+                        Text(
+                            "\(VipiLanguage.named(pair.source).localizedName) → \(VipiLanguage.named(pair.target).localizedName)"
+                        )
+                    }
+                } icon: {
+                    Image(systemName: "character.book.closed")
                 }
-            } icon: {
-                Image(systemName: "character.book.closed")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(VipiDesign.secondary)
+                .accessibilityIdentifier("immersion-example-pair")
             }
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(VipiDesign.secondary)
-            .accessibilityIdentifier("immersion-example-pair")
             if let exchange = OnboardingFriendPreview.exchange(for: pair) {
                 VStack(spacing: 10) {
                     MessageBubbleRow(outgoing: false) {
@@ -84,21 +87,23 @@ struct BundledImmersionPreview: View {
                     .accessibilityIdentifier("mambo-message-bubble-reply")
                 }
 
-                VStack(alignment: .leading, spacing: 6) {
-                    Label("Hold anywhere to peek in your language", systemImage: "hand.tap")
-                        .font(.subheadline)
-                        .foregroundStyle(VipiDesign.secondary)
-                    if speech.state != .preparing && speech.state != .unavailable {
-                        Label("Tap a message to hear it", systemImage: "speaker.wave.2")
+                if !minimalOnboarding {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Label("Hold anywhere to peek in your language", systemImage: "hand.tap")
                             .font(.subheadline)
                             .foregroundStyle(VipiDesign.secondary)
-                            .accessibilityIdentifier("immersion-example-tap-cue")
-                    }
-                    if ArabicTypography.isNonLatinLanguage(pair.target) {
-                        Label("Double-tap a message to show its reading guide.", systemImage: "character.bubble")
-                            .font(.subheadline)
-                            .foregroundStyle(VipiDesign.secondary)
-                            .accessibilityIdentifier("mambo-reading-guide-cue")
+                        if speech.state != .preparing && speech.state != .unavailable {
+                            Label("Tap a message to hear it", systemImage: "speaker.wave.2")
+                                .font(.subheadline)
+                                .foregroundStyle(VipiDesign.secondary)
+                                .accessibilityIdentifier("immersion-example-tap-cue")
+                        }
+                        if ArabicTypography.isNonLatinLanguage(pair.target) {
+                            Label("Double-tap a message to show its reading guide.", systemImage: "character.bubble")
+                                .font(.subheadline)
+                                .foregroundStyle(VipiDesign.secondary)
+                                .accessibilityIdentifier("mambo-reading-guide-cue")
+                        }
                     }
                 }
             } else if let example = BundledImmersionExample.presentation(for: pair) {
@@ -110,21 +115,23 @@ struct BundledImmersionPreview: View {
                 .accessibilityHint("Tap to hear it spoken aloud.")
                 .accessibilityIdentifier("mambo-message-bubble")
 
-                VStack(alignment: .leading, spacing: 6) {
-                    Label("Hold anywhere to peek in your language", systemImage: "hand.tap")
-                        .font(.subheadline)
-                        .foregroundStyle(VipiDesign.secondary)
-                    if speech.state != .preparing && speech.state != .unavailable {
-                        Label("Tap the message to hear it", systemImage: "speaker.wave.2")
+                if !minimalOnboarding {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Label("Hold anywhere to peek in your language", systemImage: "hand.tap")
                             .font(.subheadline)
                             .foregroundStyle(VipiDesign.secondary)
-                            .accessibilityIdentifier("immersion-example-tap-cue")
-                    }
-                    if ArabicTypography.isNonLatinLanguage(pair.target) {
-                        Label("Double-tap a message to show its reading guide.", systemImage: "character.bubble")
-                            .font(.subheadline)
-                            .foregroundStyle(VipiDesign.secondary)
-                            .accessibilityIdentifier("mambo-reading-guide-cue")
+                        if speech.state != .preparing && speech.state != .unavailable {
+                            Label("Tap the message to hear it", systemImage: "speaker.wave.2")
+                                .font(.subheadline)
+                                .foregroundStyle(VipiDesign.secondary)
+                                .accessibilityIdentifier("immersion-example-tap-cue")
+                        }
+                        if ArabicTypography.isNonLatinLanguage(pair.target) {
+                            Label("Double-tap a message to show its reading guide.", systemImage: "character.bubble")
+                                .font(.subheadline)
+                                .foregroundStyle(VipiDesign.secondary)
+                                .accessibilityIdentifier("mambo-reading-guide-cue")
+                        }
                     }
                 }
             } else {

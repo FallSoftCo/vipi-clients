@@ -3,7 +3,6 @@ package co.fallsoft.vipi.immersion
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -30,8 +29,8 @@ import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.OpenInFull
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -42,7 +41,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -56,7 +54,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.ui.VipiPalette
-import java.util.Locale
 
 @Composable
 internal fun GrammarIconAction(
@@ -79,7 +76,7 @@ internal fun GrammarIconAction(
     }
 }
 
-private fun effectiveGrammarBackdrop(palette: VipiPalette): Color =
+internal fun effectiveGrammarBackdrop(palette: VipiPalette): Color =
     if (palette.ink == palette.outgoingInk && palette.outgoing != palette.surface) {
         palette.outgoing
     } else {
@@ -96,19 +93,9 @@ internal fun GrammarPosBadge(
     fallbackInk: Color = if (isDark) Color(0xFFF9ECE4) else Color(0xFF352233),
 ) {
     val accent = role.accent(isDark)
-    val labelColor =
-        role.accessibleTextColor(
-            isDark = isDark,
-            backdrop = backdrop,
-            active = true,
-            fallbackInk = fallbackInk,
-        )
+    val labelColor = role.editorialInkColor(isDark, backdrop, fallbackInk)
     Row(
-        modifier =
-            modifier
-                .clip(RoundedCornerShape(999.dp))
-                .background(role.tintSurface(isDark, active = true))
-                .padding(horizontal = 8.dp, vertical = 3.dp),
+        modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
@@ -116,7 +103,7 @@ internal fun GrammarPosBadge(
         Text(
             text = label,
             color = labelColor,
-            fontSize = 10.5.sp,
+            fontSize = 11.5.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
         )
@@ -134,7 +121,7 @@ internal fun GrammarPosLegendRow(
     if (roles.isEmpty()) return
     FlowRow(
         modifier = modifier.testTag("grammar-pos-legend"),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         roles.forEach { role ->
@@ -143,12 +130,12 @@ internal fun GrammarPosLegendRow(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Box(
-                    modifier = Modifier.size(7.dp).clip(CircleShape).background(role.accent(isDark))
+                    modifier = Modifier.size(6.dp).clip(CircleShape).background(role.accent(isDark))
                 )
                 Text(
                     text = role.label,
                     color = palette.secondary,
-                    fontSize = 10.5.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
                 )
@@ -167,36 +154,26 @@ internal fun GrammarLemmaTransformPill(
     palette: VipiPalette,
     modifier: Modifier = Modifier,
 ) {
-    val accent = role.accent(isDark)
-    val pillTint = palette.subdued.copy(alpha = if (isDark) 0.55f else 0.72f)
-    val pillBg = pillTint.compositeOver(effectiveGrammarBackdrop(palette))
-    val lemmaColor =
-        if (grammarContrastRatio(accent, pillBg) >= GRAMMAR_WCAG_AA_TEXT_RATIO) accent
-        else palette.ink
+    val lemmaColor = role.editorialInkColor(isDark, effectiveGrammarBackdrop(palette), palette.ink)
     val left = if (isRtl) isolateGrammarRtl(lemma) else lemma
     val right = if (isRtl) isolateGrammarRtl(surface) else surface
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Row(
-            modifier =
-                modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(pillTint)
-                    .padding(horizontal = 8.dp, vertical = 3.dp)
-                    .testTag("grammar-lemma-transform"),
+            modifier = modifier.testTag("grammar-lemma-transform"),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(5.dp),
         ) {
             Text(
                 text = left,
                 color = lemmaColor,
-                fontSize = 11.5.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
             )
-            Text(text = "→", color = palette.secondary, fontSize = 11.sp)
+            Text(text = "→", color = palette.secondary, fontSize = 11.5.sp)
             Text(
                 text = right,
                 color = palette.ink,
-                fontSize = 11.5.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
             )
         }
@@ -212,27 +189,26 @@ internal fun GrammarFeatureChipRow(
     modifier: Modifier = Modifier,
 ) {
     if (chips.isEmpty()) return
+    val backdrop = effectiveGrammarBackdrop(palette)
     FlowRow(
         modifier = modifier.testTag("grammar-feature-chips"),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        chips.forEach { chip ->
-            val accent = chip.role.accent(isDark)
-            Surface(
-                color = chip.role.tintSurface(isDark, active = false),
-                shape = RoundedCornerShape(7.dp),
-                border = BorderStroke(0.75.dp, chip.role.borderColor(isDark, active = false)),
-            ) {
-                Text(
-                    text = chip.label,
-                    color = if (isDark) accent else palette.ink,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
-                )
+        chips.forEachIndexed { idx, chip ->
+            if (idx > 0) {
+                Text(text = "·", color = palette.secondary.copy(alpha = 0.7f), fontSize = 12.sp)
             }
+            Text(
+                text = chip.label,
+                color =
+                    if (chip.role == GrammarPosRole.PHRASE) {
+                        chip.role.editorialInkColor(isDark, backdrop, palette.secondary)
+                    } else palette.secondary,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+            )
         }
     }
 }
@@ -246,6 +222,7 @@ internal fun GrammarMorphemeBlocksRow(
     modifier: Modifier = Modifier,
 ) {
     if (morphemes.size <= 1) return
+    val backdrop = effectiveGrammarBackdrop(palette)
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Row(
             modifier =
@@ -253,52 +230,58 @@ internal fun GrammarMorphemeBlocksRow(
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
                     .testTag("grammar-morpheme-blocks"),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             morphemes.forEachIndexed { idx, piece ->
                 if (idx > 0) {
                     Text(
                         text = "+",
-                        color = palette.secondary,
+                        color = palette.secondary.copy(alpha = 0.75f),
                         fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Normal,
+                        modifier = Modifier.padding(bottom = 14.dp),
                     )
                 }
                 val pieceRole = posRoleFor(piece.role)
                 val accent = pieceRole.accent(isDark)
-                Surface(
-                    color = pieceRole.tintSurface(isDark, active = false),
-                    shape = RoundedCornerShape(10.dp),
-                    border = BorderStroke(1.dp, pieceRole.borderColor(isDark, active = false)),
+                val inkColor = pieceRole.editorialInkColor(isDark, backdrop, palette.ink)
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    modifier =
+                        Modifier.drawBehind {
+                                val stroke = 1.5.dp.toPx()
+                                drawRect(
+                                    color = accent.copy(alpha = 0.55f),
+                                    topLeft = Offset(0f, size.height - stroke),
+                                    size = Size(size.width, stroke),
+                                )
+                            }
+                            .padding(horizontal = 4.dp, vertical = 4.dp),
                 ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                    ) {
+                    Text(
+                        text = if (isRtl) isolateGrammarRtl(piece.form) else piece.form,
+                        color = inkColor,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    if (piece.gloss.isNotEmpty()) {
                         Text(
-                            text = if (isRtl) isolateGrammarRtl(piece.form) else piece.form,
-                            color = palette.ink,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.SemiBold,
+                            text = piece.gloss,
+                            color = palette.secondary,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
                         )
-                        if (piece.gloss.isNotEmpty()) {
-                            Text(
-                                text = piece.gloss,
-                                color = accent,
-                                fontSize = 10.5.sp,
-                                fontWeight = FontWeight.Medium,
-                                maxLines = 1,
-                            )
-                        }
-                        if (piece.role.isNotEmpty()) {
-                            Text(
-                                text = piece.role,
-                                color = palette.secondary,
-                                fontSize = 9.5.sp,
-                                maxLines = 1,
-                            )
-                        }
+                    }
+                    if (piece.role.isNotEmpty()) {
+                        Text(
+                            text = piece.role,
+                            color = palette.secondary.copy(alpha = 0.78f),
+                            fontSize = 9.5.sp,
+                            maxLines = 1,
+                        )
                     }
                 }
             }
@@ -351,8 +334,13 @@ private fun resolveTokenDisplaySpec(
     return TokenDisplaySpec(role, topWord, readingSub, gloss, isWord, isDialectOverride, desc)
 }
 
+/**
+ * Box-free editorial interlinear word styled with crisp part-of-speech ink color, a subtle
+ * underline directly beneath the word, and a lightweight gloss directly underneath on an open
+ * background. Zero card borders or individual word boxes.
+ */
 @Composable
-internal fun GrammarAnatomyTokenPill(
+internal fun GrammarEditorialToken(
     lang: String,
     tok: UniversalToken,
     active: Boolean,
@@ -364,96 +352,94 @@ internal fun GrammarAnatomyTokenPill(
     heroScale: Boolean = false,
 ) {
     val spec = resolveTokenDisplaySpec(lang, tok, dial)
+    val backdrop = effectiveGrammarBackdrop(palette)
     val accent = spec.role.accent(isDark)
+    val wordColor = spec.role.editorialInkColor(isDark, backdrop, palette.ink)
     val topFontSize =
         when {
-            heroScale && lang in setOf("ar", "ja", "zh") -> 21.sp
-            heroScale || lang in setOf("ar", "ja", "zh") -> 18.sp
-            else -> 15.5.sp
+            heroScale && lang in setOf("ar", "ja", "zh") -> 23.sp
+            heroScale -> 19.sp
+            lang in setOf("ar", "ja", "zh") -> 19.sp
+            else -> 16.5.sp
         }
     val glossColor =
         when {
             spec.isDialectOverride -> palette.failed
-            active ->
-                spec.role.accessibleTextColor(
-                    isDark = isDark,
-                    backdrop = effectiveGrammarBackdrop(palette),
-                    active = true,
-                    fallbackInk = palette.ink,
-                )
+            active -> wordColor
             else -> palette.secondary
         }
-    Surface(
-        color = spec.role.tintSurface(isDark, active),
-        shape = RoundedCornerShape(10.dp),
-        border =
-            BorderStroke(if (active) 1.5.dp else 0.75.dp, spec.role.borderColor(isDark, active)),
+    val underlineAlpha = if (active) 0.95f else 0.45f
+    val underlineHeight = if (active) 2.25.dp else 1.25.dp
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
         modifier =
-            Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                .clip(RoundedCornerShape(10.dp))
+            Modifier.heightIn(min = 48.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .then(
+                    if (active)
+                        Modifier.background(accent.copy(alpha = if (isDark) 0.16f else 0.08f))
+                    else Modifier
+                )
                 .then(
                     if (spec.isWord) {
                         Modifier.clickable(role = Role.Button, onClick = onClick)
                             .semantics { contentDescription = spec.desc }
                             .testTag(tag)
                     } else Modifier
-                ),
+                )
+                .padding(horizontal = if (heroScale) 6.dp else 4.dp, vertical = 4.dp),
     ) {
-        val stripeColor = if (active) accent else accent.copy(alpha = 0.72f)
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-            modifier =
-                Modifier.drawBehind {
-                        if (spec.isWord) {
-                            val strokePx = 2.dp.toPx()
-                            drawRect(
-                                color = stripeColor,
-                                topLeft = Offset(0f, size.height - strokePx),
-                                size = Size(size.width, strokePx),
-                            )
-                        }
-                    }
-                    .padding(
-                        horizontal = if (heroScale) 10.dp else 8.dp,
-                        vertical = 5.dp,
-                    ),
-        ) {
-            if (spec.readingSub.isNotEmpty()) {
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                    Text(
-                        text = spec.readingSub,
-                        color = palette.secondary,
-                        fontSize = 10.sp,
-                        lineHeight = 12.sp,
-                        maxLines = 1,
-                    )
-                }
+        if (spec.readingSub.isNotEmpty()) {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Text(
+                    text = spec.readingSub,
+                    color = palette.secondary,
+                    fontSize = 10.sp,
+                    lineHeight = 12.sp,
+                    maxLines = 1,
+                )
             }
-            Text(
-                text = spec.topWord,
-                color = palette.ink,
-                fontSize = topFontSize,
-                lineHeight = if (lang == "ar") 26.sp else 21.sp,
-                fontWeight = if (active || heroScale) FontWeight.SemiBold else FontWeight.Medium,
-            )
-            if (spec.gloss.isNotEmpty()) {
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                    Text(
-                        text = spec.gloss,
-                        color = glossColor,
-                        fontSize = if (heroScale) 11.sp else 10.5.sp,
-                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+        }
+        Text(
+            text = spec.topWord,
+            color = wordColor,
+            fontSize = topFontSize,
+            lineHeight = if (lang == "ar") 28.sp else 23.sp,
+            fontWeight = if (active || heroScale) FontWeight.SemiBold else FontWeight.Medium,
+            modifier =
+                Modifier.then(
+                        if (spec.isWord) {
+                            Modifier.drawBehind {
+                                val strokePx = underlineHeight.toPx()
+                                drawRect(
+                                    color = accent.copy(alpha = underlineAlpha),
+                                    topLeft = Offset(0f, size.height - strokePx * 0.5f),
+                                    size = Size(size.width, strokePx),
+                                )
+                            }
+                        } else Modifier
                     )
-                }
+                    .padding(bottom = 2.dp),
+        )
+        if (spec.gloss.isNotEmpty()) {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Text(
+                    text = spec.gloss,
+                    color = glossColor,
+                    fontSize = if (heroScale) 11.sp else 10.5.sp,
+                    lineHeight = 14.sp,
+                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
             }
         }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun GrammarWordSpotlightStrip(
     tok: UniversalToken,
@@ -466,90 +452,104 @@ internal fun GrammarWordSpotlightStrip(
 ) {
     val entry = tok.primary ?: return
     val role = posRoleFor(entry.pos, entry.subpos)
+    val backdrop = effectiveGrammarBackdrop(palette)
     val accent = role.accent(isDark)
+    val inkAccent = role.editorialInkColor(isDark, backdrop, palette.ink)
     val chips = formatFeatureChips(entry)
     val speakDesc = stringResource(R.string.grammar_speak)
     val expandDesc = stringResource(R.string.grammar_expand_2x)
-    Surface(
-        color = role.tintSurface(isDark, active = false),
-        shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(1.dp, role.borderColor(isDark, active = false)),
+    Column(
         modifier = Modifier.fillMaxWidth().testTag("grammar-spotlight-$messageId"),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Column(
+        HorizontalDivider(color = palette.separator.copy(alpha = 0.65f), thickness = 0.5.dp)
+        Row(
             modifier =
-                Modifier.fillMaxWidth()
-                    .padding(start = 10.dp, end = 4.dp, top = 6.dp, bottom = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+                Modifier.fillMaxWidth().drawBehind {
+                    drawRect(
+                        color = accent.copy(alpha = 0.85f),
+                        topLeft = Offset.Zero,
+                        size = Size(2.5.dp.toPx(), size.height),
+                    )
+                },
+            verticalAlignment = Alignment.Top,
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            Column(
+                modifier = Modifier.weight(1f).padding(start = 10.dp, end = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                GrammarPosBadge(
-                    role = role,
-                    isDark = isDark,
-                    backdrop = effectiveGrammarBackdrop(palette),
-                    fallbackInk = palette.ink,
-                )
-                if (shouldShowLemmaTransform(entry)) {
-                    GrammarLemmaTransformPill(
-                        lemma = entry.lemma,
-                        surface = entry.surface,
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    GrammarPosBadge(
                         role = role,
                         isDark = isDark,
-                        isRtl = isRtl,
+                        label = displayPosLabel(entry.pos, entry.subpos, role),
+                        backdrop = backdrop,
+                        fallbackInk = palette.ink,
+                    )
+                    if (shouldShowLemmaTransform(entry)) {
+                        GrammarLemmaTransformPill(
+                            lemma = entry.lemma,
+                            surface = entry.surface,
+                            role = role,
+                            isDark = isDark,
+                            isRtl = isRtl,
+                            palette = palette,
+                        )
+                    }
+                }
+                if (chips.isNotEmpty()) {
+                    GrammarFeatureChipRow(
+                        chips = chips.take(5),
+                        isDark = isDark,
                         palette = palette,
                     )
                 }
-                Spacer(Modifier.weight(1f))
-                GrammarIconAction(
-                    icon = Icons.AutoMirrored.Outlined.VolumeUp,
-                    description = "$speakDesc: ${tok.raw}",
-                    tint = accent,
-                    onClick = onSpeakWord,
-                    tag = "grammar-spotlight-speak-$messageId",
-                )
+                val sense =
+                    entry.senses.firstOrNull()?.takeIf { it.isNotBlank() && it != entry.shortGloss }
+                if (sense != null) {
+                    Text(
+                        text = sense,
+                        color = palette.ink,
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Row(
+                    modifier =
+                        Modifier.heightIn(min = 36.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .clickable(role = Role.Button, onClick = onExpandFull)
+                            .padding(end = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        text = expandDesc,
+                        color = inkAccent,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Icon(
+                        imageVector = Icons.Outlined.OpenInFull,
+                        contentDescription = null,
+                        tint = inkAccent,
+                        modifier = Modifier.size(13.dp),
+                    )
+                }
             }
-            if (chips.isNotEmpty()) {
-                GrammarFeatureChipRow(chips = chips.take(5), isDark = isDark, palette = palette)
-            }
-            val sense =
-                entry.senses.firstOrNull()?.takeIf { it.isNotBlank() && it != entry.shortGloss }
-            if (sense != null) {
-                Text(
-                    text = sense,
-                    color = palette.ink,
-                    fontSize = 12.5.sp,
-                    lineHeight = 17.sp,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Row(
-                modifier =
-                    Modifier.align(Alignment.End)
-                        .heightIn(min = 32.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .clickable(role = Role.Button, onClick = onExpandFull)
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    text = expandDesc,
-                    color = accent,
-                    fontSize = 11.5.sp,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Icon(
-                    imageVector = Icons.Outlined.OpenInFull,
-                    contentDescription = null,
-                    tint = accent,
-                    modifier = Modifier.size(13.dp),
-                )
-            }
+            GrammarIconAction(
+                icon = Icons.AutoMirrored.Outlined.VolumeUp,
+                description = "$speakDesc: ${tok.raw}",
+                tint = inkAccent,
+                onClick = onSpeakWord,
+                tag = "grammar-spotlight-speak-$messageId",
+            )
         }
     }
 }
@@ -566,56 +566,64 @@ internal fun GrammarPhraseAccentCard(
     explanation: String = "",
 ) {
     val accent = GrammarPosRole.PHRASE.accent(isDark)
+    val inkAccent =
+        GrammarPosRole.PHRASE.editorialInkColor(
+            isDark,
+            effectiveGrammarBackdrop(palette),
+            palette.ink,
+        )
     val speakDesc = stringResource(R.string.grammar_speak)
-    Surface(
-        color = GrammarPosRole.PHRASE.tintSurface(isDark, active = false),
-        shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(0.75.dp, GrammarPosRole.PHRASE.borderColor(isDark, active = false)),
-        modifier = Modifier.fillMaxWidth().testTag(tag),
+    Row(
+        modifier =
+            Modifier.fillMaxWidth()
+                .drawBehind {
+                    drawRect(
+                        color = accent.copy(alpha = 0.85f),
+                        topLeft = Offset.Zero,
+                        size = Size(2.5.dp.toPx(), size.height),
+                    )
+                }
+                .padding(start = 10.dp)
+                .testTag(tag),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
+        Column(
+            modifier = Modifier.weight(1f).padding(vertical = 2.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Box(modifier = Modifier.width(3.dp).heightIn(min = 48.dp).background(accent))
-            Column(
-                modifier = Modifier.weight(1f).padding(horizontal = 10.dp, vertical = 6.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
+            Text(
+                text = title,
+                color = inkAccent,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (subtitle.isNotEmpty()) {
                 Text(
-                    text = title,
-                    color = if (isDark) accent else palette.ink,
-                    fontSize = 13.5.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
+                    text = subtitle,
+                    color = palette.secondary,
+                    fontSize = 12.5.sp,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (subtitle.isNotEmpty()) {
-                    Text(
-                        text = subtitle,
-                        color = palette.secondary,
-                        fontSize = 12.sp,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                if (explanation.isNotEmpty()) {
-                    Text(
-                        text = explanation,
-                        color = palette.secondary,
-                        fontSize = 11.5.sp,
-                        lineHeight = 16.sp,
-                    )
-                }
             }
-            GrammarIconAction(
-                icon = Icons.AutoMirrored.Outlined.VolumeUp,
-                description = "$speakDesc: $title",
-                tint = accent,
-                onClick = onSpeak,
-                tag = speakTag,
-            )
+            if (explanation.isNotEmpty()) {
+                Text(
+                    text = explanation,
+                    color = palette.secondary,
+                    fontSize = 12.sp,
+                    lineHeight = 17.sp,
+                )
+            }
         }
+        GrammarIconAction(
+            icon = Icons.AutoMirrored.Outlined.VolumeUp,
+            description = "$speakDesc: $title",
+            tint = inkAccent,
+            onClick = onSpeak,
+            tag = speakTag,
+        )
     }
 }
 
@@ -629,56 +637,53 @@ internal fun GrammarDisclosureCard(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Surface(
-        color = palette.subdued.copy(alpha = if (isDarkGrammarPalette(palette)) 0.35f else 0.55f),
-        shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(0.75.dp, palette.separator.copy(alpha = 0.7f)),
+    Column(
         modifier =
             modifier
                 .fillMaxWidth()
-                .animateContentSize(spring(stiffness = Spring.StiffnessMediumLow)),
+                .animateContentSize(spring(stiffness = Spring.StiffnessMediumLow))
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Row(
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .clickable(role = Role.Button, onClick = onToggle)
-                        .padding(horizontal = 12.dp, vertical = 8.dp)
-                        .testTag(tag),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = title,
-                    color = palette.ink,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f),
-                )
-                Icon(
-                    imageVector =
-                        if (expanded) Icons.Outlined.KeyboardArrowUp
-                        else Icons.Outlined.KeyboardArrowDown,
-                    contentDescription = null,
-                    tint = palette.secondary,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-            if (expanded) {
-                Column(
-                    modifier =
-                        Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    content = content,
-                )
-            }
+        HorizontalDivider(color = palette.separator.copy(alpha = 0.7f), thickness = 0.5.dp)
+        Row(
+            modifier =
+                Modifier.fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .clickable(role = Role.Button, onClick = onToggle)
+                    .padding(vertical = 8.dp)
+                    .testTag(tag),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = title,
+                color = palette.ink,
+                fontSize = 13.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f),
+            )
+            Icon(
+                imageVector =
+                    if (expanded) Icons.Outlined.KeyboardArrowUp
+                    else Icons.Outlined.KeyboardArrowDown,
+                contentDescription = null,
+                tint = palette.secondary,
+                modifier = Modifier.size(20.dp),
+            )
         }
+        if (expanded) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                content = content,
+            )
+        }
+        HorizontalDivider(color = palette.separator.copy(alpha = 0.7f), thickness = 0.5.dp)
     }
 }
 
 /**
- * Redesigned `1×` inline grammar lens: color-coded interlinear anatomy pills, dynamic POS legend,
- * and an on-tap scannable Word Spotlight Strip with zero walls of prose.
+ * Open, box-free inline grammar view: flowing sentence words styled in part-of-speech ink with
+ * subtle bottom underlines, lightweight interlinear glosses directly underneath, and an inline
+ * hairline-separated word spotlight on tap.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -706,7 +711,7 @@ internal fun GrammarInlineGlossCard(
             data.registerFlags.isNotEmpty() ->
                 "${data.registerFlags.first().variety}: ${data.registerFlags.joinToString(", ") { it.localForm.substringBefore('/') }}"
             data.phrases.isNotEmpty() -> "“${data.phrases.first().meaning}”"
-            else -> "${lang.uppercase(Locale.ROOT)} · ${data.registerStatus}"
+            else -> data.registerStatus
         }
     val speakDesc = stringResource(R.string.grammar_speak)
     val expandDesc = stringResource(R.string.grammar_expand_2x)
@@ -757,13 +762,13 @@ internal fun GrammarInlineGlossCard(
         CompositionLocalProvider(LocalLayoutDirection provides dir) {
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 for (idx in 0..lastIdx) {
                     val tok = data.tokens[idx]
                     if (tok.kind == "punct") continue
-                    GrammarAnatomyTokenPill(
+                    GrammarEditorialToken(
                         lang = lang,
                         tok = tok,
                         active = idx == selectedTokIdx,
@@ -803,7 +808,7 @@ internal fun GrammarInlineGlossCard(
                     Modifier.heightIn(min = 48.dp)
                         .clip(RoundedCornerShape(8.dp))
                         .clickable(role = Role.Button, onClick = onExpandFull)
-                        .padding(horizontal = 4.dp)
+                        .padding(horizontal = 2.dp)
                         .testTag("grammar-full-breakdown-$messageId"),
                 contentAlignment = Alignment.CenterStart,
             ) {

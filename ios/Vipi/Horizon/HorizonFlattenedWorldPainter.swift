@@ -2,6 +2,33 @@ import CoreGraphics
 import SwiftUI
 import VipiCore
 
+/// Prevents painting the daytime sun disk/rays inside a peer's dusk or night timezone sky band.
+enum HorizonSolarVisibilityPolicy {
+    nonisolated static func shouldRenderSunDisk(
+        isMoonLamp: Bool,
+        lampXPt: CGFloat,
+        canvasWidthPt: CGFloat,
+        timezoneStops: [HorizonTimezoneStop],
+        localMinuteOfDay: Int,
+        panOffsetPt: CGFloat = 0,
+        worldCircumferencePt: CGFloat = 0
+    ) -> Bool {
+        if isMoonLamp || timezoneStops.count < 2 { return true }
+        guard let first = timezoneStops.first else { return true }
+        let safeW = max(1, canvasWidthPt)
+        let circPt = max(safeW, worldCircumferencePt)
+        let ringPt = CGFloat(
+            HorizonForegroundBuildingPlanner.positiveMod(Float(lampXPt + panOffsetPt), Float(circPt))
+        )
+        let frac = Float(min(1, max(0, ringPt / circPt)))
+        let anchorUtc = localMinuteOfDay - first.utcOffsetMinutes
+        let sample = HorizonTimezonePanorama.sampleCyclicSkyColumn(
+            xFrac: frac, utcMinutes: anchorUtc, stops: timezoneStops
+        )
+        return sample.nightGlow < 0.45 && sample.sunElevation > 0
+    }
+}
+
 /// Pure SwiftUI `GraphicsContext` painter for the **Horizon v5.1 / v6.2 Seamless Flattened World**.
 /// All helpers are `nonisolated static func` for strict Swift 6 `Canvas` concurrency compliance.
 enum HorizonFlattenedWorldPainter {
@@ -85,6 +112,21 @@ enum HorizonFlattenedWorldPainter {
                 return true
             }
             return false
+        default:
+            return false
+        }
+    }
+
+    nonisolated static func isNightSuppressedSkyGlow(
+        layerName: String,
+        prim: HorizonPackPrimitive
+    ) -> Bool {
+        guard layerName == "sky_haze" else { return false }
+        switch prim {
+        case .path(let d, _, let gradient, _):
+            return gradient != nil && (d.contains(",0.0L") || d.contains(",0L"))
+        case .ellipse(_, _, _, _, _, let gradient, _):
+            return gradient?.isRadial == true
         default:
             return false
         }
@@ -431,6 +473,7 @@ enum HorizonFlattenedWorldPainter {
                     continue
                 }
                 if isTopClippedSunbeam(layerName: layer, prim: prim, originYPt: oy) { continue }
+                if rawGlow >= 0.45 && isNightSuppressedSkyGlow(layerName: layer, prim: prim) { continue }
                 HorizonBuildingPackPainter.drawPrimitive(prim, alphaScale: layerAlpha, in: &layerCtx)
             }
         }
@@ -529,7 +572,7 @@ enum HorizonFlattenedWorldPainter {
         index: Int,
         count: Int,
         totalWidthPt: CGFloat,
-        overlapFraction: CGFloat = 0.20
+        overlapFraction: CGFloat = 0.36
     ) -> MultiBiomeSliceWindow {
         let safeCount = max(count, 1)
         let segW = totalWidthPt / CGFloat(safeCount)

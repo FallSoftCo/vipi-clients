@@ -209,7 +209,10 @@ internal fun NativeHelpContent(openTutorial: () -> Unit) {
                                 .clip(RoundedCornerShape(12.dp)),
                         )
                     }
-                    Text(stringResource(topic.first), style = MaterialTheme.typography.bodyLarge)
+                    co.fallsoft.vipi.ui.VipiBrandText(
+                        stringResource(topic.first),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
                     if (topic == HelpTopic.VOICE) {
                         Row(horizontalArrangement = Arrangement.spacedBy(26.dp)) {
                             Icon(Icons.Outlined.DeleteOutline, null)

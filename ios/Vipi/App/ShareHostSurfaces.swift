@@ -344,7 +344,7 @@ private struct ShareTranslateGrammarSheet: View {
                             Button {
                                 showInlineGrammar = true
                             } label: {
-                                Label("Explore grammar & concepts", systemImage: "text.magnifyingglass")
+                                Label("Show grammar notes", systemImage: "text.magnifyingglass")
                                     .frame(maxWidth: .infinity, minHeight: 44)
                             }
                             .buttonStyle(.bordered)

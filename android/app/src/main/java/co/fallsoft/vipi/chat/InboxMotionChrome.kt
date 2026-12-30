@@ -10,7 +10,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,11 +25,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.PersonAdd
-import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -49,6 +47,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -307,69 +306,58 @@ internal fun InboxInviteCard(
     endPadding: Dp = INBOX_CARD_DEFAULT_END_DP.dp,
     onInvite: () -> Unit,
 ) {
-    Column(
-        modifier
-            .fillMaxWidth()
-            .padding(
-                start = INBOX_CARD_DEFAULT_END_DP.dp,
-                end = endPadding,
-                top = 12.dp,
-                bottom = 12.dp,
-            )
-    ) {
-        val interactionSource = remember { MutableInteractionSource() }
-        Surface(
-            onClick = onInvite,
-            enabled = !busy,
-            interactionSource = interactionSource,
-            shape = RoundedCornerShape(18.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            border =
-                BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+    Column(modifier.fillMaxWidth()) {
+        Row(
             modifier =
                 Modifier.fillMaxWidth()
-                    .vipiPressScale(
-                        interactionSource,
-                        enabled = !busy,
-                        motionEnabled = motionEnabled,
-                    )
-                    .testTag("inbox-invite-card"),
+                    .padding(end = (endPadding - INBOX_CARD_DEFAULT_END_DP.dp).coerceAtLeast(0.dp))
+                    .testTag("inbox-invite-card")
+                    .clickable(enabled = !busy, role = Role.Button, onClick = onInvite)
+                    .heightIn(min = 80.dp)
+                    .padding(horizontal = INBOX_CARD_DEFAULT_END_DP.dp, vertical = 11.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            Surface(
+                modifier = Modifier.size(54.dp),
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.secondaryContainer,
             ) {
-                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
-                    Icon(
-                        Icons.Outlined.PersonAdd,
-                        null,
-                        Modifier.padding(10.dp).size(22.dp),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
+                Box(contentAlignment = Alignment.Center) {
+                    if (busy) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            strokeWidth = 2.dp,
+                        )
+                    } else {
+                        Icon(
+                            Icons.Outlined.PersonAdd,
+                            null,
+                            Modifier.size(24.dp),
+                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                        )
+                    }
                 }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        stringResource(R.string.nav_invite),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        stringResource(R.string.inbox_invite_subtitle),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                if (busy) {
-                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                } else {
-                    Icon(
-                        Icons.Outlined.Share,
-                        null,
-                        Modifier.size(20.dp),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                }
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(
+                    stringResource(R.string.nav_invite),
+                    fontSize = 18.sp,
+                    lineHeight = 23.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    stringResource(R.string.inbox_row_find_friend_subtitle),
+                    fontSize = 16.sp,
+                    lineHeight = 21.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
         AnimatedVisibility(
@@ -381,7 +369,7 @@ internal fun InboxInviteCard(
                 stringResource(R.string.invitation_share_failed),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(top = 6.dp, start = 4.dp),
+                modifier = Modifier.padding(start = 84.dp, end = endPadding, bottom = 8.dp),
             )
         }
     }

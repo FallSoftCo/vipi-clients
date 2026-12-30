@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import VipiCore
 
 /// Ownership: Application entry point owning root `AppState`, authentication,
@@ -68,6 +69,10 @@ import VipiCore
 
     var body: some Scene {
         WindowGroup {
+            let activeThemeId = state.spatialShell.meStore.activeThemeId
+            let activeWallpaper = state.spatialShell.meStore.activeWallpaper
+            let forcesDarkStatusBar = state.spatialShell.forcesDarkStatusBar
+            let rootColorScheme: ColorScheme? = forcesDarkStatusBar ? .dark : state.appearance.scheme
             let rootScreen = NavigationMotionMath.rootScreen(
                 deletionActive: deletion.active,
                 isAuthenticated: state.isAuthenticated,
@@ -82,7 +87,12 @@ import VipiCore
                         .transition(.opacity)
                 }
             }
-            .background(VipiDesign.canvas.ignoresSafeArea())
+            .background(VipiPalette.color(.canvas, theme: activeThemeId).ignoresSafeArea())
+            .background(
+                RootWindowStatusBarStyleBridge(
+                    targetStyle: forcesDarkStatusBar ? .dark : .unspecified
+                )
+            )
             .vipiRootCrossfade(value: rootScreen)
             .modifier(ConversationStreakClock())
             .task(id: state.onboardingDownloadPair) {
@@ -101,8 +111,10 @@ import VipiCore
             .environment(state)
             .environment(authentication)
             .environment(deletion)
-            .tint(VipiDesign.highlight)
-            .preferredColorScheme(state.appearance.scheme)
+            .environment(\.vipiThemeId, activeThemeId)
+            .environment(\.vipiConversationWallpaper, activeWallpaper)
+            .tint(VipiPalette.color(.action, theme: activeThemeId))
+            .preferredColorScheme(rootColorScheme)
             .onChange(of: authentication.session?.userID, initial: true) { previous, value in
                 SessionKeepAlive.shared.bind(authentication: authentication)
                 PushNotifications.shared.bind(authentication: authentication)
@@ -256,6 +268,43 @@ import VipiCore
             }
             .modifier(ShareHostOverlayModifier(state: state, authentication: authentication))
             .qualificationWindowModifiers()
+        }
+    }
+}
+
+/// Applies UIKit window interface style at the root `WindowGroup` while a full-screen
+/// dark sanctuary or dusk/night sky is active, ensuring physical iPhones switch the
+/// system status bar text to `.lightContent` even when the app uses Light / System-Light.
+struct RootWindowStatusBarStyleBridge: UIViewRepresentable {
+    let targetStyle: UIUserInterfaceStyle
+
+    func makeUIView(context: Context) -> BridgeView {
+        let view = BridgeView()
+        view.isUserInteractionEnabled = false
+        view.backgroundColor = .clear
+        view.targetStyle = targetStyle
+        return view
+    }
+
+    func updateUIView(_ uiView: BridgeView, context: Context) {
+        uiView.targetStyle = targetStyle
+        uiView.applyIfNeeded()
+    }
+
+    final class BridgeView: UIView {
+        var targetStyle: UIUserInterfaceStyle = .unspecified
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            applyIfNeeded()
+        }
+
+        func applyIfNeeded() {
+            guard let window else { return }
+            if window.overrideUserInterfaceStyle != targetStyle {
+                window.overrideUserInterfaceStyle = targetStyle
+                window.rootViewController?.setNeedsStatusBarAppearanceUpdate()
+            }
         }
     }
 }

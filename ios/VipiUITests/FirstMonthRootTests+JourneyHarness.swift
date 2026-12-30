@@ -474,18 +474,11 @@ extension FirstMonthRootTests {
         pairImage.name = "first-month-native-selected-languages-" + (reading ?? "en-es")
         pairImage.lifetime = .keepAlways
         add(pairImage)
-        let proceed = app.buttons["mambo-continue"]
-        reveal(proceed)
-        XCTAssertTrue(proceed.isEnabled)
-        proceed.tap()
-        XCTAssertTrue(app.staticTexts["mambo-preview-title"].waitForExistence(timeout: 10))
-        XCTAssertTrue(
-            app.descendants(matching: .any).matching(identifier: "mambo-message-bubble").firstMatch.waitForExistence(
-                timeout: 20))
         let previewContinue = app.buttons["mambo-continue"]
         reveal(previewContinue)
+        XCTAssertTrue(previewContinue.isEnabled)
         previewContinue.tap()
-        XCTAssertTrue(app.staticTexts["mambo-invite-title"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["mambo-notifications-title"].waitForExistence(timeout: 10))
         let finish = app.buttons["mambo-start"]
         reveal(finish)
         finish.tap()

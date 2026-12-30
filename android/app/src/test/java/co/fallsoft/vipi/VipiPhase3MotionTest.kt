@@ -184,13 +184,13 @@ class VipiPhase3MotionTest {
 
     @Test
     fun onboardingAndAccountSheetStepDirectionsMatchIndices() {
-        // MamboOnboarding: NAME(0) -> LANGUAGES(1) -> PREVIEW(2) -> NOTIFICATIONS(3)
+        // MamboOnboarding: WELCOME(0) -> DEMO(1) -> NOTIFICATIONS(2)
+        assertEquals(3, co.fallsoft.vipi.app.OnboardingPage.entries.size)
         assertEquals(NavigationDirection.FORWARD, resolveNavigationDirection(0, 1))
         assertEquals(NavigationDirection.FORWARD, resolveNavigationDirection(1, 2))
-        assertEquals(NavigationDirection.FORWARD, resolveNavigationDirection(2, 3))
-        assertEquals(NavigationDirection.BACKWARD, resolveNavigationDirection(3, 2))
+        assertEquals(NavigationDirection.BACKWARD, resolveNavigationDirection(2, 1))
         assertEquals(NavigationDirection.BACKWARD, resolveNavigationDirection(1, 0))
-        assertEquals(NavigationDirection.LATERAL, resolveNavigationDirection(2, 2))
+        assertEquals(NavigationDirection.LATERAL, resolveNavigationDirection(1, 1))
 
         // MamboAccountSheet: CHOOSER(0) -> EMAIL(1) -> CODE(2)
         assertEquals(NavigationDirection.FORWARD, resolveNavigationDirection(0, 1))

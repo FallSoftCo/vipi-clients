@@ -78,7 +78,10 @@ class MirrorVaultAndRendererUnitTest {
     fun vaultPersistsActiveIdentityBumpsRevisionMonotonicallyAndSurvivesRestart() {
         val vault1 = MirrorLocalVault.createForDirectory(vaultDir, giftCacheDir)
         assertNull(vault1.currentState.activeIdentity)
-        assertEquals("red_fox", vault1.loadOrDefaultIdentity().speciesId)
+        val assigned = vault1.loadOrDefaultIdentity()
+        assertTrue(assigned.speciesId in MirrorLocalVault.fullCharacterRoster())
+        assertEquals(assigned, vault1.currentState.activeIdentity)
+        assertEquals(assigned.speciesId, vault1.loadOrDefaultIdentity().speciesId)
 
         val saved1 =
             vault1.saveActiveIdentity(
@@ -91,19 +94,19 @@ class MirrorVaultAndRendererUnitTest {
                     phaseSeed = "local-me",
                 )
             )
-        assertEquals(1L, saved1.revision)
+        assertEquals(2L, saved1.revision)
         assertEquals("calico_cat", saved1.speciesId)
         assertEquals(MirrorIdentityMode.AVATAR, saved1.mode)
 
-        // Saving again with stale revision=1 must still advance monotonically to revision=2!
+        // Saving again with stale revision=1 must still advance monotonically to revision=3!
         val saved2 = vault1.saveActiveIdentity(saved1.copy(speciesId = "barn_owl", revision = 1L))
-        assertEquals(2L, saved2.revision)
+        assertEquals(3L, saved2.revision)
         assertEquals("barn_owl", saved2.speciesId)
 
         // Reload in a brand-new MirrorLocalVault instance pointing at the same directory.
         val vault2 = MirrorLocalVault.createForDirectory(vaultDir, giftCacheDir)
         val reloaded = requireNotNull(vault2.currentState.activeIdentity)
-        assertEquals(2L, reloaded.revision)
+        assertEquals(3L, reloaded.revision)
         assertEquals("barn_owl", reloaded.speciesId)
         assertEquals(MirrorIdentityMode.AVATAR, reloaded.mode)
         assertEquals("beret", reloaded.parts["headwear"])

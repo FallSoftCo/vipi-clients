@@ -244,6 +244,8 @@ internal class ChatSession(
         get() = sessionTranslations.current
 
     private val newMessageObservers = mutableMapOf<Any, Pair<UUID, (String, String) -> Unit>>()
+    private val incomingWalkieObservers =
+        mutableMapOf<Any, Pair<UUID, (UUID, String, List<AttachmentManifest>, Boolean) -> Unit>>()
     private val incomingBannerObservers = mutableMapOf<Any, (IncomingBannerMessage) -> Unit>()
 
     internal data class IncomingBannerMessage(
@@ -762,6 +764,18 @@ internal class ChatSession(
         )
     }
 
+    internal fun observeIncomingWalkies(
+        owner: Any,
+        peer: UUID,
+        action: (UUID, String, List<AttachmentManifest>, Boolean) -> Unit,
+    ) {
+        incomingWalkieObservers[owner] = peer to action
+    }
+
+    internal fun removeIncomingWalkieObserver(owner: Any) {
+        incomingWalkieObservers.remove(owner)
+    }
+
     internal fun observeIncomingBannerMessages(
         owner: Any,
         action: (IncomingBannerMessage) -> Unit,
@@ -808,6 +822,7 @@ internal class ChatSession(
         text: String,
         incoming: Boolean = false,
         attachments: List<AttachmentManifest> = emptyList(),
+        silent: Boolean = false,
     ) {
         val matches = newMessageObservers.values.toList().filter { it.first == peer }
         AudioQualificationHooks.emit("durable_message", id, "observer_matches" to matches.size)
@@ -820,6 +835,17 @@ internal class ChatSession(
                         "failure" to it.javaClass.name,
                     )
                 }
+        }
+        if (incoming && incomingWalkieObservers.isNotEmpty()) {
+            val messageUuid = runCatching { UUID.fromString(id) }.getOrNull()
+            if (messageUuid != null) {
+                incomingWalkieObservers.values
+                    .toList()
+                    .filter { it.first == peer }
+                    .forEach { (_, callback) ->
+                        runCatching { callback(messageUuid, text, attachments, silent) }
+                    }
+            }
         }
         if (
             incoming &&
@@ -1636,6 +1662,7 @@ internal class ChatSession(
         sessionActivity?.close()
         sessionActivity = null
         newMessageObservers.clear()
+        incomingWalkieObservers.clear()
         incomingBannerObservers.clear()
         onPushRegistrationRetired = null
         onDeviceReady = null

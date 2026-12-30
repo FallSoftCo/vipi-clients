@@ -237,6 +237,16 @@ object HorizonFlattenedWorldPainter {
         }
     }
 
+    internal fun isNightSuppressedSkyGlow(layerName: String, prim: HorizonPackPrimitive): Boolean {
+        if (layerName != "sky_haze") return false
+        return when (prim) {
+            is HorizonPackPrimitive.Path ->
+                prim.gradient != null && (prim.d.contains(",0.0L") || prim.d.contains(",0L"))
+            is HorizonPackPrimitive.Ellipse -> prim.gradient?.isRadial == true
+            else -> false
+        }
+    }
+
     fun computeSolarNightGlow(
         localMinuteOfDay: Int,
         aloneTimeActive: Boolean = false,
@@ -603,6 +613,13 @@ object HorizonFlattenedWorldPainter {
                     ) {
                         continue
                     }
+                    if (
+                        skipSkyHazeBackdrop &&
+                            rawNightGlow >= 0.45f &&
+                            isNightSuppressedSkyGlow(layer, prim)
+                    ) {
+                        continue
+                    }
                     if (isTopClippedSunbeam(layer, prim, viewport.originYPt)) continue
                     drawPackPrimitive(prim, layerAlpha)
                 }
@@ -714,7 +731,7 @@ object HorizonFlattenedWorldPainter {
         index: Int,
         count: Int,
         totalWidthPx: Float,
-        overlapFraction: Float = 0.20f,
+        overlapFraction: Float = 0.36f,
     ): MultiBiomeSliceWindow {
         val safeCount = count.coerceAtLeast(1)
         val segW = totalWidthPx / safeCount.toFloat()
@@ -780,6 +797,7 @@ object HorizonFlattenedWorldPainter {
                         skyWash = skyWash,
                         aloneTimeActive = aloneTimeActive,
                         layerOrder = store.layerOrder,
+                        skipSkyHazeBackdrop = placeIds.size >= 2,
                     )
                 } else if (geo != null) {
                     drawGeoBiomeFallbackScene(
@@ -859,7 +877,9 @@ object HorizonFlattenedWorldPainter {
                 brush =
                     Brush.horizontalGradient(
                         0f to Color.Transparent,
+                        (endStop * 0.25f) to Color.White.copy(alpha = 0.146f),
                         (endStop * 0.5f) to Color.White.copy(alpha = 0.5f),
+                        (endStop * 0.75f) to Color.White.copy(alpha = 0.854f),
                         endStop to Color.White,
                         1f to Color.White,
                         startX = slice.leftPx,

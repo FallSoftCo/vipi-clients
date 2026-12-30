@@ -11,17 +11,15 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -31,15 +29,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.OpenInFull
 import androidx.compose.material.icons.rounded.TouchApp
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -64,6 +57,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -168,7 +162,6 @@ private data class GestureTooltipCopy(
     val icon: ImageVector,
     val headline: String,
     val body: String,
-    val progress: String,
 )
 
 @Composable
@@ -182,7 +175,6 @@ private fun tooltipCopyFor(
                 icon = Icons.AutoMirrored.Rounded.VolumeUp,
                 headline = stringResource(R.string.gesture_tooltip_tap_headline),
                 body = stringResource(R.string.gesture_tooltip_tap_body),
-                progress = "1 / 3",
             )
         GestureDiscoveryStep.HOLD_TO_PEEK ->
             GestureTooltipCopy(
@@ -190,14 +182,12 @@ private fun tooltipCopyFor(
                 headline =
                     stringResource(R.string.gesture_tooltip_hold_headline, nativeLanguageName),
                 body = stringResource(R.string.gesture_tooltip_hold_body),
-                progress = "2 / 3",
             )
         GestureDiscoveryStep.PINCH_FOR_GRAMMAR ->
             GestureTooltipCopy(
                 icon = Icons.Rounded.OpenInFull,
                 headline = stringResource(R.string.gesture_tooltip_pinch_headline),
                 body = stringResource(R.string.gesture_tooltip_pinch_body),
-                progress = "3 / 3",
             )
     }
 
@@ -213,10 +203,10 @@ private fun resolveNativeLanguageLabel(nativeLanguageCode: String): String {
 }
 
 /**
- * High-contrast pointer-caret tooltip physically anchored directly beneath the latest eligible
- * foreign message bubble. Teaches one gesture at a time (`1 / 3` → `2 / 3` → `3 / 3`), never stacks
- * on top of `DeepImmersionTooltipCard`, and permanently retires each step the moment the user
- * performs the gesture.
+ * Crisp tap-reactive pointer-caret tooltip anchored directly beneath the latest eligible foreign
+ * message bubble. Teaches one gesture at a time, never stacks on top of the header Deep Immersion
+ * tooltip, and dismisses on a single tap or retires automatically when the user performs the
+ * gesture.
  */
 @Composable
 internal fun AnchoredGestureTooltip(
@@ -226,7 +216,6 @@ internal fun AnchoredGestureTooltip(
     deepTooltipVisible: Boolean,
     composing: Boolean,
     voiceActive: Boolean,
-    onOpenGuide: () -> Unit,
     modifier: Modifier = Modifier,
     outgoing: Boolean = false,
 ) {
@@ -303,10 +292,6 @@ internal fun AnchoredGestureTooltip(
                 VipiHaptics.selectionTick(view)
                 coach.dismiss()
             },
-            onOpenGuide = {
-                VipiHaptics.selectionTick(view)
-                onOpenGuide()
-            },
         )
     }
 }
@@ -337,7 +322,6 @@ private fun AnchoredGestureTooltipCard(
     iconPulse: Float,
     onMeasuredWidth: (Float) -> Unit,
     onDismiss: () -> Unit,
-    onOpenGuide: () -> Unit,
 ) {
     val palette = vipiPalette()
     Row(
@@ -346,144 +330,67 @@ private fun AnchoredGestureTooltipCard(
     ) {
         Box(
             modifier =
-                Modifier.widthIn(max = 324.dp)
+                Modifier.widthIn(max = 296.dp)
                     .onSizeChanged { onMeasuredWidth(it.width.toFloat()) }
-                    .shadow(elevation = 10.dp, shape = shape, clip = false)
+                    .shadow(elevation = 8.dp, shape = shape, clip = false)
                     .clip(shape)
                     .background(palette.ink, shape)
-                    .border(1.5.dp, palette.action.copy(alpha = 0.85f), shape)
+                    .border(1.dp, palette.action.copy(alpha = 0.78f), shape)
+                    .clickable(
+                        role = Role.Button,
+                        onClickLabel = stringResource(R.string.hold_hint_dismiss),
+                        onClick = onDismiss,
+                    )
+                    .heightIn(min = 48.dp)
                     .testTag("gesture-coach-tooltip")
         ) {
-            Column(
-                modifier = Modifier.padding(start = 14.dp, end = 6.dp, top = 20.dp, bottom = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+            Row(
+                modifier =
+                    Modifier.padding(start = 12.dp, end = 14.dp, top = 18.dp, bottom = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.Top,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier =
+                        Modifier.size(30.dp)
+                            .graphicsLayer {
+                                scaleX = iconPulse
+                                scaleY = iconPulse
+                            }
+                            .background(palette.canvas, CircleShape),
                 ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier =
-                            Modifier.padding(top = 2.dp)
-                                .size(34.dp)
-                                .graphicsLayer {
-                                    scaleX = iconPulse
-                                    scaleY = iconPulse
-                                }
-                                .background(palette.canvas, CircleShape),
-                    ) {
-                        Icon(
-                            imageVector = copy.icon,
-                            contentDescription = null,
-                            tint = palette.ink,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                    Column(
-                        modifier = Modifier.weight(1f).padding(top = 1.dp),
-                        verticalArrangement = Arrangement.spacedBy(3.dp),
-                    ) {
-                        Text(
-                            text = copy.progress,
-                            style =
-                                MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    fontFeatureSettings = "tnum",
-                                ),
-                            color = palette.canvas.copy(alpha = 0.85f),
-                            modifier =
-                                Modifier.background(
-                                        palette.canvas.copy(alpha = 0.16f),
-                                        RoundedCornerShape(999.dp),
-                                    )
-                                    .padding(horizontal = 8.dp, vertical = 2.dp),
-                        )
-                        Text(
-                            text = copy.headline,
-                            style =
-                                MaterialTheme.typography.titleSmall.copy(
-                                    fontSize = 15.5.sp,
-                                    lineHeight = 20.sp,
-                                    fontWeight = FontWeight.Bold,
-                                ),
-                            color = palette.canvas,
-                            modifier = Modifier.semantics { heading() },
-                        )
-                        Text(
-                            text = copy.body,
-                            style =
-                                MaterialTheme.typography.bodySmall.copy(
-                                    fontSize = 13.5.sp,
-                                    lineHeight = 18.sp,
-                                ),
-                            color = palette.canvas.copy(alpha = 0.90f),
-                        )
-                    }
-                    IconButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.size(48.dp).testTag("gesture-coach-close-button"),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Close,
-                            contentDescription = stringResource(R.string.hold_hint_dismiss),
-                            tint = palette.canvas.copy(alpha = 0.85f),
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
+                    Icon(
+                        imageVector = copy.icon,
+                        contentDescription = null,
+                        tint = palette.ink,
+                        modifier = Modifier.size(16.dp),
+                    )
                 }
-                AnchoredGestureTooltipActions(onDismiss = onDismiss, onOpenGuide = onOpenGuide)
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = copy.headline,
+                        style =
+                            MaterialTheme.typography.titleSmall.copy(
+                                fontSize = 14.5.sp,
+                                lineHeight = 19.sp,
+                                fontWeight = FontWeight.Bold,
+                            ),
+                        color = palette.canvas,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                    Text(
+                        text = copy.body,
+                        style =
+                            MaterialTheme.typography.bodySmall.copy(
+                                fontSize = 12.5.sp,
+                                lineHeight = 17.sp,
+                            ),
+                        color = palette.canvas.copy(alpha = 0.88f),
+                    )
+                }
             }
         }
-    }
-}
-
-@Composable
-private fun AnchoredGestureTooltipActions(
-    onDismiss: () -> Unit,
-    onOpenGuide: () -> Unit,
-) {
-    val palette = vipiPalette()
-    Row(
-        modifier = Modifier.padding(end = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Button(
-            onClick = onDismiss,
-            shape = RoundedCornerShape(999.dp),
-            colors =
-                ButtonDefaults.buttonColors(
-                    containerColor = palette.canvas,
-                    contentColor = palette.ink,
-                ),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-            modifier = Modifier.heightIn(min = 48.dp).testTag("gesture-coach-dismiss-button"),
-        ) {
-            Text(
-                text = stringResource(R.string.got_it),
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-            )
-        }
-        OutlinedButton(
-            onClick = onOpenGuide,
-            shape = RoundedCornerShape(999.dp),
-            border = BorderStroke(1.dp, palette.canvas.copy(alpha = 0.36f)),
-            colors =
-                ButtonDefaults.outlinedButtonColors(
-                    containerColor = palette.canvas.copy(alpha = 0.14f),
-                    contentColor = palette.canvas,
-                ),
-            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-            modifier = Modifier.heightIn(min = 48.dp).testTag("gesture-coach-guide-button"),
-        ) {
-            Text(
-                text = stringResource(R.string.gesture_tooltip_all_gestures),
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-            )
-        }
-        Spacer(Modifier.weight(1f, fill = false))
     }
 }
 

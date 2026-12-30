@@ -291,7 +291,7 @@ enum HorizonForegroundBuildingPainter {
             )
         }
 
-        let featherPt = max(16, min(segW * 0.26, 48))
+        let featherPt = max(24, min(segW * 0.34, 72))
         var visibleSlices: [CyclicSliceParams] = []
         for idx in 0..<count {
             let pid = placeIds[idx]

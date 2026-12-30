@@ -351,16 +351,26 @@ class AloneTimeLocalStore(
             )
         )
 
+    fun activeSessionEndsAtMs(): Long? = shortOverrideEndsAtMs ?: sessionState.sessionEndsAtMs
+
     fun remainingSessionMinutes(nowMs: Long = clockMs()): Int {
-        val endMs = shortOverrideEndsAtMs ?: sessionState.sessionEndsAtMs ?: return 0
+        val endMs = activeSessionEndsAtMs() ?: return 0
         val remMs = (endMs - nowMs).coerceAtLeast(0L)
         return ((remMs + 59_999L) / 60_000L).toInt()
     }
 
     fun remainingSessionSeconds(nowMs: Long = clockMs()): Int {
-        val endMs = shortOverrideEndsAtMs ?: sessionState.sessionEndsAtMs ?: return 0
+        val endMs = activeSessionEndsAtMs() ?: return 0
         val remMs = (endMs - nowMs).coerceAtLeast(0L)
         return ((remMs + 999L) / 1_000L).toInt()
+    }
+
+    fun remainingSessionFraction(nowMs: Long = clockMs()): Float {
+        if (!sessionState.phase.isSanctuaryActive) return 1f
+        val startMs = sessionState.sessionStartedAtMs ?: return 1f
+        val endMs = activeSessionEndsAtMs() ?: return 1f
+        val totalMs = (endMs - startMs).coerceAtLeast(1L)
+        return ((endMs - nowMs).toFloat() / totalMs.toFloat()).coerceIn(0f, 1f)
     }
 
     fun remainingCooldownMinutes(nowMs: Long = clockMs()): Int {

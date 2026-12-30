@@ -25,6 +25,7 @@ import co.fallsoft.vipi.app.TopBar
 import co.fallsoft.vipi.app.VipiModel
 import co.fallsoft.vipi.auth.PhoneContactInvitations
 import co.fallsoft.vipi.ui.ScreenSpot
+import co.fallsoft.vipi.ui.VipiBrandText
 import co.fallsoft.vipi.ui.VipiHaptics
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import co.fallsoft.vipi.ui.vipiAnimateItem
@@ -53,7 +54,7 @@ private fun GuestNewChatNotice(model: VipiModel) {
                 modifier =
                     Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("new-chat-guest-claim"),
             ) {
-                Text(stringResource(R.string.guest_save_account))
+                Text(stringResource(R.string.guest_save_account_short))
             }
         }
     }
@@ -264,7 +265,10 @@ private fun NewChatActiveView(model: VipiModel) {
                         if (exact != null && friends.none { it.username.equals(exact, true) })
                             item {
                                 TextButton(onClick = ::submit, enabled = !busy) {
-                                    Text(stringResource(R.string.new_chat_lookup, exact))
+                                    VipiBrandText(
+                                        stringResource(R.string.new_chat_lookup, exact),
+                                        useBrandTint = false,
+                                    )
                                 }
                             }
                         error?.let { failure ->
@@ -287,7 +291,7 @@ private fun NewChatActiveView(model: VipiModel) {
                         }
                         item {
                             HorizontalDivider()
-                            Text(
+                            VipiBrandText(
                                 stringResource(R.string.new_chat_saved),
                                 style = MaterialTheme.typography.titleSmall,
                                 modifier =
@@ -298,7 +302,7 @@ private fun NewChatActiveView(model: VipiModel) {
                         }
                         if (matches.isEmpty())
                             item {
-                                Text(
+                                VipiBrandText(
                                     stringResource(
                                         if (query.isBlank()) R.string.new_chat_empty
                                         else R.string.new_chat_no_matches

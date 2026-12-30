@@ -5,13 +5,17 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,6 +30,8 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.broadcasts.BroadcastsPolicy
 import co.fallsoft.vipi.chat.ChatSession
@@ -171,7 +177,7 @@ internal fun SettingsNotificationsPreviewCard(
                 style = MaterialTheme.typography.labelMedium,
                 color = palette.secondary,
             )
-            Text(
+            co.fallsoft.vipi.ui.VipiBrandText(
                 if (chat.notificationPreviews) stringResource(R.string.settings_sample_sender)
                 else stringResource(R.string.app_brand_name),
                 style = MaterialTheme.typography.titleMedium,
@@ -194,21 +200,38 @@ internal fun SettingsNotificationsPreviewCard(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+internal data class SettingsStudioModalState(
+    val showEtiquetteWizard: Boolean = false,
+    val showPlaceStudio: Boolean = false,
+    val showSoundPicker: Boolean = false,
+    val showNotificationsSheet: Boolean = false,
+)
+
+internal data class SettingsStudioModalCallbacks(
+    val onDismissEtiquette: () -> Unit,
+    val onDismissPlace: () -> Unit,
+    val onOpenEtiquetteFromPlace: () -> Unit,
+    val onDismissSounds: () -> Unit,
+    val onDismissNotifications: () -> Unit,
+)
+
 @Composable
 internal fun SettingsStudioModals(
     model: VipiModel,
     chat: ChatSession?,
-    showEtiquetteWizard: Boolean,
-    showPlaceStudio: Boolean,
-    showSoundPicker: Boolean,
-    showNotificationsSheet: Boolean,
-    onDismissEtiquette: () -> Unit,
-    onDismissPlace: () -> Unit,
-    onOpenEtiquetteFromPlace: () -> Unit,
-    onDismissSounds: () -> Unit,
-    onDismissNotifications: () -> Unit,
+    modalState: SettingsStudioModalState,
+    callbacks: SettingsStudioModalCallbacks,
+    aloneTimeStore: co.fallsoft.vipi.alonetime.AloneTimeLocalStore? = null,
 ) {
+    val showEtiquetteWizard = modalState.showEtiquetteWizard
+    val showPlaceStudio = modalState.showPlaceStudio
+    val showSoundPicker = modalState.showSoundPicker
+    val showNotificationsSheet = modalState.showNotificationsSheet
+    val onDismissEtiquette = callbacks.onDismissEtiquette
+    val onDismissPlace = callbacks.onDismissPlace
+    val onOpenEtiquetteFromPlace = callbacks.onOpenEtiquetteFromPlace
+    val onDismissSounds = callbacks.onDismissSounds
+    val onDismissNotifications = callbacks.onDismissNotifications
     val palette = vipiPalette()
     val meStore = model.spatialShell.meStore
     val vault = chat?.streakVault
@@ -217,6 +240,7 @@ internal fun SettingsStudioModals(
             chat = chat,
             vault = vault,
             meStore = meStore,
+            aloneTimeStore = aloneTimeStore,
             onDismiss = onDismissEtiquette,
         )
     }
@@ -261,13 +285,39 @@ internal fun SettingsStudioModals(
         )
     }
     if (showNotificationsSheet) {
-        ModalBottomSheet(
+        Dialog(
             onDismissRequest = onDismissNotifications,
-            containerColor = palette.canvas,
-            contentColor = palette.ink,
+            properties =
+                DialogProperties(
+                    usePlatformDefaultWidth = false,
+                    decorFitsSystemWindows = false,
+                ),
         ) {
-            Box(Modifier.fillMaxWidth().heightIn(max = 620.dp)) {
-                MamboNotificationsPage(model = model, onFinish = onDismissNotifications)
+            Surface(
+                color = palette.canvas,
+                contentColor = palette.ink,
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()
+                ) {
+                    Row(
+                        modifier =
+                            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.End,
+                    ) {
+                        IconButton(onClick = onDismissNotifications) {
+                            Icon(
+                                Icons.Outlined.Close,
+                                contentDescription = stringResource(R.string.cancel_action),
+                                tint = palette.ink,
+                            )
+                        }
+                    }
+                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                        MamboNotificationsPage(model = model, onFinish = onDismissNotifications)
+                    }
+                }
             }
         }
     }

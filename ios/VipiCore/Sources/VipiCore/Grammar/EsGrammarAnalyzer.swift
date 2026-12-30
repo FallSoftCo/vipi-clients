@@ -244,9 +244,137 @@ final class EsGrammarAnalyzer {
         return (f, cs, lbl)
     }
 
+    private struct EsFunctionWord {
+        let lemma: String
+        let pos: String
+        let shortGloss: String
+        let sense: String
+    }
+
+    private static func functionWordOverride(for rawLower: String) -> EsFunctionWord? {
+        pronounOrArticleOverride(for: rawLower) ?? connectorOrParticleOverride(for: rawLower)
+    }
+
+    private static func pronounOrArticleOverride(for rawLower: String) -> EsFunctionWord? {
+        switch rawLower {
+        case "te":
+            EsFunctionWord(
+                lemma: "te", pos: "pron", shortGloss: "you (object)",
+                sense: "to you, for you, you (object or reflexive pronoun of tú)")
+        case "me":
+            EsFunctionWord(
+                lemma: "yo", pos: "pron", shortGloss: "me (object)",
+                sense: "me, to me, myself (object or reflexive pronoun of yo)")
+        case "se":
+            EsFunctionWord(
+                lemma: "se", pos: "pron", shortGloss: "self / oneself",
+                sense: "reflexive, reciprocal, passive, or indirect-object pronoun")
+        case "le":
+            EsFunctionWord(
+                lemma: "él", pos: "pron", shortGloss: "to him / her",
+                sense: "to him, to her, to you (formal indirect-object pronoun)")
+        case "lo":
+            EsFunctionWord(
+                lemma: "él", pos: "pron", shortGloss: "it / him",
+                sense: "it, him, you (formal m. direct-object pronoun)")
+        case "nos":
+            EsFunctionWord(
+                lemma: "nosotros", pos: "pron", shortGloss: "us (object)",
+                sense: "us, to us, ourselves (object or reflexive pronoun of nosotros)")
+        case "os":
+            EsFunctionWord(
+                lemma: "vosotros", pos: "pron", shortGloss: "you all (obj.)",
+                sense: "you all, to you all (object pronoun of vosotros)")
+        case "él":
+            EsFunctionWord(
+                lemma: "él", pos: "pron", shortGloss: "he / him",
+                sense: "he, him (third-person singular masculine pronoun)")
+        case "el":
+            EsFunctionWord(
+                lemma: "el", pos: "det", shortGloss: "the (m.)",
+                sense: "the (masculine singular definite article)")
+        case "la":
+            EsFunctionWord(
+                lemma: "el", pos: "det", shortGloss: "the (f.)",
+                sense: "the (feminine singular definite article; also her/it object pronoun)")
+        case "las":
+            EsFunctionWord(
+                lemma: "el", pos: "det", shortGloss: "the (f. pl.)",
+                sense: "the (feminine plural definite article)")
+        case "los":
+            EsFunctionWord(
+                lemma: "el", pos: "det", shortGloss: "the (m. pl.)",
+                sense: "the (masculine plural definite article)")
+        case "un":
+            EsFunctionWord(
+                lemma: "uno", pos: "det", shortGloss: "a / an (m.)",
+                sense: "a, an, one (masculine singular indefinite article)")
+        case "una":
+            EsFunctionWord(
+                lemma: "uno", pos: "det", shortGloss: "a / an (f.)",
+                sense: "a, an, one (feminine singular indefinite article)")
+        default:
+            nil
+        }
+    }
+
+    private static func connectorOrParticleOverride(for rawLower: String) -> EsFunctionWord? {
+        switch rawLower {
+        case "a":
+            EsFunctionWord(
+                lemma: "a", pos: "prep", shortGloss: "to / at",
+                sense: "to, at, toward (direction, recipient, or personal a)")
+        case "de":
+            EsFunctionWord(
+                lemma: "de", pos: "prep", shortGloss: "of / from",
+                sense: "of, from, about (possession, origin, material)")
+        case "en":
+            EsFunctionWord(
+                lemma: "en", pos: "prep", shortGloss: "in / on / at",
+                sense: "in, on, at (location or time)")
+        case "con":
+            EsFunctionWord(
+                lemma: "con", pos: "prep", shortGloss: "with",
+                sense: "with (accompaniment or instrument)")
+        case "por":
+            EsFunctionWord(
+                lemma: "por", pos: "prep", shortGloss: "for / by",
+                sense: "by, through, for (cause, exchange, or route)")
+        case "para":
+            EsFunctionWord(
+                lemma: "para", pos: "prep", shortGloss: "for / to",
+                sense: "for, in order to (purpose, recipient, or deadline)")
+        case "que":
+            EsFunctionWord(
+                lemma: "que", pos: "conj_sub", shortGloss: "that / which",
+                sense: "that, who, which, than (conjunction or relative pronoun)")
+        case "y":
+            EsFunctionWord(lemma: "y", pos: "conj", shortGloss: "and", sense: "and (coordinating conjunction)")
+        case "o":
+            EsFunctionWord(lemma: "o", pos: "conj", shortGloss: "or", sense: "or (coordinating conjunction)")
+        case "si":
+            EsFunctionWord(
+                lemma: "si", pos: "conj_sub", shortGloss: "if",
+                sense: "if, whether (conditional conjunction)")
+        case "sí":
+            EsFunctionWord(lemma: "sí", pos: "adv", shortGloss: "yes", sense: "yes, indeed (affirmation)")
+        case "ya":
+            EsFunctionWord(
+                lemma: "ya", pos: "adv", shortGloss: "already / now",
+                sense: "already, now, right now; yet (in questions)")
+        case "no":
+            EsFunctionWord(lemma: "no", pos: "adv", shortGloss: "no / not", sense: "no, not (negation)")
+        default:
+            nil
+        }
+    }
+
     private func analyzeWord(raw: String, norm: String, prevNorm: String, prevPos: String) -> UniversalEntry? {
         if norm == "al" || norm == "del" {
             return buildContraction(raw: raw, norm: norm)
+        }
+        if let override = buildFunctionWordOverride(raw: raw, norm: norm) {
+            return override
         }
         let lex = pickContextualLex(esLex(norm), norm: norm, prevPos: prevPos)
         let infl = resolveInfl(sortedInfl(norm: norm, raw: raw), prevNorm: prevNorm)
@@ -262,19 +390,46 @@ final class EsGrammarAnalyzer {
         return lex.map { buildLexicalEntry(raw: raw, norm: norm, lex: $0, infl: infl) }
     }
 
+    private func buildFunctionWordOverride(raw: String, norm: String) -> UniversalEntry? {
+        let rawLower = raw.lowercased()
+        guard let spec = Self.functionWordOverride(for: rawLower) else { return nil }
+        var cl: [UniversalCard] = []
+        if (rawLower == "por" || rawLower == "para"), let card = store.cards["es:\(rawLower)"] {
+            cl.insert(card, at: 0)
+        }
+        if Self.cliticGloss[rawLower] != nil, let card = store.cards["es:clitic:\(rawLower)"] {
+            cl.insert(card, at: 0)
+        }
+        let ex: [String] = (rawLower == "por" || rawLower == "para") ? ["es:por_vs_para"] : []
+        let rows = esLex(norm)
+        let extraRow = rows.first { $0.pos == spec.pos || $0.lemma == spec.lemma } ?? rows.first
+        return UniversalEntry(
+            surface: raw, reading: "", shortGloss: spec.shortGloss, senses: [spec.sense],
+            lemma: spec.lemma, pos: spec.pos, subpos: "",
+            morphemes: [MorphemePiece(form: raw, gloss: spec.shortGloss, role: spec.pos)],
+            features: [:], paradigm: [:], chars: [], extraNote: extraRow?.preferredNote ?? "",
+            cards: cl,
+            conceptIds: GrammarTextHelpers.collectConcepts(
+                pos: spec.pos, cards: cl, concepts: store.concepts, extra: ex),
+            wiktUsageNotes: extraRow?.usageNotes ?? "", wiktEtymology: extraRow?.etymo ?? ""
+        )
+    }
+
     private func pickContextualLex(
         _ rows: [GrammarLexRow], norm: String, prevPos: String
     ) -> GrammarLexRow? {
-        guard let first = rows.first else { return nil }
+        let modernRows = rows.filter { !V2GrammarPackHelper.isArchaicOrObsoleteGloss($0.shortGloss) }
+        let pool = modernRows.isEmpty ? rows : modernRows
+        guard let first = pool.first else { return nil }
         // Post-nominal modifier: e.g. "camisa café" -> "brown" (adj), "camisa rosa" -> "pink".
         if prevPos == "noun" {
-            return rows.first { $0.pos == "adj" && $0.freqRank == first.freqRank } ?? first
+            return pool.first { $0.pos == "adj" && $0.freqRank == first.freqRank } ?? first
         }
         // Noun-default substance/color words (e.g. "¿Café mañana?" -> "coffee", "un café",
         // "quiero café") without coercing ordinary adjectives like "parece malo",
         // "un fuerte abrazo", "queda claro", or "de seguro" into homograph nouns.
         if first.pos == "adj" && Self.substanceNounDefaults.contains(norm) {
-            return rows.first { $0.pos == "noun" && $0.freqRank == first.freqRank } ?? first
+            return pool.first { $0.pos == "noun" && $0.freqRank == first.freqRank } ?? first
         }
         return first
     }
@@ -345,7 +500,7 @@ final class EsGrammarAnalyzer {
         if infl.lemma == "ser" || infl.lemma == "estar", let card = store.cards["es:\(infl.lemma)"] { cl.append(card) }
         cl.append(contentsOf: fcs.compactMap { store.cards[$0] })
         cl.append(contentsOf: clitics.compactMap { store.cards["es:clitic:\($0)"] })
-        let g = base?.shortGloss ?? infl.lemma
+        let g = V2GrammarPackHelper.cleanPrimaryGloss(base?.shortGloss ?? infl.lemma, senses: base?.senses ?? "")
         let morphs =
             [MorphemePiece(form: stem, gloss: g, role: "verb")]
             + clitics.map { MorphemePiece(form: $0, gloss: Self.cliticGloss[$0] ?? $0, role: "clitic") }
@@ -372,7 +527,7 @@ final class EsGrammarAnalyzer {
             : (infl.pos == "verb" ? ["core:verb_conjugation"] : [])
         let isAux = infl.pos == "verb" && (infl.lemma == "ser" || infl.lemma == "estar" || infl.lemma == "haber")
         let outPos = isAux ? "aux" : infl.pos
-        let g = base?.shortGloss ?? infl.lemma
+        let g = V2GrammarPackHelper.cleanPrimaryGloss(base?.shortGloss ?? infl.lemma, senses: base?.senses ?? "")
         return UniversalEntry(
             surface: raw, reading: "", shortGloss: g,
             senses: base.map { GrammarTextHelpers.splitPipe($0.senses) } ?? [infl.lemma],
@@ -406,7 +561,10 @@ final class EsGrammarAnalyzer {
             ["la", "las", "los", "lo", "el"].contains(norm)
             ? "el"
             : ((norm == "una" || norm == "un") ? "uno" : lex.lemma)
-        let shortOut = norm == "lo" ? "it / him" : lex.shortGloss
+        let shortOut =
+            norm == "lo"
+            ? "it / him"
+            : V2GrammarPackHelper.cleanPrimaryGloss(lex.shortGloss, senses: lex.senses)
         let posOut: String
         if ["ser", "estar", "haber"].contains(lemOut) && lex.pos == "verb" {
             posOut = "aux"

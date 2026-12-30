@@ -1377,5 +1377,12 @@
     "file": "license-75c69e2b0cac01fdc9d3e4513ff46d070637995dc7a88731d6042e03f5d71bb9.txt",
     "sha256": "75c69e2b0cac01fdc9d3e4513ff46d070637995dc7a88731d6042e03f5d71bb9",
     "origin": "https://voices.mambovipi.app/grammar-v1/catalog-v1.json (Camel Morph, Kaikki/Wiktionary, JMdict/KANJIDIC2, CC-CEDICT, UniMorph, Universal Dependencies, FrequencyWords)"
+  },
+  {
+    "id": "kaushan-script-OFL-1.1",
+    "title": "Kaushan Script font (SIL Open Font License 1.1, Vipi wordmark)",
+    "file": "license-3336bf5d4e7eedba48ecb831f37bf676e901c39f2e6a422cceadd9d2ffa55be8.txt",
+    "sha256": "3336bf5d4e7eedba48ecb831f37bf676e901c39f2e6a422cceadd9d2ffa55be8",
+    "origin": "https://github.com/impallari/Kaushan-Script (OFL-1.1)"
   }
 ]

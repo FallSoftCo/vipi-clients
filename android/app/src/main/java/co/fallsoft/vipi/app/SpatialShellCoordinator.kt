@@ -9,7 +9,6 @@ import androidx.compose.runtime.setValue
 import co.fallsoft.vipi.alonetime.AloneTimeLocalStore
 import co.fallsoft.vipi.broadcasts.BroadcastsLocalStore
 import co.fallsoft.vipi.horizon.HorizonAmbientSignals
-import co.fallsoft.vipi.horizon.HorizonAtlasDestination
 import co.fallsoft.vipi.horizon.HorizonParcelSessionState
 import co.fallsoft.vipi.horizon.HorizonParcelSpec
 import co.fallsoft.vipi.horizon.HorizonParcelStateMachine
@@ -24,7 +23,7 @@ import co.fallsoft.vipi.mirror.MirrorErasureTrigger
 import co.fallsoft.vipi.mirror.MirrorLocalVault
 import java.io.File
 
-/** Shared Spatial Shell State Coordinator (`-1 ↔ 0 ↔ +0.5 ↔ +1`). */
+/** Shared Spatial Shell State Coordinator (`-3 ↔ -2 ↔ -1 ↔ 0 ↔ +0.5 ↔ +1`). */
 internal class SpatialShellCoordinator(
     val meStore: MeSpaceStore,
     val aloneTimeStore: AloneTimeLocalStore,
@@ -69,6 +68,9 @@ internal class SpatialShellCoordinator(
         private set
 
     var pendingAuxiliaryDestination by mutableStateOf<SpatialAuxiliaryDestination?>(null)
+        private set
+
+    var openCustomSoundsOnFloor2 by mutableStateOf(false)
         private set
 
     var focusedBroadcastSenderId by mutableStateOf<String?>(null)
@@ -172,6 +174,8 @@ internal class SpatialShellCoordinator(
                         sideRoom = minus1SideRoom,
                     )
             }
+            SpatialFloor.MINUS_2_ROUTINE_SOUNDS,
+            SpatialFloor.MINUS_3_PRIVACY_ACCOUNT,
             SpatialFloor.PLUS_1_BROADCASTS -> Unit
         }
     }
@@ -183,6 +187,7 @@ internal class SpatialShellCoordinator(
         riverScrollOffsetPt: Int = horizonSnapshot.riverScrollOffsetPt,
         signals: HorizonAmbientSignals = HorizonAmbientSignals(),
         reduceMotion: Boolean = false,
+        gestureStartedAtBottom: Boolean = true,
     ): Boolean {
         if (authTier == SpatialAuthTier.SIGNED_OUT) {
             horizonExpandFraction = 0f
@@ -207,12 +212,34 @@ internal class SpatialShellCoordinator(
                     !reduceMotion
                 } else false
             SpatialFloor.MINUS_1_ME ->
-                onTopPullReleaseFromMe(
-                    pullDownPt = pullDistancePt,
-                    flingVelocityPtPerSec = flingVelocityPtPerSec,
-                    isAtTop = gestureStartedAtTop,
-                    reduceMotion = reduceMotion,
-                )
+                if (pullDistancePt < 0) {
+                    onBottomUpPullReleaseFromMe(
+                        pullUpDistancePt = -pullDistancePt,
+                        flingVelocityPtPerSec = flingVelocityPtPerSec,
+                        isAtBottom = gestureStartedAtBottom,
+                        reduceMotion = reduceMotion,
+                    )
+                } else {
+                    onTopPullReleaseFromMe(
+                        pullDownPt = pullDistancePt,
+                        flingVelocityPtPerSec = flingVelocityPtPerSec,
+                        isAtTop = gestureStartedAtTop,
+                        reduceMotion = reduceMotion,
+                    )
+                }
+            SpatialFloor.MINUS_2_ROUTINE_SOUNDS,
+            SpatialFloor.MINUS_3_PRIVACY_ACCOUNT -> {
+                val target =
+                    SpatialFloorTransitionEngine.resolveVerticalTransition(
+                        currentFloor = currentFloor,
+                        pullDistancePt = pullDistancePt,
+                        flingVelocityPtPerSec = flingVelocityPtPerSec,
+                        isAtTop = gestureStartedAtTop,
+                        isAtBottom = gestureStartedAtBottom,
+                    ) ?: return false
+                setFloor(target, 0f)
+                !reduceMotion
+            }
         }
     }
 
@@ -303,11 +330,56 @@ internal class SpatialShellCoordinator(
             return
         }
         when (SpatialFloor.fromRankClamped(currentFloor.rank + deltaRank)) {
+            SpatialFloor.MINUS_3_PRIVACY_ACCOUNT -> jumpToPrivacyAndAccount()
+            SpatialFloor.MINUS_2_ROUTINE_SOUNDS -> jumpToRoutineAndSounds()
             SpatialFloor.MINUS_1_ME -> jumpToMe(FloorMinus1SideRoom.CENTER_ME)
             SpatialFloor.ZERO_CHATS -> jumpToChats()
             SpatialFloor.PLUS_0_5_HORIZON -> unfoldToHorizon()
             SpatialFloor.PLUS_1_BROADCASTS -> if (!openBroadcasts()) unfoldToHorizon()
         }
+    }
+
+    fun jumpToRoutineAndSounds(openCustomSounds: Boolean = false) {
+        if (authTier == SpatialAuthTier.SIGNED_OUT) {
+            pendingAuxiliaryDestination = SpatialAuxiliaryDestination.GUEST_CLAIM_ACCOUNT
+            return
+        }
+        horizonSnapshot =
+            horizonSnapshot.copy(savedRiverScrollOffsetPt = horizonSnapshot.riverScrollOffsetPt)
+        openCustomSoundsOnFloor2 = openCustomSounds
+        setFloor(SpatialFloor.MINUS_2_ROUTINE_SOUNDS, 0f)
+    }
+
+    fun consumeOpenCustomSoundsOnFloor2(): Boolean = openCustomSoundsOnFloor2.also {
+        openCustomSoundsOnFloor2 = false
+    }
+
+    fun jumpToPrivacyAndAccount() {
+        if (authTier == SpatialAuthTier.SIGNED_OUT) {
+            pendingAuxiliaryDestination = SpatialAuxiliaryDestination.GUEST_CLAIM_ACCOUNT
+            return
+        }
+        horizonSnapshot =
+            horizonSnapshot.copy(savedRiverScrollOffsetPt = horizonSnapshot.riverScrollOffsetPt)
+        setFloor(SpatialFloor.MINUS_3_PRIVACY_ACCOUNT, 0f)
+    }
+
+    fun onBottomUpPullReleaseFromMe(
+        pullUpDistancePt: Int,
+        flingVelocityPtPerSec: Int,
+        isAtBottom: Boolean,
+        reduceMotion: Boolean = false,
+    ): Boolean {
+        if (
+            currentFloor != SpatialFloor.MINUS_1_ME ||
+                minus1SideRoom != FloorMinus1SideRoom.CENTER_ME ||
+                !isAtBottom ||
+                !meetsThreshold(pullUpDistancePt, -flingVelocityPtPerSec)
+        ) {
+            return false
+        }
+        jumpToRoutineAndSounds()
+        return !reduceMotion
     }
 
     fun jumpToMe(sideRoom: FloorMinus1SideRoom = FloorMinus1SideRoom.CENTER_ME) {
@@ -400,7 +472,6 @@ internal class SpatialShellCoordinator(
     }
 
     fun returnToChatsForNavigation() {
-        omnibar.dismissAtlas()
         jumpToChats()
     }
 
@@ -447,30 +518,6 @@ internal class SpatialShellCoordinator(
         if (omnibar.query != query) omnibar.updateQuery(query)
     }
 
-    fun routeAtlasDestination(destination: HorizonAtlasDestination) {
-        omnibar.dismissAtlas()
-        if (authTier == SpatialAuthTier.SIGNED_OUT) {
-            pendingAuxiliaryDestination = SpatialAuxiliaryDestination.GUEST_CLAIM_ACCOUNT
-            return
-        }
-        when (destination) {
-            HorizonAtlasDestination.ME -> jumpToMe(FloorMinus1SideRoom.CENTER_ME)
-            HorizonAtlasDestination.MIRROR -> jumpToMe(FloorMinus1SideRoom.LEADING_MIRROR)
-            HorizonAtlasDestination.ALONE_TIME -> jumpToMe(FloorMinus1SideRoom.TRAILING_ALONE_TIME)
-            HorizonAtlasDestination.BROADCASTS -> Unit.also { openBroadcasts() }
-            HorizonAtlasDestination.APP_THEMES ->
-                jumpToMe(FloorMinus1SideRoom.CENTER_ME).also { meStore.openThemePicker() }
-            HorizonAtlasDestination.GRAMMAR ->
-                pendingAuxiliaryDestination = SpatialAuxiliaryDestination.GRAMMAR
-            HorizonAtlasDestination.CUSTOM_SOUNDS ->
-                routeFullAccountDestination(SpatialAuxiliaryDestination.CUSTOM_SOUNDS)
-            HorizonAtlasDestination.ETIQUETTE ->
-                routeFullAccountDestination(SpatialAuxiliaryDestination.ETIQUETTE)
-            HorizonAtlasDestination.SHARE_TARGET ->
-                routeFullAccountDestination(SpatialAuxiliaryDestination.PLACE_RITUALS)
-        }
-    }
-
     fun routeMeDirectoryDestination(destination: MeDirectoryDestination) {
         when (destination) {
             MeDirectoryDestination.SETUP_WIZARD -> meStore.openSetupWizard()
@@ -479,15 +526,22 @@ internal class SpatialShellCoordinator(
             MeDirectoryDestination.ALONE_TIME ->
                 openMinus1SideRoom(FloorMinus1SideRoom.TRAILING_ALONE_TIME)
             MeDirectoryDestination.CUSTOM_SOUNDS ->
-                routeFullAccountDestination(SpatialAuxiliaryDestination.CUSTOM_SOUNDS)
+                if (authTier == SpatialAuthTier.FULL_ACCOUNT) {
+                    jumpToRoutineAndSounds(openCustomSounds = true)
+                } else {
+                    pendingAuxiliaryDestination = SpatialAuxiliaryDestination.GUEST_CLAIM_ACCOUNT
+                }
             MeDirectoryDestination.ROUTINE_AND_ETIQUETTE ->
-                routeFullAccountDestination(SpatialAuxiliaryDestination.ETIQUETTE)
+                if (authTier == SpatialAuthTier.FULL_ACCOUNT) {
+                    jumpToRoutineAndSounds()
+                } else {
+                    pendingAuxiliaryDestination = SpatialAuxiliaryDestination.GUEST_CLAIM_ACCOUNT
+                }
             MeDirectoryDestination.LEARNED_PHRASES ->
                 pendingAuxiliaryDestination = SpatialAuxiliaryDestination.GRAMMAR
             MeDirectoryDestination.HISTORY_BACKUP ->
                 routeFullAccountDestination(SpatialAuxiliaryDestination.BACKUP)
-            MeDirectoryDestination.DELETE_ACCOUNT ->
-                pendingAuxiliaryDestination = SpatialAuxiliaryDestination.SETTINGS
+            MeDirectoryDestination.DELETE_ACCOUNT -> jumpToPrivacyAndAccount()
         }
     }
 
@@ -583,11 +637,10 @@ internal class SpatialShellCoordinator(
     }
 
     fun handleBackPress(): Boolean {
-        if (omnibar.isAtlasOpen) {
-            omnibar.dismissAtlas()
-            return true
-        }
         return when (currentFloor) {
+            SpatialFloor.MINUS_3_PRIVACY_ACCOUNT -> jumpToRoutineAndSounds().let { true }
+            SpatialFloor.MINUS_2_ROUTINE_SOUNDS ->
+                jumpToMe(FloorMinus1SideRoom.CENTER_ME).let { true }
             SpatialFloor.MINUS_1_ME -> {
                 if (minus1SideRoom != FloorMinus1SideRoom.CENTER_ME) returnToCenterMe()
                 else jumpToChats()
@@ -609,13 +662,13 @@ internal class SpatialShellCoordinator(
         isAccountDeletion: Boolean = false,
     ) {
         clearOmnibarQuery()
-        omnibar.dismissAtlas()
         setFloor(SpatialFloor.ZERO_CHATS, 0f)
         horizonSnapshot = LivingHorizonPhysics.initial()
         horizonPanOffsetPt = 0f
         parcelSession = HorizonParcelSessionState()
         pendingOpenPeerId = null
         pendingAuxiliaryDestination = null
+        openCustomSoundsOnFloor2 = false
         focusedBroadcastSenderId = null
         dismissedRitualMomentKeys = emptySet()
         completedRitualMomentKeys = emptySet()

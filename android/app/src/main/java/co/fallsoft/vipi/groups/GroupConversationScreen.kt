@@ -3,6 +3,7 @@ package co.fallsoft.vipi.groups
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -37,11 +38,15 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.alonetime.AloneTimeSanctuaryGate
+import co.fallsoft.vipi.broadcasts.ParticipantChatHorizonPolicy
 import co.fallsoft.vipi.chat.ChatArtifactFooterOnly
 import co.fallsoft.vipi.chat.ChatArtifactModeStrip
 import co.fallsoft.vipi.chat.ChatArtifactPage
@@ -51,22 +56,22 @@ import co.fallsoft.vipi.chat.ChatInlinePlansPane
 import co.fallsoft.vipi.chat.ChatProfile
 import co.fallsoft.vipi.chat.ChatSession
 import co.fallsoft.vipi.chat.ConversationWindowInsets
-import co.fallsoft.vipi.chat.DeepImmersionTooltipCard
+import co.fallsoft.vipi.chat.DeepImmersionStuckTracker
 import co.fallsoft.vipi.chat.JumpBackAutoClearEffect
 import co.fallsoft.vipi.chat.JumpBackSource
 import co.fallsoft.vipi.chat.MessageActionDraft
 import co.fallsoft.vipi.chat.MessageReactionOverlayHostWithGrammar
 import co.fallsoft.vipi.chat.MessageReminderTarget
+import co.fallsoft.vipi.chat.WalkieAutoplayPolicy
 import co.fallsoft.vipi.chat.animateOrJumpToItem
+import co.fallsoft.vipi.chat.isEligibleForGestureTooltip
 import co.fallsoft.vipi.chat.recordTimelineViewportTop
 import co.fallsoft.vipi.chat.rememberBoundGestureDiscoveryCoach
 import co.fallsoft.vipi.chat.rememberChatArtifactCounts
-import co.fallsoft.vipi.chat.rememberDeepImmersionTooltipDismissed
+import co.fallsoft.vipi.chat.rememberDeepImmersionHeaderTooltipState
 import co.fallsoft.vipi.chat.scrollToChatArtifactPage
 import co.fallsoft.vipi.chat.toggleSavedMessageWithFeedback
 import co.fallsoft.vipi.core.suspendRunCatching
-import co.fallsoft.vipi.immersion.ChatGesturesGuideDialog
-import co.fallsoft.vipi.immersion.ChatGesturesGuideStore
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.ConversationTranslation
 import co.fallsoft.vipi.immersion.HoldEducation
@@ -81,13 +86,13 @@ import co.fallsoft.vipi.notifications.ReceivedMessageNotificationEffect
 import co.fallsoft.vipi.speech.ConversationAutoplay
 import co.fallsoft.vipi.speech.SpeechPlayback
 import co.fallsoft.vipi.speech.SpeechState
+import co.fallsoft.vipi.transport.CallAudioArbitration
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
@@ -119,7 +124,6 @@ internal fun GroupConversationScreen(
     var pagedEntries by
         remember(session, groupID) { mutableStateOf<List<Pair<String, GroupMessage>>>(emptyList()) }
     var hasOlderMessages by remember(session, groupID) { mutableStateOf(false) }
-    var loadingOlder by remember(session, groupID) { mutableStateOf(false) }
     var heldMessagesRaw by
         remember(session, groupID) { mutableStateOf<List<GroupIncoming>>(emptyList()) }
     var savedMessageIds by remember(session, groupID) { mutableStateOf<Set<UUID>>(emptySet()) }
@@ -200,6 +204,7 @@ internal fun GroupConversationScreen(
     var blockTarget by remember(groupID) { mutableStateOf<GroupMemberBlockTarget?>(null) }
     var blockBusy by remember(groupID) { mutableStateOf(false) }
     var safetyNotice by remember(groupID) { mutableStateOf<String?>(null) }
+    var composerIssue by remember(groupID) { mutableStateOf(GroupComposerIssueSnapshot()) }
     var highlight by remember(groupID) { mutableStateOf<UUID?>(null) }
     LaunchedEffect(highlight) {
         if (highlight != null) {
@@ -212,14 +217,19 @@ internal fun GroupConversationScreen(
         else group?.members?.find { it.id == id }?.name ?: savedSenderNames[id] ?: unknown
     val scope = rememberCoroutineScope()
     val list = rememberLazyListState()
+    var topBarHeightPx by remember(groupID) { mutableIntStateOf(0) }
+    var horizonCollapseTrigger by remember(groupID) { mutableIntStateOf(0) }
+    LaunchedEffect(list.isScrollInProgress) {
+        if (list.isScrollInProgress) horizonCollapseTrigger++
+    }
     val motionEnabled = rememberVipiMotionEnabled()
     var followingLatest by remember(groupID) { mutableStateOf(true) }
     var newMessagesBelow by remember(groupID) { mutableIntStateOf(0) }
     var knownMessageIds by remember(groupID) { mutableStateOf<Set<UUID>?>(null) }
     var composerFocused by remember(groupID) { mutableStateOf(false) }
-    var showGesturesGuide by remember { mutableStateOf(false) }
-    var gesturesGuideDismissed by rememberGroupGesturesGuideDismissed(session)
+    var walkieRevealHeightDp by remember(groupID) { mutableStateOf(0.dp) }
     var revealCueVisible by remember { mutableStateOf(false) }
+    val deepStuckTracker = remember(groupID) { DeepImmersionStuckTracker() }
     val holdEducation = remember(session) { HoldEducation(session.store.vault) }
     val context = LocalContext.current
     val (groupPhotoRepository, groupVoiceDrafts) = rememberGroupMediaSession(session)
@@ -292,6 +302,30 @@ internal fun GroupConversationScreen(
         if (!autoplayAllowed && audio.enabled) audio.setAutoplayEnabled(false)
         session.observe(owner) { message ->
             if (
+                WalkieAutoplayPolicy.shouldAutoplayIncomingWalkie(
+                    text = message.text,
+                    attachments = message.attachments,
+                    isOutgoing = message.sender == session.account,
+                    isForeground = foreground,
+                    isVoiceCallActive = CallAudioArbitration.isVoiceCallActive,
+                    isSanctuaryBlocked =
+                        !AloneTimeSanctuaryGate.shouldAllowIncoming(
+                            context = context,
+                            peerId = message.sender.toString(),
+                            nowMs = chat.effectiveServerNowMs,
+                        ),
+                    isMessageRequest = false,
+                    isBlocked = message.sender in chat.blockedPeers,
+                    isSilent = message.silent,
+                    messageId = message.id,
+                    playedIds = qol.playedWalkieIds.snapshot(),
+                ) && message.delivery == GroupDelivery.RECEIVED
+            ) {
+                if (qol.playedWalkieIds.markPlayed(message.id)) {
+                    qol.autoPlayVoiceMessageId = message.id
+                    qol.autoPlayVoiceTrigger++
+                }
+            } else if (
                 autoplayAllowed &&
                     GroupSafetyFilter.shouldAutoplay(message, groupID, chat.blockedPeers) &&
                     foreground
@@ -358,40 +392,15 @@ internal fun GroupConversationScreen(
                 )
         }
     }
-    LaunchedEffect(list, groupID, hasOlderMessages) {
-        snapshotFlow { list.firstVisibleItemIndex }
-            .distinctUntilChanged()
-            .collect { firstIndex ->
-                if (firstIndex <= 3 && hasOlderMessages && !loadingOlder) {
-                    val oldestCursor = pagedEntries.minOfOrNull { it.first } ?: return@collect
-                    loadingOlder = true
-                    try {
-                        val olderDesc =
-                            withContext(Dispatchers.IO) {
-                                suspendRunCatching {
-                                        session.pageMessages(
-                                            groupID,
-                                            before = oldestCursor,
-                                            limit = 50,
-                                        )
-                                    }
-                                    .getOrDefault(emptyList())
-                            }
-                        if (olderDesc.isEmpty()) {
-                            hasOlderMessages = false
-                        } else {
-                            val seen = pagedEntries.mapTo(HashSet()) { it.second.id }
-                            val olderChrono =
-                                olderDesc.asReversed().filter { seen.add(it.second.id) }
-                            pagedEntries = GroupMessage.sortedEntries(olderChrono + pagedEntries)
-                            hasOlderMessages = olderDesc.size == 50
-                        }
-                    } finally {
-                        loadingOlder = false
-                    }
-                }
-            }
-    }
+    GroupLoadOlderMessagesEffect(
+        list = list,
+        session = session,
+        groupID = groupID,
+        hasOlderMessages = hasOlderMessages,
+        readEntries = { pagedEntries },
+        onHasOlderChange = { hasOlderMessages = it },
+        onEntriesChange = { pagedEntries = it },
+    )
     val density = LocalDensity.current
     val imeInsets = WindowInsets.ime
     val imeVisible by
@@ -425,8 +434,7 @@ internal fun GroupConversationScreen(
         )
     }
     val overlayOpen =
-        showGesturesGuide ||
-            reportTarget != null ||
+        reportTarget != null ||
             blockTarget != null ||
             qol.showSearchSheet ||
             qol.showTabSplitSheet ||
@@ -453,356 +461,662 @@ internal fun GroupConversationScreen(
                 modifier = Modifier.widthIn(max = 680.dp).fillMaxSize(),
                 contentWindowInsets =
                     WindowInsets.systemBars.only(ConversationWindowInsets.scaffoldSides),
-                topBar = {
-                    GroupConversationTopBar(
-                        chat = chat,
-                        session = session,
-                        groupID = groupID,
-                        group = group,
-                        revision = revision,
+            ) { padding ->
+                val topBarHeightDp = with(density) { topBarHeightPx.toDp() }
+                val onChatPage = pagerState.currentPage == ChatArtifactPage.CHAT.index
+                val deepHeaderTooltip =
+                    rememberGroupDeepHeaderTooltip(
                         messages = messages,
-                        translation = translation,
-                        audio = audio,
-                        switcher = switcher,
+                        selfAccount = session.account,
                         source = source,
                         target = target,
-                        defaultTarget = defaultTarget,
-                        targetUsesDefault = targetUsesDefault,
-                        changeMode = changeMode,
-                        onLanguage = onLanguage,
-                        onUseDefaultLanguage = onUseDefaultLanguage,
-                        onInfo = onInfo,
-                        onOpenSearch = { qol.showSearchSheet = true },
-                        onOpenGesturesGuide = { showGesturesGuide = true },
-                        plans = qol.plans,
-                        onBack = onBack,
-                    )
-                },
-            ) { padding ->
-                Column(
+                        isActiveMember = isActiveMember,
+                        tracker = deepStuckTracker,
+                        gestures = gestures,
+                        deepModeActive = translation.mode == ImmersionMode.FULL_MESSAGES,
+                        imeVisible = imeVisible,
+                        onChatPage = onChatPage,
+                    ) {
+                        audio.stopPlayback()
+                        changeMode(ImmersionMode.NEW_WORD)
+                    }
+                val overlapTopDp =
+                    if (onChatPage) {
+                        (topBarHeightDp - ParticipantChatHorizonPolicy.TIMELINE_OVERLAP_DP.dp)
+                            .coerceAtLeast(0.dp)
+                    } else {
+                        topBarHeightDp
+                    }
+                Box(
                     Modifier.fillMaxSize()
-                        .padding(padding)
-                        .consumeWindowInsets(padding)
+                        .padding(bottom = padding.calculateBottomPadding())
+                        .consumeWindowInsets(
+                            PaddingValues(bottom = padding.calculateBottomPadding())
+                        )
                         .windowInsetsPadding(ConversationWindowInsets.horizontalContent())
                         .imePadding()
                 ) {
-                    GroupConversationStatusBanners(
-                        session = session,
-                        safetyNotice = safetyNotice,
-                        source = source,
-                        target = target,
-                        translation = translation,
-                        switcher = switcher,
+                    GroupConversationTopBarSlot(
+                        GroupTopBarSlotParams(
+                            chat,
+                            session,
+                            groupID,
+                            group,
+                            revision,
+                            messages,
+                            translation,
+                            audio,
+                            switcher,
+                            source,
+                            target,
+                            defaultTarget,
+                            targetUsesDefault,
+                            changeMode,
+                            onLanguage,
+                            onUseDefaultLanguage,
+                            onInfo,
+                            { qol.showSearchSheet = true },
+                            qol.plans,
+                            horizonCollapseTrigger,
+                            deepHeaderTooltip,
+                            { topBarHeightPx = it },
+                            onBack,
+                        )
                     )
-                    val (deepTooltipDismissed) = rememberDeepImmersionTooltipDismissed()
-                    val deepTooltipVisible =
-                        translation.mode == ImmersionMode.FULL_MESSAGES &&
-                            !deepTooltipDismissed &&
-                            !imeVisible &&
-                            pagerState.currentPage == ChatArtifactPage.CHAT.index
-                    GroupDeepImmersionTooltip(
-                        translation,
-                        audio,
-                        imeVisible,
-                        pagerState.currentPage,
-                        changeMode,
-                    )
-                    Box(
-                        Modifier.weight(1f)
-                            .fillMaxWidth()
-                            .recordTimelineViewportTop(gestures.actions)
-                    ) {
-                        ChatArtifactsHorizontalPager(
-                            pagerState = pagerState,
-                            artifactsEnabled = true,
-                            swipeEnabled = !imeVisible && !overlayOpen,
-                            motionEnabled = motionEnabled,
-                            scope = scope,
-                            chatContent = {
-                                GroupConversationTimeline(
-                                    GroupTimelineData(
-                                        session,
-                                        groupID,
-                                        group,
-                                        messages,
-                                        heldMessages,
-                                        people,
-                                        revision,
-                                        ref,
-                                        translation,
-                                        gestures,
-                                        audio,
-                                        draftActions,
-                                    ),
-                                    GroupTimelineState(
-                                        blockedPeers,
-                                        highlight,
-                                        followingLatest,
-                                        newMessagesBelow,
-                                        motionEnabled,
-                                        gesturesGuideDismissed,
-                                        composerFocused,
-                                        revealCueVisible || !foreground,
-                                        savedMessageIds,
-                                        qol.activeDigest,
-                                        qol.jumpBackAnchor,
-                                        gestureCoach = gestureCoach,
-                                        deepTooltipVisible = deepTooltipVisible,
-                                        isActiveMember = isActiveMember,
-                                    ),
-                                    GroupTimelineHost(
-                                        inputFocus,
-                                        list,
-                                        scope,
-                                        chat,
-                                        qol.plans,
-                                        groupPhotoRepository,
-                                        ::author,
-                                    ),
-                                    GroupTimelineActions(
-                                        { highlight = it },
-                                        ::updateDraftText,
-                                        onInfo,
-                                        { actionError = it },
-                                        {
-                                            followingLatest = true
-                                            newMessagesBelow = 0
-                                            qol.jumpBackAnchor = null
-                                        },
-                                        { showGesturesGuide = true },
-                                        { gesturesGuideDismissed = true },
-                                        { selected ->
-                                            reportTarget =
-                                                GroupReportTarget(
-                                                    selected.sender,
-                                                    author(selected.sender),
-                                                    selected,
-                                                )
-                                        },
-                                        { senderId, senderName ->
-                                            reportTarget =
-                                                GroupReportTarget(senderId, senderName, null)
-                                        },
-                                        { senderId, senderName ->
-                                            audio.stopPlayback()
-                                            blockTarget =
-                                                GroupMemberBlockTarget(senderId, senderName)
-                                        },
-                                    ),
-                                    GroupTimelineQolActions(
-                                        { qol.unreadDigestDismissed = true },
-                                        {
-                                            jumpBackInGroupConversation(
-                                                qol,
-                                                messages,
-                                                heldMessages.size,
-                                                list,
-                                                {
+                    Column(Modifier.fillMaxSize().padding(top = overlapTopDp).zIndex(1f)) {
+                        val deepTooltipVisible =
+                            deepHeaderTooltip.visible &&
+                                !imeVisible &&
+                                pagerState.currentPage == ChatArtifactPage.CHAT.index
+                        Box(
+                            Modifier.weight(1f)
+                                .fillMaxWidth()
+                                .recordTimelineViewportTop(gestures.actions)
+                        ) {
+                            ChatArtifactsHorizontalPager(
+                                pagerState = pagerState,
+                                artifactsEnabled = true,
+                                swipeEnabled = !imeVisible && !overlayOpen,
+                                motionEnabled = motionEnabled,
+                                scope = scope,
+                                chatContent = {
+                                    GroupConversationTimeline(
+                                        GroupTimelineData(
+                                            session,
+                                            groupID,
+                                            group,
+                                            messages,
+                                            heldMessages,
+                                            people,
+                                            revision,
+                                            ref,
+                                            translation,
+                                            gestures,
+                                            audio,
+                                            draftActions,
+                                        ),
+                                        GroupTimelineState(
+                                            blockedPeers,
+                                            highlight,
+                                            followingLatest,
+                                            newMessagesBelow,
+                                            motionEnabled,
+                                            composerFocused,
+                                            revealCueVisible || !foreground,
+                                            savedMessageIds,
+                                            qol.activeDigest,
+                                            qol.jumpBackAnchor,
+                                            gestureCoach = gestureCoach,
+                                            deepTooltipVisible = deepTooltipVisible,
+                                            isActiveMember = isActiveMember,
+                                            autoPlayVoiceMessageId = qol.autoPlayVoiceMessageId,
+                                            autoPlayVoiceTrigger = qol.autoPlayVoiceTrigger,
+                                        ),
+                                        GroupTimelineHost(
+                                            inputFocus,
+                                            list,
+                                            scope,
+                                            chat,
+                                            qol.plans,
+                                            groupPhotoRepository,
+                                            ::author,
+                                        ),
+                                        GroupTimelineActions(
+                                            { highlight = it },
+                                            ::updateDraftText,
+                                            onInfo,
+                                            { actionError = it },
+                                            {
+                                                followingLatest = true
+                                                newMessagesBelow = 0
+                                                qol.jumpBackAnchor = null
+                                            },
+                                            { selected ->
+                                                reportTarget =
+                                                    GroupReportTarget(
+                                                        selected.sender,
+                                                        author(selected.sender),
+                                                        selected,
+                                                    )
+                                            },
+                                            { senderId, senderName ->
+                                                reportTarget =
+                                                    GroupReportTarget(senderId, senderName, null)
+                                            },
+                                            { senderId, senderName ->
+                                                audio.stopPlayback()
+                                                blockTarget =
+                                                    GroupMemberBlockTarget(senderId, senderName)
+                                            },
+                                        ),
+                                        buildGroupTimelineQolActions(
+                                            GroupTimelineQolInput(
+                                                context = context,
+                                                session = session,
+                                                ref = ref,
+                                                qol = qol,
+                                                messages = messages,
+                                                heldCount = heldMessages.size,
+                                                list = list,
+                                                motionEnabled = motionEnabled,
+                                                scope = scope,
+                                                jumpFromArtifact = ::jumpFromArtifact,
+                                                onJumpLatest = {
                                                     followingLatest = true
                                                     newMessagesBelow = 0
                                                 },
-                                                { highlight = it },
-                                                motionEnabled,
-                                                scope,
+                                                onHighlight = { highlight = it },
+                                                onWalkieRevealHeightChanged = {
+                                                    walkieRevealHeightDp = it
+                                                },
                                             )
+                                        ),
+                                    )
+                                },
+                                plansContent = {
+                                    ChatInlinePlansPane(
+                                        vault = session.store.vault,
+                                        ref = ref,
+                                        revision = revision,
+                                        canCreate = isActiveMember,
+                                        plans = qol.plans,
+                                        onOpenTabSplit =
+                                            if (isActiveMember) ({ qol.showTabSplitSheet = true })
+                                            else null,
+                                    )
+                                },
+                                mediaContent = {
+                                    GroupArtifactMediaPane(
+                                        chat = chat,
+                                        session = session,
+                                        groupID = groupID,
+                                        ref = ref,
+                                        revision = revision,
+                                        blockedPeers = blockedPeers,
+                                        messages = messages,
+                                        photoRepository = groupPhotoRepository,
+                                        translation = translation,
+                                        author = ::author,
+                                        onJumpToMessage = { targetId ->
+                                            jumpFromArtifact(targetId, JumpBackSource.MEDIA_DRAWER)
                                         },
-                                        { qol.jumpBackAnchor = null },
-                                        { msg ->
-                                            toggleSavedMessageWithFeedback(
-                                                context,
-                                                session.store.vault,
-                                                ref,
-                                                msg.id,
-                                                msg.sender,
-                                                msg.text,
-                                                msg.createdAt,
-                                            ) {
-                                                session.revision++
-                                            }
-                                        },
-                                        { msg ->
-                                            qol.remindTarget =
-                                                MessageReminderTarget(
-                                                    msg.id,
-                                                    msg.sender,
-                                                    msg.text,
-                                                    msg.createdAt,
-                                                )
-                                        },
-                                        { targetId, jumpSource ->
-                                            jumpFromArtifact(targetId, jumpSource)
-                                        },
+                                    )
+                                },
+                            )
+                            GroupFloatingActionRailHost(
+                                env =
+                                    GroupFloatingActionEnv(
+                                        session = session,
+                                        safetyNotice = safetyNotice,
+                                        actionError = actionError,
+                                        composerIssue = composerIssue,
+                                        source = source,
+                                        target = target,
+                                        translation = translation,
+                                        switcher = switcher,
+                                        speech = speech,
+                                        downloadsEnabled = downloadsEnabled,
+                                        voiceHelp = voiceHelp,
+                                        warmups = warmups,
+                                        imeVisible = imeVisible,
+                                        scope = scope,
+                                        onClearSafetyNotice = { safetyNotice = null },
+                                        onClearActionError = { actionError = false },
                                     ),
-                                )
-                            },
-                            plansContent = {
-                                ChatInlinePlansPane(
-                                    vault = session.store.vault,
-                                    ref = ref,
-                                    revision = revision,
-                                    canCreate = isActiveMember,
-                                    plans = qol.plans,
-                                    onOpenTabSplit =
-                                        if (isActiveMember) ({ qol.showTabSplitSheet = true })
-                                        else null,
-                                )
-                            },
-                            mediaContent = {
-                                GroupArtifactMediaPane(
-                                    chat = chat,
-                                    session = session,
-                                    groupID = groupID,
-                                    ref = ref,
-                                    revision = revision,
-                                    blockedPeers = blockedPeers,
-                                    messages = messages,
-                                    photoRepository = groupPhotoRepository,
-                                    translation = translation,
-                                    author = ::author,
-                                    onJumpToMessage = { targetId ->
-                                        jumpFromArtifact(targetId, JumpBackSource.MEDIA_DRAWER)
-                                    },
-                                )
-                            },
-                        )
-                    }
-                    GroupReadReceiptEffects(
-                        groupID = groupID,
-                        foreground = foreground,
-                        session = session,
-                        messages = messages,
-                        list = list,
-                    )
-                    if (pagerState.currentPage == ChatArtifactPage.CHAT.index) {
-                        if (!imeVisible)
-                            ChatArtifactModeStrip(
-                                pagerState.currentPage,
-                                artifactCounts,
-                                ::selectArtifactPage,
+                                suppressed = !onChatPage,
+                                modifier =
+                                    Modifier.align(Alignment.BottomEnd)
+                                        .padding(
+                                            end = 14.dp,
+                                            bottom =
+                                                if (onChatPage) walkieRevealHeightDp + 10.dp
+                                                else 10.dp,
+                                        ),
                             )
-                        GroupConversationComposer(
-                            mediaHost =
-                                GroupComposerMediaHost(
-                                    chat,
-                                    groupPhotoRepository,
-                                    groupVoiceDrafts,
-                                ),
-                            session = session,
+                        }
+                        GroupReadReceiptEffects(
                             groupID = groupID,
-                            group = group,
+                            foreground = foreground,
+                            session = session,
                             messages = messages,
-                            translation = translation,
-                            draftActions = draftActions,
-                            text = text,
-                            onTextChange = ::updateDraftText,
-                            onClearText = ::clearDraftText,
-                            inputFocus = inputFocus,
-                            composerFocused = composerFocused,
-                            onFocusChange = { composerFocused = it },
-                            chrome =
-                                GroupComposerChromeState(
-                                    speech,
-                                    target,
-                                    downloadsEnabled,
-                                    voiceHelp,
-                                    warmups,
-                                    actionError,
-                                    notificationPrompts,
-                                    notificationPreviews,
-                                    onNotificationPermission,
-                                    {
-                                        if (audio.enabled || audio.manualMessage != null)
-                                            audio.stopPlayback()
-                                    },
-                                    { qol.showTabSplitSheet = true },
-                                    qol.plans,
-                                ),
-                            author = ::author,
-                            scope = scope,
+                            list = list,
                         )
-                        if (isActiveMember && !imeVisible)
-                            GroupWalkiePullUpOverlay(
-                                chat,
-                                session,
-                                group,
-                                groupPhotoRepository,
-                                blockedPeers,
+                        GroupConversationFooterHost(
+                            GroupConversationFooterParams(
+                                page = pagerState.currentPage,
+                                artifactCounts = artifactCounts,
+                                imeVisible = imeVisible,
+                                isActiveMember = isActiveMember,
+                                selectArtifactPage = ::selectArtifactPage,
+                                chat = chat,
+                                session = session,
+                                groupID = groupID,
+                                group = group,
+                                messages = messages,
+                                translation = translation,
+                                draftActions = draftActions,
+                                text = text,
+                                onTextChange = ::updateDraftText,
+                                onClearText = {
+                                    deepStuckTracker.recordReplySent()
+                                    clearDraftText()
+                                },
+                                inputFocus = inputFocus,
+                                composerFocused = composerFocused,
+                                onFocusChange = { composerFocused = it },
+                                groupPhotoRepository = groupPhotoRepository,
+                                groupVoiceDrafts = groupVoiceDrafts,
+                                chrome =
+                                    GroupComposerChromeState(
+                                        speech,
+                                        target,
+                                        downloadsEnabled,
+                                        voiceHelp,
+                                        warmups,
+                                        actionError,
+                                        notificationPrompts,
+                                        notificationPreviews,
+                                        onNotificationPermission,
+                                        {
+                                            if (audio.enabled || audio.manualMessage != null)
+                                                audio.stopPlayback()
+                                        },
+                                        { qol.showTabSplitSheet = true },
+                                        qol.plans,
+                                        imeVisible = imeVisible,
+                                        onIssueSnapshotChanged = { composerIssue = it },
+                                    ),
+                                author = ::author,
+                                scope = scope,
                             )
-                    } else {
-                        ChatArtifactFooterOnly(
-                            pagerState.currentPage,
-                            artifactCounts,
-                            imeVisible,
-                            ::selectArtifactPage,
                         )
                     }
                 }
             }
-            MessageReactionOverlayHostWithGrammar(gestures, speech, target, audio)
-            if (showGesturesGuide)
-                ChatGesturesGuideDialog {
-                    gesturesGuideDismissed = true
-                    val vault = session.store.vault
-                    scope.launch(Dispatchers.IO) { ChatGesturesGuideStore.dismiss(vault) }
-                    showGesturesGuide = false
-                }
-            GroupConversationQolOverlays(
-                chat = chat,
-                session = session,
-                ref = ref,
-                group = group,
-                messages = messages,
-                translation = translation,
-                qol = qol,
-                author = ::author,
-                scope = scope,
-                onError = { safetyNotice = it },
-                onSelectSearchHit = { targetId ->
-                    jumpFromArtifact(targetId, JumpBackSource.SEARCH)
-                },
-            )
-            GroupConversationSafetyDialogs(
-                chat = chat,
-                session = session,
-                group = group,
-                reportTarget = reportTarget,
-                blockTarget = blockTarget,
-                blockBusy = blockBusy,
-                onBlockBusyChange = { blockBusy = it },
-                onDismissReport = { reportTarget = null },
-                onReported = { safetyNotice = it },
-                onDismissBlock = { blockTarget = null },
-                onBlockedV1 = {
-                    audio.stopPlayback()
-                    onBack()
-                },
+            GroupConversationTrailingOverlays(
+                GroupTrailingOverlaysParams(
+                    gestures = gestures,
+                    speech = speech,
+                    target = target,
+                    audio = audio,
+                    chat = chat,
+                    session = session,
+                    ref = ref,
+                    group = group,
+                    messages = messages,
+                    translation = translation,
+                    qol = qol,
+                    author = ::author,
+                    scope = scope,
+                    onSafetyNotice = { safetyNotice = it },
+                    onSelectSearchHit = { jumpFromArtifact(it, JumpBackSource.SEARCH) },
+                    reportTarget = reportTarget,
+                    blockTarget = blockTarget,
+                    blockBusy = blockBusy,
+                    onBlockBusyChange = { blockBusy = it },
+                    onDismissReport = { reportTarget = null },
+                    onDismissBlock = { blockTarget = null },
+                    onBlockedV1 = {
+                        audio.stopPlayback()
+                        onBack()
+                    },
+                )
             )
         }
     }
 }
 
 @Composable
-private fun GroupDeepImmersionTooltip(
-    translation: ConversationTranslation,
-    audio: ConversationAutoplay,
+private fun rememberGroupDeepHeaderTooltip(
+    messages: List<GroupMessage>,
+    selfAccount: UUID,
+    source: String,
+    target: String,
+    isActiveMember: Boolean,
+    tracker: DeepImmersionStuckTracker,
+    gestures: co.fallsoft.vipi.immersion.FullMessageGestures,
+    deepModeActive: Boolean,
     imeVisible: Boolean,
-    currentPage: Int,
-    changeMode: (ImmersionMode) -> Unit,
-) {
-    val (deepTooltipDismissed, dismissDeepTooltip) = rememberDeepImmersionTooltipDismissed()
-    DeepImmersionTooltipCard(
-        visible =
-            translation.mode == ImmersionMode.FULL_MESSAGES &&
-                !deepTooltipDismissed &&
-                !imeVisible &&
-                currentPage == ChatArtifactPage.CHAT.index,
-        onSwitchToShallow = {
-            dismissDeepTooltip()
-            audio.stopPlayback()
-            changeMode(ImmersionMode.NEW_WORD)
-        },
-        onKeepDeep = dismissDeepTooltip,
+    onChatPage: Boolean,
+    onSwitchToShallow: () -> Unit,
+): co.fallsoft.vipi.chat.DeepImmersionHeaderTooltipState {
+    val hasForeign =
+        remember(messages, selfAccount, source, target, isActiveMember) {
+            isActiveMember &&
+                messages.any { msg ->
+                    isEligibleForGestureTooltip(
+                        outgoing = msg.sender == selfAccount,
+                        hasMediaOnlyPlaceholder = msg.hasMediaOnlyPlaceholder,
+                        sourceLanguage = source,
+                        targetLanguage = target,
+                        withheld = msg.delivery == GroupDelivery.WITHHELD,
+                    )
+                }
+        }
+    return rememberDeepImmersionHeaderTooltipState(
+        tracker = tracker,
+        gestures = gestures,
+        deepModeActive = deepModeActive,
+        blocked = false,
+        isMessageRequest = false,
+        compact = false,
+        hasImmersionModeAction = true,
+        hasVisibleForeignMessage = hasForeign && !imeVisible && onChatPage,
+        onSwitchToShallow = onSwitchToShallow,
     )
+}
+
+private data class GroupTopBarSlotParams(
+    val chat: ChatSession,
+    val session: GroupsSession,
+    val groupID: UUID,
+    val group: GroupSnapshot?,
+    val revision: Int,
+    val messages: List<GroupMessage>,
+    val translation: ConversationTranslation,
+    val audio: ConversationAutoplay,
+    val switcher: co.fallsoft.vipi.immersion.PracticeLanguageSwitcher,
+    val source: String,
+    val target: String,
+    val defaultTarget: String,
+    val targetUsesDefault: Boolean,
+    val changeMode: (ImmersionMode) -> Unit,
+    val onLanguage: (String) -> Unit,
+    val onUseDefaultLanguage: () -> Unit,
+    val onInfo: () -> Unit,
+    val onOpenSearch: () -> Unit,
+    val plans: co.fallsoft.vipi.chat.CollabPlanSheetState?,
+    val horizonCollapseTrigger: Int,
+    val deepImmersionTooltip: co.fallsoft.vipi.chat.DeepImmersionHeaderTooltipState?,
+    val onTopBarHeightChanged: (Int) -> Unit,
+    val onBack: () -> Unit,
+)
+
+@Composable
+private fun androidx.compose.foundation.layout.BoxScope.GroupConversationTopBarSlot(
+    p: GroupTopBarSlotParams
+) {
+    Box(Modifier.align(Alignment.TopCenter).zIndex(0f)) {
+        GroupConversationTopBar(
+            chat = p.chat,
+            session = p.session,
+            groupID = p.groupID,
+            group = p.group,
+            revision = p.revision,
+            messages = p.messages,
+            translation = p.translation,
+            audio = p.audio,
+            switcher = p.switcher,
+            language =
+                GroupTopBarLanguageState(
+                    source = p.source,
+                    target = p.target,
+                    defaultTarget = p.defaultTarget,
+                    targetUsesDefault = p.targetUsesDefault,
+                    changeMode = p.changeMode,
+                    onLanguage = p.onLanguage,
+                    onUseDefaultLanguage = p.onUseDefaultLanguage,
+                ),
+            plans = p.plans,
+            horizonCollapseTrigger = p.horizonCollapseTrigger,
+            deepImmersionTooltip = p.deepImmersionTooltip,
+            actions =
+                GroupTopBarActions(
+                    onInfo = p.onInfo,
+                    onOpenSearch = p.onOpenSearch,
+                    onTopBarHeightChanged = p.onTopBarHeightChanged,
+                    onBack = p.onBack,
+                ),
+        )
+    }
+}
+
+private data class GroupTrailingOverlaysParams(
+    val gestures: co.fallsoft.vipi.immersion.FullMessageGestures,
+    val speech: SpeechPlayback,
+    val target: String,
+    val audio: ConversationAutoplay,
+    val chat: ChatSession,
+    val session: GroupsSession,
+    val ref: ConversationRef.Group,
+    val group: GroupSnapshot?,
+    val messages: List<GroupMessage>,
+    val translation: ConversationTranslation,
+    val qol: GroupConversationQolState,
+    val author: (UUID) -> String,
+    val scope: kotlinx.coroutines.CoroutineScope,
+    val onSafetyNotice: (String?) -> Unit,
+    val onSelectSearchHit: (UUID) -> Unit,
+    val reportTarget: GroupReportTarget?,
+    val blockTarget: GroupMemberBlockTarget?,
+    val blockBusy: Boolean,
+    val onBlockBusyChange: (Boolean) -> Unit,
+    val onDismissReport: () -> Unit,
+    val onDismissBlock: () -> Unit,
+    val onBlockedV1: () -> Unit,
+)
+
+@Composable
+private fun GroupConversationTrailingOverlays(params: GroupTrailingOverlaysParams) {
+    MessageReactionOverlayHostWithGrammar(
+        params.gestures,
+        params.speech,
+        params.target,
+        params.audio,
+    )
+    GroupConversationQolOverlays(
+        chat = params.chat,
+        session = params.session,
+        ref = params.ref,
+        group = params.group,
+        messages = params.messages,
+        translation = params.translation,
+        qol = params.qol,
+        author = params.author,
+        scope = params.scope,
+        onError = params.onSafetyNotice,
+        onSelectSearchHit = params.onSelectSearchHit,
+    )
+    GroupConversationSafetyDialogs(
+        chat = params.chat,
+        session = params.session,
+        group = params.group,
+        reportTarget = params.reportTarget,
+        blockTarget = params.blockTarget,
+        blockBusy = params.blockBusy,
+        onBlockBusyChange = params.onBlockBusyChange,
+        onDismissReport = params.onDismissReport,
+        onReported = params.onSafetyNotice,
+        onDismissBlock = params.onDismissBlock,
+        onBlockedV1 = params.onBlockedV1,
+    )
+}
+
+private data class GroupTimelineQolInput(
+    val context: android.content.Context,
+    val session: GroupsSession,
+    val ref: ConversationRef.Group,
+    val qol: GroupConversationQolState,
+    val messages: List<GroupMessage>,
+    val heldCount: Int,
+    val list: androidx.compose.foundation.lazy.LazyListState,
+    val motionEnabled: Boolean,
+    val scope: kotlinx.coroutines.CoroutineScope,
+    val jumpFromArtifact: (UUID, JumpBackSource) -> Unit,
+    val onJumpLatest: () -> Unit,
+    val onHighlight: (UUID?) -> Unit,
+    val onWalkieRevealHeightChanged: (Dp) -> Unit = {},
+)
+
+private fun buildGroupTimelineQolActions(input: GroupTimelineQolInput): GroupTimelineQolActions =
+    GroupTimelineQolActions(
+        { input.qol.unreadDigestDismissed = true },
+        {
+            jumpBackInGroupConversation(
+                input.qol,
+                input.messages,
+                input.heldCount,
+                input.list,
+                input.onJumpLatest,
+                input.onHighlight,
+                input.motionEnabled,
+                input.scope,
+            )
+        },
+        { input.qol.jumpBackAnchor = null },
+        { msg ->
+            toggleSavedMessageWithFeedback(
+                input.context,
+                input.session.store.vault,
+                input.ref,
+                msg.id,
+                msg.sender,
+                msg.text,
+                msg.createdAt,
+            ) {
+                input.session.revision++
+            }
+        },
+        { msg ->
+            input.qol.remindTarget =
+                MessageReminderTarget(msg.id, msg.sender, msg.text, msg.createdAt)
+        },
+        input.jumpFromArtifact,
+        { input.qol.consumeAutoPlay(it) },
+        input.onWalkieRevealHeightChanged,
+    )
+
+private data class GroupConversationFooterParams(
+    val page: Int,
+    val artifactCounts: co.fallsoft.vipi.chat.ChatArtifactCounts,
+    val imeVisible: Boolean,
+    val isActiveMember: Boolean,
+    val selectArtifactPage: (ChatArtifactPage) -> Unit,
+    val chat: ChatSession,
+    val session: GroupsSession,
+    val groupID: UUID,
+    val group: GroupSnapshot?,
+    val messages: List<GroupMessage>,
+    val translation: ConversationTranslation,
+    val draftActions: MessageActionDraft,
+    val text: String,
+    val onTextChange: (String) -> Unit,
+    val onClearText: () -> Unit,
+    val inputFocus: FocusRequester,
+    val composerFocused: Boolean,
+    val onFocusChange: (Boolean) -> Unit,
+    val groupPhotoRepository: AttachmentRepository,
+    val groupVoiceDrafts: VoiceDrafts,
+    val chrome: GroupComposerChromeState,
+    val author: (UUID) -> String,
+    val scope: kotlinx.coroutines.CoroutineScope,
+)
+
+@Composable
+private fun GroupConversationFooterHost(params: GroupConversationFooterParams) {
+    if (params.page == ChatArtifactPage.CHAT.index) {
+        if (!params.imeVisible) {
+            ChatArtifactModeStrip(params.page, params.artifactCounts, params.selectArtifactPage)
+        }
+        GroupConversationComposer(
+            mediaHost =
+                GroupComposerMediaHost(
+                    params.chat,
+                    params.groupPhotoRepository,
+                    params.groupVoiceDrafts,
+                ),
+            session = params.session,
+            groupID = params.groupID,
+            group = params.group,
+            messages = params.messages,
+            translation = params.translation,
+            draftActions = params.draftActions,
+            text = params.text,
+            onTextChange = params.onTextChange,
+            onClearText = params.onClearText,
+            inputFocus = params.inputFocus,
+            composerFocused = params.composerFocused,
+            onFocusChange = params.onFocusChange,
+            chrome = params.chrome,
+            author = params.author,
+            scope = params.scope,
+        )
+    } else {
+        ChatArtifactFooterOnly(
+            params.page,
+            params.artifactCounts,
+            params.imeVisible,
+            params.selectArtifactPage,
+        )
+    }
+}
+
+@Composable
+private fun GroupLoadOlderMessagesEffect(
+    list: androidx.compose.foundation.lazy.LazyListState,
+    session: GroupsSession,
+    groupID: UUID,
+    hasOlderMessages: Boolean,
+    readEntries: () -> List<Pair<String, GroupMessage>>,
+    onHasOlderChange: (Boolean) -> Unit,
+    onEntriesChange: (List<Pair<String, GroupMessage>>) -> Unit,
+) {
+    var loadingOlder by remember(session, groupID) { mutableStateOf(false) }
+    LaunchedEffect(list, groupID, hasOlderMessages) {
+        snapshotFlow { list.firstVisibleItemIndex }
+            .distinctUntilChanged()
+            .collect { firstIndex ->
+                if (firstIndex <= 3 && hasOlderMessages && !loadingOlder) {
+                    val current = readEntries()
+                    val oldestCursor = current.minOfOrNull { it.first } ?: return@collect
+                    loadingOlder = true
+                    try {
+                        val olderDesc =
+                            withContext(Dispatchers.IO) {
+                                suspendRunCatching {
+                                        session.pageMessages(
+                                            groupID,
+                                            before = oldestCursor,
+                                            limit = 50,
+                                        )
+                                    }
+                                    .getOrDefault(emptyList())
+                            }
+                        if (olderDesc.isEmpty()) {
+                            onHasOlderChange(false)
+                        } else {
+                            val seen = current.mapTo(HashSet()) { it.second.id }
+                            val olderChrono =
+                                olderDesc.asReversed().filter { seen.add(it.second.id) }
+                            onEntriesChange(GroupMessage.sortedEntries(olderChrono + current))
+                            onHasOlderChange(olderDesc.size == 50)
+                        }
+                    } finally {
+                        loadingOlder = false
+                    }
+                }
+            }
+    }
 }
 
 @Composable

@@ -99,6 +99,10 @@ data class LivingHorizonUiState(
     val sessionSeed: Long = 0L,
     val fixedHeightPt: Float? = null,
     val enableWrapAroundPan: Boolean = true,
+    val showDiegeticRitualObject: Boolean = true,
+    val diegeticRitualLit: Boolean = false,
+    val diegeticRitualPublished: Boolean = false,
+    val diegeticRitualTopInsetPt: Float = 0f,
 )
 
 /** User interaction callbacks emitted by the Floor `+0.5` Living Horizon canvas. */
@@ -112,6 +116,7 @@ data class LivingHorizonActions(
     val onToggleHorizonStage: () -> Unit = {},
     val onCanvasTapped: (() -> Unit)? = null,
     val onLampTapped: (() -> Unit)? = null,
+    val onDiegeticRitualTapped: ((DiegeticRitualActivation) -> Unit)? = null,
     val onPanOffsetChanged: ((Float) -> Unit)? = null,
     val parcelActions: HorizonParcelActions = HorizonParcelActions(),
 )
@@ -710,6 +715,10 @@ private fun HorizonBackdropCanvas(
                         layout = layout,
                         ripplePhase = ripplePhase,
                         activeRitualWindow = state.activeRitualWindow,
+                        timezoneStops = model.effectiveTimezoneStops,
+                        localMinuteOfDay = state.localMinuteOfDay,
+                        panOffsetPt = model.effectivePanOffsetPt,
+                        worldCircumferencePt = model.foregroundPlan.worldCircumferencePt,
                     )
                     layout.wayfinderShimmer?.let {
                         drawWayfinderShimmer(
@@ -994,12 +1003,13 @@ private fun HorizonInteractiveOverlayLayer(
 ) {
     val density = LocalDensity.current
     HorizonInteractiveLampNode(
-        layout = layout,
-        activeRitualWindow = state.activeRitualWindow,
-        canvasWindowTopPxProvider = canvasWindowTopPxProvider,
-        onRoutineAdjusted = actions.onRoutineAdjusted,
-        onLampTapped = actions.onLampTapped,
+        layout,
+        state.activeRitualWindow,
+        canvasWindowTopPxProvider,
+        actions.onRoutineAdjusted,
+        actions.onLampTapped,
     )
+    HorizonDiegeticRitualSlot(state, layout, actions, reduceMotion, ripplePhaseProvider)
 
     alignedPeerOrbs.forEach { orb ->
         HorizonPromenadeFriendHitNode(

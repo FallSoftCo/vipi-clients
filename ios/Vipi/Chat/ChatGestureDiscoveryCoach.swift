@@ -275,9 +275,8 @@ struct TooltipBubbleShape: Shape {
     }
 }
 
-/// High-contrast pointer-caret tooltip physically anchored directly beneath the latest foreign
-/// message bubble. Teaches one gesture at a time (`1 of 3` -> `2 of 3` -> `3 of 3`), never overlaps
-/// `DeepImmersionTooltipCard`, and permanently disappears the moment each gesture is performed.
+/// Crisp, lightweight, purely tap-reactive pointer-caret tooltip physically anchored directly
+/// beneath the latest foreign message bubble. Zero extra buttons or step pills: tapping dismisses.
 struct AnchoredGestureTooltip: View {
     let coach: GestureDiscoveryCoach
     let reading: ChatReadingState
@@ -285,19 +284,15 @@ struct AnchoredGestureTooltip: View {
     let nativeLanguageCode: String
     let composing: Bool
     let voiceActive: Bool
-    let onOpenGuide: () -> Void
+    var suppressedByHeaderTooltip: Bool = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.layoutDirection) private var layoutDirection
     @State private var owner = UUID()
-    @State private var measuredWidth: CGFloat = 312
-
-    private var tooltipVisible: Bool {
-        mode == .fullMessages && !coach.deepImmersionTooltipDismissed
-    }
+    @State private var measuredWidth: CGFloat = 296
 
     private var activeStep: GestureDiscoveryCoachStore.Step? {
-        guard !tooltipVisible, !composing, !voiceActive, !reading.revealing else {
+        guard !suppressedByHeaderTooltip, !composing, !voiceActive, !reading.revealing else {
             return nil
         }
         return coach.currentStep
@@ -310,28 +305,25 @@ struct AnchoredGestureTooltip: View {
 
     private func content(
         for step: GestureDiscoveryCoachStore.Step
-    ) -> (symbol: String, headline: String, body: String, progress: String) {
+    ) -> (symbol: String, headline: String, body: String) {
         switch step {
         case .tapToHear:
             return (
                 "speaker.wave.2.fill",
                 String(localized: "Tap to hear aloud"),
-                String(localized: "Tap this message to hear natural pronunciation."),
-                String(localized: "1/3")
+                String(localized: "Tap this message to hear natural pronunciation.")
             )
         case .holdToReveal:
             return (
                 "hand.point.up.left.fill",
                 String(localized: "Hold anywhere to peek in \(nativeLanguageName)"),
-                String(localized: "Press and hold anywhere on screen — no need to aim."),
-                String(localized: "2/3")
+                String(localized: "Press and hold anywhere on screen.")
             )
         case .pinchForGrammar:
             return (
                 "arrow.up.left.and.arrow.down.right",
                 String(localized: "Pinch with 2 fingers for grammar"),
-                String(localized: "Spread 2 fingers on a message for instant sentence anatomy."),
-                String(localized: "3/3")
+                String(localized: "Spread 2 fingers on a message for sentence notes.")
             )
         }
     }
@@ -346,86 +338,46 @@ struct AnchoredGestureTooltip: View {
                 let copy = content(for: step)
                 let bubbleShape = TooltipBubbleShape(caretEdge: .top, caretX: caretOffset)
                 HStack(spacing: 0) {
-                    VStack(alignment: .leading, spacing: 10) {
-                        HStack(alignment: .top, spacing: 10) {
+                    Button {
+                        VipiHaptics.selectionChanged()
+                        withVipiAnimation(VipiMotion.exitFast, reduceMotion: reduceMotion) {
+                            coach.dismiss()
+                        }
+                    } label: {
+                        HStack(alignment: .center, spacing: 10) {
                             Image(systemName: copy.symbol)
-                                .font(.system(size: 15, weight: .bold))
+                                .font(.system(size: 14, weight: .bold))
                                 .foregroundStyle(VipiDesign.ink)
-                                .frame(width: 32, height: 32)
+                                .frame(width: 28, height: 28)
                                 .background(VipiDesign.canvas, in: Circle())
                                 .accessibilityHidden(true)
 
-                            VStack(alignment: .leading, spacing: 3) {
-                                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                                    Text(copy.headline)
-                                        .font(.system(size: 15.5, weight: .bold))
-                                        .foregroundStyle(VipiDesign.canvas)
-                                        .fixedSize(horizontal: false, vertical: true)
-                                        .accessibilityAddTraits(.isHeader)
-                                    Spacer(minLength: 4)
-                                    Text(copy.progress)
-                                        .font(.caption2.weight(.bold))
-                                        .foregroundStyle(VipiDesign.canvas.opacity(0.72))
-                                        .monospacedDigit()
-                                }
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(copy.headline)
+                                    .font(.system(size: 14.5, weight: .bold))
+                                    .foregroundStyle(VipiDesign.canvas)
+                                    .fixedSize(horizontal: false, vertical: true)
                                 Text(copy.body)
-                                    .font(.system(size: 13.5, weight: .regular))
+                                    .font(.system(size: 12.5, weight: .regular))
                                     .foregroundStyle(VipiDesign.canvas.opacity(0.86))
                                     .fixedSize(horizontal: false, vertical: true)
                             }
                         }
-
-                        HStack(spacing: 10) {
-                            Button {
-                                VipiHaptics.selectionChanged()
-                                withVipiAnimation(VipiMotion.exitFast, reduceMotion: reduceMotion) {
-                                    coach.dismiss()
-                                }
-                            } label: {
-                                Text("Got it")
-                                    .font(.system(size: 13.5, weight: .bold))
-                                    .foregroundStyle(VipiDesign.ink)
-                                    .padding(.horizontal, 14)
-                                    .frame(minHeight: 36)
-                                    .background(VipiDesign.canvas, in: Capsule())
-                                    .contentShape(Capsule())
-                            }
-                            .buttonStyle(VipiPressStyle())
-                            .accessibilityIdentifier("gesture-coach-dismiss-button")
-
-                            Button {
-                                VipiHaptics.selectionChanged()
-                                onOpenGuide()
-                            } label: {
-                                Text("All gestures")
-                                    .font(.system(size: 13.5, weight: .semibold))
-                                    .foregroundStyle(VipiDesign.canvas)
-                                    .padding(.horizontal, 12)
-                                    .frame(minHeight: 36)
-                                    .background(VipiDesign.canvas.opacity(0.14), in: Capsule())
-                                    .overlay(
-                                        Capsule().strokeBorder(VipiDesign.canvas.opacity(0.28), lineWidth: 1)
-                                    )
-                                    .contentShape(Capsule())
-                            }
-                            .buttonStyle(VipiPressStyle())
-                            .accessibilityIdentifier("gesture-coach-guide-button")
-
-                            Spacer(minLength: 0)
+                        .padding(.horizontal, 13)
+                        .padding(.top, 20)
+                        .padding(.bottom, 11)
+                        .frame(maxWidth: 296, alignment: .leading)
+                        .background {
+                            bubbleShape
+                                .fill(VipiDesign.ink)
+                                .shadow(color: Color.black.opacity(0.22), radius: 12, y: 4)
                         }
+                        .overlay(
+                            bubbleShape.stroke(VipiDesign.highlight.opacity(0.7), lineWidth: 1.1)
+                        )
+                        .contentShape(bubbleShape)
                     }
-                    .padding(.horizontal, 14)
-                    .padding(.top, 22)
-                    .padding(.bottom, 13)
-                    .frame(maxWidth: 312, alignment: .leading)
-                    .background {
-                        bubbleShape
-                            .fill(VipiDesign.ink)
-                            .shadow(color: Color.black.opacity(0.24), radius: 14, y: 5)
-                    }
-                    .overlay(
-                        bubbleShape.stroke(VipiDesign.highlight.opacity(0.7), lineWidth: 1.25)
-                    )
+                    .buttonStyle(VipiPressStyle())
                     .onGeometryChange(for: CGFloat.self) {
                         $0.size.width
                     } action: {
@@ -439,7 +391,7 @@ struct AnchoredGestureTooltip: View {
                     .onDisappear {
                         reading.removeHintFrame(owner: owner)
                     }
-                    .accessibilityElement(children: .contain)
+                    .accessibilityHint(Text("Tap to dismiss"))
                     .accessibilityIdentifier("gesture-coach-tooltip")
                     Spacer(minLength: 0)
                 }

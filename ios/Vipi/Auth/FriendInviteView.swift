@@ -279,7 +279,12 @@ struct FriendInviteView: View {
                         }
                     }
                 } footer: {
-                    Text("Phone contacts stay on this device. Vipi saves your Vipi friends separately.")
+                    VipiBrandText(
+                        "Phone contacts stay on this device. Vipi saves your Vipi friends separately.",
+                        font: .footnote,
+                        baseFontSize: 13,
+                        foregroundColor: VipiDesign.secondary
+                    )
                 }
             }
             .navigationTitle("Invite a friend").navigationBarTitleDisplayMode(.inline)
@@ -306,7 +311,7 @@ struct FriendInviteView: View {
                                     Capsule().fill(VipiDesign.surface)
                                 )
                                 .accessibilityLabel("FallSoft’s privacy mark")
-                            Text(
+                            VipiBrandText(
                                 "Vipi doesn’t keep or share your address book. Choose someone on this phone to invite by text or email. You decide whether to send."
                             )
                             Link("Privacy Policy", destination: PrivacyPromiseView.policy)

@@ -35,7 +35,7 @@ struct ChatItem: Identifiable, Sendable {
         "Photo", "Foto", "Fotografia", "Bild", "写真", "사진", "照片", "相片", "صورة", "Picha"
     ]
     static let videoTitles: Set<String> = [
-        "Video", "Vídeo", "Vidéo", "ビデオ", "동영상", "视频", "影片", "فيديو"
+        "Video", "Video circle", "Vídeo", "Vidéo", "ビデオ", "동영상", "视频", "影片", "فيديو"
     ]
     static func isVoiceOnlyPlaceholder(text: String, attachments: [AttachmentManifest]?) -> Bool {
         guard let items = attachments, items.count == 1 else { return false }
@@ -50,7 +50,8 @@ struct ChatItem: Identifiable, Sendable {
     }
     static func isVideoOnlyPlaceholder(text: String, attachments: [AttachmentManifest]?) -> Bool {
         guard let items = attachments, !items.isEmpty else { return false }
-        return items.allSatisfy { $0.kind == .video } && videoTitles.contains(text)
+        return items.allSatisfy { $0.kind == .video }
+            && (videoTitles.contains(text) || text == String(localized: "Video circle"))
     }
     static func isFileOnlyPlaceholder(text: String, attachments: [AttachmentManifest]?) -> Bool {
         guard let items = attachments, !items.isEmpty, items.allSatisfy({ $0.kind == .file }) else {

@@ -28,7 +28,6 @@ import co.fallsoft.vipi.immersion.ConversationTranslation
 import co.fallsoft.vipi.immersion.FullMessageGestures
 import co.fallsoft.vipi.immersion.GrammarZoomInlineSection
 import co.fallsoft.vipi.immersion.registerBubblePlayback
-import co.fallsoft.vipi.media.AttachmentKind
 import co.fallsoft.vipi.media.AttachmentRepository
 import co.fallsoft.vipi.media.mediaLabel
 import co.fallsoft.vipi.speech.ConversationAutoplay
@@ -71,6 +70,7 @@ internal data class FriendRowActions(
     val onToggleSave: ((ChatItem) -> Unit)? = null,
     val onRemindMe: ((ChatItem) -> Unit)? = null,
     val onVoiceNoteCompleted: ((UUID) -> Unit)? = null,
+    val onVoiceAutoPlayConsumed: ((UUID) -> Unit)? = null,
     val onReportMessage: (ChatItem) -> Unit,
     val onJumpToQuote: (ChatItem) -> Unit,
     val onOpenSecurityNumber: () -> Unit = {},
@@ -111,6 +111,7 @@ internal fun FriendConversationRow(
     val onToggleSave = actions.onToggleSave
     val onRemindMe = actions.onRemindMe
     val onVoiceNoteCompleted = actions.onVoiceNoteCompleted
+    val onVoiceAutoPlayConsumed = actions.onVoiceAutoPlayConsumed
     val onReportMessage = actions.onReportMessage
     val onJumpToQuote = actions.onJumpToQuote
     val onOpenSecurityNumber = actions.onOpenSecurityNumber
@@ -123,12 +124,23 @@ internal fun FriendConversationRow(
             val sender = if (item.outgoing) requireNotNull(chat.profile).id else peer
             var menu by remember(item.id) { mutableStateOf(false) }
             var voiceElapsedMs by remember(item.id) { mutableLongStateOf(0L) }
+            var voiceCaptionText by remember(item.id) { mutableStateOf<String?>(null) }
+            var voiceCaptionRenderId by remember(item.id) { mutableStateOf<String?>(null) }
             val bypassImmersionForCallMe = shouldBypassImmersionForCallMe(item.features)
+            val effectiveGrammarText =
+                if (item.hasMediaOnlyPlaceholder && !voiceCaptionText.isNullOrBlank()) {
+                    voiceCaptionText.orEmpty()
+                } else item.text
+            val effectiveGrammarRenderId =
+                if (item.hasMediaOnlyPlaceholder && !voiceCaptionRenderId.isNullOrBlank()) {
+                    voiceCaptionRenderId.orEmpty()
+                } else item.id.toString()
             gestures.actions.RegisterGrammarTarget(
                 item.id.toString(),
-                !isMessageRequest && !bypassImmersionForCallMe,
-                item.text,
+                !isMessageRequest && !bypassImmersionForCallMe && effectiveGrammarText.isNotBlank(),
+                effectiveGrammarText,
                 translation,
+                renderId = effectiveGrammarRenderId,
                 fallbackLanguage = chat.targetLanguage(conversation),
             )
             val reactions =
@@ -203,7 +215,12 @@ internal fun FriendConversationRow(
                             }
                         },
                     ) {
-                        ChatMessageMetadata(item, locale, saved = saved) {
+                        ChatMessageMetadata(
+                            item,
+                            locale,
+                            saved = saved,
+                            hasSideErrorIndicator = true,
+                        ) {
                             scope.launch { chat.retryOutgoingMessage(peer, item) }
                         }
                     }
@@ -220,7 +237,7 @@ internal fun FriendConversationRow(
             }
             val msgId = item.id.toString()
             val grammarEnabled =
-                !isMessageRequest && !bypassImmersionForCallMe && item.text.isNotBlank()
+                !isMessageRequest && !bypassImmersionForCallMe && effectiveGrammarText.isNotBlank()
             val inlineGrammarOpen =
                 grammarEnabled && gestures.actions.inlineGrammarMessageId == msgId
             val grammarA11yLabel = stringResource(R.string.grammar_menu_action)
@@ -231,6 +248,8 @@ internal fun FriendConversationRow(
                         else gestures.actions.openInlineGrammar(msgId)
                     }
                 } else null
+            val showSideError =
+                item.outgoing && item.state in setOf("failed", "expired", "cancelled")
             ConversationMessageRow(
                 item.outgoing,
                 bubbleModifier =
@@ -251,8 +270,7 @@ internal fun FriendConversationRow(
                         )
                         .testTag("message-row-${item.id}"),
                 bubblePinchModifier = Modifier,
-                highlighted = highlighted,
-                spotlight = spotlight,
+                flags = MessageRowFlags(highlighted = highlighted, spotlight = spotlight),
                 cornerOverlayModifier =
                     if (isMessageRequest) Modifier
                     else
@@ -289,6 +307,19 @@ internal fun FriendConversationRow(
                                         gestures.actions,
                                         "hint:$msgId",
                                     ),
+                            )
+                        }
+                    } else null,
+                sideErrorIndicator =
+                    if (showSideError) {
+                        {
+                            FailedSendStatusIndicator(
+                                state = item.state,
+                                identifier = "message-meta-${item.id}",
+                                onRetry =
+                                    if (item.state == "failed") {
+                                        { scope.launch { chat.retryOutgoingMessage(peer, item) } }
+                                    } else null,
                             )
                         }
                     } else null,
@@ -455,18 +486,53 @@ internal fun FriendConversationRow(
                                     },
                                     onAcceptRequest = onAcceptRequest,
                                     onVoiceNoteCompleted = onVoiceNoteCompleted,
+                                    onVoiceAutoPlayConsumed = onVoiceAutoPlayConsumed,
                                     onPlaybackPositionChanged = { voiceElapsedMs = it },
                                     onSplitReceipt = if (!blocked) onSplitReceipt else null,
                                     onError = onError,
                                 ),
+                            voiceCaptionContent =
+                                if (photoRepository != null && !isMessageRequest && mediaEnabled) {
+                                    { voiceAttachment ->
+                                        VipiVoiceNoteCaptionHost(
+                                            spec =
+                                                VoiceCaptionHostSpec(
+                                                    cacheOwnerKey = Triple(chat, photoOwner, peer),
+                                                    attachment = voiceAttachment,
+                                                    vault = chat.streakVault,
+                                                    outgoing = item.outgoing,
+                                                    elapsedMs = voiceElapsedMs,
+                                                    practiceLanguage =
+                                                        translation?.target
+                                                            ?: chat.targetLanguage(conversation),
+                                                    nativeLanguage = translation?.source ?: "en",
+                                                    translation = translation,
+                                                    globalShowingMeaning = gestures.meaning,
+                                                    isTrusted = {
+                                                        !isMessageRequest &&
+                                                            chat.isTrustedLive(peer)
+                                                    },
+                                                    gestures = gestures,
+                                                    audio = audio,
+                                                    accessibilityContext = accessible,
+                                                ),
+                                            onCaptionResolved = { text, renderId ->
+                                                voiceCaptionText = text
+                                                voiceCaptionRenderId = renderId
+                                            },
+                                        ) {
+                                            chat.openMedia(peer, voiceAttachment, photoRepository)
+                                        }
+                                    }
+                                } else null,
                         )
                         if (inlineGrammarOpen) {
                             val inlineTarget =
                                 buildGrammarSheetTarget(
                                     messageId = msgId,
-                                    text = item.text,
+                                    text = effectiveGrammarText,
                                     translationState = translation,
-                                    renderId = msgId,
+                                    renderId = effectiveGrammarRenderId,
                                     fallbackLanguage = chat.targetLanguage(conversation),
                                 )
                             GrammarZoomInlineSection(
@@ -511,33 +577,6 @@ internal fun FriendConversationRow(
                     },
                 )
             }
-            val activeVoiceAttachment =
-                if (
-                    photoRepository != null &&
-                        !isMessageRequest &&
-                        chat.ready &&
-                        !blocked &&
-                        peer !in chat.peersNeedingRecovery &&
-                        !chat.needsReauthentication
-                ) {
-                    item.attachments.firstOrNull { it.kind == AttachmentKind.VOICE }
-                } else null
-            if (activeVoiceAttachment != null && photoRepository != null) {
-                VipiVoiceNoteCaptionHost(
-                    cacheOwnerKey = Triple(chat, photoOwner, peer),
-                    attachment = activeVoiceAttachment,
-                    vault = chat.streakVault,
-                    outgoing = item.outgoing,
-                    elapsedMs = voiceElapsedMs,
-                    practiceLanguage = translation?.target ?: chat.targetLanguage(conversation),
-                    nativeLanguage = translation?.source ?: "en",
-                    translation = translation,
-                    globalShowingMeaning = gestures.meaning,
-                    isTrusted = { !isMessageRequest && chat.isTrustedLive(peer) },
-                ) {
-                    chat.openMedia(peer, activeVoiceAttachment, photoRepository)
-                }
-            }
             val tooltipHost = LocalDirectGestureTooltipHost.current
             if (tooltipHost != null && tooltipHost.targetMessageId == item.id) {
                 AnchoredGestureTooltip(
@@ -547,7 +586,6 @@ internal fun FriendConversationRow(
                     deepTooltipVisible = tooltipHost.deepTooltipVisible,
                     composing = tooltipHost.composing,
                     voiceActive = tooltipHost.voiceActive,
-                    onOpenGuide = tooltipHost.onOpenGuide,
                     outgoing = item.outgoing,
                 )
             }

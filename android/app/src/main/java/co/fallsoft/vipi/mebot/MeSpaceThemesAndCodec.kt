@@ -6,7 +6,9 @@ import androidx.compose.ui.graphics.lerp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.etiquette.ContactEtiquetteOverride
 import co.fallsoft.vipi.etiquette.RoutineWindowKind
+import co.fallsoft.vipi.ui.ConversationWallpaper
 import co.fallsoft.vipi.ui.VipiPalette
+import co.fallsoft.vipi.ui.VipiThemeId
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -114,6 +116,28 @@ enum class MeSpaceAppTheme(
                 sunOrbArgb = 0xFFD95B5B,
             ),
     ),
+    STUDIO_LINEN(
+        wireId = "studio_linen",
+        titleRes = R.string.me_theme_studio_linen,
+        isDark = false,
+        canvasArgb = 0xFFF8F3EA,
+        surfaceArgb = 0xFFFFFCF6,
+        accentSwatchArgb = 0xFF445747,
+        actionFillArgb = 0xFF445747,
+        onActionArgb = 0xFFFBF8F2,
+        inkArgb = 0xFF2B2520,
+        secondaryInkArgb = 0xFF5B5249,
+        botCardArgb = 0xFFECE4D6,
+        noteBubbleArgb = 0xFFDCE4D9,
+        separatorArgb = 0xFFDCD2C2,
+        horizonSky =
+            HorizonWatercolorPalette(
+                skyTopArgb = 0xFFE7DEC9,
+                skyMidArgb = 0xFFF2ECE0,
+                skyHorizonArgb = 0xFFF8F3EA,
+                sunOrbArgb = 0xFFC4A874,
+            ),
+    ),
     WARM_ESPRESSO(
         wireId = "warm_espresso",
         titleRes = R.string.me_theme_warm_espresso,
@@ -134,6 +158,28 @@ enum class MeSpaceAppTheme(
                 skyMidArgb = 0xFF3B2B2D,
                 skyHorizonArgb = 0xFF1E1916,
                 sunOrbArgb = 0xFFF2B880,
+            ),
+    ),
+    BOTANICAL_MATCHA(
+        wireId = "botanical_matcha",
+        titleRes = R.string.me_theme_botanical_matcha,
+        isDark = false,
+        canvasArgb = 0xFFF3F6EE,
+        surfaceArgb = 0xFFFAFDF7,
+        accentSwatchArgb = 0xFF2E572D,
+        actionFillArgb = 0xFF2E572D,
+        onActionArgb = 0xFFF5FAF2,
+        inkArgb = 0xFF1F2B1D,
+        secondaryInkArgb = 0xFF465842,
+        botCardArgb = 0xFFE1E8D8,
+        noteBubbleArgb = 0xFFC6D8BC,
+        separatorArgb = 0xFFCFDBC5,
+        horizonSky =
+            HorizonWatercolorPalette(
+                skyTopArgb = 0xFFD4E4C8,
+                skyMidArgb = 0xFFE6EEDC,
+                skyHorizonArgb = 0xFFF3F6EE,
+                sunOrbArgb = 0xFF83A87A,
             ),
     ),
     CEDAR_DUSK(
@@ -180,6 +226,14 @@ enum class MeSpaceAppTheme(
                 sunOrbArgb = 0xFFD95B5B,
             ),
     );
+
+    /** Paired full-spectrum conversation theme ID (light + dark + waveform tokens). */
+    internal val themeId: VipiThemeId
+        get() = VipiThemeId.fromWire(wireId)
+
+    /** Paired default illustrated wallpaper applied automatically when this theme is chosen. */
+    internal val defaultWallpaper: ConversationWallpaper
+        get() = themeId.defaultWallpaper
 
     fun resolveColors(sanctuaryDesaturated: Boolean = false): MeThemeResolvedColors {
         val baseCanvas = Color(canvasArgb)
@@ -259,8 +313,10 @@ enum class MeSpaceAppTheme(
     }
 
     companion object {
-        fun fromWire(raw: String?): MeSpaceAppTheme =
-            entries.firstOrNull { it.wireId == raw } ?: GUAVA_CREAM
+        fun fromWire(raw: String?): MeSpaceAppTheme = fromThemeId(VipiThemeId.fromWire(raw))
+
+        internal fun fromThemeId(id: VipiThemeId): MeSpaceAppTheme =
+            entries.firstOrNull { it.wireId == id.wireId } ?: GUAVA_CREAM
     }
 }
 
@@ -316,6 +372,25 @@ enum class MeDirectoryDestination(val wire: String) {
 internal object MeThemeCommandParser {
     private val commandVerbs = setOf("theme", "switch", "set", "use", "palette", "apply")
 
+    private val themeKeywords: List<Pair<List<String>, MeSpaceAppTheme>> =
+        listOf(
+            listOf("guava", "mambo") to MeSpaceAppTheme.GUAVA_CREAM,
+            listOf("linen", "studio") to MeSpaceAppTheme.STUDIO_LINEN,
+            listOf("espresso", "terracotta", "sunset") to MeSpaceAppTheme.WARM_ESPRESSO,
+            listOf("botanical", "matcha") to MeSpaceAppTheme.BOTANICAL_MATCHA,
+            listOf("cedar", "starlight", "indigo") to MeSpaceAppTheme.CEDAR_DUSK,
+            listOf("mist", "coastal", "tide") to MeSpaceAppTheme.MIST_PAPER,
+        )
+
+    private val themePhrases: List<Pair<String, MeSpaceAppTheme>> =
+        listOf(
+            "guava cream" to MeSpaceAppTheme.GUAVA_CREAM,
+            "studio linen" to MeSpaceAppTheme.STUDIO_LINEN,
+            "warm espresso" to MeSpaceAppTheme.WARM_ESPRESSO,
+            "cedar dusk" to MeSpaceAppTheme.CEDAR_DUSK,
+            "mist paper" to MeSpaceAppTheme.MIST_PAPER,
+        )
+
     fun detectInlineThemeSwitch(
         rawText: String,
         knownLanguage: String,
@@ -340,17 +415,20 @@ internal object MeThemeCommandParser {
             )
         if (narrative.forceJournalCapture) return null
         val tokens = utterance.canonicalTokens
-        if (tokens.isEmpty() || tokens.size > 6) return null
-        if (tokens.none { it in commandVerbs }) return null
+        if (tokens.isEmpty() || tokens.size > 6 || tokens.none { it in commandVerbs }) return null
         val joined = utterance.foldedText
-        return when {
-            "guava cream" in joined || ("guava" in tokens && "theme" in tokens) ->
-                MeSpaceAppTheme.GUAVA_CREAM
-            "warm espresso" in joined || "espresso" in tokens -> MeSpaceAppTheme.WARM_ESPRESSO
-            "cedar dusk" in joined || "cedar" in tokens -> MeSpaceAppTheme.CEDAR_DUSK
-            "mist paper" in joined || "mist" in tokens -> MeSpaceAppTheme.MIST_PAPER
-            else -> null
-        }
+        themePhrases
+            .firstOrNull { (phrase, _) -> phrase in joined }
+            ?.let {
+                return it.second
+            }
+        return themeKeywords
+            .firstOrNull { (words, _) ->
+                words.any { word ->
+                    word in tokens && (word != "guava" || "theme" in tokens)
+                }
+            }
+            ?.second
     }
 }
 

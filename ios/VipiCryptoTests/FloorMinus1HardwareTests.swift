@@ -252,14 +252,11 @@ final class FloorMinus1HardwareTests: XCTestCase {
         XCTAssertEqual(model.routeDecision.kind, .routeWayfinder)
         XCTAssertFalse(model.routeDecision.isE2eeSurface)
 
-        model.tapOpenAtlas()
-        XCTAssertTrue(model.isAtlasOpen)
-        XCTAssertEqual(model.filteredDestinations().count, 9)
-
-        model.updateAtlasFilter("mirror")
-        XCTAssertEqual(model.filteredDestinations(), [.mirror])
-        model.dismissAtlas()
-        XCTAssertFalse(model.isAtlasOpen)
+        model.updateQuery("[atlas]")
+        XCTAssertEqual(model.routeDecision.kind, .searchPeopleAndMessages)
+        model.clearQuery()
+        XCTAssertEqual(model.query, "")
+        XCTAssertEqual(model.routeDecision.kind, .searchPeopleAndMessages)
     }
 
     @MainActor

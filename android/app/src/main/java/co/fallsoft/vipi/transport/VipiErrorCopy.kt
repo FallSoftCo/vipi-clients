@@ -601,7 +601,7 @@ internal object VipiErrorCopy {
     private val guestCapReached =
         VipiErrorDescriptor(
             R.string.guest_error_cap_reached,
-            "You’ve sent all your guest messages. Save your account to keep chatting.",
+            "You’ve sent all your guest messages. Create an account to keep chatting.",
             isTerminal = true,
         )
     private val guestExpired =
@@ -613,25 +613,25 @@ internal object VipiErrorCopy {
     private val guestTextOnly =
         VipiErrorDescriptor(
             R.string.guest_error_text_only,
-            "Guest chats support text only. Save your account for photos and voice notes.",
+            "Guest chats support text only. Create an account for photos and voice notes.",
             isTerminal = true,
         )
     private val guestCallsDisabled =
         VipiErrorDescriptor(
             R.string.guest_error_calls_disabled,
-            "Voice calls require a full account. Save your account to call.",
+            "Voice calls require a full account. Create an account to call.",
             isTerminal = true,
         )
     private val guestPeerNotAllowed =
         VipiErrorDescriptor(
             R.string.guest_error_peer_not_allowed,
-            "Guest chats are limited to this conversation. Save your account to message others.",
+            "Guest chats are limited to this conversation. Create an account to message others.",
             isTerminal = true,
         )
     private val fullAccountRequired =
         VipiErrorDescriptor(
             R.string.guest_error_full_account_required,
-            "Save your account to use this feature.",
+            "Create an account to use this feature.",
             isTerminal = true,
         )
     private val guestAccountRequired =

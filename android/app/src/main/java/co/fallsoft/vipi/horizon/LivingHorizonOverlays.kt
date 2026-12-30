@@ -160,10 +160,36 @@ fun rememberWatercolorSkyShaderHandle(layout: HorizonSceneLayout): WatercolorSky
 fun rememberWatercolorSkyShaderBrush(layout: HorizonSceneLayout, phase: Float): ShaderBrush? =
     rememberWatercolorSkyShaderHandle(layout)?.updatePhase(phase)
 
+/** Prevents drawing the daytime sun disk/rays inside a peer's dusk or night timezone sky band. */
+internal object HorizonSolarVisibilityPolicy {
+    fun shouldRenderSunDisk(
+        isMoonLamp: Boolean,
+        lampXPt: Float,
+        canvasWidthPt: Float,
+        timezoneStops: List<HorizonTimezoneStop>,
+        localMinuteOfDay: Int,
+        panOffsetPt: Float = 0f,
+        worldCircumferencePt: Float = 0f,
+    ): Boolean {
+        if (isMoonLamp || timezoneStops.size < 2) return true
+        val safeW = canvasWidthPt.coerceAtLeast(1f)
+        val circPt = worldCircumferencePt.coerceAtLeast(safeW)
+        val ringPt = HorizonForegroundBuildingPlanner.positiveMod(lampXPt + panOffsetPt, circPt)
+        val frac = (ringPt / circPt).coerceIn(0f, 1f)
+        val anchorUtc = localMinuteOfDay - timezoneStops.first().utcOffsetMinutes
+        val sample = HorizonTimezonePanorama.sampleCyclicSkyColumn(frac, anchorUtc, timezoneStops)
+        return sample.nightGlow < 0.45f && sample.sunElevation > 0f
+    }
+}
+
 fun DrawScope.drawPainterlySolarArcAndLamp(
     layout: HorizonSceneLayout,
     ripplePhase: Float,
     activeRitualWindow: Boolean = false,
+    timezoneStops: List<HorizonTimezoneStop> = emptyList(),
+    localMinuteOfDay: Int = 0,
+    panOffsetPt: Float = 0f,
+    worldCircumferencePt: Float = 0f,
 ) {
     val wash = layout.skyWash
     val atmo =
@@ -187,6 +213,19 @@ fun DrawScope.drawPainterlySolarArcAndLamp(
         Color(wash.structureInkArgb).copy(alpha = 0.13f),
         style = Stroke(1.0.dp.toPx(), cap = StrokeCap.Round, pathEffect = dash),
     )
+    if (
+        !HorizonSolarVisibilityPolicy.shouldRenderSunDisk(
+            isMoonLamp = layout.lamp.isMoonLamp,
+            lampXPt = layout.lamp.centerXPt,
+            canvasWidthPt = layout.canvasWidthPt,
+            timezoneStops = timezoneStops,
+            localMinuteOfDay = localMinuteOfDay,
+            panOffsetPt = panOffsetPt,
+            worldCircumferencePt = worldCircumferencePt,
+        )
+    ) {
+        return
+    }
     val center = Offset(layout.lamp.centerXPt.dp.toPx(), layout.lamp.centerYPt.dp.toPx())
     val haloPx = layout.lamp.haloRadiusPt.dp.toPx()
     val corePx = layout.lamp.radiusPt.dp.toPx()

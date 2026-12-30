@@ -15,13 +15,12 @@ final class ChatImmersionTests: XCTestCase {
         }
         XCTAssertTrue(app.staticTexts["mambo-name-title"].waitForExistence(timeout: 15))
         app.buttons["mambo-continue"].tap()
+        XCTAssertTrue(app.staticTexts["mambo-preview-title"].waitForExistence(timeout: 15))
         let targetPicker = app.buttons["mambo-target-language"]
         XCTAssertTrue(targetPicker.waitForExistence(timeout: 15))
         targetPicker.tap()
         app.buttons["Swahili · Kiswahili"].tap()
         XCTAssertEqual(targetPicker.value as? String, "Swahili")
-        XCTAssertTrue(app.buttons["mambo-continue"].exists)
-        app.buttons["mambo-continue"].tap()
         let paragraph = app.descendants(matching: .any).matching(identifier: "immersionText").firstMatch
         XCTAssertTrue(paragraph.waitForExistence(timeout: 20))
         for _ in 0..<3 {
@@ -30,11 +29,7 @@ final class ChatImmersionTests: XCTestCase {
         }
         XCTAssertFalse(paragraph.label.isEmpty, "The real demo bubble must expose its message")
         capture("ios-onboarding-swahili-demo")
-        let back = app.buttons["mambo-back"]
-        for _ in 0..<3 where !back.isHittable { app.swipeDown() }
-        XCTAssertTrue(back.isHittable)
-        back.tap()
-        XCTAssertTrue(targetPicker.waitForExistence(timeout: 10))
+        for _ in 0..<3 where !targetPicker.isHittable { app.swipeDown() }
         let sourcePicker = app.buttons["mambo-known-language"]
         sourcePicker.tap()
         app.buttons["Swahili"].tap()
@@ -42,7 +37,6 @@ final class ChatImmersionTests: XCTestCase {
         app.buttons["English · English"].tap()
         XCTAssertEqual(sourcePicker.value as? String, "Swahili")
         XCTAssertEqual(targetPicker.value as? String, "English")
-        app.buttons["mambo-continue"].tap()
         XCTAssertTrue(app.staticTexts["mambo-preview-title"].waitForExistence(timeout: 10))
         capture("ios-onboarding-swahili-known-language-selection")
         // The former prepared full-target display button was removed. This

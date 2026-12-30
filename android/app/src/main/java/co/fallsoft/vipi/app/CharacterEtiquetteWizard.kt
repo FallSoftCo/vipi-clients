@@ -84,6 +84,7 @@ internal fun CharacterEtiquetteWizard(
     chat: ChatSession,
     vault: MessageVault,
     meStore: MeSpaceStore? = null,
+    expandForFullScreen: Boolean = false,
     onSaved: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
@@ -194,6 +195,9 @@ internal fun CharacterEtiquetteWizard(
             VipiHaptics.selectionTick(view)
             beatIndex = next.index
         }
+        if (expandForFullScreen) {
+            Spacer(Modifier.height(8.dp))
+        }
         EtiquetteBeatStage(
             beat = beat,
             chat = chat,
@@ -235,12 +239,15 @@ internal fun CharacterEtiquetteWizard(
                         modifier = Modifier.size(16.dp),
                     )
                     Text(
-                        "Rhythm saved to your Living Horizon",
+                        "Routine saved",
                         style = MaterialTheme.typography.labelLarge,
                         color = palette.practiceInk,
                     )
                 }
             }
+        }
+        if (expandForFullScreen) {
+            Spacer(Modifier.height(10.dp))
         }
         WizardNavFooter(beat) { target ->
             VipiHaptics.selectionTick(view)
@@ -252,7 +259,11 @@ internal fun CharacterEtiquetteWizard(
         AlertDialog(
             onDismissRequest = { showServerDisclosure = false },
             title = { Text(stringResource(R.string.etiquette_server_quiet_disclosure_title)) },
-            text = { Text(stringResource(R.string.etiquette_server_quiet_disclosure_body)) },
+            text = {
+                co.fallsoft.vipi.ui.VipiBrandText(
+                    stringResource(R.string.etiquette_server_quiet_disclosure_body)
+                )
+            },
             confirmButton = {
                 TextButton(
                     onClick = {

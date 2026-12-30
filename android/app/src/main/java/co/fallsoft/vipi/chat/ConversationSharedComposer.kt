@@ -384,7 +384,9 @@ internal fun VipiSpeechStatusNotice(
     showVoiceHelp: Boolean,
     bubbleFailures: Collection<String>,
     compact: Boolean,
+    imeVisible: Boolean = false,
 ) {
+    if (imeVisible) return
     SpeechNoticeDedupe.standaloneComposerError(
             speechState = speech.state,
             speechError = speech.error,

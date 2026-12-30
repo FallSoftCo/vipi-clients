@@ -3,12 +3,18 @@ package co.fallsoft.vipi.immersion
 import android.content.Context
 import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.RecordVoiceOver
@@ -23,18 +29,26 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -123,7 +137,7 @@ internal fun hasConversationVoiceUpgradeBanner(
     }
 }
 
-private sealed interface VoiceBannerKind {
+internal sealed interface VoiceBannerKind {
     data class Downloading(val percent: Int) : VoiceBannerKind
 
     data object Retry : VoiceBannerKind
@@ -133,14 +147,185 @@ private sealed interface VoiceBannerKind {
     data object GoogleInstall : VoiceBannerKind
 }
 
+internal fun resolveVoiceBannerKind(
+    downloadsEnabled: Boolean,
+    needsBetterVoice: Boolean,
+    catalogApproxMb: Int?,
+    neuralState: NeuralVoiceState,
+): VoiceBannerKind? {
+    if (!downloadsEnabled) return null
+    return if (catalogApproxMb != null) {
+        when {
+            neuralState is NeuralVoiceState.Downloading ->
+                VoiceBannerKind.Downloading((neuralState.progress * 100f).toInt().coerceIn(0, 100))
+            needsBetterVoice && neuralState is NeuralVoiceState.Failed -> VoiceBannerKind.Retry
+            needsBetterVoice && neuralState is NeuralVoiceState.Idle ->
+                VoiceBannerKind.Download(catalogApproxMb)
+            else -> null
+        }
+    } else if (needsBetterVoice) {
+        VoiceBannerKind.GoogleInstall
+    } else {
+        null
+    }
+}
+
+internal fun shouldShowFloatingNaturalVoicePill(
+    banner: VoiceBannerKind?,
+    dismissed: Boolean,
+    suppressedByOverlay: Boolean,
+    imeVisible: Boolean = false,
+): Boolean {
+    if (suppressedByOverlay || imeVisible || banner == null) return false
+    return !dismissed || banner is VoiceBannerKind.Downloading
+}
+
+internal fun shouldShowConversationVoiceUpgradeBanner(
+    banner: VoiceBannerKind?,
+    suppressed: Boolean = false,
+    imeVisible: Boolean = false,
+): Boolean = !suppressed && !imeVisible && banner != null
+
+/**
+ * Compact `44dp` frosted trailing icon-first circle surfaced unobtrusively above the composer
+ * (never a wide text pill or inside the bottom toolbar) so natural-voice install/retry stays one
+ * tap away without cluttering the chat screen.
+ */
+@Composable
+internal fun FloatingNaturalVoicePill(
+    target: String,
+    speech: SpeechPlayback,
+    downloadsEnabled: Boolean = true,
+    suppressed: Boolean = false,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val motionEnabled = rememberVipiMotionEnabled()
+    NeuralVoiceStore.revision
+    val spec = NeuralVoiceCatalog.forLanguage(target)
+    val neuralState =
+        if (spec != null) NeuralVoiceStore.stateFor(context, target) else NeuralVoiceState.Idle
+    val activeBanner =
+        resolveVoiceBannerKind(
+            downloadsEnabled = downloadsEnabled,
+            needsBetterVoice = speech.needsBetterVoice,
+            catalogApproxMb = spec?.approximateMegabytes,
+            neuralState = neuralState,
+        )
+    var dismissed by rememberSaveable(target) { mutableStateOf(false) }
+    val density = LocalDensity.current
+    val imeInsets = WindowInsets.ime
+    val imeOpen by
+        remember(imeInsets, density) { derivedStateOf { imeInsets.getBottom(density) > 0 } }
+    val visible =
+        shouldShowFloatingNaturalVoicePill(
+            activeBanner,
+            dismissed,
+            suppressed,
+            imeVisible = imeOpen,
+        )
+    var lastBanner by remember(target) { mutableStateOf<VoiceBannerKind?>(activeBanner) }
+    if (activeBanner != null) lastBanner = activeBanner
+    val name = languageName(target)
+
+    AnimatedVisibility(
+        visible = visible,
+        modifier = modifier,
+        enter = VipiMotion.bannerEnter(motionEnabled),
+        exit = VipiMotion.bannerExit(motionEnabled),
+    ) {
+        val banner = activeBanner ?: lastBanner ?: return@AnimatedVisibility
+        val isDownloading = banner is VoiceBannerKind.Downloading
+        val tag =
+            when (banner) {
+                is VoiceBannerKind.Downloading -> "voice-upgrade-downloading"
+                VoiceBannerKind.Retry -> "voice-upgrade-retry"
+                is VoiceBannerKind.Download -> "voice-upgrade-download"
+                VoiceBannerKind.GoogleInstall -> "voice-upgrade-google"
+            }
+        val label =
+            when (banner) {
+                is VoiceBannerKind.Downloading ->
+                    stringResource(R.string.speech_neural_downloading, name, banner.percent)
+                VoiceBannerKind.Retry -> stringResource(R.string.speech_neural_retry_action, name)
+                is VoiceBannerKind.Download ->
+                    stringResource(R.string.speech_neural_download_action, name, banner.megabytes)
+                VoiceBannerKind.GoogleInstall ->
+                    stringResource(R.string.speech_google_voice_install_action, name)
+            }
+        val onTap: () -> Unit = {
+            when (banner) {
+                is VoiceBannerKind.Downloading -> Unit
+                VoiceBannerKind.Retry,
+                is VoiceBannerKind.Download ->
+                    NeuralVoiceStore.startDownload(context, target, allowCellular = true)
+                VoiceBannerKind.GoogleInstall -> openGoogleVoiceInstaller(context)
+            }
+        }
+        val tint =
+            if (banner is VoiceBannerKind.Retry) MaterialTheme.colorScheme.error
+            else MaterialTheme.colorScheme.primary
+        Surface(
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+            contentColor = tint,
+            shadowElevation = 4.dp,
+            border =
+                BorderStroke(
+                    1.dp,
+                    if (banner is VoiceBannerKind.Retry)
+                        MaterialTheme.colorScheme.error.copy(alpha = 0.45f)
+                    else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.75f),
+                ),
+            modifier = Modifier.size(44.dp).testTag("floating-natural-voice-pill"),
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier =
+                    Modifier.clip(CircleShape)
+                        .semantics {
+                            role = Role.Button
+                            contentDescription = label
+                        }
+                        .clickable(
+                            enabled = !isDownloading,
+                            role = Role.Button,
+                            onClick = onTap,
+                        )
+                        .testTag(tag),
+            ) {
+                if (isDownloading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp,
+                        color = tint,
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Outlined.RecordVoiceOver,
+                        contentDescription = null,
+                        tint = tint,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
 @Composable
 internal fun ConversationVoiceUpgradeBanner(
     target: String,
     speech: SpeechPlayback,
     compact: Boolean,
     downloadsEnabled: Boolean = true,
+    suppressed: Boolean = false,
 ) {
     val context = LocalContext.current
+    val density = LocalDensity.current
+    val imeInsets = WindowInsets.ime
+    val imeOpen by
+        remember(imeInsets, density) { derivedStateOf { imeInsets.getBottom(density) > 0 } }
     val motionEnabled = rememberVipiMotionEnabled()
     NeuralVoiceStore.revision
     val spec = NeuralVoiceCatalog.forLanguage(target)
@@ -166,7 +351,7 @@ internal fun ConversationVoiceUpgradeBanner(
     if (activeBanner != null) lastBanner = activeBanner
     val shownBanner = activeBanner ?: lastBanner
     AnimatedVisibility(
-        visible = activeBanner != null,
+        visible = shouldShowConversationVoiceUpgradeBanner(activeBanner, suppressed, imeOpen),
         enter = VipiMotion.bannerEnter(motionEnabled),
         exit = VipiMotion.bannerExit(motionEnabled),
     ) {

@@ -72,13 +72,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import co.fallsoft.vipi.R
-import co.fallsoft.vipi.chat.DeveloperContactCard
-import co.fallsoft.vipi.chat.DeveloperContactPolicy
-import co.fallsoft.vipi.chat.rememberDeveloperContactLauncher
-import co.fallsoft.vipi.notifications.NotificationPromptSurface
 import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.notifications.openAndroidNotificationSettings
 import co.fallsoft.vipi.notifications.shouldOpenNotificationSettings
+import co.fallsoft.vipi.ui.VipiBrandText
 import co.fallsoft.vipi.ui.VipiHaptics
 import co.fallsoft.vipi.ui.VipiMark
 import co.fallsoft.vipi.ui.VipiMotion
@@ -89,8 +86,6 @@ import co.fallsoft.vipi.ui.vipiPressScale
 @Composable
 internal fun MamboNotificationsPage(
     model: VipiModel,
-    accountSheetOpen: Boolean = false,
-    onRequestSignIn: () -> Unit = {},
     onFinish: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -217,7 +212,7 @@ internal fun MamboNotificationsPage(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    Text(
+                                    VipiBrandText(
                                         if (previewsEnabled)
                                             stringResource(R.string.settings_sample_sender)
                                         else stringResource(R.string.app_brand_name),
@@ -355,27 +350,19 @@ internal fun MamboNotificationsPage(
                 enter = VipiMotion.bannerEnter(motionEnabled),
                 exit = VipiMotion.bannerExit(motionEnabled),
             ) {
-                Text(
+                VipiBrandText(
                     stringResource(R.string.notification_open_android_settings_hint),
                     style = MaterialTheme.typography.bodyMedium,
                     color = palette.failed,
+                    useBrandTint = false,
                 )
             }
             NotificationPrivacySealCard()
-            OnboardingDeveloperContactSlot(
-                model = model,
-                activeChat = activeChat,
-                showPreviews = showPreviews,
-                accountSheetOpen = accountSheetOpen,
-                onRequestSignIn = onRequestSignIn,
-                onFinishWithPreference = ::finishWithPreference,
-            )
             Spacer(Modifier.height(12.dp))
         }
         HorizontalDivider(color = palette.separator.copy(alpha = 0.6f))
         Spacer(Modifier.height(12.dp))
         MamboNotificationsFooter(
-            model = model,
             allowed = allowed,
             asked = asked,
             permissionCheckRevision = permissionCheckRevision,
@@ -408,7 +395,7 @@ private fun NotificationPrivacySealCard() {
                 modifier = Modifier.size(18.dp).padding(top = 2.dp),
             )
             Text(
-                "${stringResource(R.string.mambo_notifications_privacy_note)} ${stringResource(R.string.mambo_encryption)}",
+                "${stringResource(R.string.privacy_mark_title)} · ${stringResource(R.string.mambo_notifications_privacy_note)}",
                 fontSize = 13.5.sp,
                 lineHeight = 19.sp,
                 color = palette.secondary,
@@ -451,21 +438,29 @@ private fun NotificationStatusHeroCard(allowed: Boolean) {
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    if (allowed) "Delivery Active" else "Delivery Paused",
+                    stringResource(
+                        if (allowed) R.string.mambo_notifications_status_on_title
+                        else R.string.mambo_notifications_status_off_title
+                    ),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = Color.White,
                 )
                 Text(
-                    if (allowed) "Encrypted alerts arrive gently on time."
-                    else "Turn on alerts so friends' notes reach you.",
+                    stringResource(
+                        if (allowed) R.string.mambo_notifications_status_on_detail
+                        else R.string.mambo_notifications_status_off_detail
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = Color.White.copy(alpha = 0.88f),
                 )
             }
             Surface(shape = CircleShape, color = Color.White.copy(alpha = 0.24f)) {
                 Text(
-                    if (allowed) "ON" else "OFF",
+                    stringResource(
+                        if (allowed) R.string.mambo_notifications_status_on_badge
+                        else R.string.mambo_notifications_status_off_badge
+                    ),
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
                     color = Color.White,
@@ -478,7 +473,6 @@ private fun NotificationStatusHeroCard(allowed: Boolean) {
 
 @Composable
 private fun MamboNotificationsFooter(
-    model: VipiModel,
     allowed: Boolean,
     asked: Boolean,
     permissionCheckRevision: Int,
@@ -500,10 +494,11 @@ private fun MamboNotificationsFooter(
             shape = RoundedCornerShape(18.dp),
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 17.dp),
         ) {
-            Text(
+            VipiBrandText(
                 stringResource(R.string.mambo_start),
                 fontSize = 17.sp,
                 fontWeight = FontWeight.SemiBold,
+                useBrandTint = false,
             )
             Spacer(Modifier.width(8.dp))
             Icon(Icons.AutoMirrored.Outlined.ArrowForward, null, Modifier.size(18.dp))
@@ -540,10 +535,7 @@ private fun MamboNotificationsFooter(
             )
         }
         TextButton(
-            onClick = {
-                model.notificationPrompts.dismissInboxPrompt(NotificationPromptSurface.EMPTY_INBOX)
-                onFinishWithPreference()
-            },
+            onClick = onFinishWithPreference,
             colors =
                 ButtonDefaults.textButtonColors(
                     contentColor = MaterialTheme.colorScheme.onSurfaceVariant
@@ -557,40 +549,4 @@ private fun MamboNotificationsFooter(
             )
         }
     }
-}
-
-@Composable
-private fun OnboardingDeveloperContactSlot(
-    model: VipiModel,
-    activeChat: co.fallsoft.vipi.chat.ChatSession?,
-    showPreviews: Boolean,
-    accountSheetOpen: Boolean,
-    onRequestSignIn: () -> Unit,
-    onFinishWithPreference: () -> Unit,
-) {
-    val hasPendingInvitation = model.invitationUsername != null || model.pendingInvitation != null
-    if (
-        !DeveloperContactPolicy.shouldShow(activeChat, hasPendingInvitation = hasPendingInvitation)
-    ) {
-        return
-    }
-    val devChat =
-        rememberDeveloperContactLauncher(
-            model = model,
-            chat = activeChat,
-            enabled = activeChat != null,
-            isOriginActive = { !accountSheetOpen },
-            onUnavailableSignedOut = {
-                if (model.pendingNotificationPreviews == null) {
-                    model.selectOnboardingNotificationPreviews(showPreviews)
-                }
-                onRequestSignIn()
-            },
-            onUnavailableSignedIn = onFinishWithPreference,
-        )
-    DeveloperContactCard(
-        busy = devChat.busy,
-        errorMessage = devChat.error,
-        onStartChat = devChat.start,
-    )
 }

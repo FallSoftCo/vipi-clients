@@ -2,9 +2,7 @@ package co.fallsoft.vipi.groups
 
 import android.content.Context
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -23,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
@@ -37,15 +34,11 @@ import co.fallsoft.vipi.chat.VipiComposerConfig
 import co.fallsoft.vipi.chat.VipiComposerDock
 import co.fallsoft.vipi.chat.VipiComposerLengthNotice
 import co.fallsoft.vipi.chat.VipiComposerMediaConfig
-import co.fallsoft.vipi.chat.VipiSpeechStatusNotice
 import co.fallsoft.vipi.chat.rememberLiveComposerLensController
 import co.fallsoft.vipi.chat.resolvedComposeLineHeight
 import co.fallsoft.vipi.crypto.Utf8ByteBounds
 import co.fallsoft.vipi.immersion.ConversationTranslation
-import co.fallsoft.vipi.immersion.ConversationVoiceUpgradeBanner
 import co.fallsoft.vipi.immersion.FullMessageTranslation
-import co.fallsoft.vipi.immersion.SpeechPreparationHelp
-import co.fallsoft.vipi.immersion.shouldShowSpeechPreparationHelp
 import co.fallsoft.vipi.media.AttachmentKind
 import co.fallsoft.vipi.media.AttachmentManifest
 import co.fallsoft.vipi.media.AttachmentRepository
@@ -69,19 +62,11 @@ internal data class GroupComposerMediaHost(
     val voiceDrafts: VoiceDrafts? = null,
 )
 
-private data class GroupComposerNoticeState(
-    val target: String,
-    val speech: SpeechPlayback,
-    val downloadsEnabled: Boolean,
-    val voiceHelp: Boolean,
-    val warmups: Map<String, String>,
-    val rejectedDraftEdit: Boolean,
-    val messageTooLong: Boolean,
-    val actionError: Boolean,
-    val mediaError: String?,
-    val vaultState: GroupComposerVaultSnapshot,
-    val group: GroupSnapshot?,
-    val account: UUID,
+internal data class GroupComposerIssueSnapshot(
+    val unbootstrapped: Boolean = false,
+    val bootstrapSyncPending: Boolean = false,
+    val soleOwner: Boolean = false,
+    val mediaError: String? = null,
 )
 
 internal data class GroupComposerChromeState(
@@ -97,6 +82,8 @@ internal data class GroupComposerChromeState(
     val onBeforeSpeak: () -> Unit = {},
     val onOpenTabSplit: (() -> Unit)? = null,
     val plans: CollabPlanSheetState? = null,
+    val imeVisible: Boolean = false,
+    val onIssueSnapshotChanged: (GroupComposerIssueSnapshot) -> Unit = {},
 )
 
 @Composable
@@ -220,27 +207,25 @@ internal fun GroupConversationComposer(
         }
     val composerReady = vaultState.loaded && !vaultState.isUnbootstrapped
     val isMember = session.isActive(groupID) && group?.role(session.account) != null
+    val isUnbootstrapped = vaultState.loaded && vaultState.isUnbootstrapped && group != null
+    val soleOwner =
+        group != null &&
+            group.role(session.account) == GroupRole.OWNER &&
+            group.members.none { it.id != session.account && it.role != GroupRole.MEMBER }
+    val issueSnapshot =
+        GroupComposerIssueSnapshot(
+            unbootstrapped = isUnbootstrapped,
+            bootstrapSyncPending = vaultState.bootstrapSyncPending,
+            soleOwner = soleOwner,
+            mediaError = mediaError,
+        )
+    LaunchedEffect(issueSnapshot) { chrome.onIssueSnapshotChanged(issueSnapshot) }
     Column(
         Modifier.background(MaterialTheme.colorScheme.background)
             .navigationBarsPadding()
             .imePadding()
     ) {
-        GroupComposerNotices(
-            GroupComposerNoticeState(
-                target = chrome.target,
-                speech = chrome.speech,
-                downloadsEnabled = chrome.downloadsEnabled,
-                voiceHelp = chrome.voiceHelp,
-                warmups = chrome.warmups,
-                rejectedDraftEdit = rejectedDraftEdit,
-                messageTooLong = messageTooLong,
-                actionError = chrome.actionError,
-                mediaError = mediaError,
-                vaultState = vaultState,
-                group = group,
-                account = session.account,
-            )
-        )
+        VipiComposerLengthNotice(rejectedDraftEdit, messageTooLong)
         if (composerReady && session.isActive(groupID) && !voiceActive) {
             GroupReplyDraftBar(
                 messages,
@@ -479,59 +464,6 @@ private suspend fun dispatchGroupMediaSend(
 }
 
 @Composable
-private fun GroupComposerNotices(state: GroupComposerNoticeState) {
-    val context = LocalContext.current
-    ConversationVoiceUpgradeBanner(
-        state.target,
-        state.speech,
-        compact = false,
-        state.downloadsEnabled,
-    )
-    if (
-        shouldShowSpeechPreparationHelp(
-            context = context,
-            target = state.target,
-            showVoiceHelp = state.voiceHelp,
-            speechState = state.speech.state,
-            downloadsEnabled = state.downloadsEnabled,
-        )
-    ) {
-        SpeechPreparationHelp(
-            state.speech.state,
-            state.speech.error,
-            target = state.target,
-            downloadsEnabled = state.downloadsEnabled,
-            modifier = Modifier.padding(horizontal = 18.dp),
-        ) {
-            state.speech.prepare(state.warmups)
-        }
-    }
-    VipiSpeechStatusNotice(state.speech, state.voiceHelp, emptyList(), compact = false)
-    VipiComposerLengthNotice(state.rejectedDraftEdit, state.messageTooLong)
-    if (state.actionError) {
-        Text(
-            stringResource(R.string.message_react_unavailable),
-            color = MaterialTheme.colorScheme.error,
-            modifier = Modifier.padding(horizontal = 18.dp, vertical = 4.dp),
-        )
-    }
-    state.mediaError?.let { msg ->
-        Text(
-            msg,
-            color = MaterialTheme.colorScheme.error,
-            modifier = Modifier.padding(horizontal = 18.dp, vertical = 4.dp),
-        )
-    }
-    if (state.vaultState.loaded && state.vaultState.isUnbootstrapped && state.group != null) {
-        GroupUnbootstrappedComposerBanner(
-            group = state.group,
-            account = state.account,
-            syncing = state.vaultState.bootstrapSyncPending,
-        )
-    }
-}
-
-@Composable
 internal fun groupDelivery(message: GroupMessage): String =
     when (message.delivery) {
         GroupDelivery.QUEUED -> stringResource(R.string.group_delivery_queued)
@@ -547,36 +479,3 @@ internal fun groupDelivery(message: GroupMessage): String =
                 .withZone(ZoneId.systemDefault())
                 .format(Instant.ofEpochMilli(message.createdAt))
     }
-
-@Composable
-private fun GroupUnbootstrappedComposerBanner(
-    group: GroupSnapshot,
-    account: UUID,
-    syncing: Boolean,
-) {
-    val soleOwner =
-        group.role(account) == GroupRole.OWNER &&
-            group.members.none { it.id != account && it.role != GroupRole.MEMBER }
-    Column(
-        Modifier.fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp)
-            .testTag("group-unbootstrapped-composer-banner"),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Text(
-            stringResource(
-                if (syncing) R.string.group_unbootstrapped_syncing_title
-                else R.string.group_unbootstrapped_banner_title
-            ),
-            style = MaterialTheme.typography.titleSmall,
-        )
-        Text(
-            stringResource(
-                if (soleOwner) R.string.group_unbootstrapped_sole_owner_detail
-                else R.string.group_unbootstrapped_banner_detail
-            ),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}

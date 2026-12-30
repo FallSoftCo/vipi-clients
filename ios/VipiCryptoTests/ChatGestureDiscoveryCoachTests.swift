@@ -226,18 +226,26 @@ import XCTest
             mode: .fullMessages,
             nativeLanguageCode: "en",
             composing: false,
-            voiceActive: false,
-            onOpenGuide: {}
+            voiceActive: false
         )
         let tooltipHost = UIHostingController(rootView: tooltipView)
         let tooltipSize = tooltipHost.sizeThatFits(in: CGSize(width: 339, height: CGFloat.greatestFiniteMagnitude))
         XCTAssertTrue(tooltipSize.width.isFinite && tooltipSize.height.isFinite)
         XCTAssertLessThanOrEqual(tooltipSize.width, 339)
-        XCTAssertGreaterThan(tooltipSize.height, 80)
+        XCTAssertGreaterThan(tooltipSize.height, 44)
 
-        // While DeepImmersionTooltipCard is still active, anchored tooltip must NOT stack
+        // While stuck-only header tooltip is visible, anchored tooltip must NOT stack
         coach.reset()
-        let suppressedHost = UIHostingController(rootView: tooltipView)
+        let suppressedTooltip = AnchoredGestureTooltip(
+            coach: coach,
+            reading: reading,
+            mode: .fullMessages,
+            nativeLanguageCode: "en",
+            composing: false,
+            voiceActive: false,
+            suppressedByHeaderTooltip: true
+        )
+        let suppressedHost = UIHostingController(rootView: suppressedTooltip)
         let suppressedSize = suppressedHost.sizeThatFits(
             in: CGSize(width: 339, height: CGFloat.greatestFiniteMagnitude)
         )
@@ -253,11 +261,5 @@ import XCTest
         XCTAssertLessThanOrEqual(disambigSize.width, 351)
         XCTAssertGreaterThan(disambigSize.height, 70)
         reading.releaseHold()
-
-        // 4-card visual interactive Gesture Guide renders cleanly at SE width
-        let guideHost = UIHostingController(rootView: ChatGesturesGuideSheet(onDismiss: {}))
-        let guideSize = guideHost.sizeThatFits(in: CGSize(width: 375, height: 812))
-        XCTAssertTrue(guideSize.width.isFinite && guideSize.height.isFinite)
-        XCTAssertGreaterThan(guideSize.height, 200)
     }
 }

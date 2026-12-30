@@ -297,6 +297,50 @@ internal constructor(
     internal var promptAddDeveloperAfterClaim by mutableStateOf(false)
     internal var pendingGuestInitialPeer: UUID? = null
     internal var pendingClaimPreservePeer: UUID? = null
+    private var hasSeenUpgradeCharacterIntro by
+        mutableStateOf(prefs.getBoolean(PREF_HAS_SEEN_UPGRADE_CHARACTER_INTRO, false))
+    private var completedFreshV113Onboarding by
+        mutableStateOf(prefs.getBoolean(PREF_COMPLETED_FRESH_V113_ONBOARDING, false))
+    private var isPreV113Upgrade by
+        mutableStateOf(prefs.getBoolean(PREF_HAD_PRE_V113_INSTALL, false))
+
+    internal fun markFreshV113OnboardingSeen() {
+        completedFreshV113Onboarding = true
+        hasSeenUpgradeCharacterIntro = true
+        isPreV113Upgrade = false
+        if (
+            !prefs.getBoolean(PREF_COMPLETED_FRESH_V113_ONBOARDING, false) ||
+                !prefs.getBoolean(PREF_HAS_SEEN_UPGRADE_CHARACTER_INTRO, false)
+        ) {
+            markFreshV113OnboardingCompleted(prefs)
+        }
+    }
+
+    internal fun upgradeCharacterIntroState(): Triple<Boolean, Boolean, Boolean> =
+        Triple(
+            hasSeenUpgradeCharacterIntro,
+            completedFreshV113Onboarding,
+            isPreV113Upgrade,
+        )
+
+    internal fun dismissUpgradeCharacterIntro() {
+        if (hasSeenUpgradeCharacterIntro) return
+        hasSeenUpgradeCharacterIntro = true
+        persistUpgradeCharacterIntroSeen(prefs)
+    }
+
+    internal fun shouldShowUpgradeCharacterIntroNow(isHomeVisible: Boolean): Boolean =
+        shouldShowUpgradeCharacterIntro(
+            isAuthenticated = authentication.userID != null,
+            isGuest = authentication.isGuest || chat?.isGuest == true,
+            isHomeVisible = isHomeVisible,
+            isDeletionActive = deletion.active,
+            hasCompletedProfile =
+                chat?.let { it.ready && !it.needsProfile && !it.needsIdentitySetup } == true,
+            hasSeenIntro = hasSeenUpgradeCharacterIntro,
+            completedFreshV113Onboarding = completedFreshV113Onboarding,
+            isPreV113Upgrade = isPreV113Upgrade,
+        )
 
     internal val accountTier: co.fallsoft.vipi.auth.AccountTier
         get() =
@@ -429,6 +473,13 @@ internal constructor(
             if (stepToPersist != null) {
                 prefs.edit().putString("onboardingStep", stepToPersist).apply()
             }
+            isPreV113Upgrade =
+                detectAndPersistPreV113Upgrade(
+                    prefs = prefs,
+                    isAuthenticated = effectiveUser != null,
+                    isGuest = authentication.isGuest,
+                    storedScreenIsFirstRun = storedScreen in firstRunScreens,
+                )
         } finally {
             initialStateReady = true
             _initialStateReadyFlow.value = true
@@ -490,9 +541,26 @@ internal constructor(
         } else if (authentication.userID != null && storedScreen in firstRunScreens) {
             prefs.edit().putString("onboardingStep", Screen.HOME.name).apply()
         }
+        if (!deferInitialDiskRead) {
+            isPreV113Upgrade =
+                detectAndPersistPreV113Upgrade(
+                    prefs = prefs,
+                    isAuthenticated = authentication.userID != null,
+                    isGuest = authentication.isGuest,
+                    storedScreenIsFirstRun = storedScreen in firstRunScreens,
+                )
+        }
         viewModelScope.launch(Dispatchers.IO) {
             HistoryTransferFiles.sweepStranded(application.applicationContext)
             LegacyUpgradeCleanup.sweepOrphanedEspeakData(application.applicationContext)
+            if (workflow == null) {
+                runCatching {
+                    co.fallsoft.vipi.mirror.MirrorLocalVault.instance(
+                            application.applicationContext
+                        )
+                        .loadOrDefaultIdentity()
+                }
+            }
         }
     }
 
@@ -1049,6 +1117,10 @@ internal constructor(
         promptAddDeveloperAfterClaim = false
         pendingGuestInitialPeer = null
         pendingClaimPreservePeer = null
+        hasSeenUpgradeCharacterIntro = false
+        completedFreshV113Onboarding = false
+        isPreV113Upgrade = false
+        clearUpgradeCharacterIntroPrefs(prefs)
         cancelInFlightPushRegistration()
         lastPushAttemptKey = null
         lastPushAttemptMonoMs = 0L

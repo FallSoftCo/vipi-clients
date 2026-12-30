@@ -26,11 +26,12 @@ struct NoticesView: View {
     var body: some View {
         List {
             Section {
-                Text(
-                    "Vipi is made with open-source software and the native services listed here. Each component retains its own license."
+                VipiBrandText(
+                    "Vipi is made with open-source software and the native services listed here. Each component retains its own license.",
+                    baseFontSize: 17
                 )
                 Link(destination: URL(string: "https://github.com/FallSoftCo/vipi-clients/releases")!) {
-                    Text("Vipi source code")
+                    VipiBrandText("Vipi source code", baseFontSize: 17, useBrandTint: false)
                 }.accessibilityIdentifier("vipi-source-releases")
             }
             Section("Human pronunciation audio") {
@@ -39,7 +40,9 @@ struct NoticesView: View {
                 }
                 .accessibilityIdentifier("human-pronunciation-audio-notice")
             }
-            if entries.isEmpty { Text("Notices could not be opened. Please reopen Vipi.") }
+            if entries.isEmpty {
+                VipiBrandText("Notices could not be opened. Please reopen Vipi.", baseFontSize: 17)
+            }
             ForEach(entries) { entry in
                 NavigationLink(entry.title) {
                     NoticeTextView(text: entry.text).navigationTitle(entry.title).navigationBarTitleDisplayMode(.inline)

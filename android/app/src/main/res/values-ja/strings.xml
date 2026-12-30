@@ -722,8 +722,7 @@
     <string name="group_report_person_explanation" formatted="false">このユーザーのアカウント識別子と報告理由を審査のため Fallible Software, Co.（FallSoft）に送信します。メッセージ内容は共有されません。報告は最大30日間保管されます。</string>
     <string name="group_report_received" formatted="false">報告を受け付けました。「グループ情報」からこのユーザーをブロックすることもできます。</string>
     <string name="group_member_fallback" formatted="false">グループメンバー</string>
-    <string name="group_message_gestures" formatted="false">メッセージのジェスチャー</string>
-    <string name="group_encryption_details" formatted="false">暗号化の詳細</string>
+<string name="group_encryption_details" formatted="false">暗号化の詳細</string>
     <string name="settings_privacy" formatted="false">プライバシー</string>
     <string name="settings_share_learning_language" formatted="false">練習する言語を友達と共有</string>
     <string name="settings_share_learning_language_detail" formatted="false">エンドツーエンド暗号化されています。Vipiのサーバーはあなたが学習している言語を参照できません。</string>
@@ -1094,9 +1093,7 @@
     <string name="group_members_show_all">全%1$d人のメンバーを表示</string>
     <string name="group_members_show_fewer" formatted="false">メンバーを折りたたむ</string>
     <string name="group_member_needs_approval_badge" formatted="false">暗号化の確認待ち</string>
-    <string name="chat_gestures_banner_short" formatted="false">タップ・長押し・ダブルタップ・スワイプ・リアクション</string>
-    <string name="chat_gestures_banner_guide" formatted="false">ガイド</string>
-    <string name="chat_gestures_tap_title" formatted="false">メッセージをタップ</string>
+<string name="chat_gestures_tap_title" formatted="false">メッセージをタップ</string>
     <string name="chat_gestures_tap_detail" formatted="false">音声で読み上げます。引用カード以外の場所を1回タップすると再生されます。</string>
     <string name="chat_gestures_hold_title" formatted="false">長押し</string>
     <string name="chat_gestures_hold_detail" formatted="false">画面のどこかを長押ししている間、元の意味が表示されます。</string>
@@ -1425,13 +1422,13 @@
     <string name="group_invite_link_body_instant">このリンクを知っている人は誰でもすぐに参加できます（最大%1$d人）。それ以前のメッセージは非公開のままです。</string>
     <string name="mic_permission_settings_title" formatted="false">マイクへのアクセスがオフです</string>
     <string name="voice_playback_scrub_label" formatted="false">ボイスメッセージの再生位置</string>
-    <string name="developer_contact_title" formatted="false">@rjuniyer（開発者）とチャット</string>
+    <string name="developer_contact_title" formatted="false">開発者とチャット</string>
     <string name="developer_contact_subtitle" formatted="false">あいさつや質問をしたり、エンドツーエンド暗号化チャットを試せます。送信をタップするまで何も送られません。</string>
     <string name="developer_contact_start" formatted="false">チャットを始める</string>
     <string name="developer_contact_not_found" formatted="false">現在、開発者アカウントが見つかりませんでした。後ほどもう一度お試しください。</string>
     <string name="developer_contact_own_account" formatted="false">これはご自身のアカウントです。</string>
-    <string name="developer_contact_blocked" formatted="false">チャットを始めるには、設定で @rjuniyer のブロックを解除してください。</string>
-    <string name="developer_contact_offline" formatted="false">オフラインのようです。接続を確認して、もう一度 @rjuniyer に連絡してみてください。</string>
+    <string name="developer_contact_blocked" formatted="false">チャットを始めるには、設定で開発者のブロックを解除してください。</string>
+    <string name="developer_contact_offline" formatted="false">オフラインのようです。接続を確認して、もう一度開発者に連絡してみてください。</string>
     <string name="empty_inbox_your_username" formatted="false">あなたのユーザー名</string>
     <string name="empty_inbox_copy" formatted="false">コピー</string>
     <string name="empty_inbox_copied" formatted="false">コピー済み</string>
@@ -1455,8 +1452,8 @@
     <string name="guest_awaiting_inviter_title" formatted="false">友だちを待っています</string>
     <string name="guest_awaiting_inviter_body" formatted="false">招待の準備がまだ完了していません。このままお待ちいただくか、もう一度お試しください。</string>
     <string name="guest_invite_unavailable_title" formatted="false">招待を利用できません</string>
-    <string name="guest_invite_unavailable_body" formatted="false">この招待リンクは期限切れか利用できません。@rjuniyer（開発者）と試すか、サインインしてください。</string>
-    <string name="guest_try_with_developer" formatted="false">@rjuniyer と試す</string>
+    <string name="guest_invite_unavailable_body" formatted="false">この招待リンクは期限切れか利用できません。開発者と試すか、サインインしてください。</string>
+    <string name="guest_try_with_developer" formatted="false">開発者と試す</string>
     <string name="guest_group_invite_sign_in_notice" formatted="false">グループチャットに参加するにはサインインしてください。</string>
     <string name="guest_collision_title" formatted="false">アカウントが既に存在します</string>
     <string name="guest_collision_body" formatted="false">このメールアドレスには既にVipiアカウントがあります。既存アカウントにサインイン（このゲストチャットは破棄されます）するか、別のメールアドレスを選んでこのチャットを保持できます。</string>
@@ -1465,8 +1462,8 @@
     <string name="guest_expired_title" formatted="false">セッション期限切れ</string>
     <string name="guest_expired_body" formatted="false">この一時セッションは期限切れになりました。新しいチャットを始めるかサインインしてください。</string>
     <string name="guest_start_fresh" formatted="false">やり直す</string>
-    <string name="guest_add_developer_title" formatted="false">@rjuniyer（開発者）を追加して練習しますか？</string>
-    <string name="guest_add_developer_body" formatted="false">このまま友だちとチャットできます。いつでも @rjuniyer を追加して言語を練習できます。</string>
+    <string name="guest_add_developer_title" formatted="false">開発者を追加して練習しますか？</string>
+    <string name="guest_add_developer_body" formatted="false">このまま友だちとチャットできます。いつでも開発者を追加して言語を練習できます。</string>
     <string name="guest_add_developer_action" formatted="false">追加</string>
     <string name="guest_add_developer_skip" formatted="false">スキップ</string>
     <string name="guest_text_only_notice" formatted="false">写真・音声・通話・グループを使うにはアカウントを保存してください。</string>
@@ -1848,20 +1845,12 @@
     <string name="alone_time_breath_guide">4秒吸って · 6秒ゆっくり吐く</string>
     <string name="alone_time_unwind_placeholder">「自分」に残す10秒ひとことメモ（任意）…</string>
     <string name="alone_time_unwind_done_cta">保存して終了</string>
-    <string name="omnibar_placeholder">連絡先・メッセージを検索、または「自分」に入力…</string>
-    <string name="omnibar_open_atlas_a11y">機能アトラスを開く</string>
-    <string name="omnibar_jump_to_me_a11y">「自分」スペースへ移動</string>
+    <string name="omnibar_placeholder">検索、または%1$sに質問</string>
+    <string name="omnibar_jump_to_me_a11y">%1$sへ移動</string>
     <string name="omnibar_route_peer">チャットを開く · %1$s</string>
     <string name="omnibar_route_me_command">「自分」で実行</string>
     <string name="omnibar_route_save_to_me">「自分」に保存</string>
     <string name="omnibar_route_wayfinder_honesty">ウェイファインダー · ローカル機能 · E2EE対象外</string>
-    <string name="atlas_sheet_title">機能アトラス</string>
-    <string name="atlas_sheet_subtitle">ワンタップでVipiのあらゆる機能へ — すべての機能を誰でも無料で使えます。</string>
-    <string name="atlas_dest_grammar">文法ラボ</string>
-    <string name="atlas_dest_etiquette">エチケット</string>
-    <string name="atlas_dest_share_target">場所とリチュアル</string>
-    <string name="atlas_parcels_title">アーカイブ済みパーセル</string>
-    <string name="atlas_parcels_subtitle">毎月第1金曜日に届いた新機能パックをいつでも見返せます。</string>
 
     <!-- Floor +0.5: Living Horizon & Parcel Unwrap -->
     <string name="horizon_canvas_calm_a11y">リビングホライゾン、静かな空</string>
@@ -2088,12 +2077,13 @@
     <string name="broadcasts_toolbar_new">投稿</string>
     <string name="broadcasts_toolbar_placeholder" formatted="false">いまをシェア…</string>
     <string name="broadcasts_reply_to_peer">%1$sさんに1対1で返信…</string>
+    <string name="broadcasts_reply_privately_short">非公開で返信…</string>
     <string name="broadcasts_postcard_note_tab">ポストカードメモ</string>
     <string name="me_wizard_directory_item">初期設定とホライズンのリズム</string>
     <string name="me_wizard_skip_for_now">今はスキップ</string>
     <string name="me_wizard_continue">続ける</string>
     <string name="me_wizard_back">戻る</string>
-    <string name="me_wizard_open_me">Meを開く</string>
+    <string name="me_wizard_open_me">%1$sを開く</string>
     <string name="me_wizard_step1_title">あなただけの場所</string>
     <string name="me_wizard_step1_body">Meはオフラインで使えるあなた専用のノートであり、静かな整え場所です。公開プロフィールでもフィードでもなく、誰にも見られません。</string>
     <string name="me_wizard_step1_pill_offline">この端末だけに保存</string>
@@ -2196,10 +2186,7 @@
     <string name="reaction_label_hundred">100点</string>
     <string name="guest_join_to_chat" formatted="false">参加してチャット</string>
     <string name="guest_join_to_chat_with_friend">%1$sとチャットを始める</string>
-    <string name="deep_immersion_tooltip_title" formatted="false">ディープ没入がオンです</string>
-    <string name="deep_immersion_tooltip_body" formatted="false">メッセージはまず相手の言語で表示されます。長押しで自分の言語を確認できます。並べて見たい場合はライトに切り替えてください。</string>
     <string name="deep_immersion_tooltip_switch_shallow" formatted="false">ライトに切替</string>
-    <string name="deep_immersion_tooltip_keep_deep" formatted="false">このまま続ける</string>
     <string name="horizon_sun_ritual_a11y">朝のリチュアルが光っています、%1$s。タップで開くかドラッグして時刻を調整します。</string>
     <string name="horizon_moon_ritual_a11y">夜のリチュアルが光っています、%1$s。タップで開くかドラッグして時刻を調整します。</string>
     <string name="horizon_lamp_action_open_ritual" formatted="false">リチュアルを開く</string>
@@ -2221,32 +2208,17 @@
     <string name="gesture_tooltip_hold_headline">画面のどこかを長押しで%1$sを表示</string>
     <string name="gesture_tooltip_hold_body" formatted="false">狙わずに画面のどこを長押ししても確認できます。</string>
     <string name="gesture_tooltip_pinch_headline" formatted="false">2本指でピンチして文法を表示</string>
-    <string name="gesture_tooltip_pinch_body" formatted="false">単語ごとの文法メモを拡大表示 (0× → 1× → 2×)。</string>
+    <string name="gesture_tooltip_pinch_body" formatted="false">単語ごとの文法メモを拡大表示します。</string>
     <string name="gesture_tooltip_your_language" formatted="false">あなたの言語</string>
-    <string name="gesture_tooltip_all_gestures" formatted="false">すべてのジェスチャー</string>
     <string name="gesture_disambiguation_headline">%1$sでプレビュー中 — 離すと戻ります</string>
     <string name="gesture_legend_tap_hear" formatted="false">タップ → 聞く</string>
     <string name="gesture_legend_tap_react" formatted="false">タップ + → リアクション</string>
     <string name="gesture_legend_pinch_grammar" formatted="false">ピンチ → 文法</string>
-    <string name="gesture_guide_title" formatted="false">メッセージジェスチャー</string>
-    <string name="gesture_guide_tile_tap_gesture" formatted="false">タップ</string>
-    <string name="gesture_guide_tile_tap_outcome" formatted="false">聞く</string>
-    <string name="gesture_guide_tile_tap_detail" formatted="false">メッセージをタップして音声再生。</string>
-    <string name="gesture_guide_tile_hold_gesture" formatted="false">どこでも長押し</string>
-    <string name="gesture_guide_tile_hold_outcome" formatted="false">プレビュー</string>
-    <string name="gesture_guide_tile_hold_detail" formatted="false">長押しで翻訳を一時表示。</string>
-    <string name="gesture_guide_tile_pinch_gesture" formatted="false">2本指ピンチ</string>
-    <string name="gesture_guide_tile_pinch_outcome" formatted="false">文法</string>
-    <string name="gesture_guide_tile_pinch_detail" formatted="false">インラインの文法メモを拡大。</string>
-    <string name="gesture_guide_tile_react_gesture" formatted="false">タップ +</string>
-    <string name="gesture_guide_tile_react_outcome" formatted="false">リアクション</string>
-    <string name="gesture_guide_tile_react_detail_ltr" formatted="false">+ をタップして反応 · 右スワイプで返信。</string>
-    <string name="gesture_guide_tile_react_detail_rtl" formatted="false">+ をタップして反応 · 左スワイプで返信。</string>
     <string name="grammar_packs_title" formatted="false">文法パック</string>
     <string name="grammar_packs_try_pinch_title" formatted="false">ピンチを試す</string>
-    <string name="grammar_packs_pinch_hint" formatted="false">2本指でピンチまたはタップして 1× → 2× を試す</string>
-    <string name="grammar_packs_preview_1x" formatted="false">1× プレビュー</string>
-    <string name="grammar_packs_open_2x" formatted="false">2× を開く</string>
+    <string name="grammar_packs_pinch_hint" formatted="false">2本指でピンチまたはタップして単語を分解</string>
+    <string name="grammar_packs_preview_1x" formatted="false">かんたん表示</string>
+    <string name="grammar_packs_open_2x" formatted="false">くわしく表示</string>
     <string name="grammar_packs_custom_sentence" formatted="false">好きな文を試す</string>
     <string name="grammar_packs_custom_placeholder" formatted="false">分析する文を入力または貼り付け…</string>
     <string name="grammar_packs_section_title" formatted="false">オフライン文法パック</string>
@@ -2260,4 +2232,54 @@
     <string name="grammar_packs_remove_confirm" formatted="false">削除</string>
     <string name="grammar_packs_cancel" formatted="false">キャンセル</string>
     <string name="grammar_packs_pinch_a11y" formatted="false">ピンチまたはタップして文法解説を拡大</string>
+    <string name="mambo_notifications_status_on_title" formatted="false">通知はオンです</string>
+    <string name="mambo_notifications_status_off_title" formatted="false">通知はオフです</string>
+    <string name="mambo_notifications_status_on_detail" formatted="false">返信がすぐに届きます。</string>
+    <string name="mambo_notifications_status_off_detail" formatted="false">通知をオンにしてください。</string>
+    <string name="mambo_notifications_status_on_badge" formatted="false">オン</string>
+    <string name="mambo_notifications_status_off_badge" formatted="false">オフ</string>
+    <string name="mambo_welcome_subtitle" formatted="false">友達と楽しく話せる語学。</string>
+    <string name="mambo_welcome_invite_friend">%1$sさんからVipiでのチャットに招待されました。</string>
+    <string name="mambo_welcome_invite_generic" formatted="false">友達からVipiでのチャットに招待されました。</string>
+    <string name="mambo_demo_heading" formatted="false">どの言語でもチャット</string>
+    <string name="mambo_demo_cue" formatted="false">長押しで確認 · タップして再生</string>
+    <string name="upgrade_character_intro_title">%1$sが登場</string>
+    <string name="upgrade_character_intro_body">いつでも%1$sまでスクロールして、見た目やキャラクターを変更できます。</string>
+    <string name="upgrade_character_intro_looks_good" formatted="false">いい感じ</string>
+    <string name="upgrade_character_intro_customize">%1$sを開く</string>
+    <string name="inbox_row_find_friend_title" formatted="false">友達を探す・招待する</string>
+    <string name="inbox_row_find_friend_subtitle" formatted="false">ユーザー名で検索するかリンクを送信</string>
+    <string name="inbox_row_setup_profile_title" formatted="false">プロフィールを設定</string>
+    <string name="inbox_row_setup_profile_subtitle" formatted="false">見た目とキャラクターを選択</string>
+    <string name="inbox_row_notifications_subtitle" formatted="false">友達から返信があったらお知らせ</string>
+    <string name="inbox_row_notifications_settings_subtitle" formatted="false">設定を開いて通知をオンにする</string>
+    <string name="theme_picker_subtitle">チャットカラーと壁紙が同時に切り替わります</string>
+    <string name="wallpaper_picker_title">壁紙</string>
+    <string name="wallpaper_picker_subtitle">チャットの背景を個別にカスタマイズ</string>
+    <string name="theme_customize_wallpaper">壁紙をカスタマイズ</string>
+    <string name="me_theme_studio_linen">スタジオ</string>
+    <string name="me_theme_botanical_matcha">ボタニカル</string>
+    <string name="wallpaper_mambo">マンボ</string>
+    <string name="wallpaper_studio_linen">スタジオ</string>
+    <string name="wallpaper_terracotta">テラコッタ</string>
+    <string name="wallpaper_botanical_matcha">ボタニカル</string>
+    <string name="wallpaper_starlight">スターライト</string>
+    <string name="wallpaper_coastal">コースト</string>
+    <string name="wallpaper_plain">シンプル</string>
+    <string name="routine_wizard_title">ルーティンを設定</string>
+    <string name="underground_floor2_title">ルーティンとサウンド</string>
+    <string name="underground_floor2_subtitle">毎日のリズム、カスタム音、ホライゾンの場所、通知とテーマ。</string>
+    <string name="underground_floor2_short">ルーティン</string>
+    <string name="underground_floor3_title">プライバシーとアカウント</string>
+    <string name="underground_floor3_subtitle">ID、暗号化、バックアップ、ブロックした相手、アカウント。</string>
+    <string name="underground_floor3_short">プライバシー</string>
+    <string name="underground_scroll_to_privacy">上に引いてプライバシーとアカウントを開く</string>
+    <string name="custom_sound_vignette_idle">チャイムをタップしてサウンドを試聴</string>
+    <string name="custom_sound_vignette_recording">録音を聴き取っています…</string>
+    <string name="horizon_lantern_unlit_a11y" formatted="false">紙灯籠。タップして夜のチェックインの灯りをつけます。</string>
+    <string name="horizon_lantern_lit_a11y" formatted="false">灯った紙灯籠。タップして夜のチェックインを落ち着かせます。</string>
+    <string name="horizon_kettle_unlit_a11y" formatted="false">朝のやかん。タップして朝のチェックインを始めます。</string>
+    <string name="horizon_kettle_lit_a11y" formatted="false">湯気の立つ朝のやかん。タップして朝のチェックインを落ち着かせます。</string>
+    <string name="horizon_kite_unlit_a11y" formatted="false">風鈴凧。タップして昼の穏やかなあいさつを送ります。</string>
+    <string name="horizon_kite_lit_a11y" formatted="false">光る風鈴凧。タップして昼のあいさつを休ませます。</string>
 </resources>

@@ -313,23 +313,25 @@ struct VipiMessageBubbleShape: InsettableShape {
 struct MessageBubbleSurface: ViewModifier {
     let outgoing: Bool
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.vipiThemeId) private var themeId
     func body(content: Content) -> some View {
         let shape = VipiMessageBubbleShape(outgoing: outgoing)
         let dark = colorScheme == .dark
+        let lightShadow = VipiThemePalettes.bubbleShadow(theme: themeId)
         content.environment(\.vipiOutgoingMessage, outgoing)
-            .foregroundStyle(VipiDesign.messageInk(outgoing))
+            .foregroundStyle(VipiPalette.color(outgoing ? .outgoingInk : .ink, theme: themeId))
             .background {
-                shape.fill(outgoing ? VipiDesign.outgoingBubble : VipiDesign.incomingBubble)
+                shape.fill(VipiPalette.color(outgoing ? .outgoing : .incoming, theme: themeId))
                     .shadow(
-                        color: dark
-                            ? .black.opacity(0.035)
-                            : VipiLightBubbleDepth.shadowColor.opacity(VipiLightBubbleDepth.shadowOpacity),
+                        color: dark ? .black.opacity(0.035) : lightShadow.color.opacity(lightShadow.opacity),
                         radius: dark ? 2 : VipiLightBubbleDepth.shadowRadius, x: 0,
                         y: dark ? 1 : VipiLightBubbleDepth.shadowY)
             }
             .overlay(
                 shape.strokeBorder(
-                    dark ? VipiDesign.bubbleBorder : VipiPalette.color(outgoing ? .outgoingEdge : .incomingEdge),
+                    dark
+                        ? VipiDesign.bubbleBorder(theme: themeId)
+                        : VipiPalette.color(outgoing ? .outgoingEdge : .incomingEdge, theme: themeId),
                     lineWidth: dark ? 0.75 : VipiLightBubbleDepth.strokeWidth))
     }
 }
@@ -522,6 +524,7 @@ struct MessageBubbleRow<Content: View>: View {
     var onTapReactionCorner: (() -> Void)? = nil
     var onReactionCueFrame: ((CGRect) -> Void)? = nil
     var topOuterBadge: AnyView? = nil
+    var leadingSideAccessory: AnyView? = nil
     let content: Content
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
@@ -532,6 +535,7 @@ struct MessageBubbleRow<Content: View>: View {
         onTapReactionCorner: (() -> Void)? = nil,
         onReactionCueFrame: ((CGRect) -> Void)? = nil,
         topOuterBadge: AnyView? = nil,
+        leadingSideAccessory: AnyView? = nil,
         @ViewBuilder content: () -> Content
     ) {
         self.outgoing = outgoing
@@ -544,6 +548,7 @@ struct MessageBubbleRow<Content: View>: View {
         self.onTapReactionCorner = onTapReactionCorner
         self.onReactionCueFrame = onReactionCueFrame
         self.topOuterBadge = topOuterBadge
+        self.leadingSideAccessory = leadingSideAccessory
         self.content = content()
     }
     private var rowScale: CGFloat {
@@ -555,8 +560,12 @@ struct MessageBubbleRow<Content: View>: View {
     }
     var body: some View {
         let shape = VipiMessageBubbleShape(outgoing: outgoing)
-        HStack {
+        HStack(alignment: .center, spacing: 4) {
             if outgoing { Spacer(minLength: 38) }
+            if outgoing, let leadingSideAccessory {
+                leadingSideAccessory
+                    .padding(.top, 12)
+            }
             content
                 .modifier(MessageBubbleSurface(outgoing: outgoing))
                 .overlay {

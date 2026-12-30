@@ -21,8 +21,23 @@ struct MirrorStudioSheet: View {
     var onExportGiftPack: ((ExportedMirrorGiftPack) -> Void)?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var draft = MirrorLocalVault.defaultStarterIdentity()
+    @State private var draft: MirrorIdentityDescriptor
     @State private var undoStack: [MirrorIdentityDescriptor] = []
+
+    init(
+        vault: MirrorLocalVault = .shared,
+        profilePhoto: UIImage? = nil,
+        incomingGiftPackJson: String? = nil,
+        onClose: @escaping () -> Void,
+        onExportGiftPack: ((ExportedMirrorGiftPack) -> Void)? = nil
+    ) {
+        self.vault = vault
+        self.profilePhoto = profilePhoto
+        self.incomingGiftPackJson = incomingGiftPackJson
+        self.onClose = onClose
+        self.onExportGiftPack = onExportGiftPack
+        _draft = State(initialValue: vault.currentOrRandomIdentity())
+    }
     @State private var randomSeed = 1
     @State private var didSeedInitialState = false
     @State private var viewAngle: MirrorViewAngle = .front
@@ -115,7 +130,7 @@ struct MirrorStudioSheet: View {
             guard !didSeedInitialState else { return }
             didSeedInitialState = true
             draft = MirrorV3CatalogCodec.upgradeLegacyIdentity(
-                vault.loadOrDefaultIdentity(),
+                vault.ensureActiveIdentity(),
                 catalog: catalog
             )
             if let incoming = incomingGiftPackJson {
@@ -183,7 +198,7 @@ struct MirrorStudioSheet: View {
                 HStack(spacing: 8) {
                     stageCircleButton(
                         systemName: "xmark",
-                        label: String(localized: "Back to Me"),
+                        label: String(localized: "Back"),
                         action: onClose
                     )
                     Spacer()
@@ -477,7 +492,7 @@ struct MirrorStudioSheet: View {
             let env = res.envelope
         {
             draft = MirrorV3CatalogCodec.upgradeLegacyIdentity(
-                vault.loadOrDefaultIdentity(),
+                vault.ensureActiveIdentity(),
                 catalog: catalog
             )
             bannerNotice = String(format: String(localized: "Now wearing %1$@."), env.title)

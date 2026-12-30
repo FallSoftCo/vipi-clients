@@ -152,7 +152,12 @@ internal fun MediaSendPreviewOverlay(
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                             )
                         }
-                        PrivateMediaPlayback(item.kind) { staging.openLocal(item) }
+                        PrivateMediaPlayback(
+                            kind = item.kind,
+                            durationHintMs = item.durationMillis ?: 0L,
+                        ) {
+                            staging.openLocal(item)
+                        }
                     }
                 }
             }

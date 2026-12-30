@@ -2,21 +2,20 @@ package co.fallsoft.vipi.chat
 
 import androidx.compose.foundation.gestures.stopScroll
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -24,6 +23,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -34,89 +34,29 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.alonetime.AloneTimeSanctuaryGate
+import co.fallsoft.vipi.broadcasts.ParticipantChatHorizonPolicy
 import co.fallsoft.vipi.crypto.Utf8ByteBounds
 import co.fallsoft.vipi.immersion.ConversationRef
-import co.fallsoft.vipi.immersion.FullMessageGestures
 import co.fallsoft.vipi.immersion.ImmersionBrowserHost
 import co.fallsoft.vipi.immersion.ImmersionMode
-import co.fallsoft.vipi.immersion.SpeechNoticeDedupe
 import co.fallsoft.vipi.immersion.rememberPracticeLanguageSwitcher
 import co.fallsoft.vipi.media.AttachmentManifest
 import co.fallsoft.vipi.media.AttachmentRepository
+import co.fallsoft.vipi.media.CallSessionState
 import co.fallsoft.vipi.notifications.ReceivedMessageNotificationEffect
 import co.fallsoft.vipi.notifications.ReplyNotificationEducation
+import co.fallsoft.vipi.transport.CallAudioArbitration
 import co.fallsoft.vipi.ui.WaterClock
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import co.fallsoft.vipi.ui.rememberWaterClock
 import java.util.UUID
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-
-private data class DirectTopBarMenuEnv(
-    val dialogs: FriendConversationDialogState,
-    val requestDialogs: MessageRequestDialogState,
-    val qol: DirectConversationQolState,
-    val keyboardInsets: WindowInsets,
-    val viewDensity: androidx.compose.ui.unit.Density,
-    val composing: Boolean,
-    val audio: co.fallsoft.vipi.speech.ConversationAutoplay?,
-    val focusManager: androidx.compose.ui.focus.FocusManager,
-    val isMessageRequest: Boolean,
-    val blocked: Boolean,
-    val drawerAllowed: Boolean,
-)
-
-private fun buildFriendTopBarMenuActions(
-    env: DirectTopBarMenuEnv,
-    onOpenLanguageBridge: () -> Unit,
-    menuOption: (() -> Unit) -> () -> Unit,
-): FriendTopBarMenuActions {
-    val dialogs = env.dialogs
-    val requestDialogs = env.requestDialogs
-    return FriendTopBarMenuActions(
-        onOpenOptions = {
-            dialogs.copyOriginImeVisible = env.keyboardInsets.getBottom(env.viewDensity) > 0
-            dialogs.copyOriginComposerFocused = env.composing
-            dialogs.options = true
-        },
-        onDismissOptions = { dialogs.options = false },
-        onCopyOriginal =
-            menuOption {
-                env.audio?.setAutoplayEnabled(false)
-                if (!dialogs.copyOriginImeVisible && dialogs.copyOriginComposerFocused)
-                    env.focusManager.clearFocus(force = true)
-                dialogs.chooseCopy = true
-            },
-        onOpenGesturesGuide = menuOption { dialogs.showGesturesGuide = true },
-        onOpenReport = menuOption { dialogs.chooseReport = true },
-        onOpenSecurityNumber = menuOption { dialogs.showSecurityNumber = true },
-        onOpenBlockConfirm =
-            menuOption {
-                if (env.isMessageRequest) requestDialogs.confirmBlockRequest = true
-                else dialogs.confirmBlock = true
-            },
-        onOpenDeleteChat =
-            menuOption {
-                if (env.isMessageRequest) requestDialogs.confirmDeleteRequest = true
-                else requestDialogs.confirmDeleteChat = true
-            },
-        onOpenLanguageBridge = onOpenLanguageBridge,
-        onOpenMediaDrawer =
-            if (env.drawerAllowed) menuOption { dialogs.showMediaDrawer = true } else null,
-        onOpenSearch =
-            if (env.drawerAllowed) menuOption { env.qol.showSearchSheet = true } else null,
-        onOpenCallMe =
-            if (env.drawerAllowed && !env.blocked) menuOption { dialogs.showCallMeSheet = true }
-            else null,
-        onOpenCustomSound =
-            if (env.drawerAllowed && !env.blocked) {
-                menuOption { dialogs.showCustomSoundSheet = true }
-            } else null,
-    )
-}
 
 internal data class FriendConversationGuestHooks(
     val onRequestGuestClaim: () -> Unit = {},
@@ -380,14 +320,18 @@ internal fun FriendConversationScreen(
             scope,
         )
     val gestureCoach = rememberBoundGestureDiscoveryCoach(gestures)
+    val deepStuckTracker = remember(peer) { DeepImmersionStuckTracker() }
     val lifecycle = LocalLifecycleOwner.current
     var foreground by rememberLifecycleResumedState(lifecycle)
     val peerTyping = foreground && chat.isPeerTyping(peer)
     var composing by remember { mutableStateOf(false) }
     var showLanguageBridge by remember(peer) { mutableStateOf(false) }
-    var gesturesGuideDismissed by rememberGesturesGuideDismissed(chat.streakVault)
     var revealCueVisit by remember(peer) { mutableStateOf(RevealCueVisitState()) }
     var topBarHeightPx by remember { mutableIntStateOf(0) }
+    var horizonCollapseTrigger by remember(peer) { mutableIntStateOf(0) }
+    val (voiceCallController, rawInChatCall) = rememberInChatCallState(chat, peer)
+    val inChatCall =
+        rawInChatCall?.copy(onOpenSecurityNumber = { dialogs.showSecurityNumber = true })
     val composerStatusScroll = rememberScrollState()
     ResetScrollOnKeys(
         composerStatusScroll,
@@ -411,7 +355,42 @@ internal fun FriendConversationScreen(
         onForegroundChange = { foreground = it },
         onVoiceHelpDismiss = { dialogs.showVoiceHelp = false },
     )
+    val latestForeground by rememberUpdatedState(foreground)
+    val latestBlocked by rememberUpdatedState(blocked)
+    val latestIsMessageRequest by rememberUpdatedState(isMessageRequest)
+    DisposableEffect(chat, peer, qol, context) {
+        val walkieOwner = Any()
+        chat.observeIncomingWalkies(walkieOwner, peer) { msgId, body, attachments, isSilent ->
+            val allowed =
+                WalkieAutoplayPolicy.shouldAutoplayIncomingWalkie(
+                    text = body,
+                    attachments = attachments,
+                    isOutgoing = false,
+                    isForeground = latestForeground,
+                    isVoiceCallActive = CallAudioArbitration.isVoiceCallActive,
+                    isSanctuaryBlocked =
+                        !AloneTimeSanctuaryGate.shouldAllowIncoming(
+                            context = context,
+                            peerId = peer.toString(),
+                            nowMs = chat.effectiveServerNowMs,
+                        ),
+                    isMessageRequest = latestIsMessageRequest,
+                    isBlocked = latestBlocked,
+                    isSilent = isSilent,
+                    messageId = msgId,
+                    playedIds = qol.playedWalkieIds.snapshot(),
+                )
+            if (allowed && qol.playedWalkieIds.markPlayed(msgId)) {
+                qol.autoPlayVoiceMessageId = msgId
+                qol.autoPlayVoiceTrigger++
+            }
+        }
+        onDispose { chat.removeIncomingWalkieObserver(walkieOwner) }
+    }
     val list = rememberLazyListState()
+    LaunchedEffect(list.isScrollInProgress) {
+        if (list.isScrollInProgress) horizonCollapseTrigger++
+    }
     val motionEnabled = rememberVipiMotionEnabled()
     val revealNewestMessage =
         rememberRevealAndObserveTimeline(
@@ -542,22 +521,7 @@ internal fun FriendConversationScreen(
             val hasReplyInvitation =
                 hasDirectReplyInvitation(canOfferReplyNotification, notificationEducation)
             val bubbleFailures = audio?.failures?.values?.toList().orEmpty()
-            val hasStatus =
-                hasFriendConversationStatus(
-                    context,
-                    chat,
-                    peer,
-                    target,
-                    downloadsEnabled,
-                    hasReplyInvitation,
-                    rejectedDraftEdit,
-                    messageTooLong,
-                    dialogs.showVoiceHelp,
-                    speech,
-                    error,
-                    translation,
-                    switcher,
-                ) || hasStandaloneSpeechError(speech, dialogs.showVoiceHelp, bubbleFailures)
+            val hasStatus = hasReplyInvitation || rejectedDraftEdit || messageTooLong
             fun acceptRequest() {
                 chat.acceptMessageRequest(peer)
                 refresh()
@@ -583,6 +547,7 @@ internal fun FriendConversationScreen(
                 jumpRevision++
             }
             fun recordDirectSendCommitted() {
+                deepStuckTracker.recordReplySent()
                 commitDirectSendFeedback(
                     chat,
                     peer,
@@ -593,33 +558,25 @@ internal fun FriendConversationScreen(
                     ::refresh,
                 )
             }
-            val sendEnv =
-                DirectTextSendEnv(
-                    context,
-                    chat,
-                    peer,
-                    loaded,
-                    draftActions,
-                    scope,
-                    sendEnqueueInFlight,
-                    { text },
-                    { text = "" },
-                    ::recordDirectSendCommitted,
-                    { error = it },
-                    finishDirectSend,
+            val sendHandlers =
+                buildDirectSendHandlers(
+                    DirectSendHandlersEnv(
+                        context = context,
+                        chat = chat,
+                        peer = peer,
+                        loaded = loaded,
+                        draftActions = draftActions,
+                        scope = scope,
+                        sendEnqueueInFlight = sendEnqueueInFlight,
+                        readText = { text },
+                        clearText = { text = "" },
+                        onCommitted = ::recordDirectSendCommitted,
+                        onError = { error = it },
+                        finishDirectSend = finishDirectSend,
+                    )
                 )
-            val sendText = buildDirectTextSender(sendEnv)
-            val sendMedia =
-                buildDirectMediaSender(
-                    context,
-                    chat,
-                    peer,
-                    draftActions,
-                    { text },
-                    { text = "" },
-                    ::recordDirectSendCommitted,
-                    finishDirectSend,
-                )
+            val sendText = sendHandlers.first
+            val sendMedia = sendHandlers.second
             var voiceActive by remember(chat, peer) { mutableStateOf(false) }
             val artifactsEnabled = drawerAllowed && !blocked && !chat.isGuest
             val localGuestOutgoingCount = rememberLocalGuestOutgoingCount(messages, chat.isGuest)
@@ -646,182 +603,171 @@ internal fun FriendConversationScreen(
                 containerColor = MaterialTheme.colorScheme.background,
                 contentWindowInsets =
                     WindowInsets.systemBars.only(ConversationWindowInsets.scaffoldSides),
-                topBar = {
-                    DirectConversationTopBarSlot(
-                        topBarContext =
-                            FriendTopBarContext(
-                                chat,
-                                peer,
-                                messages,
-                                source,
-                                target,
-                                targetUsesDefault,
-                                translation,
-                                switcher,
-                                audio,
-                                if (drawerAllowed && !blocked) dialogs.plans else null,
-                                scope,
-                            ),
-                        topBarState =
-                            FriendTopBarState(
-                                blocked,
-                                dialogs.blockBusy,
-                                dialogs.options,
-                                isMessageRequest,
-                                metrics.compact,
-                                metrics.compactBarHeight,
-                            ),
-                        menuEnv =
-                            DirectTopBarMenuEnv(
-                                dialogs,
-                                requestDialogs,
-                                qol,
-                                keyboardInsets,
-                                viewDensity,
-                                composing,
-                                audio,
-                                focusManager,
-                                isMessageRequest,
-                                blocked,
-                                drawerAllowed,
-                            ),
-                        actions =
-                            FriendTopBarActions(
-                                onConversationLanguage,
-                                onUseDefaultConversationLanguage,
-                                onImmersionMode,
-                                { topBarHeightPx = it },
-                                { error = it },
-                                back,
-                            ),
-                        voicePlayback = voicePlayback,
-                        onOpenLanguageBridge = { dialogs.showContactProfile = true },
-                        menuOption = ::menuOption,
-                    )
-                },
                 bottomBar = {
-                    DirectChatBottomBar(
-                        page = pagerState.currentPage,
-                        counts = artifactCounts,
-                        showStrip =
-                            artifactsEnabled &&
-                                !imeVisible &&
-                                !voiceActive &&
-                                !(metrics.landscapeCompact && composing),
-                        onSelectPage = selectArtifactPage,
-                        composerContext =
-                            FriendComposerContext(
-                                chat,
-                                peer,
-                                photoOwner,
-                                photoRepository,
-                                source,
-                                target,
-                                translation,
-                                switcher,
-                                speech,
-                                warmups,
-                                draftActions,
-                                ::author,
-                            ),
-                        composerState =
-                            FriendComposerState(
-                                text,
-                                loaded,
-                                blocked,
-                                dialogs.blockBusy,
-                                isMessageRequest,
-                                requestDialogs,
-                                voiceActive,
-                                rejectedDraftEdit,
-                                messageTooLong,
-                                dialogs.showVoiceHelp,
-                                downloadsEnabled,
-                                error,
-                                bubbleFailures,
-                                localGuestOutgoingCount,
-                            ),
-                        composerLayout =
-                            FriendComposerLayout(
-                                metrics.compact,
-                                metrics.footerMaxHeight,
-                                metrics.minimumComposerHeight,
-                                metrics.composerMaxHeight,
-                                composerStatusScroll,
-                                inputFocus,
-                            ),
-                        inputActions =
-                            FriendComposerInputActions(
-                                { text = it },
-                                { voiceActive = it },
-                                { rejectedDraftEdit = it },
-                                { error = it },
-                                { composing = it },
-                                sendMedia,
-                                sendText,
-                            ),
-                        navActions =
-                            FriendComposerNavActions(
-                                onNotificationPermission,
-                                ::acceptRequest,
-                                { dialogs.confirmBlock = true },
-                                { dialogs.showSecurityNumber = true },
-                                back,
-                                {
-                                    if (audio?.enabled == true || audio?.manualMessage != null)
-                                        audio.stopPlayback()
-                                },
-                                if (artifactsEnabled) ({ dialogs.openTabSplit() }) else null,
-                            ),
-                        extras =
-                            DirectBottomBarExtras(
-                                imeVisible,
-                                metrics.landscapeCompact,
-                                notificationEducation,
-                                if (artifactsEnabled) dialogs.plans else null,
-                            ),
+                    DirectConversationBottomBarHost(
+                        DirectBottomBarHostInput(
+                            page = pagerState.currentPage,
+                            counts = artifactCounts,
+                            showStrip =
+                                artifactsEnabled &&
+                                    inChatCall == null &&
+                                    !imeVisible &&
+                                    !voiceActive &&
+                                    !(metrics.landscapeCompact && composing),
+                            onSelectPage = selectArtifactPage,
+                            chat = chat,
+                            peer = peer,
+                            photoOwner = photoOwner,
+                            photoRepository = photoRepository,
+                            source = source,
+                            target = target,
+                            translation = translation,
+                            switcher = switcher,
+                            speech = speech,
+                            warmups = warmups,
+                            draftActions = draftActions,
+                            author = ::author,
+                            text = text,
+                            loaded = loaded,
+                            blocked = blocked,
+                            dialogs = dialogs,
+                            isMessageRequest = isMessageRequest,
+                            requestDialogs = requestDialogs,
+                            voiceActive = voiceActive,
+                            rejectedDraftEdit = rejectedDraftEdit,
+                            messageTooLong = messageTooLong,
+                            downloadsEnabled = downloadsEnabled,
+                            error = error,
+                            bubbleFailures = bubbleFailures,
+                            localGuestOutgoingCount = localGuestOutgoingCount,
+                            metrics = metrics,
+                            composerStatusScroll = composerStatusScroll,
+                            inputFocus = inputFocus,
+                            onTextChange = { text = it },
+                            onVoiceActiveChange = { voiceActive = it },
+                            onRejectedDraftEditChange = { rejectedDraftEdit = it },
+                            onErrorChange = { error = it },
+                            onComposingChange = { composing = it },
+                            sendMedia = sendMedia,
+                            sendText = sendText,
+                            onNotificationPermission = onNotificationPermission,
+                            onAcceptRequest = ::acceptRequest,
+                            back = back,
+                            audio = audio,
+                            artifactsEnabled = artifactsEnabled,
+                            imeVisible = imeVisible,
+                            notificationEducation = notificationEducation,
+                            voiceCallController = voiceCallController,
+                            inChatCall = inChatCall?.call,
+                        )
                     )
                 },
             ) { padding ->
-                DirectConversationArtifactPager(
-                    chat = chat,
-                    peer = peer,
-                    conversation = conversation,
-                    pagerState = pagerState,
-                    artifactsEnabled = artifactsEnabled,
-                    swipeEnabled = artifactsEnabled && !voiceActive && !imeVisible && !overlayOpen,
-                    motionEnabled = motionEnabled,
-                    scope = scope,
-                    dialogs = dialogs,
-                    photoRepository = photoRepository,
-                    translation = translation,
-                    author = ::author,
-                    onJumpFromMedia = { msgId ->
-                        selectArtifactPage(ChatArtifactPage.CHAT)
-                        chat.sessionHistory?.find(peer, msgId)?.let {
-                            qolActions.jumpTo(it, JumpBackSource.MEDIA_DRAWER)
+                val topBarHeightDp = with(viewDensity) { topBarHeightPx.toDp() }
+                val onChatPage = pagerState.currentPage == ChatArtifactPage.CHAT.index
+                val deepHeaderTooltip =
+                    rememberDirectDeepHeaderTooltip(
+                        DirectDeepHeaderTooltipParams(
+                            messages,
+                            source,
+                            target,
+                            isMessageRequest,
+                            blocked,
+                            deepStuckTracker,
+                            gestures,
+                            translation,
+                            metrics.compact,
+                            imeVisible,
+                            onChatPage,
+                            onImmersionMode,
+                        ) {
+                            audio?.stopPlayback()
+                            onImmersionMode?.invoke(ImmersionMode.NEW_WORD)
                         }
-                    },
-                    modifier = Modifier.fillMaxSize().padding(padding),
-                ) {
-                    DirectConversationChatPaneShell(
-                        isRefreshing = userRefreshing,
-                        onRefresh = {
-                            syncDirectConversation(scope, chat, ::refresh) { userRefreshing = it }
-                        },
-                        imeVisible = imeVisible,
-                        messageLineHeight = metrics.messageLineHeight,
-                        loaded = loaded,
-                        hasError = error != null,
-                        gestures = gestures,
-                        holdEducation = chat.holdEducation,
-                        composing = composing,
-                        deferGestureCue = list.isScrollInProgress || metrics.compact,
-                        foreground = foreground && !overlayOpen,
-                        onRevealCueVisibilityChanged = { revealCueVisit = revealCueVisit.seen(it) },
-                    ) {
-                        DirectConversationTimelineWithTooltips(
-                            gestureCoach,
+                    )
+                val overlapTopDp = computeDirectOverlapTopDp(onChatPage, inChatCall, topBarHeightDp)
+                Box(Modifier.fillMaxSize().padding(bottom = padding.calculateBottomPadding())) {
+                    DirectConversationMainPane(
+                        topBar =
+                            DirectMainPaneTopBar(
+                                FriendTopBarContext(
+                                    chat,
+                                    peer,
+                                    messages,
+                                    source,
+                                    target,
+                                    targetUsesDefault,
+                                    translation,
+                                    switcher,
+                                    audio,
+                                    if (drawerAllowed && !blocked) dialogs.plans else null,
+                                    scope,
+                                ),
+                                FriendTopBarState(
+                                    blocked,
+                                    dialogs.blockBusy,
+                                    dialogs.options,
+                                    isMessageRequest,
+                                    metrics.compact,
+                                    metrics.compactBarHeight,
+                                    horizonCollapseTrigger,
+                                    inChatCall,
+                                    deepHeaderTooltip,
+                                ),
+                                DirectTopBarMenuEnv(
+                                    dialogs,
+                                    requestDialogs,
+                                    qol,
+                                    keyboardInsets,
+                                    viewDensity,
+                                    composing,
+                                    audio,
+                                    focusManager,
+                                    isMessageRequest,
+                                    blocked,
+                                    drawerAllowed,
+                                ),
+                                FriendTopBarActions(
+                                    onConversationLanguage,
+                                    onUseDefaultConversationLanguage,
+                                    onImmersionMode,
+                                    { topBarHeightPx = it },
+                                    { error = it },
+                                    back,
+                                ),
+                                voicePlayback,
+                                ::menuOption,
+                                topBarHeightDp,
+                                overlapTopDp,
+                                voiceCallController,
+                            ),
+                        pager =
+                            DirectMainPanePager(
+                                pagerState,
+                                artifactsEnabled,
+                                artifactsEnabled && !voiceActive && !imeVisible && !overlayOpen,
+                                motionEnabled,
+                                selectArtifactPage,
+                                userRefreshing,
+                                {
+                                    syncDirectConversation(scope, chat, ::refresh) {
+                                        userRefreshing = it
+                                    }
+                                },
+                                metrics.messageLineHeight,
+                                loaded,
+                                error != null,
+                                list.isScrollInProgress || metrics.compact,
+                                foreground && !overlayOpen,
+                                { revealCueVisit = revealCueVisit.seen(it) },
+                                gestureCoach,
+                                speech,
+                                downloadsEnabled,
+                                errorText = error,
+                                showVoiceHelp = dialogs.showVoiceHelp,
+                                onClearError = { error = null },
+                            ),
+                        timelineData =
                             FriendTimelineData(
                                 chat,
                                 peer,
@@ -836,6 +782,7 @@ internal fun FriendConversationScreen(
                                 draftActions,
                                 ::author,
                             ),
+                        timelineState =
                             FriendTimelineState(
                                 peerTyping,
                                 followingLatest,
@@ -844,7 +791,6 @@ internal fun FriendConversationScreen(
                                 isMessageRequest,
                                 highlight,
                                 animateBackground,
-                                gesturesGuideDismissed,
                                 composing,
                                 revealCueVisit.deferBanner(
                                     metrics.compact,
@@ -853,6 +799,7 @@ internal fun FriendConversationScreen(
                                 ),
                                 savedIds,
                             ),
+                        timelineHost =
                             FriendTimelineHost(
                                 waterClock,
                                 list,
@@ -862,6 +809,7 @@ internal fun FriendConversationScreen(
                                 qolActions,
                                 if (artifactsEnabled) dialogs.plans else null,
                             ),
+                        timelineActions =
                             FriendTimelineActions(
                                 ::acceptRequest,
                                 { followingLatest = it },
@@ -870,355 +818,529 @@ internal fun FriendConversationScreen(
                                 dialogs::openReport,
                                 { qolActions.jumpTo(it, JumpBackSource.QUOTE_REPLY) },
                                 { error = it },
-                                { dialogs.showGesturesGuide = true },
-                                { gesturesGuideDismissed = true },
                                 { dialogs.showSecurityNumber = true },
                                 if (artifactsEnabled) dialogs::openTabSplit else null,
                             ),
+                        tooltipState =
                             DirectTooltipChromeState(
                                 source,
                                 target,
-                                translation?.mode == ImmersionMode.FULL_MESSAGES,
+                                deepHeaderTooltip.visible,
                                 imeVisible,
                                 pagerState.currentPage == ChatArtifactPage.CHAT.index,
                                 voiceActive,
-                                metrics.compact,
-                                onImmersionMode != null,
                             ),
-                        )
-                    }
+                    )
                 }
             }
-            DirectConversationOverlaysHost(
-                chat,
-                peer,
-                conversation,
-                messages,
-                source,
-                target,
-                blocked,
-                drawerAllowed,
-                showLanguageBridge,
-                dialogs,
-                requestDialogs,
-                qolActions,
-                gestures,
-                photoRepository,
-                translation,
-                switcher,
-                onConversationLanguage,
-                ::author,
-                { showLanguageBridge = false },
-                { gesturesGuideDismissed = true },
-                { error = it },
-                ::refresh,
-                back,
-                scope,
-                { selectArtifactPage(ChatArtifactPage.CHAT) },
+            DirectConversationTrailingOverlays(
+                DirectTrailingOverlaysParams(
+                    chat,
+                    peer,
+                    conversation,
+                    messages,
+                    source,
+                    target,
+                    blocked,
+                    isMessageRequest,
+                    drawerAllowed,
+                    showLanguageBridge,
+                    dialogs,
+                    requestDialogs,
+                    qol,
+                    qolActions,
+                    gestures,
+                    speech,
+                    photoRepository,
+                    translation,
+                    switcher,
+                    audio,
+                    onConversationLanguage,
+                    ::author,
+                    { showLanguageBridge = false },
+                    { showLanguageBridge = true },
+                    { error = it },
+                    ::refresh,
+                    back,
+                    scope,
+                    { selectArtifactPage(ChatArtifactPage.CHAT) },
+                    { dialogs.showContactProfile = false },
+                )
             )
-            if (dialogs.showContactProfile) {
-                val profileParams =
-                    DirectContactProfileParams(
-                        chat,
-                        peer,
-                        conversation,
-                        messages,
-                        source,
-                        target,
-                        blocked,
-                        isMessageRequest,
-                        drawerAllowed,
-                        dialogs,
-                        requestDialogs,
-                        qol,
-                        translation,
-                        switcher,
-                        onConversationLanguage,
-                        { showLanguageBridge = true },
-                        { error = it },
-                        { dialogs.showContactProfile = false },
-                    )
-                DirectContactProfileHost(profileParams)
-            }
-            ChatGrammarOverlayHost(gestures, speech, target, audio)
         }
     }
 }
 
-private data class DirectBottomBarExtras(
-    val imeVisible: Boolean,
+private data class DirectDeepHeaderTooltipParams(
+    val messages: List<ChatItem>,
+    val source: String,
+    val target: String,
+    val isMessageRequest: Boolean,
+    val blocked: Boolean,
+    val tracker: DeepImmersionStuckTracker,
+    val gestures: co.fallsoft.vipi.immersion.FullMessageGestures,
+    val translation: co.fallsoft.vipi.immersion.ConversationTranslation?,
     val compact: Boolean,
-    val notificationEducation: ReplyNotificationEducation?,
-    val plans: CollabPlanSheetState?,
-)
-
-@Composable
-private fun DirectChatBottomBar(
-    page: Int,
-    counts: ChatArtifactCounts,
-    showStrip: Boolean,
-    onSelectPage: (ChatArtifactPage) -> Unit,
-    composerContext: FriendComposerContext,
-    composerState: FriendComposerState,
-    composerLayout: FriendComposerLayout,
-    inputActions: FriendComposerInputActions,
-    navActions: FriendComposerNavActions,
-    extras: DirectBottomBarExtras,
-) {
-    if (page == ChatArtifactPage.CHAT.index) {
-        Column {
-            DirectChatModeStripSlot(showStrip, page, counts, onSelectPage, extras.compact)
-            FriendConversationComposer(
-                composerContext,
-                composerState,
-                composerLayout,
-                inputActions,
-                navActions,
-                extras.notificationEducation,
-                extras.plans,
-            )
-        }
-    } else {
-        ChatArtifactFooterOnly(page, counts, extras.imeVisible, onSelectPage)
-    }
-}
-
-@Composable
-private fun DirectConversationVisibilityAndReadEffects(
-    context: android.content.Context,
-    chat: ChatSession,
-    peer: UUID,
-    list: androidx.compose.foundation.lazy.LazyListState,
-    messages: List<ChatItem>,
-    followingLatest: Boolean,
-    foreground: Boolean,
-    overlayOpen: Boolean,
-    isMessageRequest: Boolean,
-    onClearNewBelow: () -> Unit,
-) {
-    DirectConversationMarkReadEffect(
-        context = context,
-        chat = chat,
-        peer = peer,
-        followingLatest = followingLatest,
-        foreground = foreground,
-        onClearNewBelow = onClearNewBelow,
-    )
-    DirectConversationVisibleMessagesEffect(
-        chat = chat,
-        peer = peer,
-        list = list,
-        messages = messages,
-        messageTextInset =
-            with(LocalDensity.current) { EmbeddedMessageVerticalPadding.roundToPx() },
-        foreground = foreground,
-        overlayOpen = overlayOpen,
-        isMessageRequest = isMessageRequest,
-    )
-}
-
-@Composable
-private fun DirectConversationTopBarSlot(
-    topBarContext: FriendTopBarContext,
-    topBarState: FriendTopBarState,
-    menuEnv: DirectTopBarMenuEnv,
-    actions: FriendTopBarActions,
-    voicePlayback: co.fallsoft.vipi.media.VoiceNotePlaybackController?,
-    onOpenLanguageBridge: () -> Unit,
-    menuOption: (() -> Unit) -> () -> Unit,
-) {
-    Column {
-        FriendConversationTopBar(
-            topBarContext,
-            topBarState,
-            buildFriendTopBarMenuActions(menuEnv, onOpenLanguageBridge, menuOption),
-            actions,
-        )
-        voicePlayback?.let { co.fallsoft.vipi.media.VoiceNoteMiniPlayerBar(controller = it) }
-    }
-}
-
-private data class DirectTooltipChromeState(
-    val nativeLanguageCode: String,
-    val targetLanguageCode: String,
-    val deepModeActive: Boolean,
     val imeVisible: Boolean,
     val onChatPage: Boolean,
-    val voiceActive: Boolean,
-    val compact: Boolean,
-    val hasImmersionModeAction: Boolean,
+    val onImmersionMode: ((ImmersionMode) -> Unit)?,
+    val onSwitchToShallow: () -> Unit,
 )
 
 @Composable
-private fun DirectConversationTimelineWithTooltips(
-    coach: GestureDiscoveryCoach,
-    data: FriendTimelineData,
-    state: FriendTimelineState,
-    host: FriendTimelineHost,
-    actions: FriendTimelineActions,
-    chrome: DirectTooltipChromeState,
-) {
-    val (deepTooltipDismissed) = rememberDeepImmersionTooltipDismissed()
-    val deepTooltipVisible =
-        shouldShowDirectDeepImmersionTooltip(
-            deepModeActive = chrome.deepModeActive,
-            dismissed = deepTooltipDismissed,
-            blocked = state.blocked,
-            isMessageRequest = state.isMessageRequest,
-            compact = chrome.compact,
-            hasImmersionModeAction = chrome.hasImmersionModeAction,
-        ) && !chrome.imeVisible && chrome.onChatPage
-    val coachTargetMessageId =
-        remember(
-            data.messages,
-            chrome.nativeLanguageCode,
-            chrome.targetLanguageCode,
-            state.isMessageRequest,
-            state.blocked,
-        ) {
+private fun rememberDirectDeepHeaderTooltip(
+    p: DirectDeepHeaderTooltipParams
+): DeepImmersionHeaderTooltipState {
+    val hasForeign =
+        remember(p.messages, p.source, p.target) {
             findLatestDirectGestureTooltipMessageId(
-                messages = data.messages,
-                sourceLanguage = chrome.nativeLanguageCode,
-                targetLanguage = chrome.targetLanguageCode,
-                isMessageRequest = state.isMessageRequest,
-                blocked = state.blocked,
-            )
+                messages = p.messages,
+                sourceLanguage = p.source,
+                targetLanguage = p.target,
+                isMessageRequest = p.isMessageRequest,
+                blocked = p.blocked,
+            ) != null
         }
-    val tooltipHost =
-        remember(
-            coach,
-            coachTargetMessageId,
-            data.gestures,
-            chrome.nativeLanguageCode,
-            deepTooltipVisible,
-            state.composing,
-            chrome.voiceActive,
-            actions.onOpenGesturesGuide,
-        ) {
-            DirectGestureTooltipHost(
-                coach = coach,
-                targetMessageId = coachTargetMessageId,
-                gestures = data.gestures,
-                nativeLanguageCode = chrome.nativeLanguageCode,
-                deepTooltipVisible = deepTooltipVisible,
-                composing = state.composing,
-                voiceActive = chrome.voiceActive,
-                onOpenGuide = actions.onOpenGesturesGuide,
-            )
-        }
-    Box(Modifier.fillMaxSize().recordTimelineViewportTop(data.gestures.actions)) {
-        CompositionLocalProvider(LocalDirectGestureTooltipHost provides tooltipHost) {
-            FriendConversationTimeline(data, state, host, actions)
-        }
-        LongPressDisambiguationTooltip(
-            coach = coach,
-            gestures = data.gestures,
-            nativeLanguageCode = chrome.nativeLanguageCode,
-            modifier = Modifier.align(Alignment.BottomCenter),
-        )
-    }
-}
-
-@Composable
-private fun rememberDirectHighlight(
-    conversation: ConversationRef.Direct
-): androidx.compose.runtime.MutableState<UUID?> {
-    val state = remember(conversation) { mutableStateOf<UUID?>(null) }
-    LaunchedEffect(state.value) {
-        if (state.value != null) {
-            delay(900)
-            state.value = null
-        }
-    }
-    return state
-}
-
-@Composable
-private fun DirectChatModeStrip(
-    currentPage: Int,
-    counts: ChatArtifactCounts,
-    onSelectPage: (ChatArtifactPage) -> Unit,
-    compact: Boolean = false,
-) {
-    ChatArtifactModeStrip(
-        currentPage,
-        counts,
-        onSelectPage,
-        Modifier.windowInsetsPadding(ConversationWindowInsets.horizontalContent()),
-        compact = compact,
+    return rememberDeepImmersionHeaderTooltipState(
+        tracker = p.tracker,
+        gestures = p.gestures,
+        deepModeActive = p.translation?.mode == ImmersionMode.FULL_MESSAGES,
+        blocked = p.blocked,
+        isMessageRequest = p.isMessageRequest,
+        compact = p.compact,
+        hasImmersionModeAction = p.onImmersionMode != null,
+        hasVisibleForeignMessage = hasForeign && !p.imeVisible && p.onChatPage,
+        onSwitchToShallow = p.onSwitchToShallow,
     )
 }
 
-@Composable
-private fun rememberLocalGuestOutgoingCount(messages: List<ChatItem>, isGuest: Boolean): Int =
-    remember(messages, isGuest) {
-        if (!isGuest) 0
-        else
-            messages.count {
-                !it.features.isNonTimelineEvent &&
-                    it.outgoing &&
-                    it.state !in setOf("failed", "expired")
-            }
+private fun computeDirectOverlapTopDp(
+    onChatPage: Boolean,
+    inChatCall: InChatCallHorizonState?,
+    topBarHeightDp: androidx.compose.ui.unit.Dp,
+): androidx.compose.ui.unit.Dp =
+    if (onChatPage && inChatCall?.call?.sessionState != CallSessionState.INSTANT_CLIPS) {
+        (topBarHeightDp - ParticipantChatHorizonPolicy.TIMELINE_OVERLAP_DP.dp).coerceAtLeast(0.dp)
+    } else {
+        topBarHeightDp
     }
 
-private fun hasStandaloneSpeechError(
-    speech: co.fallsoft.vipi.speech.SpeechPlayback,
-    showVoiceHelp: Boolean,
-    bubbleFailures: Collection<String>,
-): Boolean =
-    SpeechNoticeDedupe.standaloneComposerError(
-        speech.state,
-        speech.error,
-        showVoiceHelp,
-        bubbleFailures,
-    ) != null
+private data class DirectSendHandlersEnv(
+    val context: android.content.Context,
+    val chat: ChatSession,
+    val peer: UUID,
+    val loaded: Boolean,
+    val draftActions: MessageActionDraft,
+    val scope: kotlinx.coroutines.CoroutineScope,
+    val sendEnqueueInFlight: androidx.compose.runtime.MutableState<Boolean>,
+    val readText: () -> String,
+    val clearText: () -> Unit,
+    val onCommitted: () -> Unit,
+    val onError: (String?) -> Unit,
+    val finishDirectSend: suspend () -> Unit,
+)
 
-private fun syncDirectConversation(
-    scope: kotlinx.coroutines.CoroutineScope,
-    chat: ChatSession,
-    onRefresh: () -> Unit,
-    setRefreshing: (Boolean) -> Unit,
+private fun buildDirectSendHandlers(
+    env: DirectSendHandlersEnv
+): Pair<
+    (co.fallsoft.vipi.immersion.FullMessageTranslation?, EtiquetteSendSelection) -> Unit,
+    suspend (AttachmentManifest, String?, () -> Unit) -> Unit,
+> {
+    val sendText =
+        buildDirectTextSender(
+            DirectTextSendEnv(
+                env.context,
+                env.chat,
+                env.peer,
+                env.loaded,
+                env.draftActions,
+                env.scope,
+                env.sendEnqueueInFlight,
+                env.readText,
+                env.clearText,
+                env.onCommitted,
+                env.onError,
+                env.finishDirectSend,
+            )
+        )
+    val sendMedia =
+        buildDirectMediaSender(
+            env.context,
+            env.chat,
+            env.peer,
+            env.draftActions,
+            env.readText,
+            env.clearText,
+            env.onCommitted,
+            env.finishDirectSend,
+        )
+    return sendText to sendMedia
+}
+
+private data class DirectBottomBarHostInput(
+    val page: Int,
+    val counts: ChatArtifactCounts,
+    val showStrip: Boolean,
+    val onSelectPage: (ChatArtifactPage) -> Unit,
+    val chat: ChatSession,
+    val peer: UUID,
+    val photoOwner: UUID?,
+    val photoRepository: AttachmentRepository?,
+    val source: String,
+    val target: String,
+    val translation: co.fallsoft.vipi.immersion.ConversationTranslation?,
+    val switcher: co.fallsoft.vipi.immersion.PracticeLanguageSwitcher,
+    val speech: co.fallsoft.vipi.speech.SpeechPlayback,
+    val warmups: Map<String, String>,
+    val draftActions: MessageActionDraft,
+    val author: (UUID) -> String,
+    val text: String,
+    val loaded: Boolean,
+    val blocked: Boolean,
+    val dialogs: FriendConversationDialogState,
+    val isMessageRequest: Boolean,
+    val requestDialogs: MessageRequestDialogState,
+    val voiceActive: Boolean,
+    val rejectedDraftEdit: Boolean,
+    val messageTooLong: Boolean,
+    val downloadsEnabled: Boolean,
+    val error: String?,
+    val bubbleFailures: Collection<String>,
+    val localGuestOutgoingCount: Int,
+    val metrics: FriendConversationLayoutMetrics,
+    val composerStatusScroll: androidx.compose.foundation.ScrollState,
+    val inputFocus: FocusRequester,
+    val onTextChange: (String) -> Unit,
+    val onVoiceActiveChange: (Boolean) -> Unit,
+    val onRejectedDraftEditChange: (Boolean) -> Unit,
+    val onErrorChange: (String?) -> Unit,
+    val onComposingChange: (Boolean) -> Unit,
+    val sendMedia: suspend (AttachmentManifest, String?, () -> Unit) -> Unit,
+    val sendText:
+        (co.fallsoft.vipi.immersion.FullMessageTranslation?, EtiquetteSendSelection) -> Unit,
+    val onNotificationPermission: () -> Unit,
+    val onAcceptRequest: () -> Unit,
+    val back: () -> Unit,
+    val audio: co.fallsoft.vipi.speech.ConversationAutoplay?,
+    val artifactsEnabled: Boolean,
+    val imeVisible: Boolean,
+    val notificationEducation: ReplyNotificationEducation?,
+    val voiceCallController: VoiceCallController,
+    val inChatCall: ActiveVoiceCallState?,
+)
+
+@Composable
+private fun DirectConversationBottomBarHost(p: DirectBottomBarHostInput) {
+    DirectChatBottomBar(
+        page = p.page,
+        counts = p.counts,
+        showStrip = p.showStrip,
+        onSelectPage = p.onSelectPage,
+        composerContext =
+            FriendComposerContext(
+                p.chat,
+                p.peer,
+                p.photoOwner,
+                p.photoRepository,
+                p.source,
+                p.target,
+                p.translation,
+                p.switcher,
+                p.speech,
+                p.warmups,
+                p.draftActions,
+                p.author,
+            ),
+        composerState =
+            FriendComposerState(
+                p.text,
+                p.loaded,
+                p.blocked,
+                p.dialogs.blockBusy,
+                p.isMessageRequest,
+                p.requestDialogs,
+                p.voiceActive,
+                p.rejectedDraftEdit,
+                p.messageTooLong,
+                p.dialogs.showVoiceHelp,
+                p.downloadsEnabled,
+                p.error,
+                p.bubbleFailures,
+                p.localGuestOutgoingCount,
+            ),
+        composerLayout =
+            FriendComposerLayout(
+                p.metrics.compact,
+                p.metrics.footerMaxHeight,
+                p.metrics.minimumComposerHeight,
+                p.metrics.composerMaxHeight,
+                p.composerStatusScroll,
+                p.inputFocus,
+                imeVisible = p.imeVisible,
+            ),
+        inputActions =
+            FriendComposerInputActions(
+                p.onTextChange,
+                p.onVoiceActiveChange,
+                p.onRejectedDraftEditChange,
+                p.onErrorChange,
+                p.onComposingChange,
+                p.sendMedia,
+                p.sendText,
+            ),
+        navActions =
+            FriendComposerNavActions(
+                p.onNotificationPermission,
+                p.onAcceptRequest,
+                { p.dialogs.confirmBlock = true },
+                { p.dialogs.showSecurityNumber = true },
+                p.back,
+                {
+                    if (p.audio?.enabled == true || p.audio?.manualMessage != null)
+                        p.audio.stopPlayback()
+                },
+                if (p.artifactsEnabled) ({ p.dialogs.openTabSplit() }) else null,
+            ),
+        extras =
+            DirectBottomBarExtras(
+                imeVisible = p.imeVisible,
+                compact = p.metrics.landscapeCompact,
+                notificationEducation = p.notificationEducation,
+                plans = if (p.artifactsEnabled) p.dialogs.plans else null,
+                voiceCallController = p.voiceCallController,
+                inChatCall = p.inChatCall,
+            ),
+    )
+}
+
+private data class DirectTrailingOverlaysParams(
+    val chat: ChatSession,
+    val peer: UUID,
+    val conversation: ConversationRef.Direct,
+    val messages: List<ChatItem>,
+    val source: String,
+    val target: String,
+    val blocked: Boolean,
+    val isMessageRequest: Boolean,
+    val drawerAllowed: Boolean,
+    val showLanguageBridge: Boolean,
+    val dialogs: FriendConversationDialogState,
+    val requestDialogs: MessageRequestDialogState,
+    val qol: DirectConversationQolState,
+    val qolActions: DirectQolActions,
+    val gestures: co.fallsoft.vipi.immersion.FullMessageGestures,
+    val speech: co.fallsoft.vipi.speech.SpeechPlayback?,
+    val photoRepository: AttachmentRepository?,
+    val translation: co.fallsoft.vipi.immersion.ConversationTranslation?,
+    val switcher: co.fallsoft.vipi.immersion.PracticeLanguageSwitcher,
+    val audio: co.fallsoft.vipi.speech.ConversationAutoplay?,
+    val onConversationLanguage: ((String) -> Unit)?,
+    val author: (UUID) -> String,
+    val onDismissLanguageBridge: () -> Unit,
+    val onOpenLanguageBridge: () -> Unit,
+    val onError: (String?) -> Unit,
+    val onRefresh: () -> Unit,
+    val onBack: () -> Unit,
+    val scope: kotlinx.coroutines.CoroutineScope,
+    val onSelectChatPage: () -> Unit,
+    val onDismissContactProfile: () -> Unit,
+)
+
+@Composable
+private fun DirectConversationTrailingOverlays(p: DirectTrailingOverlaysParams) {
+    DirectConversationOverlaysHost(
+        p.chat,
+        p.peer,
+        p.conversation,
+        p.messages,
+        p.source,
+        p.target,
+        p.blocked,
+        p.drawerAllowed,
+        p.showLanguageBridge,
+        p.dialogs,
+        p.requestDialogs,
+        p.qolActions,
+        p.gestures,
+        p.photoRepository,
+        p.translation,
+        p.switcher,
+        p.onConversationLanguage,
+        p.author,
+        p.onDismissLanguageBridge,
+        p.onError,
+        p.onRefresh,
+        p.onBack,
+        p.scope,
+        p.onSelectChatPage,
+    )
+    if (p.dialogs.showContactProfile) {
+        DirectContactProfileHost(
+            DirectContactProfileParams(
+                p.chat,
+                p.peer,
+                p.conversation,
+                p.messages,
+                p.source,
+                p.target,
+                p.blocked,
+                p.isMessageRequest,
+                p.drawerAllowed,
+                p.dialogs,
+                p.requestDialogs,
+                p.qol,
+                p.translation,
+                p.switcher,
+                p.onConversationLanguage,
+                p.onOpenLanguageBridge,
+                p.onError,
+                p.onDismissContactProfile,
+            )
+        )
+    }
+    ChatGrammarOverlayHost(p.gestures, p.speech, p.target, p.audio)
+}
+
+private data class DirectMainPaneTopBar(
+    val topBarContext: FriendTopBarContext,
+    val topBarState: FriendTopBarState,
+    val menuEnv: DirectTopBarMenuEnv,
+    val actions: FriendTopBarActions,
+    val voicePlayback: co.fallsoft.vipi.media.VoiceNotePlaybackController?,
+    val menuOption: (() -> Unit) -> () -> Unit,
+    val topBarHeightDp: androidx.compose.ui.unit.Dp,
+    val overlapTopDp: androidx.compose.ui.unit.Dp,
+    val voiceCallController: VoiceCallController,
+)
+
+private data class DirectMainPanePager(
+    val pagerState: androidx.compose.foundation.pager.PagerState,
+    val artifactsEnabled: Boolean,
+    val swipeEnabled: Boolean,
+    val motionEnabled: Boolean,
+    val selectArtifactPage: (ChatArtifactPage) -> Unit,
+    val userRefreshing: Boolean,
+    val onRefresh: () -> Unit,
+    val messageLineHeight: androidx.compose.ui.unit.Dp,
+    val loaded: Boolean,
+    val hasError: Boolean,
+    val deferGestureCue: Boolean,
+    val foreground: Boolean,
+    val onRevealCueVisibilityChanged: (Boolean) -> Unit,
+    val gestureCoach: GestureDiscoveryCoach,
+    val speech: co.fallsoft.vipi.speech.SpeechPlayback?,
+    val downloadsEnabled: Boolean,
+    val errorText: String? = null,
+    val showVoiceHelp: Boolean = false,
+    val onClearError: () -> Unit = {},
+)
+
+@Composable
+private fun BoxScope.DirectConversationMainPane(
+    topBar: DirectMainPaneTopBar,
+    pager: DirectMainPanePager,
+    timelineData: FriendTimelineData,
+    timelineState: FriendTimelineState,
+    timelineHost: FriendTimelineHost,
+    timelineActions: FriendTimelineActions,
+    tooltipState: DirectTooltipChromeState,
 ) {
-    scope.launch {
-        setRefreshing(true)
-        try {
-            chat.synchronize()
-            onRefresh()
-        } finally {
-            setRefreshing(false)
+    val dialogs = topBar.menuEnv.dialogs
+    val inChatCall = topBar.topBarState.inChatCall
+    DirectConversationTopBarSlot(
+        topBarContext = topBar.topBarContext,
+        topBarState = topBar.topBarState,
+        menuEnv = topBar.menuEnv,
+        actions = topBar.actions,
+        voicePlayback = topBar.voicePlayback,
+        onOpenLanguageBridge = { dialogs.showContactProfile = true },
+        menuOption = topBar.menuOption,
+        modifier = Modifier.align(Alignment.TopCenter).zIndex(0f),
+    )
+    if (inChatCall?.call?.sessionState == CallSessionState.INSTANT_CLIPS) {
+        Box(
+            Modifier.fillMaxSize()
+                .padding(top = topBar.topBarHeightDp, start = 16.dp, end = 16.dp)
+                .zIndex(1f)
+        ) {
+            InstantClipsSection(call = inChatCall.call, controller = topBar.voiceCallController)
+        }
+        return
+    }
+    DirectConversationArtifactPager(
+        chat = timelineData.chat,
+        peer = timelineData.peer,
+        conversation = timelineData.conversation,
+        pagerState = pager.pagerState,
+        artifactsEnabled = pager.artifactsEnabled,
+        swipeEnabled = pager.swipeEnabled,
+        motionEnabled = pager.motionEnabled,
+        scope = timelineHost.scope,
+        dialogs = dialogs,
+        photoRepository = timelineData.photoRepository,
+        translation = timelineData.translation,
+        author = timelineData.author,
+        onJumpFromMedia = { msgId ->
+            pager.selectArtifactPage(ChatArtifactPage.CHAT)
+            timelineData.chat.sessionHistory?.find(timelineData.peer, msgId)?.let {
+                timelineHost.qolActions?.jumpTo(it, JumpBackSource.MEDIA_DRAWER)
+            }
+        },
+        modifier = Modifier.fillMaxSize().padding(top = topBar.overlapTopDp).zIndex(1f),
+    ) {
+        DirectConversationChatPaneShell(
+            isRefreshing = pager.userRefreshing,
+            onRefresh = pager.onRefresh,
+            imeVisible = tooltipState.imeVisible,
+            messageLineHeight = pager.messageLineHeight,
+            loaded = pager.loaded,
+            hasError = pager.hasError,
+            gestures = timelineData.gestures,
+            holdEducation = timelineData.chat.holdEducation,
+            composing = timelineState.composing,
+            deferGestureCue = pager.deferGestureCue,
+            foreground = pager.foreground,
+            onRevealCueVisibilityChanged = pager.onRevealCueVisibilityChanged,
+        ) {
+            val floatingAction =
+                rememberDirectFloatingChatAction(
+                    DirectFloatingActionEnv(
+                        chat = timelineData.chat,
+                        peer = timelineData.peer,
+                        source = tooltipState.nativeLanguageCode,
+                        target = tooltipState.targetLanguageCode,
+                        translation = timelineData.translation,
+                        switcher = topBar.topBarContext.switcher,
+                        speech = pager.speech,
+                        downloadsEnabled = pager.downloadsEnabled,
+                        showVoiceHelp = pager.showVoiceHelp,
+                        errorText = pager.errorText,
+                        blocked = timelineState.blocked,
+                        isMessageRequest = timelineState.isMessageRequest,
+                        imeVisible = tooltipState.imeVisible,
+                        onBack = topBar.actions.onBack,
+                        onShowSecurityNumber = timelineActions.onOpenSecurityNumber,
+                        onClearError = pager.onClearError,
+                    )
+                )
+            DirectConversationTimelineWithTooltips(
+                pager.gestureCoach,
+                timelineData,
+                timelineState,
+                timelineHost,
+                timelineActions,
+                tooltipState,
+                speech = pager.speech,
+                downloadsEnabled = pager.downloadsEnabled,
+                suppressVoicePill = inChatCall != null,
+                floatingAction = floatingAction,
+            )
         }
     }
 }
-
-private fun isDirectOverlayOpen(
-    dialogs: FriendConversationDialogState,
-    requestDialogs: MessageRequestDialogState,
-    qol: DirectConversationQolState,
-): Boolean =
-    dialogs.overlayOpen || requestDialogs.anyOpen || qol.showSearchSheet || qol.remindTarget != null
 
 internal fun shouldOfferDirectReplyNotificationPrompt(
     blocked: Boolean,
     isMessageRequest: Boolean,
     isGuest: Boolean,
 ): Boolean = !blocked && !isMessageRequest && !isGuest
-
-private fun hasDirectReplyInvitation(
-    canOffer: Boolean,
-    notificationEducation: ReplyNotificationEducation?,
-): Boolean =
-    canOffer && notificationEducation?.let { it.friend != null || it.settingsUnavailable } == true
-
-private data class RevealCueVisitState(
-    val visible: Boolean = false,
-    val shownThisVisit: Boolean = false,
-) {
-    fun seen(nowVisible: Boolean) =
-        copy(visible = nowVisible, shownThisVisit = shownThisVisit || nowVisible)
-
-    fun canOfferNotification(gestures: FullMessageGestures): Boolean =
-        !visible && !shownThisVisit && !gestures.held && gestures.pressedMessageId == null
-
-    fun deferBanner(compact: Boolean, foreground: Boolean, overlayOpen: Boolean): Boolean =
-        visible || compact || !foreground || overlayOpen
-}

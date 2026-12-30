@@ -3,19 +3,25 @@ package co.fallsoft.vipi.app
 import co.fallsoft.vipi.horizon.LivingHorizonPhysics
 import kotlin.math.abs
 
-/** Bounded live vertical altitudes of Vipi's Root Spatial Shell (`-1 ↔ 0 ↔ +0.5 ↔ +1`). */
+/**
+ * Bounded live vertical altitudes of Vipi's Root Spatial Shell (`-3 ↔ -2 ↔ -1 ↔ 0 ↔ +0.5 ↔ +1`).
+ */
 internal enum class SpatialFloor(val wireId: String, val rank: Int, val altitude: Double) {
+    MINUS_3_PRIVACY_ACCOUNT("floor_minus_3_privacy_account", -3, -3.0),
+    MINUS_2_ROUTINE_SOUNDS("floor_minus_2_routine_sounds", -2, -2.0),
     MINUS_1_ME("floor_minus_1_me", -1, -1.0),
     ZERO_CHATS("floor_0_chats", 0, 0.0),
     PLUS_0_5_HORIZON("floor_plus_0_5_horizon", 1, 0.5),
     PLUS_1_BROADCASTS("floor_plus_1_broadcasts", 2, 1.0);
 
     companion object {
-        const val MIN_RANK = -1
+        const val MIN_RANK = -3
         const val MAX_RANK = 2
 
         fun fromRankClamped(rank: Int): SpatialFloor =
             when (rank.coerceIn(MIN_RANK, MAX_RANK)) {
+                -3 -> MINUS_3_PRIVACY_ACCOUNT
+                -2 -> MINUS_2_ROUTINE_SOUNDS
                 -1 -> MINUS_1_ME
                 0 -> ZERO_CHATS
                 1 -> PLUS_0_5_HORIZON
@@ -38,7 +44,7 @@ internal enum class SpatialAuthTier(val wireId: String) {
     FULL_ACCOUNT("full_account"),
 }
 
-/** Host screens/sheets triggered in 1 tap from `[ ⊞ ]` Capability Atlas, Omnibar, or `"Me"`. */
+/** Host screens/sheets triggered in 1 tap from Omnibar or `"Me"`. */
 internal enum class SpatialAuxiliaryDestination(val wireId: String) {
     GRAMMAR("grammar"),
     CUSTOM_SOUNDS("custom_sounds"),
@@ -142,6 +148,11 @@ internal object SpatialFloorTransitionEngine {
         }
         if (pullDistancePt < 0) {
             if (!isAtBottom) return null
+            if (
+                currentFloor == SpatialFloor.MINUS_1_ME && sideRoom != FloorMinus1SideRoom.CENTER_ME
+            ) {
+                return null
+            }
             val target = SpatialFloor.fromRankClamped(currentFloor.rank - 1)
             if (target == currentFloor) return null
             return if (meetsStandardThreshold(-pullDistancePt, -flingVelocityPtPerSec)) target

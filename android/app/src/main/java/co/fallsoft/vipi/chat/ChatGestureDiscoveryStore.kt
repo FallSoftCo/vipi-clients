@@ -371,7 +371,6 @@ internal data class DirectGestureTooltipHost(
     val deepTooltipVisible: Boolean,
     val composing: Boolean,
     val voiceActive: Boolean,
-    val onOpenGuide: () -> Unit,
 )
 
 internal val LocalDirectGestureTooltipHost = compositionLocalOf<DirectGestureTooltipHost?> { null }

@@ -557,4 +557,78 @@ final class MirrorV3FullBodyTests: XCTestCase {
         XCTAssertFalse(explicitEmptyOverride.valid)
         XCTAssertEqual(explicitEmptyOverride.errorReason, "invalid_path_count")
     }
+
+    func testWaveHiEmitsZeroMismatchedTanPawHexesAcrossAllSpecies() throws {
+        let cat = MirrorV3CatalogCodec.corePackV3
+        XCTAssertEqual(cat.species.count, 36)
+        let bannedTanHexes: Set<String> = ["#DFC49C", "#C4A276", "#A48056", "#E8A4A0"]
+        let aquaticAndBirds: Set<String> = [
+            "narwhal", "blue_whale", "sea_turtle", "octopus", "axolotl",
+            "atlantic_puffin", "kingfisher", "flamingo"
+        ]
+        var checkedFrames = 0
+        for speciesId in cat.species.keys.sorted() {
+            let species = try XCTUnwrap(cat.species[speciesId])
+            let baseFurPrimary = species.defaultTints["fur_primary"]?.uppercased()
+            let baseFurSecondary = species.defaultTints["fur_secondary"]?.uppercased()
+            for tMs: Int64 in [0, 120, 240, 360, 480, 600] {
+                let scene = MirrorLayerGraph.compileScene(
+                    identity: MirrorIdentityDescriptor(revision: 1, speciesId: speciesId),
+                    catalog: cat,
+                    activeClips: [MirrorActiveClipInstance(clipId: "wave_hi")],
+                    timeMs: tMs,
+                    reduceMotion: false,
+                    framing: .fullBody
+                )
+                XCTAssertTrue(scene.valid, "\(speciesId) wave_hi @\(tMs): \(scene.errorReason ?? "")")
+                let waveLayers = scene.layers.filter { $0.partId.hasPrefix("pose_wave_") }
+                guard !waveLayers.isEmpty else { continue }
+                checkedFrames += 1
+                if scene.appliedSpeciesFitSlots["pose_arms"] != nil { continue }
+                for layer in waveLayers {
+                    if aquaticAndBirds.contains(speciesId) {
+                        XCTAssertEqual(
+                            layer.primitives.count,
+                            1,
+                            "\(speciesId) \(layer.partId) should use single tapered flipper/wing silhouette"
+                        )
+                        let grad = try XCTUnwrap(
+                            layer.primitives.first?.fillGradient,
+                            "\(speciesId) \(layer.partId) missing gradient"
+                        )
+                        XCTAssertEqual(
+                            grad.stops.count,
+                            3,
+                            "\(speciesId) \(layer.partId) should have 3-stop fur_primary gradient"
+                        )
+                    }
+                    for prim in layer.primitives {
+                        if let fill = prim.fillHex?.uppercased(),
+                            bannedTanHexes.contains(fill),
+                            fill != baseFurPrimary, fill != baseFurSecondary
+                        {
+                            XCTFail("\(speciesId) \(layer.partId) leaked tan paw fill \(fill)")
+                        }
+                        if let stroke = prim.strokeHex?.uppercased(),
+                            bannedTanHexes.contains(stroke),
+                            stroke != baseFurPrimary, stroke != baseFurSecondary
+                        {
+                            XCTFail("\(speciesId) \(layer.partId) leaked tan paw stroke \(stroke)")
+                        }
+                        if let grad = prim.fillGradient {
+                            for stop in grad.stops {
+                                let stopHex = stop.hex.uppercased()
+                                if bannedTanHexes.contains(stopHex),
+                                    stopHex != baseFurPrimary, stopHex != baseFurSecondary
+                                {
+                                    XCTFail("\(speciesId) \(layer.partId) leaked tan paw gradient stop \(stopHex)")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        XCTAssertGreaterThan(checkedFrames, 100, "Must exercise wave_hi across all 36 species")
+    }
 }

@@ -299,6 +299,8 @@ struct InlineVoiceNote: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.layoutDirection) private var layoutDirection
+    @Environment(\.vipiThemeId) private var themeId
+    @Environment(\.vipiOutgoingMessage) private var outgoingMessage
     @State private var appeared = false
     @State private var resumedPosition = 0.0
     @State private var waveformPeaks: [Float] = []
@@ -635,6 +637,8 @@ struct InlineVoiceNote: View {
     private func track(elapsed: Double, duration: Double, animationPhase: Double) -> some View {
         let progress = duration > 0 ? min(max(elapsed / duration, 0), 1) : 0
         let isRTL = layoutDirection == .rightToLeft
+        let playedColor = VipiDesign.waveformPlayed(outgoingMessage, theme: themeId)
+        let unplayedColor = VipiDesign.waveformUnplayed(outgoingMessage, theme: themeId)
         return GeometryReader { geo in
             let width = max(1, geo.size.width)
             let playheadInset = Self.thumbLeadingInset(progress: progress, width: width, thumbDiameter: 2.5)
@@ -644,15 +648,15 @@ struct InlineVoiceNote: View {
                     progress: progress,
                     isPlaying: isPlayingActive,
                     barCount: VoiceWaveformExtractor.defaultBarCount,
-                    playedColor: VipiDesign.highlight,
-                    unplayedColor: VipiDesign.secondary.opacity(0.28),
+                    playedColor: playedColor,
+                    unplayedColor: unplayedColor,
                     barWidth: 2.4,
                     animationPhase: animationPhase
                 )
                 .frame(height: 28)
                 if duration > 0 && (effectiveState == .playing || effectiveState == .paused) {
                     Capsule(style: .continuous)
-                        .fill(VipiDesign.highlight)
+                        .fill(playedColor)
                         .frame(width: 2.5, height: 30)
                         .padding(.leading, playheadInset)
                 }

@@ -11,11 +11,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -25,6 +28,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DirectionsWalk
 import androidx.compose.material.icons.outlined.Flight
 import androidx.compose.material.icons.outlined.Home
@@ -35,11 +39,9 @@ import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -63,6 +65,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.mebot.MeCommuteMode
 import co.fallsoft.vipi.mebot.MeDaytimeAnchor
@@ -141,15 +145,17 @@ enum class PlaceStudioVibe(
 }
 
 /**
- * Tactile Studio Sheet opened from the top-left live **Place / Sky Pill** (and Capability Atlas).
+ * Full-screen open-canvas Studio opened from the top-left live **Place / Sky Pill** (zero drawer
+ * wrapper).
  *
  * Includes:
- * 1. Live Mini-Horizon Preview updating immediately on every selection.
- * 2. Illustrated Building / Home Style Carousel (reusing [MeRhythmHomeStylePicker]).
- * 3. Current Place / Vibe Tiles (`Home`, `Cafe`, `Walking`, `Studio`, `Traveling`).
- * 4. Interactive Dawn Sun & Evening Moon Ritual Arc + `"Open Sun/Moon Ritual"` button.
+ * 1. Large `232dp` Live Mini-Horizon Preview updating immediately on every selection.
+ * 2. Illustrated Visual Horizon Place carousel ([VisualHorizonPlaceTile]).
+ * 3. Full-bleed illustrated Home Style Carousel ([MeRhythmHomeStylePicker]).
+ * 4. Illustrated Current Place / Vibe Tiles (`Home`, `Cafe`, `Walking`, `Studio`, `Traveling`).
+ * 5. Interactive Dawn Sun & Evening Moon Ritual Arc + `"Open Sun/Moon Ritual"` button anchored in
+ *    the comfortable lower thumb zone.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PlaceAndRitualsStudioSheet(
     meStore: MeSpaceStore,
@@ -177,106 +183,164 @@ internal fun PlaceAndRitualsStudioSheet(
             )
         }
     val activeVibe = remember(cfg) { PlaceStudioVibe.fromConfig(cfg) }
+    val featuredPlaces = remember {
+        MeRoutinePlacementResolver.browsePlaces(
+            atlas = HorizonGeoBiomeAtlas.WORLD_ATLAS_V1,
+            query = "",
+            parentId = null,
+            limit = 10,
+        )
+    }
 
-    ModalBottomSheet(
+    Dialog(
         onDismissRequest = onDismiss,
-        containerColor = colors.canvas,
-        contentColor = colors.ink,
+        properties =
+            DialogProperties(
+                usePlatformDefaultWidth = false,
+                decorFitsSystemWindows = false,
+            ),
     ) {
-        Column(
-            modifier =
-                Modifier.fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp, vertical = 6.dp)
-                    .testTag("place-rituals-studio-sheet"),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
+        co.fallsoft.vipi.ui.StatusBarHeaderAppearanceEffect(isDarkHeader = colors.isDark)
+        Surface(
+            color = colors.canvas,
+            contentColor = colors.ink,
+            modifier = Modifier.fillMaxSize().testTag("place-rituals-studio-sheet"),
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = stringResource(R.string.place_studio_title),
-                    fontFamily = FontFamily.Serif,
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colors.ink,
-                )
-                Text(
-                    text = meStore.effectiveHorizonPlaceDisplayName(),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.secondaryInk,
-                )
-            }
-
-            // 1. Live Mini-Horizon Preview
-            Surface(
-                shape = RoundedCornerShape(22.dp),
-                border = BorderStroke(1.dp, colors.separator),
-                modifier = Modifier.fillMaxWidth().height(152.dp).clip(RoundedCornerShape(22.dp)),
+            Column(
+                modifier =
+                    Modifier.fillMaxSize()
+                        .statusBarsPadding()
+                        .navigationBarsPadding()
+                        .padding(horizontal = 20.dp, vertical = 10.dp)
             ) {
-                LivingHorizonCanvas(
-                    state =
-                        LivingHorizonUiState(
-                            expandFraction = 0.48f,
-                            fullFillHeightDp = 152f,
-                            fixedHeightPt = 152f,
-                            localMinuteOfDay = minuteOfDay,
-                            activeRitualWindow = activeRitualWindow,
-                            placeId = selfRoutine.neighborhoodId,
-                            selfActiveBuildingId = selfRoutine.buildingId,
-                            selfMirrorIdentity = selfMirrorIdentity,
-                            forceStudioPlaceScene = true,
-                            enableWrapAroundPan = false,
-                            sessionSeed = today.toEpochDay(),
-                        ),
-                    actions = LivingHorizonActions(onLampTapped = onOpenRitual),
-                    forcePauseAmbient = false,
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = stringResource(R.string.place_studio_title),
+                            fontFamily = FontFamily.Serif,
+                            fontSize = 26.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = colors.ink,
+                        )
+                        Text(
+                            text = meStore.effectiveHorizonPlaceDisplayName(),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.secondaryInk,
+                        )
+                    }
+                    IconButton(onClick = onDismiss) {
+                        Icon(
+                            Icons.Outlined.Close,
+                            contentDescription = stringResource(R.string.cancel_action),
+                            tint = colors.ink,
+                        )
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                Column(
+                    modifier =
+                        Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    // 1. Large 232dp Live Horizon Preview
+                    Surface(
+                        shape = RoundedCornerShape(26.dp),
+                        border = BorderStroke(1.dp, colors.separator),
+                        modifier =
+                            Modifier.fillMaxWidth().height(232.dp).clip(RoundedCornerShape(26.dp)),
+                    ) {
+                        LivingHorizonCanvas(
+                            state =
+                                LivingHorizonUiState(
+                                    expandFraction = 0.72f,
+                                    fullFillHeightDp = 232f,
+                                    fixedHeightPt = 232f,
+                                    localMinuteOfDay = minuteOfDay,
+                                    activeRitualWindow = activeRitualWindow,
+                                    placeId = selfRoutine.neighborhoodId,
+                                    selfActiveBuildingId = selfRoutine.buildingId,
+                                    selfMirrorIdentity = selfMirrorIdentity,
+                                    forceStudioPlaceScene = true,
+                                    enableWrapAroundPan = false,
+                                    sessionSeed = today.toEpochDay(),
+                                ),
+                            actions = LivingHorizonActions(onLampTapped = onOpenRitual),
+                            forcePauseAmbient = false,
+                        )
+                    }
+
+                    // 2. Visual Horizon Place Carousel (every button IS its illustrated horizon)
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        contentPadding = PaddingValues(vertical = 2.dp),
+                        modifier = Modifier.fillMaxWidth().testTag("place-studio-horizon-row"),
+                    ) {
+                        items(featuredPlaces, key = { it.id }) { place ->
+                            VisualHorizonPlaceTile(
+                                place = place,
+                                isSelected = cfg.primaryPlaceId == place.id,
+                                hasChildren = false,
+                                colors = colors,
+                                height = 100.dp,
+                                modifier = Modifier.width(156.dp),
+                                onClick = {
+                                    VipiHaptics.selectionTick(view)
+                                    meStore.updateHorizonRhythm(cfg.copy(primaryPlaceId = place.id))
+                                },
+                            )
+                        }
+                    }
+
+                    // 3. Full-bleed illustrated Home Style Carousel
+                    MeRhythmHomeStylePicker(
+                        cfg = cfg,
+                        colors = colors,
+                        onSelectHomeBuilding = { buildingId ->
+                            VipiHaptics.selectionTick(view)
+                            meStore.updateHorizonRhythm(cfg.copy(homeBuildingId = buildingId))
+                        },
+                    )
+
+                    // 4. Illustrated Current Place / Vibe Tiles
+                    PlaceVibeTileStrip(
+                        activeVibe = activeVibe,
+                        colors = colors,
+                        onSelectVibe = { vibe ->
+                            VipiHaptics.selectionTick(view)
+                            meStore.updateHorizonRhythm(vibe.applyTo(cfg))
+                        },
+                    )
+
+                    // 5. Interactive Sun & Moon Ritual Arc
+                    SunMoonRitualArcCard(
+                        wakeMinute = cfg.wakeMinuteOfDay,
+                        sleepMinute = cfg.sleepStartMinute,
+                        isNightRitual = isNightRitual,
+                        colors = colors,
+                        onAdjustWake = { delta ->
+                            val nextWake = (cfg.wakeMinuteOfDay + delta).coerceIn(240, 660)
+                            VipiHaptics.selectionTick(view)
+                            meStore.updateHorizonRhythm(cfg.copy(wakeMinuteOfDay = nextWake))
+                            onRoutineScheduleChanged(nextWake, cfg.sleepStartMinute)
+                        },
+                        onAdjustSleep = { delta ->
+                            val nextSleep = (cfg.sleepStartMinute + delta).coerceIn(1140, 1410)
+                            VipiHaptics.selectionTick(view)
+                            meStore.updateHorizonRhythm(cfg.copy(sleepStartMinute = nextSleep))
+                            onRoutineScheduleChanged(cfg.wakeMinuteOfDay, nextSleep)
+                        },
+                        onOpenRitual = {
+                            VipiHaptics.selectionTick(view)
+                            onOpenRitual()
+                        },
+                    )
+                    Spacer(Modifier.height(14.dp))
+                }
             }
-
-            // 2. Illustrated Building / Home Style Carousel
-            MeRhythmHomeStylePicker(
-                cfg = cfg,
-                colors = colors,
-                onSelectHomeBuilding = { buildingId ->
-                    VipiHaptics.selectionTick(view)
-                    meStore.updateHorizonRhythm(cfg.copy(homeBuildingId = buildingId))
-                },
-            )
-
-            // 3. Current Place / Vibe Tiles
-            PlaceVibeTileStrip(
-                activeVibe = activeVibe,
-                colors = colors,
-                onSelectVibe = { vibe ->
-                    VipiHaptics.selectionTick(view)
-                    meStore.updateHorizonRhythm(vibe.applyTo(cfg))
-                },
-            )
-
-            // 4. Interactive Sun & Moon Ritual Arc
-            SunMoonRitualArcCard(
-                wakeMinute = cfg.wakeMinuteOfDay,
-                sleepMinute = cfg.sleepStartMinute,
-                isNightRitual = isNightRitual,
-                colors = colors,
-                onAdjustWake = { delta ->
-                    val nextWake = (cfg.wakeMinuteOfDay + delta).coerceIn(240, 660)
-                    VipiHaptics.selectionTick(view)
-                    meStore.updateHorizonRhythm(cfg.copy(wakeMinuteOfDay = nextWake))
-                    onRoutineScheduleChanged(nextWake, cfg.sleepStartMinute)
-                },
-                onAdjustSleep = { delta ->
-                    val nextSleep = (cfg.sleepStartMinute + delta).coerceIn(1140, 1410)
-                    VipiHaptics.selectionTick(view)
-                    meStore.updateHorizonRhythm(cfg.copy(sleepStartMinute = nextSleep))
-                    onRoutineScheduleChanged(cfg.wakeMinuteOfDay, nextSleep)
-                },
-                onOpenRitual = {
-                    VipiHaptics.selectionTick(view)
-                    onOpenRitual()
-                },
-            )
-
-            Spacer(Modifier.height(14.dp))
         }
     }
 }
@@ -304,38 +368,45 @@ private fun PlaceVibeTileStrip(
                 val shape = RoundedCornerShape(18.dp)
                 Surface(
                     shape = shape,
-                    color =
-                        if (selected) colors.accentSwatch.copy(alpha = 0.16f) else colors.surface,
                     border =
                         BorderStroke(
-                            width = if (selected) 2.dp else 1.dp,
-                            color = if (selected) colors.accentSwatch else colors.separator,
+                            width = if (selected) 2.5.dp else 1.dp,
+                            color =
+                                if (selected) colors.accentSwatch
+                                else Color.White.copy(alpha = 0.24f),
                         ),
                     modifier =
-                        Modifier.heightIn(min = 76.dp)
+                        Modifier.width(104.dp)
+                            .height(82.dp)
                             .clip(shape)
                             .clickable { onSelectVibe(vibe) }
                             .testTag("place-vibe-tile-${vibe.wireId}"),
                 ) {
-                    Column(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Icon(
-                            imageVector = vibe.icon,
-                            contentDescription = null,
-                            tint = if (selected) colors.accentSwatch else colors.secondaryInk,
-                            modifier = Modifier.size(22.dp),
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        VisualHorizonVibeBackdrop(
+                            vibe = vibe,
+                            modifier = Modifier.fillMaxSize(),
                         )
-                        Text(
-                            text = stringResource(vibe.labelRes),
-                            color = if (selected) colors.ink else colors.secondaryInk,
-                            fontSize = 12.5.sp,
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                        Column(
+                            modifier = Modifier.align(Alignment.Center).padding(horizontal = 8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Icon(
+                                imageVector = vibe.icon,
+                                contentDescription = null,
+                                tint = Color(0xFFFFFBF5),
+                                modifier = Modifier.size(22.dp),
+                            )
+                            Text(
+                                text = stringResource(vibe.labelRes),
+                                color = Color(0xFFFFFBF5),
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                 }
             }

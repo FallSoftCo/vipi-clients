@@ -54,7 +54,7 @@ struct ArchivedChatsView: View {
         let selectedRows = selectedConversations(from: rows)
         let allVisibleSelected = BulkSelectionHelper.allSelected(visible: visibleIDs, selected: selectedIDs)
         ZStack {
-            ConversationWaterScene(
+            ConversationWallpaperBackdropView(
                 mode: state.immersionMode,
                 motionEnabled: state.animateConversationBackground,
                 listSurface: true

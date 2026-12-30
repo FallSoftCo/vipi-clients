@@ -8,6 +8,7 @@ struct ShareDestinationSheet: View {
     let isSignedIn: Bool
     let isGuest: Bool
     let targets: [ShareTargetEntry]
+    var personalDisplayName: String? = nil
     let onDismiss: () -> Void
     let onSelect: (ShareTargetEntry, ShareRouteDestination?, ShareEtiquetteMode) -> Void
 
@@ -20,6 +21,7 @@ struct ShareDestinationSheet: View {
         isSignedIn: Bool,
         isGuest: Bool,
         targets: [ShareTargetEntry],
+        personalDisplayName: String? = nil,
         onDismiss: @escaping () -> Void,
         onSelect: @escaping (ShareTargetEntry, ShareRouteDestination?, ShareEtiquetteMode) -> Void
     ) {
@@ -27,6 +29,7 @@ struct ShareDestinationSheet: View {
         self.isSignedIn = isSignedIn
         self.isGuest = isGuest
         self.targets = targets
+        self.personalDisplayName = personalDisplayName
         self.onDismiss = onDismiss
         self.onSelect = onSelect
         _etiquette = State(initialValue: manifest.etiquette)
@@ -48,7 +51,7 @@ struct ShareDestinationSheet: View {
     private var filteredTargets: [ShareTargetEntry] {
         let me = ShareTargetEntry(
             id: "me",
-            displayName: String(localized: "Me"),
+            displayName: PersonalFloorLabel.resolve(displayName: personalDisplayName),
             handle: nil,
             isGroup: false,
             isMe: true
@@ -87,17 +90,23 @@ struct ShareDestinationSheet: View {
 
     @ViewBuilder private var contentBody: some View {
         if routing.rejectedReason == "signed_out" {
-            Text("Sign in to Vipi to share items.")
-                .font(.subheadline)
+            VipiBrandText(
+                "Sign in to Vipi to share items.",
+                font: .subheadline,
+                baseFontSize: 15
+            )
         } else if routing.rejectedReason == "guest_media_not_allowed" {
-            Text("Save your account to share files or media.")
+            Text("Create your account to share files or media.")
                 .font(.subheadline)
         } else if routing.rejectedReason == "file_too_large" {
             Text("Files must be 32 MB or smaller.")
                 .font(.subheadline)
         } else if manifest.items.isEmpty {
-            Text("This file type can’t be shared to Vipi.")
-                .font(.subheadline)
+            VipiBrandText(
+                "This file type can’t be shared to Vipi.",
+                font: .subheadline,
+                baseFontSize: 15
+            )
         } else {
             if routing.truncatedCount > 0 {
                 Text("Only the first 10 items were included.")

@@ -1,8 +1,8 @@
 import SwiftUI
 import VipiCore
 
-/// `2×` full-screen offline grammar & concept-graph sheet.
-/// Strictly 100% offline for v1.2.0 (zero external web search links or `SFSafariViewController`).
+/// Full-screen open editorial offline grammar & concept-graph sheet.
+/// Strictly 100% offline (zero external web search links, zero language dropdown, zero nested card boxes).
 struct GrammarSheetView: View {
     let text: String
     let language: String
@@ -10,6 +10,7 @@ struct GrammarSheetView: View {
     var speech: SpeechPlayback? = nil
     var naturalTranslation: String? = nil
     var allowCellularDownloads: Bool = CellularDownloadPreference.isAllowed()
+    var packStore: GrammarPackStore = .shared
     let onDismiss: () -> Void
 
     @State private var analysis: UniversalMessage?
@@ -21,15 +22,20 @@ struct GrammarSheetView: View {
     @State private var inspectedLemmaToken: UniversalToken?
     @State private var dragOffset: CGFloat = 0
     @State private var isPinching = false
-    @State private var packStore = GrammarPackStore.shared
 
     private var resolvedLanguage: GrammarLanguage? { GrammarLanguage.resolve(language) }
     private var canonicalLang: String { resolvedLanguage?.rawValue ?? language }
+    private var languageDisplayName: String { GrammarLabView.localizedName(for: canonicalLang) }
     private var isRTL: Bool { resolvedLanguage?.isRTL ?? false }
     private var activeConcept: ConceptNode? { conceptStack.last }
     private var activeBracket: ClauseBracket? {
         guard let id = selectedBracketID else { return nil }
         return analysis?.constructions.first { $0.id == id }
+    }
+
+    private var isInstalled: Bool {
+        _ = packStore.states[canonicalLang]
+        return packStore.installedLanguages.contains(canonicalLang) || packStore.isInstalled(canonicalLang)
     }
 
     var body: some View {
@@ -42,7 +48,7 @@ struct GrammarSheetView: View {
                         .foregroundStyle(VipiPalette.color(.secondary))
                         .padding()
                     Spacer()
-                } else if !packStore.isInstalled(canonicalLang) {
+                } else if !isInstalled {
                     Spacer()
                     downloadCard
                     Spacer()
@@ -156,7 +162,7 @@ struct GrammarSheetView: View {
                 }
             }
         }
-        .task(id: "\(canonicalLang)|\(text)|\(packStore.isInstalled(canonicalLang))") {
+        .task(id: "\(canonicalLang)|\(text)|\(isInstalled)") {
             await loadAnalysis()
         }
         .task(id: activeConcept?.conceptId ?? "") {
@@ -203,68 +209,78 @@ struct GrammarSheetView: View {
 
     private var downloadCard: some View {
         let sizeText = packStore.gzipSizeMiB(for: canonicalLang).map { String(format: "%.1f MiB", $0) } ?? ""
-        return VStack(spacing: 12) {
-            Image(systemName: "books.vertical")
-                .font(.largeTitle)
-                .foregroundStyle(VipiPalette.color(.action))
-            Text("Offline Grammar Pack")
-                .font(.headline)
+        return VStack(spacing: 14) {
+            Text(String(format: String(localized: "%@ grammar"), languageDisplayName))
+                .font(.system(.title2, design: .serif).weight(.semibold))
                 .foregroundStyle(VipiPalette.color(.ink))
             switch packStore.state(for: canonicalLang) {
             case .downloading(let progress):
-                ProgressView(value: progress)
+                let clamped = max(0, min(1, progress))
+                ProgressView(value: clamped)
                     .tint(VipiPalette.color(.action))
-                    .frame(maxWidth: 220)
-                Text("Downloading offline grammar pack…")
-                    .font(.caption)
-                    .foregroundStyle(VipiPalette.color(.secondary))
+                    .frame(maxWidth: 240)
+                    .accessibilityIdentifier("grammar-download-progress")
+                Text(
+                    String(
+                        format: String(localized: "Downloading %@ grammar… %lld%%"),
+                        languageDisplayName,
+                        Int64((clamped * 100).rounded())
+                    )
+                )
+                .font(.caption)
+                .foregroundStyle(VipiPalette.color(.secondary))
             case .verifying:
                 ProgressView()
-                Text("Verifying grammar pack…")
+                Text("Preparing offline notes…")
                     .font(.caption)
                     .foregroundStyle(VipiPalette.color(.secondary))
             case .failed(let message):
                 Text(message)
-                    .font(.caption)
+                    .font(.subheadline)
                     .foregroundStyle(VipiPalette.color(.failed))
                     .multilineTextAlignment(.center)
-                downloadCTA(sizeText: sizeText)
+                    .accessibilityIdentifier("grammar-download-error")
+                downloadCTA(label: String(localized: "Try again"), sizeText: "")
             case .idle, .installed:
-                Text("Download once to analyze messages offline with zero cloud calls.")
+                Text("Download once to explore word breakdowns offline on this device.")
                     .font(.subheadline)
                     .foregroundStyle(VipiPalette.color(.secondary))
                     .multilineTextAlignment(.center)
-                downloadCTA(sizeText: sizeText)
+                downloadCTA(
+                    label: String(format: String(localized: "Download %@"), languageDisplayName),
+                    sizeText: sizeText
+                )
             }
         }
-        .padding(24)
+        .padding(28)
     }
 
-    private func downloadCTA(sizeText: String) -> some View {
+    private func downloadCTA(label: String, sizeText: String) -> some View {
         Button {
             let lang = canonicalLang
             let allowCellular = allowCellularDownloads
             Task { _ = try? await packStore.ensurePackInstalled(lang, allowCellular: allowCellular) }
         } label: {
-            Text(
-                sizeText.isEmpty
-                    ? String(localized: "Download pack")
-                    : String(format: String(localized: "Download pack (%@)"), sizeText)
-            )
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(VipiPalette.color(.onAction))
-            .padding(.horizontal, 18)
-            .frame(minHeight: 44)
-            .background(VipiPalette.color(.action), in: Capsule())
+            Text(sizeText.isEmpty ? label : "\(label) (\(sizeText))")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(VipiPalette.color(.onAction))
+                .padding(.horizontal, 20)
+                .frame(minHeight: 44)
+                .background(VipiPalette.color(.action), in: Capsule())
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier("grammar-download-button")
     }
 
     private func heroSentenceStage(_ message: UniversalMessage) -> some View {
         let conceptHits = Set(activeConcept.flatMap { message.conceptOccurrences[$0.conceptId] } ?? [])
         let families = GrammarAnatomyPalette.presentFamilies(in: message)
-        return VStack(alignment: isRTL ? .trailing : .leading, spacing: 12) {
-            GrammarFlowLayout(spacing: 7, lineSpacing: 9, isRTL: isRTL) {
+        return VStack(alignment: isRTL ? .trailing : .leading, spacing: 14) {
+            Text(languageDisplayName)
+                .font(.caption)
+                .foregroundStyle(VipiPalette.color(.secondary))
+
+            GrammarFlowLayout(spacing: 12, lineSpacing: 16, isRTL: isRTL) {
                 ForEach(Array(message.tokens.enumerated()), id: \.offset) { idx, token in
                     if token.kind == "word" {
                         let isSelected = idx == selectedTokenIndex && activeConcept == nil && inspectedLemmaToken == nil
@@ -286,8 +302,9 @@ struct GrammarSheetView: View {
                         }
                     } else {
                         Text(token.raw)
-                            .font(.system(.title3, design: isRTL ? .default : .serif))
+                            .font(.system(.title2, design: isRTL ? .default : .serif))
                             .foregroundStyle(VipiPalette.color(.secondary))
+                            .padding(.bottom, 16)
                     }
                 }
             }
@@ -295,54 +312,45 @@ struct GrammarSheetView: View {
 
             if let naturalTranslation, !naturalTranslation.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 Text(naturalTranslation)
-                    .font(.subheadline.italic())
+                    .font(.body.italic())
                     .foregroundStyle(VipiPalette.color(.secondary))
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
 
-            Divider().overlay(VipiPalette.color(.separator))
-
-            HStack(spacing: 10) {
+            HStack(spacing: 12) {
                 GrammarPOSLegendBar(families: families, isRTL: isRTL)
                 Spacer(minLength: 6)
                 if let speech {
                     Button {
                         speech.cycleTap(message: messageID, spans: [(text, canonicalLang)])
                     } label: {
-                        Label("Listen", systemImage: "speaker.wave.2.fill")
-                            .font(.caption.weight(.bold))
-                            .foregroundStyle(VipiPalette.color(.onAction))
-                            .padding(.horizontal, 12)
+                        Label("Listen", systemImage: "speaker.wave.2")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(VipiPalette.color(.action))
                             .frame(minHeight: 44)
-                            .background(VipiPalette.color(.action), in: Capsule())
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(VipiPressStyle(scale: 0.95))
                     .accessibilityLabel("Play message")
                     .accessibilityIdentifier("grammar-hero-listen-button")
                 }
             }
+
+            Divider().overlay(VipiPalette.color(.separator))
         }
-        .padding(16)
-        .background(VipiPalette.color(.surface), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .strokeBorder(VipiPalette.color(.separator), lineWidth: 1)
-        )
+        .padding(.top, 4)
         .environment(\.layoutDirection, isRTL ? .rightToLeft : .leftToRight)
         .accessibilityIdentifier("grammar-hero-stage")
     }
 
     private func clauseAndPhraseStrip(_ message: UniversalMessage) -> some View {
         let plum = GrammarAnatomyPalette.accentColor(for: .phrase)
-        return VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 5) {
-                Circle().fill(plum).frame(width: 6, height: 6)
-                Text("Clauses & expressions")
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(VipiPalette.color(.secondary))
-            }
+        return VStack(alignment: .leading, spacing: 10) {
+            Text("Clauses & expressions")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(VipiPalette.color(.secondary))
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 10) {
+                HStack(spacing: 16) {
                     ForEach(message.constructions) { bracket in
                         let active = bracket.id == selectedBracketID
                         Button {
@@ -352,57 +360,40 @@ struct GrammarSheetView: View {
                                 inspectedLemmaToken = nil
                             }
                         } label: {
-                            HStack(spacing: 0) {
-                                RoundedRectangle(cornerRadius: 2, style: .continuous)
-                                    .fill(plum)
-                                    .frame(width: 3)
-                                    .padding(.vertical, 8)
+                            HStack(spacing: 8) {
+                                Rectangle()
+                                    .fill(plum.opacity(active ? 1.0 : 0.45))
+                                    .frame(width: active ? 2.5 : 1.5, height: 32)
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(bracket.shortLabel.uppercased())
-                                        .font(.caption2.weight(.bold))
+                                    Text(bracket.shortLabel)
+                                        .font(.caption2.weight(.semibold))
                                         .foregroundStyle(plum)
                                     Text(bracket.surface)
-                                        .font(.subheadline.weight(.semibold))
+                                        .font(.subheadline.weight(active ? .bold : .medium))
                                         .foregroundStyle(VipiPalette.color(.ink))
                                         .lineLimit(1)
                                 }
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 8)
                             }
                             .frame(minHeight: 44)
-                            .background(
-                                GrammarAnatomyPalette.chipBackground(for: .phrase, selected: active),
-                                in: RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            )
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                    .strokeBorder(
-                                        GrammarAnatomyPalette.borderColor(for: .phrase, selected: active),
-                                        lineWidth: active ? 1.5 : 0.9
-                                    )
-                            )
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(VipiPressStyle(scale: 0.96))
                     }
                     ForEach(message.phrases) { phrase in
-                        HStack(spacing: 0) {
-                            RoundedRectangle(cornerRadius: 2, style: .continuous)
-                                .fill(plum)
-                                .frame(width: 3)
-                                .padding(.vertical, 8)
+                        HStack(spacing: 8) {
+                            Rectangle()
+                                .fill(plum.opacity(0.45))
+                                .frame(width: 1.5, height: 32)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(phrase.displayForm)
-                                    .font(.subheadline.weight(.semibold))
+                                    .font(.subheadline.weight(.medium))
                                     .foregroundStyle(VipiPalette.color(.ink))
                                     .lineLimit(1)
                                 Text(phrase.meaning)
-                                    .font(.caption2.weight(.medium))
+                                    .font(.caption2)
                                     .foregroundStyle(plum)
                                     .lineLimit(1)
                             }
-                            .padding(.leading, 10)
-                            .padding(.trailing, speech == nil ? 10 : 2)
-                            .padding(.vertical, 8)
                             if let speech, !phrase.displayForm.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                                 Button {
                                     speech.cycleTap(
@@ -410,7 +401,7 @@ struct GrammarSheetView: View {
                                         spans: [(phrase.displayForm, canonicalLang)]
                                     )
                                 } label: {
-                                    Image(systemName: "speaker.wave.2.fill")
+                                    Image(systemName: "speaker.wave.2")
                                         .font(.caption)
                                         .foregroundStyle(plum)
                                         .frame(minWidth: 44, minHeight: 44)
@@ -421,43 +412,29 @@ struct GrammarSheetView: View {
                             }
                         }
                         .frame(minHeight: 44)
-                        .background(
-                            GrammarAnatomyPalette.chipBackground(for: .phrase),
-                            in: RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                .strokeBorder(GrammarAnatomyPalette.borderColor(for: .phrase), lineWidth: 0.9)
-                        )
                     }
                 }
             }
+            Divider().overlay(VipiPalette.color(.separator))
         }
         .accessibilityIdentifier("clause-strip-2x")
     }
 
     private func registerFlagStrip(_ flags: [UniversalRegisterFlag]) -> some View {
-        GrammarFlowLayout(spacing: 6, lineSpacing: 6, isRTL: isRTL) {
+        VStack(alignment: isRTL ? .trailing : .leading, spacing: 6) {
             ForEach(Array(flags.enumerated()), id: \.offset) { _, flag in
-                HStack(spacing: 5) {
-                    Image(systemName: "bubble.left.and.exclamationmark.bubble.right")
+                HStack(spacing: 6) {
+                    Text(flag.surface)
+                        .fontWeight(.semibold)
+                    Image(systemName: "arrow.right")
                         .font(.caption2.weight(.semibold))
-                    HStack(spacing: 4) {
-                        Text(flag.surface)
-                        Image(systemName: "arrow.right")
-                            .font(.caption2.weight(.bold))
-                            .flipsForRightToLeftLayoutDirection(true)
-                        Text(flag.stdEquiv)
-                    }
-                    .font(.caption.weight(.semibold))
+                        .flipsForRightToLeftLayoutDirection(true)
+                    Text(flag.stdEquiv)
                     Text("· \(flag.variety)")
-                        .font(.caption2)
-                        .opacity(0.85)
+                        .foregroundStyle(VipiPalette.color(.secondary))
                 }
+                .font(.caption)
                 .foregroundStyle(VipiPalette.color(.practiceInk))
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-                .background(VipiPalette.color(.practiceFill), in: Capsule())
             }
         }
         .frame(maxWidth: .infinity, alignment: isRTL ? .trailing : .leading)
@@ -466,16 +443,19 @@ struct GrammarSheetView: View {
 
     private func bracketExplanationCard(_ bracket: ClauseBracket) -> some View {
         let plum = GrammarAnatomyPalette.accentColor(for: .phrase)
-        return HStack(alignment: .top, spacing: 8) {
+        return HStack(alignment: .top, spacing: 10) {
+            Rectangle()
+                .fill(plum)
+                .frame(width: 2.5)
             VStack(alignment: .leading, spacing: 6) {
-                Text(bracket.shortLabel.uppercased())
-                    .font(.caption2.weight(.bold))
+                Text(bracket.shortLabel)
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(plum)
                 Text(bracket.label)
-                    .font(.headline)
+                    .font(.system(.title3, design: .serif).weight(.semibold))
                     .foregroundStyle(VipiPalette.color(.ink))
                 Text(bracket.surface)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.subheadline.weight(.medium))
                     .foregroundStyle(plum)
                 GrammarLinkedProseView(
                     text: bracket.explanation,
@@ -492,26 +472,17 @@ struct GrammarSheetView: View {
                         spans: [(bracket.surface, canonicalLang)]
                     )
                 } label: {
-                    Image(systemName: "speaker.wave.2.fill")
+                    Image(systemName: "speaker.wave.2")
                         .foregroundStyle(plum)
                         .frame(minWidth: 44, minHeight: 44)
-                        .background(GrammarAnatomyPalette.chipBackground(for: .phrase), in: Circle())
                 }
                 .buttonStyle(VipiPressStyle(scale: 0.94))
                 .accessibilityLabel(String(format: String(localized: "Play %@"), bracket.surface))
                 .accessibilityIdentifier("grammar-clause-speak-\(bracket.id)")
             }
         }
-        .padding(14)
+        .padding(.vertical, 6)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            GrammarAnatomyPalette.chipBackground(for: .phrase),
-            in: RoundedRectangle(cornerRadius: 16, style: .continuous)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(GrammarAnatomyPalette.borderColor(for: .phrase), lineWidth: 1)
-        )
     }
 
     static func buildStyledAttributedProse(

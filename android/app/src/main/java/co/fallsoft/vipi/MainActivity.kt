@@ -20,7 +20,9 @@ import co.fallsoft.vipi.media.CallSessionState
 import co.fallsoft.vipi.media.ShareInboxStorage
 import co.fallsoft.vipi.notifications.MessageReminderWorker
 import co.fallsoft.vipi.notifications.PushDelivery
+import co.fallsoft.vipi.ui.ConversationWallpaper
 import co.fallsoft.vipi.ui.VipiTheme
+import co.fallsoft.vipi.ui.VipiThemeId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -71,7 +73,17 @@ class MainActivity : ComponentActivity() {
             target?.let(model::selectTarget)
         }
         setContent {
-            VipiTheme(model.appearance) {
+            val activeThemeId =
+                if (model.initialStateReady) model.spatialShell.meStore.activeTheme.themeId
+                else VipiThemeId.MAMBO
+            val activeWallpaper =
+                if (model.initialStateReady) model.spatialShell.meStore.activeWallpaper
+                else ConversationWallpaper.MAMBO
+            VipiTheme(
+                appearance = model.appearance,
+                themeId = activeThemeId,
+                wallpaper = activeWallpaper,
+            ) {
                 CompositionLocalProvider(LocalAvatarChat provides model.chat) { VipiApp(model) }
             }
         }

@@ -722,8 +722,7 @@
     <string name="group_report_person_explanation" formatted="false">將此使用者的帳號識別碼與您的原因傳送給 Fallible Software, Co. (FallSoft) 進行審查，不會分享任何訊息。檢舉紀錄最多保留 30 天。</string>
     <string name="group_report_received" formatted="false">已收到您的檢舉。您也可以從「群組資訊」封鎖此使用者。</string>
     <string name="group_member_fallback" formatted="false">群組成員</string>
-    <string name="group_message_gestures" formatted="false">訊息手勢</string>
-    <string name="group_encryption_details" formatted="false">加密詳細資訊</string>
+<string name="group_encryption_details" formatted="false">加密詳細資訊</string>
     <string name="settings_privacy" formatted="false">隱私</string>
     <string name="settings_share_learning_language" formatted="false">與朋友分享我的練習語言</string>
     <string name="settings_share_learning_language_detail" formatted="false">採端對端加密。Vipi 伺服器無法看到您正在學習的語言。</string>
@@ -1094,9 +1093,7 @@
     <string name="group_members_show_all">顯示全部 %1$d 位成員</string>
     <string name="group_members_show_fewer" formatted="false">顯示較少成員</string>
     <string name="group_member_needs_approval_badge" formatted="false">加密待確認</string>
-    <string name="chat_gestures_banner_short" formatted="false">點按 · 長按 · 點兩下 · 滑動 · 回應</string>
-    <string name="chat_gestures_banner_guide" formatted="false">指南</string>
-    <string name="chat_gestures_tap_title" formatted="false">輕觸訊息</string>
+<string name="chat_gestures_tap_title" formatted="false">輕觸訊息</string>
     <string name="chat_gestures_tap_detail" formatted="false">聆聽朗讀。輕觸引用卡片以外的任何位置即可播放。</string>
     <string name="chat_gestures_hold_title" formatted="false">按住不放</string>
     <string name="chat_gestures_hold_detail" formatted="false">按住螢幕任意位置，即可在按住期間顯示原文意思。</string>
@@ -1163,7 +1160,7 @@
     <string name="tab_split_total_label">總計 (%1$s)</string>
     <string name="tab_split_split_between" formatted="false">分攤成員</string>
     <string name="tab_split_exact_amounts" formatted="false">指定金額</string>
-    <string name="tab_split_shares_label" formatted="false">份數（1×、2×）</string>
+    <string name="tab_split_shares_label" formatted="false">份數</string>
     <string name="tab_split_person_shares_hint">%1$s 份數（例如 1 或 2）</string>
     <string name="tab_split_item_numbered">項目 %1$d</string>
     <string name="tab_split_add_item_label" formatted="false">新增項目</string>
@@ -1425,13 +1422,13 @@
     <string name="group_invite_link_body_instant">任何取得此連結的人都可立即加入（上限 %1$d 人）。先前的訊息會保持私密。</string>
     <string name="mic_permission_settings_title" formatted="false">麥克風存取權已關閉</string>
     <string name="voice_playback_scrub_label" formatted="false">語音訊息進度</string>
-    <string name="developer_contact_title" formatted="false">與 @rjuniyer（開發者）聊天</string>
+    <string name="developer_contact_title" formatted="false">與開發者聊天</string>
     <string name="developer_contact_subtitle" formatted="false">打個招呼、提問或體驗端對端加密聊天。在你點擊傳送之前，不會傳送任何訊息。</string>
     <string name="developer_contact_start" formatted="false">開始聊天</string>
     <string name="developer_contact_not_found" formatted="false">暫時無法找到開發者帳號，請稍後再試。</string>
     <string name="developer_contact_own_account" formatted="false">這是你自己的帳號。</string>
-    <string name="developer_contact_blocked" formatted="false">請在設定中解除封鎖 @rjuniyer 後再開始聊天。</string>
-    <string name="developer_contact_offline" formatted="false">你似乎處於離線狀態。請檢查網路後重試聯絡 @rjuniyer。</string>
+    <string name="developer_contact_blocked" formatted="false">請在設定中解除封鎖開發者後再開始聊天。</string>
+    <string name="developer_contact_offline" formatted="false">你似乎處於離線狀態。請檢查網路後重試聯絡開發者。</string>
     <string name="empty_inbox_your_username" formatted="false">你的使用者名稱</string>
     <string name="empty_inbox_copy" formatted="false">複製</string>
     <string name="empty_inbox_copied" formatted="false">已複製</string>
@@ -1455,8 +1452,8 @@
     <string name="guest_awaiting_inviter_title" formatted="false">正在等待好友</string>
     <string name="guest_awaiting_inviter_body" formatted="false">好友的邀請尚未準備好。請留在此處稍後自動重試，或立即重試。</string>
     <string name="guest_invite_unavailable_title" formatted="false">邀請無法使用</string>
-    <string name="guest_invite_unavailable_body" formatted="false">此邀請連結已過期或無法使用。你可以先與 @rjuniyer（開發者）體驗 Vipi，或直接登入。</string>
-    <string name="guest_try_with_developer" formatted="false">與 @rjuniyer 體驗</string>
+    <string name="guest_invite_unavailable_body" formatted="false">此邀請連結已過期或無法使用。你可以先與開發者體驗 Vipi，或直接登入。</string>
+    <string name="guest_try_with_developer" formatted="false">與開發者體驗</string>
     <string name="guest_group_invite_sign_in_notice" formatted="false">請登入以加入群組聊天。</string>
     <string name="guest_collision_title" formatted="false">帳號已存在</string>
     <string name="guest_collision_body" formatted="false">此電子郵件已綁定 Vipi 帳號。你可以登入該帳號（此訪客聊天將會捨棄），或改用其他電子郵件以保留此聊天。</string>
@@ -1465,8 +1462,8 @@
     <string name="guest_expired_title" formatted="false">工作階段已過期</string>
     <string name="guest_expired_body" formatted="false">此暫時工作階段已過期。請開始新聊天或登入以繼續。</string>
     <string name="guest_start_fresh" formatted="false">重新開始</string>
-    <string name="guest_add_developer_title" formatted="false">要新增 @rjuniyer（開發者）一起練習嗎？</string>
-    <string name="guest_add_developer_body" formatted="false">你可以繼續在這裡與好友聊天，或隨時新增 @rjuniyer 練習語言。</string>
+    <string name="guest_add_developer_title" formatted="false">要新增開發者一起練習嗎？</string>
+    <string name="guest_add_developer_body" formatted="false">你可以繼續在這裡與好友聊天，或隨時新增開發者練習語言。</string>
     <string name="guest_add_developer_action" formatted="false">新增</string>
     <string name="guest_add_developer_skip" formatted="false">略過</string>
     <string name="guest_text_only_notice" formatted="false">儲存帳號即可傳送圖片、語音、通話或建立群組。</string>
@@ -1848,20 +1845,12 @@
     <string name="alone_time_breath_guide">吸氣 4 秒 · 輕柔呼氣 6 秒</string>
     <string name="alone_time_unwind_placeholder">寫一句可選的 10 秒放鬆隨筆存入「我」…</string>
     <string name="alone_time_unwind_done_cta">儲存並完成</string>
-    <string name="omnibar_placeholder">搜尋聯絡人、訊息或對「我」說…</string>
-    <string name="omnibar_open_atlas_a11y">打開功能圖譜</string>
-    <string name="omnibar_jump_to_me_a11y">跳轉到「我」空間</string>
+    <string name="omnibar_placeholder">搜尋或問%1$s</string>
+    <string name="omnibar_jump_to_me_a11y">跳轉到%1$s</string>
     <string name="omnibar_route_peer">打開聊天 · %1$s</string>
     <string name="omnibar_route_me_command">在「我」中執行</string>
     <string name="omnibar_route_save_to_me">儲存到「我」</string>
     <string name="omnibar_route_wayfinder_honesty">尋路 · 本機服務 · 非端對端加密</string>
-    <string name="atlas_sheet_title">功能圖譜</string>
-    <string name="atlas_sheet_subtitle">一鍵直達 Vipi 任意角落——所有功能對所有人免費開放。</string>
-    <string name="atlas_dest_grammar">語法解析</string>
-    <string name="atlas_dest_etiquette">訊息禮儀</string>
-    <string name="atlas_dest_share_target">地點與儀式</string>
-    <string name="atlas_parcels_title">已封存月度禮盒</string>
-    <string name="atlas_parcels_subtitle">每月首個週五發佈的功能禮盒，隨時都可重新體驗。</string>
 
     <!-- Floor +0.5: Living Horizon & Parcel Unwrap -->
     <string name="horizon_canvas_calm_a11y">動態天際線，寧靜天空</string>
@@ -2088,12 +2077,13 @@
     <string name="broadcasts_toolbar_new">發佈</string>
     <string name="broadcasts_toolbar_placeholder" formatted="false">分享此刻…</string>
     <string name="broadcasts_reply_to_peer">私訊回覆 %1$s…</string>
+    <string name="broadcasts_reply_privately_short">私訊回覆…</string>
     <string name="broadcasts_postcard_note_tab">明信片短箋</string>
     <string name="me_wizard_directory_item">初始設定與地平線節律</string>
     <string name="me_wizard_skip_for_now">暫時略過</string>
     <string name="me_wizard_continue">繼續</string>
     <string name="me_wizard_back">返回</string>
-    <string name="me_wizard_open_me">進入 Me</string>
+    <string name="me_wizard_open_me">開啟%1$s</string>
     <string name="me_wizard_step1_title">只屬於你</string>
     <string name="me_wizard_step1_body">Me 是你的私密離線筆記本與安靜控制室。它絕不是公開個人檔案，也不是動態牆，任何人都無法看到。</string>
     <string name="me_wizard_step1_pill_offline">僅儲存在此裝置</string>
@@ -2196,10 +2186,7 @@
     <string name="reaction_label_hundred">滿分</string>
     <string name="guest_join_to_chat" formatted="false">加入並聊天</string>
     <string name="guest_join_to_chat_with_friend">加入並與 %1$s 聊天</string>
-    <string name="deep_immersion_tooltip_title" formatted="false">已開啟深度沉浸</string>
-    <string name="deep_immersion_tooltip_body" formatted="false">訊息會優先以好友的語言顯示。長按任意位置查看母語譯文，或切換為淺層模式並排顯示。</string>
     <string name="deep_immersion_tooltip_switch_shallow" formatted="false">切換為淺層</string>
-    <string name="deep_immersion_tooltip_keep_deep" formatted="false">保持深度</string>
     <string name="horizon_sun_ritual_a11y">晨光儀式正在閃爍，%1$s。輕點開啟或拖曳調整時間。</string>
     <string name="horizon_moon_ritual_a11y">晚安燈籠正在閃爍，%1$s。輕點開啟或拖曳調整時間。</string>
     <string name="horizon_lamp_action_open_ritual" formatted="false">開啟儀式</string>
@@ -2221,32 +2208,17 @@
     <string name="gesture_tooltip_hold_headline">長按任意位置查看%1$s</string>
     <string name="gesture_tooltip_hold_body" formatted="false">按住螢幕任意位置即可查看，無需瞄準。</string>
     <string name="gesture_tooltip_pinch_headline" formatted="false">雙指捏合查看文法</string>
-    <string name="gesture_tooltip_pinch_body" formatted="false">縮放查看逐詞文法說明 (0× → 1× → 2×)。</string>
+    <string name="gesture_tooltip_pinch_body" formatted="false">縮放查看逐詞文法說明。</string>
     <string name="gesture_tooltip_your_language" formatted="false">你的語言</string>
-    <string name="gesture_tooltip_all_gestures" formatted="false">全部手勢</string>
     <string name="gesture_disambiguation_headline">正在查看%1$s — 放開即可返回</string>
     <string name="gesture_legend_tap_hear" formatted="false">點按 → 朗讀</string>
     <string name="gesture_legend_tap_react" formatted="false">點按 + → 表情</string>
     <string name="gesture_legend_pinch_grammar" formatted="false">捏合 → 文法</string>
-    <string name="gesture_guide_title" formatted="false">訊息手勢</string>
-    <string name="gesture_guide_tile_tap_gesture" formatted="false">點按</string>
-    <string name="gesture_guide_tile_tap_outcome" formatted="false">朗讀</string>
-    <string name="gesture_guide_tile_tap_detail" formatted="false">點按任意訊息即可聽取發音。</string>
-    <string name="gesture_guide_tile_hold_gesture" formatted="false">任意位置長按</string>
-    <string name="gesture_guide_tile_hold_outcome" formatted="false">預覽</string>
-    <string name="gesture_guide_tile_hold_detail" formatted="false">長按任意位置顯示譯文。</string>
-    <string name="gesture_guide_tile_pinch_gesture" formatted="false">雙指捏合</string>
-    <string name="gesture_guide_tile_pinch_outcome" formatted="false">文法</string>
-    <string name="gesture_guide_tile_pinch_detail" formatted="false">縮放查看行內文法說明。</string>
-    <string name="gesture_guide_tile_react_gesture" formatted="false">點按 +</string>
-    <string name="gesture_guide_tile_react_outcome" formatted="false">表情</string>
-    <string name="gesture_guide_tile_react_detail_ltr" formatted="false">點按 + 回應 · 向右滑動回覆。</string>
-    <string name="gesture_guide_tile_react_detail_rtl" formatted="false">點按 + 回應 · 向左滑動回覆。</string>
     <string name="grammar_packs_title" formatted="false">文法包</string>
     <string name="grammar_packs_try_pinch_title" formatted="false">試試雙指捏合</string>
-    <string name="grammar_packs_pinch_hint" formatted="false">雙指捏合或點擊即可體驗 1× → 2×</string>
-    <string name="grammar_packs_preview_1x" formatted="false">預覽 1×</string>
-    <string name="grammar_packs_open_2x" formatted="false">開啟 2×</string>
+    <string name="grammar_packs_pinch_hint" formatted="false">雙指捏合或點擊即可拆解詞句</string>
+    <string name="grammar_packs_preview_1x" formatted="false">快速預覽</string>
+    <string name="grammar_packs_open_2x" formatted="false">完整解析</string>
     <string name="grammar_packs_custom_sentence" formatted="false">測試自訂句子</string>
     <string name="grammar_packs_custom_placeholder" formatted="false">輸入或貼上要分析的句子…</string>
     <string name="grammar_packs_section_title" formatted="false">離線文法包</string>
@@ -2260,4 +2232,54 @@
     <string name="grammar_packs_remove_confirm" formatted="false">移除</string>
     <string name="grammar_packs_cancel" formatted="false">取消</string>
     <string name="grammar_packs_pinch_a11y" formatted="false">雙指捏合或點擊以展開文法解析</string>
+    <string name="mambo_notifications_status_on_title" formatted="false">通知已開啟</string>
+    <string name="mambo_notifications_status_off_title" formatted="false">通知已關閉</string>
+    <string name="mambo_notifications_status_on_detail" formatted="false">朋友回覆會立即送達。</string>
+    <string name="mambo_notifications_status_off_detail" formatted="false">開啟通知提醒。</string>
+    <string name="mambo_notifications_status_on_badge" formatted="false">已開啟</string>
+    <string name="mambo_notifications_status_off_badge" formatted="false">已關閉</string>
+    <string name="mambo_welcome_subtitle" formatted="false">和朋友自然說外語。</string>
+    <string name="mambo_welcome_invite_friend">%1$s 邀請你在 Vipi 上聊天。</string>
+    <string name="mambo_welcome_invite_generic" formatted="false">一位朋友邀請你在 Vipi 上聊天。</string>
+    <string name="mambo_demo_heading" formatted="false">用任何語言暢聊</string>
+    <string name="mambo_demo_cue" formatted="false">長按任意處預覽 · 輕點收聽</string>
+    <string name="upgrade_character_intro_title">認識 %1$s</string>
+    <string name="upgrade_character_intro_body">隨時向下滑動至 %1$s，自訂你的造型或更換其他角色。</string>
+    <string name="upgrade_character_intro_looks_good" formatted="false">看起來不錯</string>
+    <string name="upgrade_character_intro_customize">開啟 %1$s</string>
+    <string name="inbox_row_find_friend_title" formatted="false">尋找或邀請朋友</string>
+    <string name="inbox_row_find_friend_subtitle" formatted="false">依使用者名稱搜尋或傳送邀請連結</string>
+    <string name="inbox_row_setup_profile_title" formatted="false">設定你的個人資料</string>
+    <string name="inbox_row_setup_profile_subtitle" formatted="false">選擇你的造型與角色</string>
+    <string name="inbox_row_notifications_subtitle" formatted="false">朋友回覆時即時收到提醒</string>
+    <string name="inbox_row_notifications_settings_subtitle" formatted="false">開啟「設定」以打開提醒</string>
+    <string name="theme_picker_subtitle">聊天配色與桌布同步更新</string>
+    <string name="wallpaper_picker_title">桌布</string>
+    <string name="wallpaper_picker_subtitle">單獨自訂聊天背景</string>
+    <string name="theme_customize_wallpaper">自訂桌布</string>
+    <string name="me_theme_studio_linen">素麻</string>
+    <string name="me_theme_botanical_matcha">植萃</string>
+    <string name="wallpaper_mambo">曼波</string>
+    <string name="wallpaper_studio_linen">素麻</string>
+    <string name="wallpaper_terracotta">赤陶</string>
+    <string name="wallpaper_botanical_matcha">植萃</string>
+    <string name="wallpaper_starlight">星光</string>
+    <string name="wallpaper_coastal">海岸</string>
+    <string name="wallpaper_plain">素色</string>
+    <string name="routine_wizard_title">設定你的日常</string>
+    <string name="underground_floor2_title">日常與聲音</string>
+    <string name="underground_floor2_subtitle">每日節奏、自訂提示音、地平線地點、提醒與主題。</string>
+    <string name="underground_floor2_short">日常</string>
+    <string name="underground_floor3_title">隱私與帳號</string>
+    <string name="underground_floor3_subtitle">身分、加密、備份、已封鎖的人與帳號。</string>
+    <string name="underground_floor3_short">隱私</string>
+    <string name="underground_scroll_to_privacy">上拉查看隱私與帳號</string>
+    <string name="custom_sound_vignette_idle">輕點任一鈴聲試聽你的音效</string>
+    <string name="custom_sound_vignette_recording">正在聆聽你的錄音…</string>
+    <string name="horizon_lantern_unlit_a11y" formatted="false">紙燈籠。輕點為你的晚間問候點燈。</string>
+    <string name="horizon_lantern_lit_a11y" formatted="false">點亮的紙燈籠。輕點調暗晚間問候。</string>
+    <string name="horizon_kettle_unlit_a11y" formatted="false">晨間水壺。輕點開啟你的晨間問候。</string>
+    <string name="horizon_kettle_lit_a11y" formatted="false">冒著熱氣的晨間水壺。輕點結束晨間問候。</string>
+    <string name="horizon_kite_unlit_a11y" formatted="false">風鈴風箏。輕點傳送一聲輕柔的白日問候。</string>
+    <string name="horizon_kite_lit_a11y" formatted="false">發光的風鈴風箏。輕點收起白日問候。</string>
 </resources>

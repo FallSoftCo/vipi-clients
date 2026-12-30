@@ -10,10 +10,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -37,11 +35,8 @@ import co.fallsoft.vipi.R
 import co.fallsoft.vipi.auth.effectiveGuestOutboundCount
 import co.fallsoft.vipi.auth.shouldShowGuestCapCard
 import co.fallsoft.vipi.immersion.ConversationTranslation
-import co.fallsoft.vipi.immersion.ConversationVoiceUpgradeBanner
 import co.fallsoft.vipi.immersion.FullMessageTranslation
 import co.fallsoft.vipi.immersion.PracticeLanguageSwitcher
-import co.fallsoft.vipi.immersion.SpeechPreparationHelp
-import co.fallsoft.vipi.immersion.shouldShowSpeechPreparationHelp
 import co.fallsoft.vipi.media.AttachmentManifest
 import co.fallsoft.vipi.media.AttachmentRepository
 import co.fallsoft.vipi.notifications.ReplyNotificationCard
@@ -92,6 +87,7 @@ internal data class FriendComposerLayout(
     val composerMaxHeight: Dp,
     val composerStatusScroll: ScrollState,
     val inputFocus: FocusRequester,
+    val imeVisible: Boolean = false,
 )
 
 @Immutable
@@ -244,13 +240,6 @@ internal fun FriendConversationComposer(
             if (!blocked && !isMessageRequest && !chat.isGuest) chat.peerTimezoneHint(peer)?.tz
             else null
         }
-    val peerWhisper =
-        rememberPeerWhisperPill(
-            chat = chat,
-            peer = peer,
-            peerName = peerName,
-            enabled = !blocked && !isMessageRequest && !chat.isGuest,
-        )
     val canSendText =
         loaded &&
             chat.ready &&
@@ -274,12 +263,14 @@ internal fun FriendConversationComposer(
     }
     // Scaffold measures bars independently. Keep the complete footer
     // below the measured toolbar, even with a multiline draft and IME.
+    // Apply imePadding() outside heightIn(max = footerMaxHeight) so the soft
+    // keyboard never subtracts from the composer's height budget.
     Column(
-        Modifier.heightIn(max = footerMaxHeight)
-            .background(MaterialTheme.colorScheme.background)
+        Modifier.background(MaterialTheme.colorScheme.background)
             .windowInsetsPadding(ConversationWindowInsets.horizontalContent())
             .navigationBarsPadding()
             .imePadding()
+            .heightIn(max = footerMaxHeight)
     ) {
         Column(
             Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(composerStatusScroll)
@@ -304,74 +295,6 @@ internal fun FriendConversationComposer(
                     onNotificationPermission,
                 )
             VipiComposerLengthNotice(rejectedDraftEdit, messageTooLong)
-            switcher.downloadingNames?.let { names ->
-                Row(
-                    Modifier.padding(horizontal = 18.dp, vertical = if (compact) 2.dp else 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
-                    Text(
-                        stringResource(R.string.downloading_named_languages, names),
-                        fontSize = 13.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            switcher.errorNotice?.let { notice ->
-                TextButton(
-                    onClick = {
-                        switcher.requestModels(
-                            setOf(source, target) + translation?.missingInputLanguages.orEmpty()
-                        )
-                    }
-                ) {
-                    Text(notice, color = MaterialTheme.colorScheme.error)
-                }
-            }
-            if (
-                translation?.preparationFailed == true &&
-                    switcher.downloadingNames == null &&
-                    switcher.errorNotice == null
-            )
-                TextButton(
-                    onClick = {
-                        switcher.requestModels(
-                            setOf(source, target) + translation.missingInputLanguages
-                        )
-                    }
-                ) {
-                    Text(stringResource(R.string.lookup_download))
-                }
-            ConversationVoiceUpgradeBanner(target, speech, compact, downloadsEnabled)
-            FriendSpeechPreparationBanner(target, downloadsEnabled, speech, showVoiceHelp, warmups)
-            FriendSpeechStatusNotice(speech, showVoiceHelp, state.bubbleFailures, compact)
-            // A failed security check must not hide the current connection or
-            // persistence explanation. Keep distinct actionable errors clearly
-            // visible in error color without transient background noise.
-            listOfNotNull(chat.notice, chat.peerNotice(peer), error).distinct().forEach {
-                Text(
-                    it,
-                    fontSize = 14.sp,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier =
-                        Modifier.padding(
-                            horizontal = 18.dp,
-                            vertical = if (compact) 0.dp else 8.dp,
-                        ),
-                )
-            }
-            if (chat.needsDeviceRecovery)
-                TextButton(onClick = onBack, modifier = Modifier.padding(horizontal = 8.dp)) {
-                    Text(stringResource(R.string.device_recovery_connect_action))
-                }
-            if (peer in chat.peersNeedingRecovery)
-                TextButton(
-                    onClick = onShowSecurityNumber,
-                    modifier = Modifier.padding(horizontal = 8.dp),
-                ) {
-                    Text(stringResource(R.string.security_review_changed_action))
-                }
         }
         FriendComposerGuestHeader(
             chat = chat,
@@ -402,44 +325,6 @@ internal fun FriendConversationComposer(
                 onBlock = { requestDialogs?.confirmBlockRequest = true },
             )
         else {
-            if (!voiceActive && !chat.isGuest) {
-                PeerQuietHoursWhisperPill(
-                    whisper = peerWhisper,
-                    peerName = peerName,
-                    hasDraftText = text.isNotBlank(),
-                    canSendNow = canSendText,
-                    armedSelection = armedSelection,
-                    onHoldUntil = { holdUntilMs ->
-                        val selection =
-                            EtiquetteSendSelection.Deferred(
-                                co.fallsoft.vipi.etiquette.EtiquettePayload(
-                                    mode = co.fallsoft.vipi.etiquette.EtiquetteMode.DEFER,
-                                    bucket = co.fallsoft.vipi.etiquette.EtiquetteBucket.NEXT_OPEN,
-                                    deliverAlertAtMs = holdUntilMs,
-                                    targetTz = peerRoutineHint?.tz ?: peerTimezoneId,
-                                )
-                            )
-                        if (text.isNotBlank() && canSendText) {
-                            val prepared = lensController.consumePreparedForSend(text)
-                            armedSelection = EtiquetteSendSelection.Standard
-                            onSendText(prepared, selection)
-                        } else {
-                            armedSelection = selection
-                        }
-                    },
-                    onSendQuietlyNow = {
-                        if (text.isNotBlank() && canSendText) {
-                            val prepared = lensController.consumePreparedForSend(text)
-                            armedSelection = EtiquetteSendSelection.Standard
-                            onSendText(prepared, EtiquetteSendSelection.SilentNow)
-                        } else {
-                            armedSelection = EtiquetteSendSelection.SilentNow
-                        }
-                    },
-                    onClearArmed = { armedSelection = EtiquetteSendSelection.Standard },
-                    motionEnabled = motionEnabled,
-                )
-            }
             val showSend =
                 chat.isGuest || (!voiceActive && (text.isNotBlank() || photoRepository == null))
             VipiComposerDock(
@@ -551,52 +436,7 @@ private fun FriendComposerGuestHeader(
     ) {
         GuestCapReachedCard(
             cap = chat.guestOutboundCap,
-            onSaveAccount = navActions.onRequestGuestClaim,
-        )
-    } else if (chat.isGuest) {
-        GuestMessageMeterStrip(
-            count = guestMeterCount,
-            cap = chat.guestOutboundCap,
-            onSaveAccount = navActions.onRequestGuestClaim,
+            onSignUp = navActions.onRequestGuestClaim,
         )
     }
-}
-
-@Composable
-private fun FriendSpeechPreparationBanner(
-    target: String,
-    downloadsEnabled: Boolean,
-    speech: SpeechPlayback,
-    showVoiceHelp: Boolean,
-    warmups: Map<String, String>,
-) {
-    val context = LocalContext.current
-    if (
-        shouldShowSpeechPreparationHelp(
-            context = context,
-            target = target,
-            showVoiceHelp = showVoiceHelp,
-            speechState = speech.state,
-            downloadsEnabled = downloadsEnabled,
-        )
-    )
-        SpeechPreparationHelp(
-            speech.state,
-            speech.error,
-            target = target,
-            downloadsEnabled = downloadsEnabled,
-            modifier = Modifier.padding(horizontal = 18.dp),
-        ) {
-            speech.prepare(warmups)
-        }
-}
-
-@Composable
-private fun FriendSpeechStatusNotice(
-    speech: SpeechPlayback,
-    showVoiceHelp: Boolean,
-    bubbleFailures: Collection<String>,
-    compact: Boolean,
-) {
-    VipiSpeechStatusNotice(speech, showVoiceHelp, bubbleFailures, compact)
 }

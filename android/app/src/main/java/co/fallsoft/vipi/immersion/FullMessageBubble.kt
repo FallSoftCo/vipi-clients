@@ -10,13 +10,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -41,7 +42,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -59,6 +59,7 @@ import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import co.fallsoft.vipi.ui.vipiPalette
 import kotlin.math.abs
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 @Composable
@@ -504,43 +505,16 @@ internal fun FullMessageBubble(
                 UnresolvedTranslationStatus(translation, state, id, text)
             }
             if (readingUnavailable) {
-                // Keep this failure-only footprint across held meaning/script so
-                // the row stays under the user's finger. Hidden copy has no AX.
                 val retryable = value.readingFailure == FullMessageReadingFailure.PRODUCER_FAILURE
-                val retry = stringResource(R.string.try_again)
-                val unavailable = stringResource(R.string.lookup_reading_unavailable)
-                val feedbackLayout =
-                    if (retryable) Modifier.heightIn(min = 48.dp).wrapContentHeight() else Modifier
-                val feedback =
-                    if (!showReadingFailure) feedbackLayout.alpha(0f).clearAndSetSemantics {}
-                    else if (retryable)
-                        Modifier.clickable(role = Role.Button, onClickLabel = retry) {
-                                translation.enqueue(id, text, retry = true)
-                            }
-                            .then(feedbackLayout)
-                    else feedbackLayout
-                Text(
-                    if (retryable) "$unavailable $retry" else unavailable,
-                    modifier = feedback,
-                    style = MaterialTheme.typography.bodySmall,
-                    color =
-                        if (retryable) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            SpeechNoticeDedupe.bubbleFailureText(
-                    bubbleFailure = audio.failures[id],
-                    speechState = speech.state,
-                    speechError = speech.error,
-                    composerHelpVisible = speech.state == SpeechState.UNAVAILABLE,
-                )
-                ?.let {
-                    Text(
-                        it,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                    )
+                var autoRetriedReading by remember(id) { mutableStateOf(false) }
+                LaunchedEffect(readingUnavailable, retryable, id) {
+                    if (retryable && !autoRetriedReading) {
+                        autoRetriedReading = true
+                        delay(2_000L)
+                        translation.enqueue(id, text, retry = true)
+                    }
                 }
+            }
             Row(
                 Modifier.align(Alignment.End),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -581,20 +555,40 @@ private fun UnresolvedTranslationStatus(
         return
     }
     if (state?.phase == MessageTranslationPhase.FAILED) {
-        Text(
-            stringResource(
-                if (translation.mode == ImmersionMode.FULL_MESSAGES) R.string.full_message_failed
-                else R.string.full_translation_failed
-            ),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.error,
-            modifier = Modifier.testTag("translation-failed-status"),
-        )
-        TextButton(
-            onClick = { translation.enqueue(id, text, retry = true) },
-            modifier = Modifier.heightIn(min = 48.dp),
-        ) {
-            Text(stringResource(R.string.try_again))
+        var autoRetried by remember(id, translation.mode) { mutableStateOf(false) }
+        LaunchedEffect(state.phase, id, translation.mode) {
+            if (!autoRetried) {
+                autoRetried = true
+                delay(1_500L)
+                translation.enqueue(id, text, retry = true)
+            }
+        }
+        if (autoRetried) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                modifier =
+                    Modifier.clickable(
+                            role = Role.Button,
+                            onClickLabel = stringResource(R.string.try_again),
+                        ) {
+                            translation.enqueue(id, text, retry = true)
+                        }
+                        .padding(vertical = 2.dp)
+                        .testTag("translation-retry-chip"),
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Refresh,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+                    modifier = Modifier.size(13.dp),
+                )
+                Text(
+                    text = stringResource(R.string.try_again),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
+                )
+            }
         }
     }
 }

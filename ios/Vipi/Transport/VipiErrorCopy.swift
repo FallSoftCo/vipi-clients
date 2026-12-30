@@ -68,17 +68,17 @@ enum VipiErrorCopy {
     private static let keyGuestUnavailable =
         "Starter chats aren’t available right now. Please try again later."
     private static let keyFullAccountRequired =
-        "Save your account to keep using this feature."
+        "Create your account to keep using this feature."
     private static let keyGuestAccountRequired =
         "That action needs a starter chat session."
     private static let keyGuestPeerNotAllowed =
-        "Starter chats can message only the person who invited you or @rjuniyer."
+        "Starter chats can message only the person who invited you or the developer."
     private static let keyGuestTextOnly =
-        "Starter chats support text messages only. Save your account to send photos, videos, or voice notes."
+        "Starter chats support text messages only. Create your account to send photos, videos, or voice notes."
     private static let keyGuestCallsDisabled =
-        "Save your account to make voice calls."
+        "Create your account to make voice calls."
     private static let keyGuestCapReached =
-        "You’ve reached your starter message limit. Save your account to keep chatting."
+        "You’ve reached your starter message limit. Create your account to keep chatting."
     private static let keyGuestExpired =
         "Your starter chat has expired. Start fresh or sign in to continue."
     private static let keyAccountAlreadyExists =

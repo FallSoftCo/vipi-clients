@@ -16,9 +16,6 @@ import co.fallsoft.vipi.immersion.CoffeeLesson
 import co.fallsoft.vipi.immersion.DownloadPair
 import co.fallsoft.vipi.immersion.ImmersionMode
 import co.fallsoft.vipi.immersion.LanguageDownloadStore
-import co.fallsoft.vipi.immersion.LocalTranslation
-import co.fallsoft.vipi.immersion.NativeLanguageDownloadStore
-import co.fallsoft.vipi.immersion.languageName
 import co.fallsoft.vipi.immersion.translationCodes
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -31,143 +28,71 @@ class MamboOnboardingDeviceTest {
     @get:Rule val compose = createEmptyComposeRule()
 
     @Test
-    fun separateHardwarePackageSelectsFrenchAndChecksNativeInstallation() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        org.junit.Assume.assumeTrue(
-            InstrumentationRegistry.getArguments().getString("vipiFreshHardwareTour") == "true"
-        )
-        val base = instrumentation.targetContext
-        check(base.packageName == "co.fallsoft.vipi.tutorialqa")
-        val output = java.io.File(base.filesDir, "first-selection-hardware")
-        check(output.mkdir()) { "Preserve the original hardware run" }
-        val device = androidx.test.uiautomator.UiDevice.getInstance(instrumentation)
-        val pair = DownloadPair("en", "fr")
-        val native = NativeLanguageDownloadStore()
-        fun installed() =
-            kotlinx.coroutines.runBlocking { native.installed(pair).containsAll(pair.models) }
-        fun capture(name: String) {
-            device.waitForIdle(750)
-            android.os.SystemClock.sleep(350)
-            check(device.takeScreenshot(java.io.File(output, "$name.png")))
-        }
-        assertFalse("Fresh QA app must start without the French pack", installed())
-        val began = android.os.SystemClock.elapsedRealtime()
-        try {
-            androidx.test.core.app.ActivityScenario.launch(MainActivity::class.java).use {
-                compose.onNodeWithText(base.getString(R.string.continue_action)).performClick()
-                compose.onNodeWithTag("mambo-target-language").performScrollTo().performClick()
-                compose.onNodeWithText("French", substring = true).performScrollTo().performClick()
-                compose.onNodeWithTag("mambo-pack-status").performScrollTo().assertIsDisplayed()
-                capture("01-french-pack")
-                val next = base.getString(R.string.continue_action)
-                compose.onNodeWithText(next).performClick()
-                compose.onNodeWithText("Café tomorrow?").assertIsDisplayed()
-                compose.onNode(hasSetTextAction()).assertDoesNotExist()
-                capture("02-french-shallow")
-                compose.onNodeWithTag("tutorial-mode-FULL_MESSAGES").performClick()
-                compose.onNodeWithText("Café demain ?").assertIsDisplayed()
-                capture("03-french-deep")
-                val cutoff = android.os.SystemClock.elapsedRealtime() + 160_000L
-                val successText =
-                    base.getString(R.string.languages_ready, languageName("en"), languageName("fr"))
-                val failText = base.getString(R.string.languages_download_failed)
-                fun has(text: String) =
-                    compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
-                while (
-                    !has(successText) &&
-                        !has(failText) &&
-                        android.os.SystemClock.elapsedRealtime() < cutoff
-                ) android.os.SystemClock.sleep(1_000)
-                val uiReady = has(successText)
-                val sdkReady = installed()
-                val sample =
-                    if (sdkReady)
-                        kotlinx.coroutines.runBlocking {
-                            LocalTranslation().use {
-                                it.translate("The train leaves tomorrow.", "en", "fr")
-                            }
-                        }
-                    else null
-                val status =
-                    when {
-                        uiReady -> successText
-                        has(failText) -> failText
-                        has(base.getString(R.string.mambo_downloading_wifi)) ->
-                            base.getString(R.string.mambo_downloading_wifi)
-                        has(base.getString(R.string.languages_downloading)) ->
-                            base.getString(R.string.languages_downloading)
-                        else -> "Unresolved status"
-                    }
-                capture("04-final-pack-state")
-                java.io
-                    .File(output, "native-result.json")
-                    .writeText(
-                        org.json
-                            .JSONObject()
-                            .put("package", base.packageName)
-                            .put("device", android.os.Build.MODEL)
-                            .put("source", "en")
-                            .put("target", "fr")
-                            .put("initial_model_installed", false)
-                            .put("ui_ready", uiReady)
-                            .put("sdk_model_installed", sdkReady)
-                            .put("status", status)
-                            .put("model_translation", sample ?: org.json.JSONObject.NULL)
-                            .put("elapsed_ms", android.os.SystemClock.elapsedRealtime() - began)
-                            .toString(2)
-                    )
-                assertEquals(uiReady, sdkReady)
-            }
-        } finally {
-            native.close()
-        }
-    }
-
-    @Test
-    fun pickingFrenchStartsTheRealPackAndShowsBothLessonsOffline() {
-        val pair = DownloadPair("en", "fr")
+    fun demoPageShowsOnlyConceptWithoutSelectorsDownloadsOrOptions() {
         val calls = java.util.concurrent.CopyOnWriteArrayList<Pair<DownloadPair, Boolean>>()
-        val sdk = NativeLanguageDownloadStore()
         val store =
-            object : LanguageDownloadStore by sdk {
+            object : LanguageDownloadStore {
+                override suspend fun installed(pair: DownloadPair) = emptySet<String>()
+
                 override suspend fun download(pair: DownloadPair, cellular: Boolean) {
                     calls.add(pair to cellular)
-                    sdk.download(pair, cellular)
+                    error("Onboarding Page 2 must never trigger downloads")
                 }
+
+                override suspend fun remove(pair: DownloadPair) = error("unexpected removal")
+
+                override fun close() {}
             }
-        assertTrue(
-            "Fresh offline device",
-            kotlinx.coroutines.runBlocking { sdk.installed(pair) }.isEmpty(),
-        )
         MainActivityJourneyFixture(
-                "selected-french",
+                "minimal-demo-page",
                 { app -> VipiModel(app, NoJourneyModelTranslation, null) { store } },
             )
             .use { f ->
                 f.launch()
                 val next = f.base.getString(R.string.continue_action)
                 compose.onNodeWithText(next).performClick()
+                compose.onNodeWithTag("mambo-demo-title").assertIsDisplayed()
                 compose
-                    .onNodeWithText(f.base.getString(R.string.mambo_download_selection))
-                    .assertExists()
-                compose.onNodeWithTag("mambo-target-language").performScrollTo().performClick()
-                compose.onNodeWithText("French", substring = true).performScrollTo().performClick()
-                compose.waitUntil(10_000) { calls.isNotEmpty() }
-                assertEquals(listOf(pair to true), calls.toList())
-                compose.onNodeWithTag("mambo-pack-status").performScrollTo().assertIsDisplayed()
-                fun capture(name: String) {
-                    f.device.waitForIdle(700)
-                    android.os.SystemClock.sleep(350)
-                    f.capture(name)
-                }
-                capture("01-french-pack")
-                compose.onNodeWithText(next).performClick()
-                compose.onNodeWithText("Café tomorrow?").assertIsDisplayed()
+                    .onNodeWithText(f.base.getString(R.string.mambo_demo_heading))
+                    .assertIsDisplayed()
+                compose.onNodeWithTag("mambo-bundled-example").assertIsDisplayed()
+                compose.onNodeWithTag("mambo-demo-cue").assertIsDisplayed()
+                compose
+                    .onNodeWithText(f.base.getString(R.string.mambo_demo_cue))
+                    .assertIsDisplayed()
+
+                compose.onNodeWithTag("mambo-known-language").assertDoesNotExist()
+                compose.onNodeWithTag("mambo-target-language").assertDoesNotExist()
+                compose
+                    .onNodeWithText(f.base.getString(R.string.mambo_i_speak))
+                    .assertDoesNotExist()
+                compose
+                    .onNodeWithText(f.base.getString(R.string.mambo_im_learning))
+                    .assertDoesNotExist()
+                compose.onNodeWithTag("tutorial-mode-NEW_WORD").assertDoesNotExist()
+                compose.onNodeWithTag("tutorial-mode-FULL_MESSAGES").assertDoesNotExist()
+                compose.onNodeWithTag("mambo-pack-status").assertDoesNotExist()
+                compose.onNodeWithTag("voice-upgrade-download").assertDoesNotExist()
+                compose.onNodeWithTag("voice-upgrade-google").assertDoesNotExist()
+                compose.onNodeWithTag("voice-upgrade-retry").assertDoesNotExist()
+                compose.onNodeWithText("Install natural", substring = true).assertDoesNotExist()
+                compose
+                    .onNodeWithText(f.base.getString(R.string.languages_allow_mobile_data))
+                    .assertDoesNotExist()
+                compose
+                    .onNodeWithText(f.base.getString(R.string.mambo_downloading_wifi))
+                    .assertDoesNotExist()
+                assertTrue(calls.isEmpty())
+
+                val lesson =
+                    CoffeeLesson(f.base)
+                        .face(
+                            f.model.knownLanguage,
+                            f.model.targetLanguage,
+                            ImmersionMode.FULL_MESSAGES,
+                        )
+                compose.onNodeWithText(lesson.practiceText).assertIsDisplayed()
                 compose.onNode(hasSetTextAction()).assertDoesNotExist()
-                capture("02-french-shallow")
-                compose.onNodeWithTag("tutorial-mode-FULL_MESSAGES").performClick()
-                compose.onNodeWithText("Café demain ?").assertIsDisplayed()
-                capture("03-french-deep")
                 val actions =
                     compose
                         .onNode(
@@ -183,7 +108,7 @@ class MamboOnboardingDeviceTest {
                         .first { it.label == f.base.getString(R.string.full_translation_meaning) }
                         .action()
                 }
-                compose.onNodeWithText("Coffee tomorrow?").assertIsDisplayed()
+                compose.onNodeWithText(lesson.original).assertIsDisplayed()
                 compose.runOnIdle {
                     actions
                         .first {
@@ -191,31 +116,17 @@ class MamboOnboardingDeviceTest {
                         }
                         .action()
                 }
-                compose.onNodeWithText("Café demain ?").assertIsDisplayed()
-                assertEquals(pair.target, f.model.targetLanguage)
-                assertEquals(listOf(pair to true), calls.toList())
-                assertTrue(kotlinx.coroutines.runBlocking { sdk.installed(pair) }.isEmpty())
-                java.io
-                    .File(f.output, "native-dispatch.json")
-                    .writeText(
-                        org.json
-                            .JSONObject()
-                            .put("source", pair.source)
-                            .put("target", pair.target)
-                            .put("method", "NativeLanguageDownloadStore.download")
-                            .put("cellular", true)
-                            .put("dispatches", calls.size)
-                            .put("installed_before", false)
-                            .put("installed_after", false)
-                            .put("shallow", "Café tomorrow?")
-                            .put("deep", "Café demain ?")
-                            .toString(2)
-                    )
+                compose.onNodeWithText(lesson.practiceText).assertIsDisplayed()
+                f.capture("01-minimal-demo")
+
+                compose.onNodeWithText(next).performClick()
+                compose.onNodeWithTag("mambo-notifications-title").assertIsDisplayed()
+                assertTrue(calls.isEmpty())
             }
     }
 
     @Test
-    fun defaultsDownloadOnContinueAndHelpShowsCurrentPairWithoutARequest() {
+    fun demoPageSkipsDownloadsAndHelpShowsCurrentPairWithoutARequest() {
         val calls = java.util.concurrent.CopyOnWriteArrayList<Pair<DownloadPair, Boolean>>()
         val store =
             object : LanguageDownloadStore {
@@ -223,7 +134,7 @@ class MamboOnboardingDeviceTest {
 
                 override suspend fun download(pair: DownloadPair, cellular: Boolean) {
                     calls.add(pair to cellular)
-                    kotlinx.coroutines.awaitCancellation()
+                    error("Onboarding Page 2 must never trigger downloads")
                 }
 
                 override suspend fun remove(pair: DownloadPair) = error("unexpected removal")
@@ -238,10 +149,8 @@ class MamboOnboardingDeviceTest {
                 f.launch()
                 val next = f.base.getString(R.string.continue_action)
                 compose.onNodeWithText(next).performClick()
-                val defaults = DownloadPair(f.model.knownLanguage, f.model.targetLanguage)
-                compose.onNodeWithText(next).performClick()
-                compose.waitUntil { calls.size == 1 }
-                assertEquals(listOf(defaults to true), calls.toList())
+                compose.onNodeWithTag("mambo-demo-title").assertIsDisplayed()
+                assertTrue(calls.isEmpty())
                 compose.runOnIdle {
                     f.model.selectKnown("en")
                     f.model.selectTarget("fr")
@@ -260,7 +169,7 @@ class MamboOnboardingDeviceTest {
                 compose.waitUntil(12_000) { drawn() == "Café tomorrow?" }
                 compose.onNodeWithTag("tutorial-mode-FULL_MESSAGES").performClick()
                 compose.waitUntil(12_000) { drawn() == "Café demain ?" }
-                assertEquals(listOf(defaults to true), calls.toList())
+                assertTrue(calls.isEmpty())
             }
     }
 
@@ -300,11 +209,14 @@ class MamboOnboardingDeviceTest {
         }
         MainActivityJourneyFixture("mambo-guest-invitation").use { f ->
             f.launch(Uri.parse("https://api.mambovipi.app/invite/qa_friend"))
-            val bannerHeading = f.base.getString(R.string.mambo_invite_ready_user, "qa_friend")
-            compose.onNodeWithTag("mambo-invitation-banner").assertIsDisplayed()
-            compose.onNodeWithText(bannerHeading).assertIsDisplayed()
+            val inviteSubtitle = f.base.getString(R.string.mambo_welcome_invite_friend, "qa_friend")
+            val inviteCta = f.base.getString(R.string.guest_join_to_chat_with_friend, "qa_friend")
+            compose.onNodeWithTag("mambo-invitation-banner").assertDoesNotExist()
+            compose.onNodeWithTag("mambo-dismiss-invitation").assertDoesNotExist()
+            compose.onNodeWithText(inviteSubtitle).assertIsDisplayed()
+            compose.onNodeWithText(inviteCta).assertIsDisplayed()
             f.capture("01-invitation")
-            compose.onNodeWithTag("mambo-invitation-sign-in").performClick()
+            compose.onNodeWithTag("mambo-sign-in").performClick()
             val signIn = compose.onNodeWithTag("mambo-sign-in-google")
             signIn.assertIsNotEnabled()
             compose.onNodeWithTag("mambo-create-account").assertIsNotEnabled()
@@ -334,15 +246,11 @@ class MamboOnboardingDeviceTest {
             }
             compose.onNodeWithTag("mambo-not-now").performClick()
             f.recreate()
-            compose.onNodeWithText(bannerHeading).assertIsDisplayed()
+            compose.onNodeWithText(inviteSubtitle).assertIsDisplayed()
             f.relaunch { VipiModel(it, NoJourneyModelTranslation) }
-            compose.onNodeWithText(bannerHeading).assertIsDisplayed()
+            compose.onNodeWithText(inviteSubtitle).assertIsDisplayed()
             assertEquals("qa_friend", f.model.invitationUsername)
             assertEquals(null, f.model.authentication.userID)
-            // First-time invited user can still step into onboarding language selection.
-            compose.onNodeWithTag("mambo-continue").performClick()
-            compose.onNodeWithTag("mambo-languages-title").assertIsDisplayed()
-            assertEquals("qa_friend", f.model.invitationUsername)
         }
     }
 

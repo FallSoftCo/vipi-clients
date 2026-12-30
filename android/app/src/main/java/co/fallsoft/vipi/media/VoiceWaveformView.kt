@@ -84,6 +84,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.ui.vipiPalette
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
@@ -219,8 +220,8 @@ internal fun VoiceNoteWaveformTrack(
             isPlaying = isPlaying,
             motionEnabled = motionEnabled,
             barHeight = 30.dp,
-            playedColor = MaterialTheme.colorScheme.primary,
-            unplayedColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.24f),
+            playedColor = vipiPalette().waveformPlayed,
+            unplayedColor = vipiPalette().waveformUnplayed,
             rtl = rtl,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -521,8 +522,8 @@ internal fun VoiceNoteMiniPlayerBar(
                         isPlaying = isPlaying,
                         motionEnabled = motionEnabled,
                         barHeight = 18.dp,
-                        playedColor = MaterialTheme.colorScheme.primary,
-                        unplayedColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f),
+                        playedColor = vipiPalette().waveformPlayed,
+                        unplayedColor = vipiPalette().waveformUnplayed,
                         rtl = rtl,
                         modifier = Modifier.fillMaxWidth(),
                     )

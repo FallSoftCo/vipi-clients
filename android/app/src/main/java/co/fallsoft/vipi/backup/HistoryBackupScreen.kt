@@ -450,7 +450,7 @@ internal fun HistoryBackupScreen(
                     )
                 },
                 supportingText = {
-                    Text(
+                    co.fallsoft.vipi.ui.VipiBrandText(
                         stringResource(passwordFeedback),
                         style = MaterialTheme.typography.bodyMedium,
                     )

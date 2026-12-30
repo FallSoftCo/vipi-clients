@@ -4,7 +4,7 @@ import Observation
 import VipiCore
 
 /// Shared Spatial Shell State Coordinator driving smooth continuous transitions across
-/// `Floor -1` (`"Me"` `← Mirror` | `Alone Time →`), `Floor 0` (`Chat List` + Omnibar & `[ ⊞ ]` Atlas),
+/// `Floor -1` (`"Me"` `← Mirror` | `Alone Time →`), `Floor 0` (`Chat List` + Omnibar),
 /// `Floor +0.5` (`Living Horizon` + Parcel), and `Floor +1` (`Broadcasts & Daily Rituals`).
 @MainActor
 @Observable
@@ -18,10 +18,23 @@ final class SpatialShellCoordinator {
     /// Search lives 100% in the bottom Universal Omnibar; top pull-down is never `.searchable`.
     let usesTopPullDownSearch = false
 
+    /// Tracks active full-screen dark surfaces so `VipiApp`'s root `WindowGroup`
+    /// flips the real UIKit status bar to `.lightContent` on physical devices.
+    enum DarkStatusBarSource: Hashable, Sendable {
+        case aloneTimeSanctuary
+        case floor1Broadcasts
+    }
+
     private var savedRiverScrollOffsetPt = 0
     private(set) var authTier: SpatialAuthTier
-    private(set) var currentFloor: SpatialFloor = .zeroChats
-    private(set) var minus1SideRoom: FloorMinus1SideRoom = .centerMe
+    private(set) var currentFloor: SpatialFloor = .zeroChats {
+        didSet { syncDarkStatusBarForCurrentDestination() }
+    }
+    private(set) var minus1SideRoom: FloorMinus1SideRoom = .centerMe {
+        didSet { syncDarkStatusBarForCurrentDestination() }
+    }
+    private(set) var forcesDarkStatusBar: Bool = false
+    @ObservationIgnored private var darkStatusBarSources: Set<DarkStatusBarSource> = []
     private(set) var horizonSnapshot: HorizonSnapshot = LivingHorizonPhysics.initial() {
         didSet { syncCompactedRiver() }
     }
@@ -30,6 +43,7 @@ final class SpatialShellCoordinator {
     private(set) var horizonPanOffsetPt: CGFloat = 0
     private(set) var climbToBroadcastsPullFraction: CGFloat = 0
     private(set) var meExitPullFraction: CGFloat = 0
+    private(set) var undergroundBottomPullFraction: CGFloat = 0
     private(set) var parcelSession = HorizonParcelSessionState()
     private(set) var inboxSearchQuery = ""
     private(set) var pendingOpenPeerId: String?
@@ -86,11 +100,15 @@ final class SpatialShellCoordinator {
             horizonPanOffsetPt = 0
             if currentFloor != .zeroChats {
                 (currentFloor, minus1SideRoom) = (.zeroChats, .centerMe)
+                darkStatusBarSources.removeAll()
+                forcesDarkStatusBar = false
                 (horizonExpandFraction, climbToBroadcastsPullFraction, meExitPullFraction) = (0, 0, 0)
+                undergroundBottomPullFraction = 0
             }
         } else if authTier == .guestStarter && currentFloor == .plus1Broadcasts {
             currentFloor = .plus05Horizon
             (horizonExpandFraction, climbToBroadcastsPullFraction, meExitPullFraction) = (1, 0, 0)
+            undergroundBottomPullFraction = 0
         }
     }
 
@@ -98,6 +116,26 @@ final class SpatialShellCoordinator {
         let shouldCompact = horizonSnapshot.riverScrollOffsetPt >= 72
         if compactedRiver != shouldCompact {
             compactedRiver = shouldCompact
+        }
+    }
+
+    func setDarkStatusBar(_ active: Bool, for source: DarkStatusBarSource) {
+        if active {
+            darkStatusBarSources.insert(source)
+        } else {
+            darkStatusBarSources.remove(source)
+        }
+        let shouldForce = !darkStatusBarSources.isEmpty
+        if forcesDarkStatusBar != shouldForce {
+            forcesDarkStatusBar = shouldForce
+        }
+    }
+
+    private func syncDarkStatusBarForCurrentDestination() {
+        let showingAloneTime = currentFloor == .minus1Me && minus1SideRoom == .trailingAloneTime
+        setDarkStatusBar(showingAloneTime, for: .aloneTimeSanctuary)
+        if currentFloor != .plus1Broadcasts {
+            setDarkStatusBar(false, for: .floor1Broadcasts)
         }
     }
 
@@ -144,11 +182,37 @@ final class SpatialShellCoordinator {
                 horizonExpandFraction = min(max(1 + CGFloat(pullDistancePt) / travel, 0), 1)
             }
         case .minus1Me:
-            meExitPullFraction = SpatialFloorTransitionEngine.meExitPullFraction(
-                pullDownPt: pullDistancePt,
-                isAtTop: gestureStartedAtTop,
-                sideRoom: minus1SideRoom
-            )
+            if pullDistancePt >= 0 {
+                undergroundBottomPullFraction = 0
+                meExitPullFraction = SpatialFloorTransitionEngine.meExitPullFraction(
+                    pullDownPt: pullDistancePt,
+                    isAtTop: gestureStartedAtTop,
+                    sideRoom: minus1SideRoom
+                )
+            } else {
+                meExitPullFraction = 0
+                undergroundBottomPullFraction = SpatialFloorTransitionEngine.undergroundEdgePullFraction(
+                    pullDistancePt: pullDistancePt,
+                    isAtEdge: gestureStartedAtTop && minus1SideRoom == .centerMe
+                )
+            }
+        case .minus2RoutineSounds, .minus3PrivacyAccount:
+            if pullDistancePt >= 0 {
+                undergroundBottomPullFraction = 0
+                meExitPullFraction = SpatialFloorTransitionEngine.undergroundEdgePullFraction(
+                    pullDistancePt: pullDistancePt,
+                    isAtEdge: gestureStartedAtTop
+                )
+            } else {
+                meExitPullFraction = 0
+                let canDescend = currentFloor == .minus2RoutineSounds
+                undergroundBottomPullFraction =
+                    canDescend
+                    ? SpatialFloorTransitionEngine.undergroundEdgePullFraction(
+                        pullDistancePt: pullDistancePt,
+                        isAtEdge: gestureStartedAtTop
+                    ) : 0
+            }
         case .plus1Broadcasts:
             break
         }
@@ -159,13 +223,16 @@ final class SpatialShellCoordinator {
         pullDistancePt: Int,
         flingVelocityPtPerSec: Int,
         gestureStartedAtTop: Bool,
+        gestureStartedAtBottom: Bool? = nil,
         riverScrollOffsetPt: Int? = nil,
         signals: HorizonAmbientSignals = HorizonAmbientSignals(),
         reduceMotion: Bool = false
     ) -> Bool {
         let offsetPt = riverScrollOffsetPt ?? horizonSnapshot.riverScrollOffsetPt
+        let isAtBottom = gestureStartedAtBottom ?? gestureStartedAtTop
         guard authTier != .signedOut else {
             (horizonExpandFraction, climbToBroadcastsPullFraction) = (0, 0)
+            (meExitPullFraction, undergroundBottomPullFraction) = (0, 0)
             return false
         }
         switch currentFloor {
@@ -184,13 +251,47 @@ final class SpatialShellCoordinator {
             else { return false }
             stepDownFromBroadcasts()
             return !reduceMotion
-        case .minus1Me:
-            return onTopPullReleaseFromMe(
-                pullDownPt: pullDistancePt,
+        case .minus1Me, .minus2RoutineSounds, .minus3PrivacyAccount:
+            return releaseFromUnderground(
+                pullDistancePt: pullDistancePt,
                 flingVelocityPtPerSec: flingVelocityPtPerSec,
                 isAtTop: gestureStartedAtTop,
+                isAtBottom: isAtBottom,
                 reduceMotion: reduceMotion
             )
+        }
+    }
+
+    private func releaseFromUnderground(
+        pullDistancePt: Int,
+        flingVelocityPtPerSec: Int,
+        isAtTop: Bool,
+        isAtBottom: Bool,
+        reduceMotion: Bool
+    ) -> Bool {
+        (meExitPullFraction, undergroundBottomPullFraction) = (0, 0)
+        guard
+            let nextFloor = SpatialFloorTransitionEngine.resolveVerticalTransition(
+                currentFloor: currentFloor,
+                pullDistancePt: pullDistancePt,
+                flingVelocityPtPerSec: flingVelocityPtPerSec,
+                isAtTop: isAtTop,
+                isAtBottom: isAtBottom,
+                sideRoom: minus1SideRoom
+            )
+        else { return false }
+        transitionToFloor(nextFloor)
+        return !reduceMotion
+    }
+
+    private func transitionToFloor(_ target: SpatialFloor) {
+        switch target {
+        case .minus3PrivacyAccount: jumpToPrivacyAndAccount()
+        case .minus2RoutineSounds: jumpToRoutineAndSounds()
+        case .minus1Me: jumpToMe(sideRoom: .centerMe)
+        case .zeroChats: jumpToChats()
+        case .plus05Horizon: unfoldToHorizon()
+        case .plus1Broadcasts: if !openBroadcasts() { unfoldToHorizon() }
         }
     }
 
@@ -276,12 +377,7 @@ final class SpatialShellCoordinator {
             pendingAuxiliaryDestination = .guestClaimAccount
             return
         }
-        switch SpatialFloor.fromRankClamped(currentFloor.rank + deltaRank) {
-        case .minus1Me: jumpToMe(sideRoom: .centerMe)
-        case .zeroChats: jumpToChats()
-        case .plus05Horizon: unfoldToHorizon()
-        case .plus1Broadcasts: if !openBroadcasts() { unfoldToHorizon() }
-        }
+        transitionToFloor(SpatialFloor.fromRankClamped(currentFloor.rank + deltaRank))
     }
 
     func jumpToMe(sideRoom: FloorMinus1SideRoom = .centerMe) {
@@ -292,6 +388,74 @@ final class SpatialShellCoordinator {
         if currentFloor == .zeroChats { savedRiverScrollOffsetPt = horizonSnapshot.riverScrollOffsetPt }
         (currentFloor, minus1SideRoom) = (.minus1Me, sideRoom)
         (horizonExpandFraction, climbToBroadcastsPullFraction, meExitPullFraction) = (0, 0, 0)
+        undergroundBottomPullFraction = 0
+    }
+
+    func jumpToRoutineAndSounds() {
+        guard authTier != .signedOut else {
+            pendingAuxiliaryDestination = .guestClaimAccount
+            return
+        }
+        if currentFloor == .zeroChats { savedRiverScrollOffsetPt = horizonSnapshot.riverScrollOffsetPt }
+        (currentFloor, minus1SideRoom) = (.minus2RoutineSounds, .centerMe)
+        (horizonExpandFraction, climbToBroadcastsPullFraction, meExitPullFraction) = (0, 0, 0)
+        undergroundBottomPullFraction = 0
+    }
+
+    func jumpToPrivacyAndAccount() {
+        guard authTier != .signedOut else {
+            pendingAuxiliaryDestination = .guestClaimAccount
+            return
+        }
+        if currentFloor == .zeroChats { savedRiverScrollOffsetPt = horizonSnapshot.riverScrollOffsetPt }
+        (currentFloor, minus1SideRoom) = (.minus3PrivacyAccount, .centerMe)
+        (horizonExpandFraction, climbToBroadcastsPullFraction, meExitPullFraction) = (0, 0, 0)
+        undergroundBottomPullFraction = 0
+    }
+
+    func onUndergroundEdgePullChanged(pullDownPt: Int, pullUpPt: Int, isAtTop: Bool, isAtBottom: Bool) {
+        guard authTier != .signedOut, currentFloor.isUnderground else {
+            (meExitPullFraction, undergroundBottomPullFraction) = (0, 0)
+            return
+        }
+        if pullDownPt > 0 && isAtTop {
+            undergroundBottomPullFraction = 0
+            meExitPullFraction =
+                currentFloor == .minus1Me
+                ? SpatialFloorTransitionEngine.meExitPullFraction(
+                    pullDownPt: pullDownPt, isAtTop: true, sideRoom: minus1SideRoom)
+                : SpatialFloorTransitionEngine.undergroundEdgePullFraction(
+                    pullDistancePt: pullDownPt, isAtEdge: true)
+        } else if pullUpPt > 0 && isAtBottom && currentFloor != .minus3PrivacyAccount {
+            meExitPullFraction = 0
+            let allowed = currentFloor != .minus1Me || minus1SideRoom == .centerMe
+            undergroundBottomPullFraction =
+                allowed
+                ? SpatialFloorTransitionEngine.undergroundEdgePullFraction(
+                    pullDistancePt: pullUpPt, isAtEdge: true) : 0
+        } else {
+            (meExitPullFraction, undergroundBottomPullFraction) = (0, 0)
+        }
+    }
+
+    @discardableResult
+    func onBottomPullReleaseFromUnderground(
+        pullUpPt: Int,
+        flingVelocityPtPerSec: Int,
+        isAtBottom: Bool,
+        reduceMotion: Bool = false
+    ) -> Bool {
+        undergroundBottomPullFraction = 0
+        guard authTier != .signedOut, currentFloor.isUnderground,
+            currentFloor != .minus3PrivacyAccount
+        else { return false }
+        return releaseFromUnderground(
+            pullDistancePt: -abs(pullUpPt),
+            flingVelocityPtPerSec: flingVelocityPtPerSec,
+            isAtTop: false,
+            isAtBottom: isAtBottom,
+            reduceMotion: reduceMotion
+        )
     }
 
     @discardableResult
@@ -355,11 +519,13 @@ final class SpatialShellCoordinator {
             newScrollOffsetPt: max(0, savedRiverScrollOffsetPt),
             signals: HorizonAmbientSignals(), reduceMotion: false)
         (currentFloor, minus1SideRoom) = (.zeroChats, .centerMe)
+        darkStatusBarSources.removeAll()
+        forcesDarkStatusBar = false
         (horizonExpandFraction, climbToBroadcastsPullFraction, meExitPullFraction) = (0, 0, 0)
+        undergroundBottomPullFraction = 0
     }
 
     func returnToChatsForNavigation() {
-        omnibar.dismissAtlas()
         jumpToChats()
     }
 
@@ -413,7 +579,6 @@ final class SpatialShellCoordinator {
     }
 
     func routeAtlasDestination(_ destination: HorizonAtlasDestination) {
-        omnibar.dismissAtlas()
         guard authTier != .signedOut else {
             pendingAuxiliaryDestination = .guestClaimAccount
             return
@@ -439,11 +604,11 @@ final class SpatialShellCoordinator {
         case .appThemes: meStore.openThemePicker()
         case .mirror: openMinus1SideRoom(.leadingMirror)
         case .aloneTime: openMinus1SideRoom(.trailingAloneTime)
-        case .customSounds: routeFullAccountDestination(.customSounds)
-        case .routineAndEtiquette: routeFullAccountDestination(.etiquette)
+        case .customSounds: jumpToRoutineAndSounds()
+        case .routineAndEtiquette: jumpToRoutineAndSounds()
         case .learnedPhrases: pendingAuxiliaryDestination = .grammar
-        case .historyBackup: routeFullAccountDestination(.backup)
-        case .deleteAccount: pendingAuxiliaryDestination = .settings
+        case .historyBackup: jumpToPrivacyAndAccount()
+        case .deleteAccount: jumpToPrivacyAndAccount()
         }
     }
 
@@ -534,11 +699,13 @@ final class SpatialShellCoordinator {
 
     @discardableResult
     func handleBackPress() -> Bool {
-        if omnibar.isAtlasOpen {
-            omnibar.dismissAtlas()
-            return true
-        }
         switch currentFloor {
+        case .minus3PrivacyAccount:
+            jumpToRoutineAndSounds()
+            return true
+        case .minus2RoutineSounds:
+            jumpToMe(sideRoom: .centerMe)
+            return true
         case .minus1Me:
             if minus1SideRoom != .centerMe { returnToCenterMe() } else { jumpToChats() }
             return true
@@ -562,13 +729,15 @@ final class SpatialShellCoordinator {
         isAccountDeletion: Bool = false
     ) {
         omnibar.clearQuery()
-        omnibar.dismissAtlas()
         inboxSearchQuery = ""
         savedRiverScrollOffsetPt = 0
         (currentFloor, minus1SideRoom) = (.zeroChats, .centerMe)
+        darkStatusBarSources.removeAll()
+        forcesDarkStatusBar = false
         horizonSnapshot = LivingHorizonPhysics.initial()
         horizonPanOffsetPt = 0
         (horizonExpandFraction, climbToBroadcastsPullFraction, meExitPullFraction) = (0, 0, 0)
+        undergroundBottomPullFraction = 0
         parcelSession = HorizonParcelSessionState()
         (pendingOpenPeerId, pendingAuxiliaryDestination, pendingWayfinderQuery) = (nil, nil, nil)
         focusedBroadcastSenderId = nil

@@ -385,6 +385,13 @@ internal val LocalSwipeExclusionRegistry =
 internal const val VOICE_PLAYBACK_POLL_MS = 33L
 internal const val VOICE_PLAYBACK_REDUCED_POLL_MS = 200L
 
+internal data class InlineVoicePlayerCallbacks(
+    val onSaveResumePosition: ((positionMs: Long, durationMs: Long) -> Unit)? = null,
+    val onCompleted: (() -> Unit)? = null,
+    val onPlaybackPositionChanged: ((Long) -> Unit)? = null,
+    val onAutoPlayConsumed: (() -> Unit)? = null,
+)
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun InlineVoicePlayer(
@@ -395,11 +402,13 @@ internal fun InlineVoicePlayer(
     autoPlayTrigger: Int = 0,
     attachmentId: String? = null,
     senderName: String? = null,
-    onSaveResumePosition: ((positionMs: Long, durationMs: Long) -> Unit)? = null,
-    onCompleted: (() -> Unit)? = null,
-    onPlaybackPositionChanged: ((Long) -> Unit)? = null,
+    callbacks: InlineVoicePlayerCallbacks = InlineVoicePlayerCallbacks(),
     open: suspend () -> ParcelFileDescriptor,
 ) {
+    val onSaveResumePosition = callbacks.onSaveResumePosition
+    val onCompleted = callbacks.onCompleted
+    val onPlaybackPositionChanged = callbacks.onPlaybackPositionChanged
+    val onAutoPlayConsumed = callbacks.onAutoPlayConsumed
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val shared = LocalVoiceNotePlaybackController.current
@@ -420,6 +429,7 @@ internal fun InlineVoicePlayer(
                     onSaveResumePosition = onSaveResumePosition,
                     onCompleted = onCompleted,
                     onPlaybackPositionChanged = onPlaybackPositionChanged,
+                    onAutoPlayConsumed = onAutoPlayConsumed,
                     open = open,
                 ),
             modifier = modifier,
@@ -435,6 +445,7 @@ internal fun InlineVoicePlayer(
     val latestOnPositionChanged by rememberUpdatedState(onPlaybackPositionChanged)
     val latestOnSaveResume by rememberUpdatedState(onSaveResumePosition)
     val latestOnCompleted by rememberUpdatedState(onCompleted)
+    val latestOnAutoPlayConsumed by rememberUpdatedState(onAutoPlayConsumed)
     SideEffect {
         note.onPersistPosition = { pos, dur -> latestOnSaveResume?.invoke(pos, dur) }
         note.onFinished = { latestOnCompleted?.invoke() }
@@ -450,6 +461,7 @@ internal fun InlineVoicePlayer(
         ) {
             note.applyInheritedSpeed(NotePlayback.sharedAutoAdvanceSpeed)
             note.activate { latestOpen() }
+            latestOnAutoPlayConsumed?.invoke()
         }
     }
     DisposableEffect(lifecycle, note) {
@@ -511,6 +523,7 @@ private data class HoistedVoiceNoteCallbacks(
     val onSaveResumePosition: ((positionMs: Long, durationMs: Long) -> Unit)?,
     val onCompleted: (() -> Unit)?,
     val onPlaybackPositionChanged: ((Long) -> Unit)?,
+    val onAutoPlayConsumed: (() -> Unit)?,
     val open: suspend () -> ParcelFileDescriptor,
 )
 
@@ -533,6 +546,7 @@ private fun HoistedInlineVoicePlayer(
     val latestOnPositionChanged by rememberUpdatedState(callbacks.onPlaybackPositionChanged)
     val latestOnSaveResume by rememberUpdatedState(callbacks.onSaveResumePosition)
     val latestOnCompleted by rememberUpdatedState(callbacks.onCompleted)
+    val latestOnAutoPlayConsumed by rememberUpdatedState(callbacks.onAutoPlayConsumed)
     val state = controller.stateFor(attachmentId, initialPositionMs)
     val position = controller.positionFor(attachmentId, initialPositionMs)
     val total = controller.durationFor(attachmentId, duration)
@@ -560,6 +574,7 @@ private fun HoistedInlineVoicePlayer(
                 open = { latestOpen() },
             )
             controller.applyInheritedSpeed(attachmentId, NotePlayback.sharedAutoAdvanceSpeed)
+            latestOnAutoPlayConsumed?.invoke()
         }
     }
     val mappedState =

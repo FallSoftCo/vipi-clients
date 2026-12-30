@@ -42,7 +42,9 @@ targets:
     sources:
       - path: InvitationShared
       - path: Vipi
-        excludes: [ThirdPartyNotices]
+        excludes: [ThirdPartyNotices, Resources/Fonts]
+      - path: Vipi/Resources/Fonts/VipiWordmark.ttf
+        buildPhase: resources
       - path: Vipi/ThirdPartyNotices
         type: folder
         buildPhase: resources
@@ -178,6 +180,7 @@ targets:
         UIBackgroundModes: [audio, remote-notification, fetch, voip]
         BGTaskSchedulerPermittedIdentifiers: [co.fallsoft.vipi.session-refresh]
         NSUserActivityTypes: [INSendMessageIntent]
+        UIAppFonts: [VipiWordmark.ttf]
     settings:
       base:
         COREML_CODEGEN_LANGUAGE: None
@@ -211,6 +214,8 @@ targets:
     platform: iOS
     sources:
       - path: InvitationShared
+      - path: Vipi/UI/VipiThemeCatalog.swift
+      - path: Vipi/UI/VipiThemePalettes.swift
       - path: Vipi/UI/VipiPalette.swift
       - path: VipiClip
         excludes: [Info.plist, VipiClip.entitlements, PrivacyInfo.xcprivacy]
@@ -330,6 +335,9 @@ targets:
       - path: VipiShareExtension
         excludes: [Info.plist, VipiShareExtension.entitlements, PrivacyInfo.xcprivacy]
       - path: Vipi/App/ShareExtensionStager.swift
+      - path: Vipi/UI/VipiWordmarkTypography.swift
+      - path: Vipi/Resources/Fonts/VipiWordmark.ttf
+        buildPhase: resources
       - path: VipiShareExtension/PrivacyInfo.xcprivacy
         buildPhase: resources
     dependencies:
@@ -340,6 +348,7 @@ targets:
         CFBundleDisplayName: Vipi
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UIAppFonts: [VipiWordmark.ttf]
         NSExtension:
           NSExtensionPointIdentifier: com.apple.share-services
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
@@ -366,6 +375,7 @@ targets:
     sources:
       - path: VipiCryptoTests
         excludes: [Resources]
+      - path: VipiShareExtension/ShareExtensionTheme.swift
       - path: VipiCryptoTests/Resources/groups-membership-cases.json
         buildPhase: resources
       - path: ../qa/backup/ascii.vipihistory

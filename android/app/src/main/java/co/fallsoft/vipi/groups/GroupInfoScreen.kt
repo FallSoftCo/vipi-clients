@@ -712,7 +712,7 @@ private fun GroupLeaveSection(
     val isOwner = active && group.role(account) == GroupRole.OWNER
     val soleOwnerBlocked = isOwner && group.members.size > 1 && !isUnbootstrapped
     Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
-        Text(
+        co.fallsoft.vipi.ui.VipiBrandText(
             stringResource(R.string.group_privacy_summary),
             style = MaterialTheme.typography.bodyLarge,
         )

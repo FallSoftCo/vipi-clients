@@ -108,21 +108,32 @@ internal fun HorizonIdentityPillContent(
     }
 }
 
+internal data class HorizonLanguageControlsState(
+    val source: String,
+    val target: String,
+    val defaultTarget: String?,
+    val usesDefault: Boolean,
+    val onLanguage: ((String) -> Unit)?,
+    val onUseDefaultLanguage: (() -> Unit)?,
+)
+
 /** Compact floating language + immersion/mode + autoplay icon controls for the Horizon capsule. */
 @Composable
 internal fun RowScope.HorizonCompactThreadControls(
-    languageSource: String,
-    languageTarget: String,
-    languageDefaultTarget: String?,
-    languageUsesDefault: Boolean,
-    onLanguage: ((String) -> Unit)?,
-    onUseDefaultLanguage: (() -> Unit)?,
+    language: HorizonLanguageControlsState,
     mode: ImmersionMode,
     onMode: (() -> Unit)?,
     autoplay: Boolean,
     audioAvailable: Boolean,
     onAutoplay: () -> Unit,
+    deepImmersionTooltip: DeepImmersionHeaderTooltipState? = null,
 ) {
+    val languageSource = language.source
+    val languageTarget = language.target
+    val languageDefaultTarget = language.defaultTarget
+    val languageUsesDefault = language.usesDefault
+    val onLanguage = language.onLanguage
+    val onUseDefaultLanguage = language.onUseDefaultLanguage
     var pickingLanguage by remember { mutableStateOf(false) }
     val langDesc = stringResource(R.string.conversation_language)
     val autoplayDesc = stringResource(R.string.autoplay_label)
@@ -150,17 +161,25 @@ internal fun RowScope.HorizonCompactThreadControls(
         }
     }
     if (onMode != null) {
-        IconButton(
-            onClick = onMode,
-            modifier = Modifier.size(32.dp).testTag("conversation-immersion-mode"),
-        ) {
-            Icon(
-                imageVector =
-                    if (mode == ImmersionMode.FULL_MESSAGES) Icons.Outlined.Anchor
-                    else Icons.Outlined.Waves,
-                contentDescription = modeDesc,
-                modifier = Modifier.size(18.dp),
-            )
+        androidx.compose.foundation.layout.Box {
+            IconButton(
+                onClick = {
+                    deepImmersionTooltip?.onDismiss?.invoke()
+                    onMode()
+                },
+                modifier = Modifier.size(32.dp).testTag("conversation-immersion-mode"),
+            ) {
+                Icon(
+                    imageVector =
+                        if (mode == ImmersionMode.FULL_MESSAGES) Icons.Outlined.Anchor
+                        else Icons.Outlined.Waves,
+                    contentDescription = modeDesc,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+            if (deepImmersionTooltip != null) {
+                DeepImmersionHeaderTooltip(deepImmersionTooltip)
+            }
         }
     }
     if (audioAvailable) {

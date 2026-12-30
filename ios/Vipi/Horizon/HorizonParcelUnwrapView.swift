@@ -329,7 +329,7 @@ public struct HorizonParcelUnwrapView: View {
     private func playgroundFooter(activeIndex: Int, totalCards: Int) -> some View {
         let isLast = activeIndex >= totalCards - 1
         return HStack(spacing: 12) {
-            Text("Archived quietly in Me and Atlas")
+            Text("Archived quietly in Me")
                 .font(.caption)
                 .foregroundStyle(VipiDesign.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -362,7 +362,7 @@ public struct HorizonParcelUnwrapView: View {
             actions.onAcknowledgeArchiveNote()
         } label: {
             HStack(spacing: 10) {
-                Text("Archived quietly in Me and Atlas")
+                Text("Archived quietly in Me")
                     .font(.footnote)
                     .foregroundStyle(VipiDesign.secondary)
                     .fixedSize(horizontal: false, vertical: true)

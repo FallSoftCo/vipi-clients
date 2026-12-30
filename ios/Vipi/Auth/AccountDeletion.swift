@@ -251,6 +251,7 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
         for root in [NotificationAccess.legacyRoot, NotificationAccess.root].compactMap({ $0 }) {
             let folder = root.appendingPathComponent(record.account.uuidString.lowercased())
             if FileManager.default.fileExists(atPath: folder.path) { try FileManager.default.removeItem(at: folder) }
+            NotificationAccess.clearVoiceNoteCaptionsPreference(root: root)
         }
         try KeychainStore.deleteChecked(account: "messages-initializing-" + record.account.uuidString.lowercased())
         try KeychainStore.deleteChecked(
@@ -287,6 +288,11 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
         UserDefaults.standard.removeObject(forKey: "immersionMode")
         UserDefaults.standard.removeObject(forKey: "guestMode")
         UserDefaults.standard.removeObject(forKey: "full-message-gestures-v1-seen")
+        UserDefaults.standard.removeObject(forKey: AppState.upgradeCharacterIntroSeenKey)
+        UserDefaults.standard.removeObject(forKey: AppState.developerInboxRowDismissedKey)
+        UserDefaults.standard.removeObject(forKey: AppState.profileSetupInboxRowDismissedKey)
+        NotificationPromptCoordinator.clearPersistedState(defaults: .standard)
+        await MainActor.run { NotificationPromptCoordinator.shared.reset() }
         DeepImmersionTooltipStore.reset()
         GestureDiscoveryCoachStore.reset()
         VoiceWaveformStore.clearMemoryCache()

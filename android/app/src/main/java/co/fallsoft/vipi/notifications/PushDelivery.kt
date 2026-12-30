@@ -475,7 +475,10 @@ internal object PushDelivery {
         val notification: Notification,
         val deliveries: Map<UUID, String> = emptyMap(),
         val groupDeliveries: Map<UUID, String> = emptyMap(),
+        val messageId: String? = null,
     )
+
+    private val consolidatedTracker = ConsolidatedNotificationTracker()
 
     internal fun tag(account: String, peer: UUID): String =
         TAG_PREFIX + UUID.nameUUIDFromBytes("$account/$peer".toByteArray())
@@ -501,6 +504,7 @@ internal object PushDelivery {
             .orEmpty()
 
     fun clearPosted(context: Context) {
+        consolidatedTracker.clearAll()
         notificationManagerCompatOrNull(context)?.let { manager ->
             posted(context).forEach { manager.cancel(it.tag, it.id) }
         }
@@ -781,6 +785,7 @@ internal object PushDelivery {
 
     fun clearPeer(context: Context, account: String, peer: UUID) {
         val notificationTag = tag(account, peer)
+        consolidatedTracker.clearTag(notificationTag)
         clearOfflineQuickReplyTag(context, notificationTag, cancelNotification = false)
         notificationManagerCompatOrNull(context)?.cancel(notificationTag, ALERT_ID)
         DeferredAlertScheduler.clearPostedForConversation(
@@ -793,6 +798,7 @@ internal object PushDelivery {
 
     fun clearGroup(context: Context, account: String, groupId: UUID) {
         val notificationTag = groupTag(account, groupId)
+        consolidatedTracker.clearTag(notificationTag)
         clearOfflineQuickReplyTag(context, notificationTag, cancelNotification = false)
         notificationManagerCompatOrNull(context)?.cancel(notificationTag, ALERT_ID)
         DeferredAlertScheduler.clearPostedForConversation(
@@ -930,7 +936,23 @@ internal object PushDelivery {
                     alert.tag?.let {
                         clearOfflineQuickReplyTag(context, it, cancelNotification = false)
                     }
-                    manager.notify(alert.tag, ALERT_ID, alert.notification)
+                    val resolvedMessageId =
+                        alert.messageId
+                            ?: alert.deliveries.values.firstOrNull()
+                            ?: alert.groupDeliveries.values.firstOrNull()
+                    applyConsolidatedAlertFlags(
+                        tracker = consolidatedTracker,
+                        tag = alert.tag,
+                        messageId = resolvedMessageId,
+                        notification = alert.notification,
+                    )
+                    manager.notify(
+                        alert.tag,
+                        ConsolidatedVoiceNotificationPolicy.resolveConsolidatedNotificationId(
+                            ALERT_ID
+                        ),
+                        alert.notification,
+                    )
                     postedAlerts++
                     directDeliveriesCount += alert.deliveries.size
                     groupDeliveriesCount += alert.groupDeliveries.size
@@ -964,13 +986,41 @@ internal object PushDelivery {
         return resolvedChannel to isSilent
     }
 
-    private const val SANCTUARY_PREFS_NAME = "alone_time_prefs"
-    private const val SANCTUARY_KEY_ACTIVE = "gate_active"
-    private const val SANCTUARY_KEY_EXPIRES_AT_MS = "gate_expires_at_ms"
-    private const val SANCTUARY_KEY_VIP_IDS_CSV = "gate_vip_ids_csv"
+    internal fun applyConsolidatedAlertFlags(
+        tracker: ConsolidatedNotificationTracker,
+        tag: String?,
+        messageId: String?,
+        notification: Notification,
+    ): Int {
+        val isRepeat = tracker.recordPosted(tag, messageId)
+        val updatedFlags = computeConsolidatedAlertFlags(notification.flags, isRepeat)
+        notification.flags = updatedFlags
+        return updatedFlags
+    }
+
+    internal fun computeConsolidatedAlertFlags(currentFlags: Int, isRepeat: Boolean): Int =
+        if (isRepeat) currentFlags or Notification.FLAG_ONLY_ALERT_ONCE else currentFlags
+
+    internal fun shouldAllowIncomingUnderSanctuarySnapshot(
+        isActive: Boolean,
+        expiresAtMs: Long?,
+        vipIdsCsv: String?,
+        peerId: String?,
+        protectedStorageAvailable: Boolean,
+        nowMs: Long = System.currentTimeMillis(),
+    ): Boolean {
+        if (!protectedStorageAvailable) return true
+        return co.fallsoft.vipi.core.SanctuaryGateContract.shouldAllowIncoming(
+            isActive = isActive,
+            expiresAtMs = expiresAtMs,
+            vipPeerIds = co.fallsoft.vipi.core.SanctuaryGateContract.parseVipIdsCsv(vipIdsCsv),
+            peerId = peerId,
+            nowMs = nowMs,
+        )
+    }
 
     /**
-     * Reads the shared `AloneTimeSanctuaryGate` SharedPreferences snapshot without importing
+     * Reads the shared `SanctuaryGateContract` SharedPreferences snapshot without importing
      * `alonetime` so the `notifications -> {transport, crypto}` architecture DAG stays strict.
      */
     internal fun shouldAllowIncomingUnderSanctuary(
@@ -981,27 +1031,31 @@ internal object PushDelivery {
     ): Boolean {
         if (!protectedStorageAvailable) return true
         val prefs =
-            runCatching {
+            try {
                 context.applicationContext.getSharedPreferences(
-                    SANCTUARY_PREFS_NAME,
+                    co.fallsoft.vipi.core.SanctuaryGateContract.PREFS_NAME,
                     Context.MODE_PRIVATE,
                 )
-            }
-                .getOrNull() ?: return true
-        val active = prefs.getBoolean(SANCTUARY_KEY_ACTIVE, false)
-        if (!active) return true
+            } catch (_: Exception) {
+                return true
+            } ?: return true
+        val active = prefs.getBoolean(co.fallsoft.vipi.core.SanctuaryGateContract.KEY_ACTIVE, false)
         val expiresAt =
-            if (prefs.contains(SANCTUARY_KEY_EXPIRES_AT_MS)) {
-                prefs.getLong(SANCTUARY_KEY_EXPIRES_AT_MS, 0L).takeIf { it > 0L }
+            if (prefs.contains(co.fallsoft.vipi.core.SanctuaryGateContract.KEY_EXPIRES_AT_MS)) {
+                prefs
+                    .getLong(co.fallsoft.vipi.core.SanctuaryGateContract.KEY_EXPIRES_AT_MS, 0L)
+                    .takeIf { it > 0L }
             } else null
-        if (expiresAt != null && nowMs >= expiresAt) return true
-        val normalizedPeer =
-            peerId?.trim()?.lowercase(java.util.Locale.ROOT)?.takeIf { it.isNotEmpty() }
-                ?: return false
-        val vipRaw = prefs.getString(SANCTUARY_KEY_VIP_IDS_CSV, "").orEmpty()
-        return vipRaw.split(',').any {
-            it.trim().lowercase(java.util.Locale.ROOT) == normalizedPeer
-        }
+        val vipRaw =
+            prefs.getString(co.fallsoft.vipi.core.SanctuaryGateContract.KEY_VIP_IDS_CSV, "")
+        return shouldAllowIncomingUnderSanctuarySnapshot(
+            isActive = active,
+            expiresAtMs = expiresAt,
+            vipIdsCsv = vipRaw,
+            peerId = peerId,
+            protectedStorageAvailable = true,
+            nowMs = nowMs,
+        )
     }
 
     private data class MessageNotificationSpec(
@@ -1017,6 +1071,7 @@ internal object PushDelivery {
         val channelId: String = CHANNEL,
         val silent: Boolean = false,
         val senderId: UUID? = null,
+        val onlyAlertOnce: Boolean = false,
     )
 
     private fun buildMessageNotification(
@@ -1068,6 +1123,7 @@ internal object PushDelivery {
                 )
                 .setContentIntent(pending)
                 .setAutoCancel(true)
+                .setOnlyAlertOnce(spec.onlyAlertOnce)
                 .setSilent(silent)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
@@ -1237,6 +1293,7 @@ internal object PushDelivery {
                 chat.avatar(peer)?.jpeg,
             )
         }
+        val isInPlaceUpdate = consolidatedTracker.isSameMessageUpdate(peerTag, receipt.id)
         return Alert(
             tag = peerTag,
             notification =
@@ -1253,9 +1310,11 @@ internal object PushDelivery {
                             allowShortcut = !chat.isGuest,
                             channelId = resolvedChannel,
                             silent = isSilent,
+                            onlyAlertOnce = isInPlaceUpdate,
                         ),
                 ),
             deliveries = newDelivery,
+            messageId = receipt.id,
         )
     }
 
@@ -1311,6 +1370,8 @@ internal object PushDelivery {
                         chat.avatar(delivery.senderId)?.jpeg,
                     )
                 }
+                val isInPlaceUpdate =
+                    consolidatedTracker.isSameMessageUpdate(gTag, delivery.messageId)
                 alerts +=
                     Alert(
                         tag = gTag,
@@ -1330,9 +1391,11 @@ internal object PushDelivery {
                                         channelId = resolvedChannel,
                                         silent = isSilent,
                                         senderId = delivery.senderId,
+                                        onlyAlertOnce = isInPlaceUpdate,
                                     ),
                             ),
                         groupDeliveries = newGroupDelivery,
+                        messageId = delivery.messageId,
                     )
             } else {
                 hidden.groups += delivery.groupId

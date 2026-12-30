@@ -778,7 +778,7 @@ import VipiCore
     private static func rejectionNotice(for reason: String) -> String {
         switch reason {
         case "signed_out": return String(localized: "Sign in to Vipi to share items.")
-        case "guest_media_not_allowed": return String(localized: "Save your account to share files or media.")
+        case "guest_media_not_allowed": return String(localized: "Create your account to share files or media.")
         case "file_too_large": return String(localized: "Files must be 32 MB or smaller.")
         default: return String(localized: "This file type can’t be shared to Vipi.")
         }

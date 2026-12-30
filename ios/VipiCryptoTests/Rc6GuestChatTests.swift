@@ -1051,7 +1051,7 @@ final class Rc6GuestChatTests: XCTestCase {
             guestAPI: GuestSessionAPI(protocolClasses: [StubURLProtocol.self])
         )
 
-        // Reference-counted single sheet owner prevents dual GuestClaimCollisionSheet presentations.
+        // Reference-counted single sheet owner prevents duplicate OnboardingAccountSheet collision prompts.
         XCTAssertFalse(auth.isGuestClaimSheetPresented)
         auth.setGuestClaimSheetPresented(true)
         XCTAssertTrue(auth.isGuestClaimSheetPresented)

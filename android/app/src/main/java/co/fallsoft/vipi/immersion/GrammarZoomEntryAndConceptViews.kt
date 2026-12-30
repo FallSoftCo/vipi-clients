@@ -1,6 +1,5 @@
 package co.fallsoft.vipi.immersion
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -11,7 +10,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
@@ -21,13 +19,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -64,8 +65,9 @@ internal fun GrammarEntryBody(
     callbacks: GrammarEntryCallbacks,
 ) {
     val isDark = isDarkGrammarPalette(palette)
+    val backdrop = effectiveGrammarBackdrop(palette)
     val role = posRoleFor(entry.pos, entry.subpos)
-    val accent = role.accent(isDark)
+    val inkAccent = role.editorialInkColor(isDark, backdrop, palette.ink)
     val speakDesc = stringResource(R.string.grammar_speak)
     val chips = formatFeatureChips(entry)
     val mainCards = entry.cards.filter { it.category != "ud_pos" }
@@ -81,170 +83,161 @@ internal fun GrammarEntryBody(
             udCard != null ||
             entry.extraNote.isNotEmpty()
 
-    Surface(
-        color = palette.surface,
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, role.borderColor(isDark, active = false)),
+    Column(
         modifier = Modifier.fillMaxWidth().testTag("grammar-anatomy-studio-card"),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Box(modifier = Modifier.fillMaxWidth().height(3.dp).background(accent))
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text =
-                                if (engine.isRtl && entry.dialectTag.isEmpty()) entry.reading
-                                else entry.surface,
-                            color = palette.ink,
-                            fontSize = 26.sp,
-                            lineHeight = 32.sp,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        if (!engine.isRtl && entry.reading.isNotEmpty()) {
-                            Text(
-                                text = entry.reading,
-                                color = palette.secondary,
-                                fontSize = 13.5.sp,
-                            )
-                        }
-                    }
-                    if (altCount > 1) {
-                        val altDesc =
-                            stringResource(R.string.grammar_alt_reading, altIndex + 1, altCount)
-                        Box(
-                            modifier =
-                                Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .clickable(role = Role.Button, onClick = callbacks.onCycleAlt)
-                                    .semantics { contentDescription = altDesc }
-                                    .padding(horizontal = 8.dp)
-                                    .testTag("grammar-alt-reading"),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                "${altIndex + 1}/$altCount ▾",
-                                color = palette.action,
-                                fontSize = 12.5.sp,
-                                fontWeight = FontWeight.Medium,
-                            )
-                        }
-                    }
-                    GrammarIconAction(
-                        Icons.AutoMirrored.Outlined.VolumeUp,
-                        speakDesc,
-                        accent,
-                        onClick = { callbacks.onSpeak(entry.reading.ifEmpty { entry.surface }) },
-                    )
-                }
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    GrammarPosBadge(role = role, isDark = isDark)
-                    if (shouldShowLemmaTransform(entry)) {
-                        GrammarLemmaTransformPill(
-                            lemma = entry.lemma,
-                            surface = entry.surface,
-                            role = role,
-                            isDark = isDark,
-                            isRtl = engine.isRtl,
-                            palette = palette,
-                        )
-                    }
-                }
-                if (entry.morphemes.size > 1) {
-                    GrammarMorphemeBlocksRow(
-                        morphemes = entry.morphemes,
-                        isRtl = engine.isRtl,
-                        isDark = isDark,
-                        palette = palette,
-                    )
-                }
-                if (entry.senses.isNotEmpty()) {
-                    val txt =
-                        if (entry.senses.size == 1) entry.senses[0]
-                        else entry.senses.mapIndexed { i, s -> "${i + 1}. $s" }.joinToString("   ")
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text =
+                        if (engine.isRtl && entry.dialectTag.isEmpty()) entry.reading
+                        else entry.surface,
+                    color = palette.ink,
+                    fontSize = 28.sp,
+                    lineHeight = 34.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                if (!engine.isRtl && entry.reading.isNotEmpty()) {
                     Text(
-                        text = txt,
-                        color = palette.ink,
-                        fontSize = 15.5.sp,
-                        lineHeight = 22.sp,
+                        text = entry.reading,
+                        color = palette.secondary,
+                        fontSize = 14.sp,
+                    )
+                }
+            }
+            if (altCount > 1) {
+                val altDesc = stringResource(R.string.grammar_alt_reading, altIndex + 1, altCount)
+                Box(
+                    modifier =
+                        Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable(role = Role.Button, onClick = callbacks.onCycleAlt)
+                            .semantics { contentDescription = altDesc }
+                            .padding(horizontal = 8.dp)
+                            .testTag("grammar-alt-reading"),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        "${altIndex + 1}/$altCount ▾",
+                        color = palette.action,
+                        fontSize = 13.sp,
                         fontWeight = FontWeight.Medium,
                     )
                 }
-                if (chips.isNotEmpty()) {
-                    GrammarFeatureChipRow(chips = chips, isDark = isDark, palette = palette)
-                }
-                if (entry.plurals.isNotEmpty() && entry.pos in setOf("noun", "adj")) {
-                    val uniq =
-                        entry.plurals
-                            .split('|')
-                            .map { it.trim() }
-                            .filter { it.isNotEmpty() }
-                            .distinctBy {
-                                it.replace(Regex("""[\u064B-\u065F]"""), "").removePrefix("ال")
-                            }
-                            .take(2)
-                    if (uniq.isNotEmpty()) {
-                        CompositionLocalProvider(
-                            LocalLayoutDirection provides LayoutDirection.Ltr
-                        ) {
-                            Text(
-                                text = "pl. ${isolateGrammarRtl(uniq.joinToString("، "))}",
-                                color = palette.secondary,
-                                fontSize = 12.5.sp,
-                            )
-                        }
+            }
+            GrammarIconAction(
+                Icons.AutoMirrored.Outlined.VolumeUp,
+                speakDesc,
+                inkAccent,
+                onClick = { callbacks.onSpeak(entry.reading.ifEmpty { entry.surface }) },
+            )
+        }
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            GrammarPosBadge(
+                role = role,
+                isDark = isDark,
+                label = displayPosLabel(entry.pos, entry.subpos, role),
+                backdrop = backdrop,
+                fallbackInk = palette.ink,
+            )
+            if (shouldShowLemmaTransform(entry)) {
+                GrammarLemmaTransformPill(
+                    lemma = entry.lemma,
+                    surface = entry.surface,
+                    role = role,
+                    isDark = isDark,
+                    isRtl = engine.isRtl,
+                    palette = palette,
+                )
+            }
+        }
+        if (entry.senses.isNotEmpty()) {
+            val txt =
+                if (entry.senses.size == 1) entry.senses[0]
+                else entry.senses.mapIndexed { i, s -> "${i + 1}. $s" }.joinToString("   ")
+            Text(
+                text = txt,
+                color = palette.ink,
+                fontSize = 16.5.sp,
+                lineHeight = 24.sp,
+                fontWeight = FontWeight.Normal,
+            )
+        }
+        if (chips.isNotEmpty()) {
+            GrammarFeatureChipRow(chips = chips, isDark = isDark, palette = palette)
+        }
+        if (entry.morphemes.size > 1) {
+            GrammarMorphemeBlocksRow(
+                morphemes = entry.morphemes,
+                isRtl = engine.isRtl,
+                isDark = isDark,
+                palette = palette,
+            )
+        }
+        if (entry.plurals.isNotEmpty() && entry.pos in setOf("noun", "adj")) {
+            val uniq =
+                entry.plurals
+                    .split('|')
+                    .map { it.trim() }
+                    .filter { it.isNotEmpty() }
+                    .distinctBy {
+                        it.replace(Regex("""[\u064B-\u065F]"""), "").removePrefix("ال")
                     }
-                }
-                tok.chatNotes.forEach { Text(it, color = palette.secondary, fontSize = 12.sp) }
-                if (entry.chars.isNotEmpty()) {
-                    GrammarCharBreakdownRow(entry.chars, isDark, palette)
-                }
-                if (entry.rootSiblings.isNotEmpty() && entry.root.isNotEmpty()) {
-                    GrammarRootFamilyRow(
-                        entry.root,
-                        entry.rootSiblings,
-                        isDark,
-                        palette,
-                        callbacks.onOpenConcept,
-                        callbacks.onInspectSibling,
+                    .take(2)
+            if (uniq.isNotEmpty()) {
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    Text(
+                        text = "pl. ${isolateGrammarRtl(uniq.joinToString("، "))}",
+                        color = palette.secondary,
+                        fontSize = 13.sp,
                     )
                 }
-                if (entry.conceptIds.isNotEmpty()) {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
+            }
+        }
+        tok.chatNotes.forEach { Text(it, color = palette.secondary, fontSize = 12.5.sp) }
+        if (entry.chars.isNotEmpty()) {
+            GrammarCharBreakdownRow(entry.chars, isDark, palette)
+        }
+        if (entry.rootSiblings.isNotEmpty() && entry.root.isNotEmpty()) {
+            GrammarRootFamilyRow(
+                entry.root,
+                entry.rootSiblings,
+                isDark,
+                palette,
+                callbacks.onOpenConcept,
+                callbacks.onInspectSibling,
+            )
+        }
+        if (entry.conceptIds.isNotEmpty()) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                entry.conceptIds.take(6).forEach { cid ->
+                    val c = engine.concepts[cid] ?: return@forEach
+                    Box(
+                        modifier =
+                            Modifier.heightIn(min = 48.dp)
+                                .clip(RoundedCornerShape(6.dp))
+                                .clickable(role = Role.Button) { callbacks.onOpenConcept(cid) }
+                                .padding(horizontal = 2.dp)
+                                .testTag("grammar-chip-concept-$cid"),
+                        contentAlignment = Alignment.CenterStart,
                     ) {
-                        entry.conceptIds.take(6).forEach { cid ->
-                            val c = engine.concepts[cid] ?: return@forEach
-                            Box(
-                                modifier =
-                                    Modifier.heightIn(min = 48.dp)
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(palette.subdued.copy(alpha = 0.68f))
-                                        .clickable(role = Role.Button) {
-                                            callbacks.onOpenConcept(cid)
-                                        }
-                                        .padding(horizontal = 10.dp)
-                                        .testTag("grammar-chip-concept-$cid"),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(
-                                    c.title,
-                                    color = palette.action,
-                                    fontSize = 12.5.sp,
-                                    fontWeight = FontWeight.Medium,
-                                )
-                            }
-                        }
+                        Text(
+                            c.title,
+                            color = palette.action,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium,
+                            textDecoration = TextDecoration.Underline,
+                        )
                     }
                 }
             }
@@ -342,57 +335,57 @@ private fun GrammarCharBreakdownRow(
     isDark: Boolean,
     palette: VipiPalette,
 ) {
-    val accent = GrammarPosRole.NOUN.accent(isDark)
+    val accent =
+        GrammarPosRole.NOUN.editorialInkColor(
+            isDark,
+            effectiveGrammarBackdrop(palette),
+            palette.ink,
+        )
+    HorizontalDivider(color = palette.separator.copy(alpha = 0.55f), thickness = 0.5.dp)
     FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(18.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         chars.forEach { ch ->
             val strokesLabel =
                 if (ch.strokes > 0) stringResource(R.string.grammar_strokes_format, ch.strokes)
                 else ""
-            Surface(
-                color = GrammarPosRole.NOUN.tintSurface(isDark, active = false),
-                shape = RoundedCornerShape(12.dp),
-                border =
-                    BorderStroke(0.75.dp, GrammarPosRole.NOUN.borderColor(isDark, active = false)),
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+                modifier = Modifier.padding(vertical = 4.dp),
             ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                ) {
+                Text(
+                    text = ch.ch,
+                    color = accent,
+                    fontSize = 26.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                val reading = ch.readingAlt.ifEmpty { ch.reading }
+                if (reading.isNotEmpty()) {
                     Text(
-                        text = ch.ch,
-                        color = accent,
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    val reading = ch.readingAlt.ifEmpty { ch.reading }
-                    if (reading.isNotEmpty()) {
-                        Text(
-                            text = reading,
-                            color = palette.secondary,
-                            fontSize = 11.sp,
-                            maxLines = 1,
-                        )
-                    }
-                    Text(
-                        text = ch.meaning,
-                        color = palette.ink,
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.Medium,
+                        text = reading,
+                        color = palette.secondary,
+                        fontSize = 11.sp,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                     )
-                    val meta =
-                        listOfNotNull(
-                                strokesLabel.takeIf { it.isNotEmpty() },
-                                ch.grade.takeIf { it.isNotEmpty() },
-                            )
-                            .joinToString(" · ")
-                    if (meta.isNotEmpty()) {
-                        Text(text = meta, color = palette.secondary, fontSize = 10.sp, maxLines = 1)
-                    }
+                }
+                Text(
+                    text = ch.meaning,
+                    color = palette.ink,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                val meta =
+                    listOfNotNull(
+                            strokesLabel.takeIf { it.isNotEmpty() },
+                            ch.grade.takeIf { it.isNotEmpty() },
+                        )
+                        .joinToString(" · ")
+                if (meta.isNotEmpty()) {
+                    Text(text = meta, color = palette.secondary, fontSize = 10.sp, maxLines = 1)
                 }
             }
         }
@@ -409,71 +402,73 @@ private fun GrammarRootFamilyRow(
     onOpenConcept: (String) -> Unit,
     onInspectSibling: (String) -> Unit,
 ) {
-    val accent = GrammarPosRole.NOUN.accent(isDark)
+    val rawAccent = GrammarPosRole.NOUN.accent(isDark)
+    val accent =
+        GrammarPosRole.NOUN.editorialInkColor(
+            isDark,
+            effectiveGrammarBackdrop(palette),
+            palette.ink,
+        )
+    HorizontalDivider(color = palette.separator.copy(alpha = 0.55f), thickness = 0.5.dp)
     FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Surface(
-            color = GrammarPosRole.NOUN.tintSurface(isDark, active = true),
-            shape = RoundedCornerShape(10.dp),
-            border = BorderStroke(1.dp, GrammarPosRole.NOUN.borderColor(isDark, active = true)),
+        Column(
             modifier =
                 Modifier.heightIn(min = 48.dp)
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(RoundedCornerShape(6.dp))
                     .clickable(role = Role.Button) { onOpenConcept("ar:root") }
+                    .drawBehind {
+                        val stroke = 2.dp.toPx()
+                        drawRect(
+                            color = rawAccent.copy(alpha = 0.85f),
+                            topLeft = Offset(0f, size.height - stroke),
+                            size = Size(size.width, stroke),
+                        )
+                    }
+                    .padding(horizontal = 2.dp, vertical = 4.dp)
                     .testTag("grammar-open-concept-root"),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
         ) {
+            Text(
+                text = "ROOT",
+                color = accent,
+                fontSize = 9.5.sp,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                text = root.replace('.', '-'),
+                color = accent,
+                fontSize = 14.5.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+        siblings.forEach { s ->
             Column(
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                modifier =
+                    Modifier.heightIn(min = 48.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .clickable(role = Role.Button) { onInspectSibling(s.lemma) }
+                        .padding(horizontal = 2.dp, vertical = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
                 Text(
-                    text = "ROOT",
-                    color = accent,
-                    fontSize = 9.sp,
-                    fontWeight = FontWeight.Bold,
+                    text = s.lemma,
+                    color = palette.ink,
+                    fontSize = 14.5.sp,
+                    fontWeight = FontWeight.Medium,
+                    textDecoration = TextDecoration.Underline,
                 )
-                Text(
-                    text = root.replace('.', '-'),
-                    color = accent,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-        }
-        siblings.forEach { s ->
-            Surface(
-                color = palette.subdued.copy(alpha = if (isDark) 0.45f else 0.65f),
-                shape = RoundedCornerShape(10.dp),
-                border = BorderStroke(0.75.dp, palette.separator.copy(alpha = 0.7f)),
-                modifier =
-                    Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(10.dp)).clickable(
-                        role = Role.Button
-                    ) {
-                        onInspectSibling(s.lemma)
-                    },
-            ) {
-                Column(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
+                if (s.gloss.isNotEmpty()) {
                     Text(
-                        text = s.lemma,
-                        color = palette.ink,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium,
+                        text = s.gloss,
+                        color = palette.secondary,
+                        fontSize = 11.sp,
+                        maxLines = 1,
                     )
-                    if (s.gloss.isNotEmpty()) {
-                        Text(
-                            text = s.gloss,
-                            color = palette.secondary,
-                            fontSize = 10.5.sp,
-                            maxLines = 1,
-                        )
-                    }
                 }
             }
         }
@@ -501,7 +496,7 @@ internal fun GrammarConceptBody(
         Text(
             node.title,
             color = palette.ink,
-            fontSize = 21.sp,
+            fontSize = 22.sp,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.alignByBaseline().testTag("grammar-concept-title"),
         )
@@ -518,14 +513,14 @@ internal fun GrammarConceptBody(
         raw = node.plainDef,
         palette = palette,
         onConceptClick = onOpenConcept,
-        fontSizeSp = 15f,
+        fontSizeSp = 15.5f,
     )
     if (showExample) {
-        Text(node.example, color = palette.secondary, fontSize = 13.5.sp, lineHeight = 20.sp)
+        Text(node.example, color = palette.secondary, fontSize = 14.sp, lineHeight = 21.sp)
     }
     val occ = data.conceptOccurrences[node.conceptId].orEmpty()
     if (occ.isNotEmpty()) {
-        HorizontalDivider(color = palette.separator, thickness = 0.75.dp)
+        HorizontalDivider(color = palette.separator.copy(alpha = 0.65f), thickness = 0.5.dp)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 stringResource(R.string.grammar_here),
@@ -535,7 +530,7 @@ internal fun GrammarConceptBody(
             )
             Spacer(Modifier.width(8.dp))
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 occ.distinct().take(8).forEach { idx ->
@@ -545,10 +540,15 @@ internal fun GrammarConceptBody(
                             Modifier.heightIn(min = 48.dp)
                                 .clip(RoundedCornerShape(8.dp))
                                 .clickable(role = Role.Button) { onJumpToken(idx) }
-                                .padding(horizontal = 8.dp),
+                                .padding(horizontal = 4.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(t.raw, color = palette.action, fontSize = 15.5.sp)
+                        Text(
+                            t.raw,
+                            color = palette.action,
+                            fontSize = 15.5.sp,
+                            textDecoration = TextDecoration.Underline,
+                        )
                     }
                 }
             }
@@ -556,7 +556,7 @@ internal fun GrammarConceptBody(
     }
     val cross = engine.crossLang[node.conceptId].orEmpty()
     if (cross.isNotEmpty()) {
-        HorizontalDivider(color = palette.separator, thickness = 0.75.dp)
+        HorizontalDivider(color = palette.separator.copy(alpha = 0.65f), thickness = 0.5.dp)
         Text(
             stringResource(R.string.grammar_across_languages),
             color = palette.secondary,
@@ -579,15 +579,15 @@ internal fun GrammarConceptBody(
                         Text(
                             "$form  —  ${row.gloss}",
                             color = palette.ink,
-                            fontSize = 13.sp,
+                            fontSize = 13.5.sp,
                             fontWeight = FontWeight.Medium,
                         )
                     }
                     Text(
                         row.note,
                         color = palette.secondary,
-                        fontSize = 12.sp,
-                        lineHeight = 16.sp,
+                        fontSize = 12.5.sp,
+                        lineHeight = 17.sp,
                     )
                 }
             }
@@ -595,7 +595,7 @@ internal fun GrammarConceptBody(
     }
     GrammarConceptRelations(node, engine, palette, onOpenConcept)
     if (showExtra) {
-        Text(node.extraNote, color = palette.secondary, fontSize = 12.5.sp, lineHeight = 18.sp)
+        Text(node.extraNote, color = palette.secondary, fontSize = 13.sp, lineHeight = 19.sp)
     }
 }
 
@@ -617,7 +617,7 @@ private fun GrammarConceptRelations(
             "uses" to stringResource(R.string.grammar_rel_uses),
             "part_of" to stringResource(R.string.grammar_rel_part_of),
         )
-    HorizontalDivider(color = palette.separator, thickness = 0.75.dp)
+    HorizontalDivider(color = palette.separator.copy(alpha = 0.65f), thickness = 0.5.dp)
     relLabels.forEach { (rel, lbl) ->
         val edges = grouped[rel].orEmpty()
         if (edges.isEmpty()) return@forEach
@@ -630,7 +630,7 @@ private fun GrammarConceptRelations(
                 modifier = Modifier.width(72.dp),
             )
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 edges.forEach { edge ->
@@ -640,10 +640,15 @@ private fun GrammarConceptRelations(
                             Modifier.heightIn(min = 48.dp)
                                 .clip(RoundedCornerShape(8.dp))
                                 .clickable(role = Role.Button) { onOpenConcept(edge.to) }
-                                .padding(horizontal = 8.dp),
+                                .padding(horizontal = 4.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(target.title, color = palette.action, fontSize = 13.sp)
+                        Text(
+                            target.title,
+                            color = palette.action,
+                            fontSize = 13.sp,
+                            textDecoration = TextDecoration.Underline,
+                        )
                     }
                 }
             }
@@ -661,11 +666,11 @@ internal fun GrammarBreadcrumbBar(
     onPopTo: (Int) -> Unit,
 ) {
     val backDesc = stringResource(R.string.grammar_breadcrumb_back)
-    HorizontalDivider(color = palette.separator, thickness = 0.75.dp)
+    HorizontalDivider(color = palette.separator.copy(alpha = 0.7f), thickness = 0.5.dp)
     Row(
         modifier =
             Modifier.fillMaxWidth()
-                .background(palette.subdued)
+                .background(palette.surface)
                 .padding(horizontal = 8.dp, vertical = 4.dp)
                 .testTag("grammar-breadcrumb-bar"),
         verticalAlignment = Alignment.CenterVertically,

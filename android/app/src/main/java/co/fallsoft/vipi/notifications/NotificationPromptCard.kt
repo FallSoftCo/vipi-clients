@@ -17,22 +17,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -189,222 +184,30 @@ private fun notificationPromptPillColors() =
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
     )
 
-@Composable
-internal fun EmptyInboxNotificationCard(
-    coordinator: NotificationPromptCoordinator,
-    onPermissionChanged: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val context = LocalContext.current
-    val largeText = LocalDensity.current.fontScale >= 1.3f
-    coordinator.stateRevision
-    ObserveNotificationAvailability(coordinator, onPermissionChanged)
-    val useSettings = shouldOpenNotificationSettings(context, coordinator.permissionAsked)
-    val enableNotifications = rememberNotificationEnableAction(coordinator, onPermissionChanged)
-    Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 2.dp,
-        border = notificationPromptBorder(),
-        modifier = modifier.fillMaxWidth().testTag("empty-inbox-notification-card"),
-    ) {
-        Column(
-            Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, end = 6.dp, bottom = 16.dp)
-        ) {
-            Row(
-                Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Top,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                if (!largeText) {
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        modifier = Modifier.padding(top = 2.dp).size(42.dp),
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                Icons.Outlined.NotificationsActive,
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp),
-                                tint = MaterialTheme.colorScheme.primary,
-                            )
-                        }
-                    }
-                }
-                Column(
-                    Modifier.weight(1f).padding(top = 2.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Text(
-                        stringResource(R.string.notification_prompt_empty_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        stringResource(R.string.notification_prompt_empty_body),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                IconButton(
-                    onClick = {
-                        coordinator.dismissInboxPrompt(NotificationPromptSurface.EMPTY_INBOX)
-                    },
-                    modifier = Modifier.size(48.dp).testTag("empty-inbox-notification-dismiss"),
-                ) {
-                    Icon(
-                        Icons.Outlined.Close,
-                        contentDescription = stringResource(R.string.notification_reply_later),
-                        modifier = Modifier.size(18.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            Spacer(Modifier.height(14.dp))
-            FilledTonalButton(
-                onClick = enableNotifications,
-                shape = CircleShape,
-                colors = notificationPromptPillColors(),
-                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .padding(end = 10.dp)
-                        .heightIn(min = 48.dp)
-                        .testTag("empty-inbox-notification-enable"),
-            ) {
-                Icon(Icons.Outlined.NotificationsActive, null, Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    stringResource(
-                        if (useSettings) R.string.notification_open_settings_button
-                        else R.string.mambo_notifications_turn_on
-                    ),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-            if (coordinator.settingsUnavailable) {
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    stringResource(R.string.notification_open_android_settings_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(end = 10.dp),
-                )
-            }
-        }
-    }
-}
+internal data class NotificationPromptRowState(
+    val useSettings: Boolean,
+    val settingsUnavailable: Boolean,
+    val onEnable: () -> Unit,
+    val onDismiss: () -> Unit,
+)
 
 @Composable
-internal fun PopulatedInboxNotificationBanner(
+internal fun rememberNotificationPromptRowState(
     coordinator: NotificationPromptCoordinator,
+    surface: NotificationPromptSurface,
     onPermissionChanged: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
+): NotificationPromptRowState {
     val context = LocalContext.current
-    val largeText = LocalDensity.current.fontScale >= 1.3f
     coordinator.stateRevision
     ObserveNotificationAvailability(coordinator, onPermissionChanged)
     val useSettings = shouldOpenNotificationSettings(context, coordinator.permissionAsked)
     val enableNotifications = rememberNotificationEnableAction(coordinator, onPermissionChanged)
-    val dismiss = { coordinator.dismissInboxPrompt(NotificationPromptSurface.POPULATED_INBOX) }
-    val ctaLabel =
-        stringResource(
-            if (useSettings) R.string.notification_open_settings_button
-            else R.string.notification_turn_on_short
-        )
-    val contentIndent = if (largeText) 0.dp else 50.dp
-    Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 1.dp,
-        border = notificationPromptBorder(),
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp)
-                .testTag("inbox-notification-banner"),
-    ) {
-        Column(
-            Modifier.fillMaxWidth().padding(start = 14.dp, top = 10.dp, end = 4.dp, bottom = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Row(
-                Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Top,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                if (!largeText) {
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        modifier = Modifier.padding(top = 2.dp).size(38.dp),
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                Icons.Outlined.NotificationsActive,
-                                contentDescription = null,
-                                modifier = Modifier.size(19.dp),
-                                tint = MaterialTheme.colorScheme.primary,
-                            )
-                        }
-                    }
-                }
-                Column(
-                    Modifier.weight(1f).padding(top = 2.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    Text(
-                        stringResource(R.string.notification_prompt_inbox_title),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        stringResource(R.string.notification_prompt_inbox_body),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                IconButton(
-                    onClick = dismiss,
-                    modifier = Modifier.size(48.dp).testTag("inbox-notification-dismiss"),
-                ) {
-                    Icon(
-                        Icons.Outlined.Close,
-                        contentDescription = stringResource(R.string.notification_reply_later),
-                        modifier = Modifier.size(18.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            FilledTonalButton(
-                onClick = enableNotifications,
-                shape = CircleShape,
-                colors = notificationPromptPillColors(),
-                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
-                modifier =
-                    Modifier.padding(start = contentIndent, end = 10.dp)
-                        .heightIn(min = 48.dp)
-                        .testTag("inbox-notification-enable"),
-            ) {
-                Text(
-                    ctaLabel,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-            if (coordinator.settingsUnavailable) {
-                Text(
-                    stringResource(R.string.notification_open_android_settings_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(start = contentIndent, end = 10.dp),
-                )
-            }
-        }
-    }
+    return NotificationPromptRowState(
+        useSettings = useSettings,
+        settingsUnavailable = coordinator.settingsUnavailable,
+        onEnable = enableNotifications,
+        onDismiss = { coordinator.dismissInboxPrompt(surface) },
+    )
 }
 
 @Composable

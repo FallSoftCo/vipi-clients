@@ -15,6 +15,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.ui.VipiBrandText
 import kotlinx.coroutines.launch
 
 @Composable
@@ -22,12 +23,12 @@ internal fun DeleteAccountScreen(isGuest: Boolean = false, onDelete: () -> Unit)
     val context = LocalContext.current
     var confirm by rememberSaveable { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    Text(
+    VipiBrandText(
         stringResource(R.string.deletion_action),
         fontSize = 32.sp,
         modifier = Modifier.semantics { heading() },
     )
-    Text(
+    VipiBrandText(
         stringResource(
             if (isGuest) R.string.guest_delete_screen_note else R.string.deletion_screen_summary
         )
@@ -40,14 +41,14 @@ internal fun DeleteAccountScreen(isGuest: Boolean = false, onDelete: () -> Unit)
         onClick = { confirm = true },
         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
     ) {
-        Text(stringResource(R.string.deletion_action))
+        VipiBrandText(stringResource(R.string.deletion_action), useBrandTint = false)
     }
     error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     if (confirm)
         AlertDialog(
             onDismissRequest = { confirm = false },
-            title = { Text(stringResource(R.string.deletion_confirm_title)) },
-            text = { Text(stringResource(R.string.deletion_confirm_detail)) },
+            title = { VipiBrandText(stringResource(R.string.deletion_confirm_title)) },
+            text = { VipiBrandText(stringResource(R.string.deletion_confirm_detail)) },
             dismissButton = {
                 TextButton(onClick = { confirm = false }) {
                     Text(stringResource(R.string.cancel_action))
@@ -65,9 +66,10 @@ internal fun DeleteAccountScreen(isGuest: Boolean = false, onDelete: () -> Unit)
                         }
                     },
                 ) {
-                    Text(
+                    VipiBrandText(
                         stringResource(R.string.deletion_action),
                         color = MaterialTheme.colorScheme.error,
+                        useBrandTint = false,
                     )
                 }
             },
@@ -95,14 +97,14 @@ internal fun AccountDeletionProgress(
                 .padding(28.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
-            Text(
+            VipiBrandText(
                 if (finished) stringResource(R.string.deletion_completed_title)
                 else if (accepted) stringResource(R.string.deletion_requested_title)
                 else stringResource(R.string.deletion_screen_title),
                 fontSize = 32.sp,
                 modifier = Modifier.semantics { heading() },
             )
-            Text(
+            VipiBrandText(
                 if (finished) stringResource(R.string.deletion_completed)
                 else if (accepted) stringResource(R.string.deletion_accepted)
                 else stringResource(R.string.deletion_pending)
@@ -156,7 +158,7 @@ internal fun AccountDeletionProgress(
                         deletion.loadFailed ||
                         (deletion.needsSignIn && accepted))
             ) {
-                Text(
+                VipiBrandText(
                     stringResource(R.string.deletion_force_clear_detail),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -175,7 +177,7 @@ internal fun AccountDeletionProgress(
                 AlertDialog(
                     onDismissRequest = { confirmForceClear = false },
                     title = { Text(stringResource(R.string.deletion_force_clear_action)) },
-                    text = { Text(stringResource(R.string.deletion_force_clear_detail)) },
+                    text = { VipiBrandText(stringResource(R.string.deletion_force_clear_detail)) },
                     dismissButton = {
                         TextButton(onClick = { confirmForceClear = false }) {
                             Text(stringResource(R.string.cancel_action))

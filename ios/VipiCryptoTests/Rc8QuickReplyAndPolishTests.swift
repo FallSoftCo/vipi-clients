@@ -454,10 +454,10 @@ final class Rc8QuickReplyAndPolishTests: XCTestCase {
     // MARK: - 5. Polishes #1, #4, #5 Pure Helpers & Copy
 
     @MainActor func testGuestMeterBannerAndReplyPromptSuppressionAndOnboardingCopy() throws {
-        // Polish #5: Hide meter banner once GuestCapComposerCard replaces the composer.
+        // Step 10B #42: Passive under-cap guest meter banner stays hidden at all times.
         XCTAssertFalse(shouldShowGuestMeterBanner(isGuest: false, guestCapCardActive: false))
         XCTAssertFalse(shouldShowGuestMeterBanner(isGuest: false, guestCapCardActive: true))
-        XCTAssertTrue(shouldShowGuestMeterBanner(isGuest: true, guestCapCardActive: false))
+        XCTAssertFalse(shouldShowGuestMeterBanner(isGuest: true, guestCapCardActive: false))
         XCTAssertFalse(shouldShowGuestMeterBanner(isGuest: true, guestCapCardActive: true))
 
         // Polish #1: Suppress notification reply prompt for guest accounts.

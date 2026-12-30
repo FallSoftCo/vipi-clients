@@ -105,7 +105,7 @@ object MirrorLayerGraph {
                 mergedSlots,
                 identity.fallbacks,
                 effectiveCatalog,
-                species.speciesId,
+                species,
                 angleSel.resolvedAngle,
                 angleSel.baseSlots,
             )
@@ -305,14 +305,109 @@ object MirrorLayerGraph {
         return catalog.parts["$requestedPartId$suffix"]?.takeIf { it.slot == slot }
     }
 
+    private val AQUATIC_OR_WINGED_CLASSES: Set<String> =
+        setOf("cetacean", "cephalopod", "amphibian", "reptile", "seabird", "bird")
+
+    private val AQUATIC_WAVE_FRAME_PATHS: Map<String, String> =
+        mapOf(
+            "pose_wave_0" to "M 155 170 C 175 164 191 173 191 167 C 187 185 181 199 155 190 Z",
+            "pose_wave_1" to "M 155 170 C 175 164 191 173 201 151 C 197 169 181 199 155 190 Z",
+            "pose_wave_2" to "M 155 170 C 175 164 191 173 192 148 C 188 166 181 199 155 190 Z",
+            "pose_wave_3" to "M 155 170 C 175 164 191 173 204 153 C 200 171 181 199 155 190 Z",
+            "pose_wave_4" to "M 155 170 C 175 164 191 173 195 161 C 191 179 181 199 155 190 Z",
+        )
+
+    private val AQUATIC_WAVE_GRAD_END_Y: Map<String, Double> =
+        mapOf(
+            "pose_wave_0" to 175.0,
+            "pose_wave_1" to 159.0,
+            "pose_wave_2" to 156.0,
+            "pose_wave_3" to 161.0,
+            "pose_wave_4" to 169.0,
+        )
+
+    private val TAN_WAVE_REMAP: Map<String, String> =
+        mapOf(
+            "#DFC49C" to "fur_primary:+0.18",
+            "#C4A276" to "fur_primary",
+            "#A48056" to "fur_primary:-0.20",
+            "#4B343E" to "fur_primary:-0.28",
+            "#E8A4A0" to "fur_secondary",
+        )
+
+    private fun remapTanRole(rawRef: String?): String? {
+        if (rawRef == null) return null
+        return TAN_WAVE_REMAP[rawRef.uppercase(java.util.Locale.ROOT)] ?: rawRef
+    }
+
+    private fun resolveWaveFallbackPaths(
+        candidate: MirrorPartDefinition,
+        species: MirrorSpeciesProfile,
+    ): List<MirrorVectorPrimitive>? {
+        val partId = candidate.partId
+        val pathD = AQUATIC_WAVE_FRAME_PATHS[partId] ?: return null
+        val isAquaticOrWinged =
+            species.family == MirrorSpeciesFamily.SEA_CREATURE ||
+                species.family == MirrorSpeciesFamily.BIRD ||
+                species.speciesClass in AQUATIC_OR_WINGED_CLASSES
+        if (isAquaticOrWinged) {
+            val endX =
+                when (partId) {
+                    "pose_wave_1" -> 195.0
+                    "pose_wave_2" -> 186.0
+                    "pose_wave_3" -> 198.0
+                    "pose_wave_4" -> 189.0
+                    else -> 185.0
+                }
+            val endY = AQUATIC_WAVE_GRAD_END_Y[partId] ?: 175.0
+            return listOf(
+                MirrorVectorPrimitive(
+                    d = pathD,
+                    fillGradient =
+                        MirrorGradientSpec(
+                            kind = MirrorGradientKind.LINEAR,
+                            x0 = 157.0,
+                            y0 = 174.0,
+                            x1 = endX,
+                            y1 = endY,
+                            stops =
+                                listOf(
+                                    MirrorGradientStop(0.0, "fur_primary:+0.18"),
+                                    MirrorGradientStop(0.5, "fur_primary"),
+                                    MirrorGradientStop(1.0, "fur_primary:-0.20"),
+                                ),
+                        ),
+                )
+            )
+        }
+        return candidate.paths.map { prim ->
+            prim.copy(
+                fillRole = remapTanRole(prim.fillRole),
+                strokeRole = remapTanRole(prim.strokeRole),
+                fillGradient =
+                    prim.fillGradient?.let { grad ->
+                        grad.copy(
+                            stops =
+                                grad.stops.map { stop ->
+                                    stop.copy(
+                                        colorRef = remapTanRole(stop.colorRef) ?: stop.colorRef
+                                    )
+                                }
+                        )
+                    },
+            )
+        }
+    }
+
     private fun resolvePartsForSlots(
         mergedSlots: Map<String, String>,
         fallbacks: Map<String, String>,
         catalog: MirrorCatalog,
-        speciesId: String,
+        species: MirrorSpeciesProfile,
         resolvedAngle: MirrorViewAngle = MirrorViewAngle.FRONT,
         angleBaseSlots: Map<String, String> = emptyMap(),
     ): SlotPartSelection {
+        val speciesId = species.speciesId
         val equipped = ArrayList<ResolvedPartEntry>()
         val parsedByPart = LinkedHashMap<String, List<List<MirrorPathCommand>>>()
         val degraded = ArrayList<String>()
@@ -354,7 +449,9 @@ object MirrorLayerGraph {
                 appliedFits[slot] = speciesId
                 if (fit.hidden) continue
             }
-            val effectivePaths = fit?.paths ?: candidate.paths
+            val waveFallback =
+                if (fit == null) resolveWaveFallbackPaths(candidate, species) else null
+            val effectivePaths = fit?.paths ?: waveFallback ?: candidate.paths
             if (
                 isEmptyAngleDefaultPlaceholder(
                     resolvedAngle,
@@ -370,7 +467,7 @@ object MirrorLayerGraph {
             val effectiveZ = candidate.effectiveZ(fit?.zOffset)
             val effectiveMasks = fit?.clipMaskIds ?: candidate.clipMaskIds
             val effectiveCandidate =
-                if (fit != null) {
+                if (fit != null || waveFallback != null) {
                     candidate.copy(
                         paths = effectivePaths,
                         boneId = effectiveBoneId,

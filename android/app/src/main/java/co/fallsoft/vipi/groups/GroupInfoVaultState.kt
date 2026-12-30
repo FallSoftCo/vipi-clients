@@ -2,7 +2,6 @@ package co.fallsoft.vipi.groups
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -18,7 +17,6 @@ import co.fallsoft.vipi.chat.isChatLanguageSharingEnabled
 import co.fallsoft.vipi.chat.isGlobalLanguageSharingEnabled
 import co.fallsoft.vipi.chat.ownEffectiveLearningContext
 import co.fallsoft.vipi.core.suspendRunCatching
-import co.fallsoft.vipi.immersion.ChatGesturesGuideStore
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.FullMessageGestures
 import co.fallsoft.vipi.immersion.ImmersionMode
@@ -58,16 +56,6 @@ internal suspend fun loadGroupTimelineBatch(
                 .toMap()
         GroupTimelineBatch(newestDesc, held, saved, prefs, names)
     }
-
-@Composable
-internal fun rememberGroupGesturesGuideDismissed(session: GroupsSession): MutableState<Boolean> {
-    val state = remember(session) { mutableStateOf(true) }
-    LaunchedEffect(session.store.vault) {
-        val vault = session.store.vault
-        state.value = withContext(Dispatchers.IO) { ChatGesturesGuideStore.isDismissed(vault) }
-    }
-    return state
-}
 
 @Composable
 internal fun rememberGroupGesturesWithHints(

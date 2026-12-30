@@ -160,6 +160,20 @@ public enum WalkieSwipeRowMath: Sendable {
     public static let videoCircleExpandedCenterXPt: CGFloat = 112
     public static let morphPreEscalationStartDp = 92
 
+    /// Returns a dead-center preview frame strictly relative to the full container bounds,
+    /// invariant to swiped-row drag translation, horizontal list padding, and asymmetric safe-area insets.
+    public static func computeCenteredPreviewFrame(
+        containerSize: CGSize,
+        diameterPt: CGFloat
+    ) -> CGRect {
+        let clampedDiameter = max(0, diameterPt.isFinite ? diameterPt : 0)
+        let safeW = max(0, containerSize.width.isFinite ? containerSize.width : 0)
+        let safeH = max(0, containerSize.height.isFinite ? containerSize.height : 0)
+        let originX = (safeW - clampedDiameter) * 0.5
+        let originY = (safeH - clampedDiameter) * 0.5
+        return CGRect(x: originX, y: originY, width: clampedDiameter, height: clampedDiameter)
+    }
+
     public static func computeMorphingVisualState(
         phase: ChatRowSwipePhase,
         logicalOffsetDp: Int,

@@ -48,6 +48,7 @@ internal class FullMessageGestures {
     var mode by mutableStateOf(ImmersionMode.NEW_WORD)
     var onExemptGesture: ((ImmersionInteractionEvent) -> Unit)? = null
     var onTapToHearLearned: (() -> Unit)? = null
+    var onForeignTap: (() -> Unit)? = null
     var onHoldToRevealStarted: (() -> Unit)? = null
     var onHoldToRevealEnded: (() -> Unit)? = null
     var onPinchForGrammarLearned: (() -> Unit)? = null
@@ -196,11 +197,12 @@ internal class FullMessageGestures {
             quote.jump?.invoke()
             return
         }
-        messages.entries
-            .lastOrNull { (id, hit) -> (bubbleBounds[id] ?: hit.bounds).contains(position) }
-            ?.value
-            ?.play
-            ?.invoke(position)
+        val entry =
+            messages.entries.lastOrNull { (id, hit) ->
+                (bubbleBounds[id] ?: hit.bounds).contains(position)
+            } ?: return
+        if (translated[entry.key] == true) onForeignTap?.invoke()
+        entry.value.play.invoke(position)
     }
 
     fun performDoubleTap(position: Offset): Boolean {

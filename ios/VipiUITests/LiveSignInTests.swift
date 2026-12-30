@@ -94,11 +94,10 @@ import UIKit
         }
         XCTAssertTrue(app.staticTexts["mambo-name-title"].waitForExistence(timeout: 15))
         app.buttons["mambo-continue"].tap()
+        XCTAssertTrue(app.staticTexts["mambo-preview-title"].waitForExistence(timeout: 20))
         let learning = app.buttons["mambo-target-language"]
         XCTAssertTrue(learning.waitForExistence(timeout: 10))
         XCTAssertEqual(learning.value as? String, "Spanish")
-        app.buttons["mambo-continue"].tap()
-        XCTAssertTrue(app.staticTexts["mambo-preview-title"].waitForExistence(timeout: 20))
         app.buttons["mambo-continue"].tap()
         XCTAssertTrue(app.staticTexts["mambo-notifications-title"].waitForExistence(timeout: 10))
         app.buttons["mambo-start"].tap()

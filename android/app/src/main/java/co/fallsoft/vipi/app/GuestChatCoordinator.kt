@@ -15,7 +15,6 @@ import co.fallsoft.vipi.R
 import co.fallsoft.vipi.auth.AccountDeletion
 import co.fallsoft.vipi.auth.Authentication
 import co.fallsoft.vipi.auth.GuestAttestation
-import co.fallsoft.vipi.auth.GuestClaimCollision
 import co.fallsoft.vipi.auth.GuestClaimOutcome
 import co.fallsoft.vipi.auth.GuestOrigin
 import co.fallsoft.vipi.auth.GuestSessionRecord
@@ -235,6 +234,29 @@ internal fun detachAndCloseChatForGuestTransition(model: VipiModel) {
     model.setChatForGuestTransition(null)
 }
 
+internal fun applyGuestClaimAlreadyExistsState(
+    setCollision: (co.fallsoft.vipi.auth.GuestClaimCollision) -> Unit,
+    setInitialStep: (MagicAuthStep) -> Unit,
+    setShowSheet: (Boolean) -> Unit,
+    collision: co.fallsoft.vipi.auth.GuestClaimCollision,
+) {
+    setCollision(collision)
+    setInitialStep(MagicAuthStep.EMAIL)
+    setShowSheet(true)
+}
+
+internal fun applyGuestClaimAlreadyExistsState(
+    model: VipiModel,
+    collision: co.fallsoft.vipi.auth.GuestClaimCollision,
+) {
+    applyGuestClaimAlreadyExistsState(
+        setCollision = { model.pendingClaimCollision = it },
+        setInitialStep = { model.guestClaimInitialStep = it },
+        setShowSheet = { model.showGuestClaimSheet = it },
+        collision = collision,
+    )
+}
+
 internal suspend fun handleWorkOsSessionForGuestClaim(
     model: VipiModel,
     workOsResult: JSONObject,
@@ -299,8 +321,7 @@ internal suspend fun handleWorkOsSessionForGuestClaim(
             true
         }
         is GuestClaimOutcome.AlreadyExists -> {
-            model.pendingClaimCollision = outcome.collision
-            model.showGuestClaimSheet = false
+            applyGuestClaimAlreadyExistsState(model, outcome.collision)
             false
         }
         GuestClaimOutcome.Expired -> {
@@ -496,33 +517,18 @@ internal fun VipiGuestDialogs(model: VipiModel) {
                 model.showGuestClaimSheet = false
                 model.guestClaimInitialStep = MagicAuthStep.CHOOSER
                 model.guestNotice = null
+                if (model.pendingClaimCollision != null) {
+                    model.pendingClaimCollision = null
+                    model.authentication.clearPendingClaimAuthState()
+                }
             },
             onContinueWithoutAccount = {
                 model.showGuestClaimSheet = false
                 model.guestClaimInitialStep = MagicAuthStep.CHOOSER
                 model.guestNotice = null
-            },
-        )
-    }
-    model.pendingClaimCollision?.let { _: GuestClaimCollision ->
-        AlertDialog(
-            onDismissRequest = { model.pendingClaimCollision = null },
-            title = { Text(stringResource(R.string.guest_collision_title)) },
-            text = { Text(stringResource(R.string.guest_collision_body)) },
-            confirmButton = {
-                TextButton(
-                    onClick = { scope.launch { resolveGuestCollisionUseExisting(model) } },
-                    modifier = Modifier.testTag("guest-collision-existing"),
-                ) {
-                    Text(stringResource(R.string.guest_collision_use_existing))
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { resolveGuestCollisionUseAnotherEmail(model) },
-                    modifier = Modifier.testTag("guest-collision-another-email"),
-                ) {
-                    Text(stringResource(R.string.guest_collision_use_another))
+                if (model.pendingClaimCollision != null) {
+                    model.pendingClaimCollision = null
+                    model.authentication.clearPendingClaimAuthState()
                 }
             },
         )
@@ -531,7 +537,11 @@ internal fun VipiGuestDialogs(model: VipiModel) {
         AlertDialog(
             onDismissRequest = { model.guestInviteUnavailableCode = null },
             title = { Text(stringResource(R.string.guest_invite_unavailable_title)) },
-            text = { Text(stringResource(R.string.guest_invite_unavailable_body)) },
+            text = {
+                co.fallsoft.vipi.ui.VipiBrandText(
+                    stringResource(R.string.guest_invite_unavailable_body)
+                )
+            },
             confirmButton = {
                 TextButton(
                     onClick = {

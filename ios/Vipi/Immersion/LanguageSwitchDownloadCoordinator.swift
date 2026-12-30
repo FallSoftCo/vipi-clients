@@ -170,35 +170,14 @@ import SwiftUI
 
 struct LanguageSwitchDownloadHost: View {
     let coordinator: LanguageSwitchDownloadCoordinator
-    private var visible: Bool { coordinator.busy || coordinator.errorMessage != nil }
 
     var body: some View {
-        ZStack {
-            if visible {
-                VStack(spacing: 4) {
-                    if let names = coordinator.downloadingNames, coordinator.busy {
-                        HStack(spacing: 8) {
-                            ProgressView().controlSize(.small)
-                            Text("Downloading \(names)…")
-                                .font(.caption)
-                                .foregroundStyle(VipiDesign.secondary)
-                        }
-                        .padding(.vertical, 4)
-                    }
-                    if let error = coordinator.errorMessage {
-                        Text(error)
-                            .font(.caption)
-                            .foregroundStyle(VipiDesign.destructiveText)
-                            .padding(.vertical, 2)
-                    }
-                    if let request = coordinator.active {
-                        LanguageSwitchStepTask(request: request, coordinator: coordinator).id(request.id)
-                    }
-                }
-                .vipiBannerTransition()
-            }
+        if let request = coordinator.active {
+            LanguageSwitchStepTask(request: request, coordinator: coordinator)
+                .id(request.id)
+                .frame(width: 0, height: 0)
+                .accessibilityHidden(true)
         }
-        .vipiBannerAnimation(isPresented: visible, value: visible)
     }
 }
 

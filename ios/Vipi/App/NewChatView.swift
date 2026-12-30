@@ -79,9 +79,14 @@ struct NewChatView: View {
                         if busy { ProgressView("Finding your friend") } else { Text("Find friend") }
                     }.disabled(FriendLookupUsername.normalize(username) == nil || busy)
                 } header: {
-                    Text("Find friend looks up an exact Vipi username.")
-                        .font(.footnote).textCase(nil).fixedSize(horizontal: false, vertical: true)
-                        .modifier(ScreenSpot(asset: "SpotNewChat", editing: editingName))
+                    VipiBrandText(
+                        "Find friend looks up an exact Vipi username.",
+                        font: .footnote,
+                        baseFontSize: 13,
+                        foregroundColor: VipiDesign.secondary
+                    )
+                    .textCase(nil).fixedSize(horizontal: false, vertical: true)
+                    .modifier(ScreenSpot(asset: "SpotNewChat", editing: editingName))
                 }
                 if let chat, !chat.needsReauthentication, let account = chat.profile?.id {
                     let friends = chat.savedFriends(matching: username)
@@ -257,7 +262,12 @@ struct PrivacyPromiseView: View {
                 }
                 Text("We don’t sell your chat content.")
                     .font(.title2.bold()).accessibilityAddTraits(.isHeader)
-                Text("Phone contacts stay on this device. Vipi saves your Vipi friends separately.")
+                VipiBrandText(
+                    "Phone contacts stay on this device. Vipi saves your Vipi friends separately.",
+                    font: .footnote,
+                    baseFontSize: 13,
+                    foregroundColor: VipiDesign.secondary
+                )
                 if let vault {
                     Toggle(
                         "Automatically add link previews",

@@ -21,7 +21,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
-import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.CardGiftcard
@@ -260,37 +259,29 @@ internal fun TuneVipiHeroCard(
                 modifier = Modifier.align(Alignment.CenterStart).padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(5.dp),
             ) {
-                Surface(shape = CircleShape, color = Color.Black.copy(alpha = 0.24f)) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Icon(
-                            Icons.Outlined.AutoAwesome,
-                            null,
-                            tint = StudioSun,
-                            modifier = Modifier.size(13.dp),
-                        )
+                if (quietActive) {
+                    Surface(shape = CircleShape, color = Color.White.copy(alpha = 0.80f)) {
                         Text(
-                            if (quietActive) "Quiet Hold Active" else "Guided Story",
+                            "Quiet hours on",
                             style = MaterialTheme.typography.labelSmall,
-                            color = StudioCream,
+                            color = Color(0xFF2B1B24),
                             fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
                         )
                     }
                 }
                 Text(
-                    "Tune Vipi",
+                    stringResource(R.string.routine_wizard_title),
                     fontFamily = FontFamily.Serif,
                     fontSize = 26.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = StudioCream,
+                    color = Color(0xFF2B1B24),
                 )
                 Text(
                     rhythmLabel,
                     style = MaterialTheme.typography.bodySmall,
-                    color = StudioCream.copy(alpha = 0.90f),
+                    color = Color(0xFF2B1B24).copy(alpha = 0.84f),
+                    fontWeight = FontWeight.Medium,
                 )
             }
             Surface(
@@ -368,7 +359,7 @@ internal fun ImmersionLensBentoTile(
             )
             Surface(shape = CircleShape, color = accent.copy(alpha = 0.18f)) {
                 Text(
-                    if (isDeep) "DEEP" else "SHALLOW",
+                    if (isDeep) "Deep" else "Shallow",
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
                     color = palette.ink,
@@ -525,7 +516,7 @@ internal fun RhythmStoryBentoTile(
             overflow = TextOverflow.Ellipsis,
         )
         Text(
-            "4-beat story wizard",
+            "Step-by-step setup",
             style = MaterialTheme.typography.labelSmall,
             color = palette.secondary,
         )

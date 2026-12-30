@@ -89,6 +89,7 @@ struct DisplayedPracticeAudio {
     }
     @ObservationIgnored weak var revealVisit: RevealHintVisit?
     @ObservationIgnored var onTapToHearLearned: (() -> Void)?
+    @ObservationIgnored var onForeignTap: (() -> Void)?
     @ObservationIgnored var onHoldToRevealStarted: (() -> Void)?
     @ObservationIgnored var onHoldToRevealEnded: (() -> Void)?
     private(set) var hasVisibleTranslation = false
@@ -241,7 +242,10 @@ struct DisplayedPracticeAudio {
         _ identity: ImmersionRequestIdentity, start: Bool = false, audio requested: DisplayedPracticeAudio? = nil
     ) {
         learnedGesture()
-        if !start { onTapToHearLearned?() }
+        if !start {
+            onTapToHearLearned?()
+            onForeignTap?()
+        }
         let row = rows[identity.messageID]
         if let requested, row?.identity != identity || row?.audio?.face != requested.face { return }
         if let manualPlayback {
@@ -265,6 +269,7 @@ struct DisplayedPracticeAudio {
         } else {
             learnedGesture()
             onTapToHearLearned?()
+            onForeignTap?()
             local()
         }
     }

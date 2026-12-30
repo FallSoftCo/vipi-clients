@@ -114,6 +114,8 @@ data class WalkieMorphingCircleVisualState(
     val verticalLayoutHeightDeltaDp: Int,
     val recipientFirstName: String,
     val recipientInitials: String,
+    val previewHorizontalOffsetDp: Float = 0f,
+    val previewVerticalOffsetDp: Float = 0f,
 )
 
 /** Pure timer & waveform geometry helpers shared by Compose rendering and JVM unit tests. */
@@ -124,6 +126,16 @@ object WalkieSwipeRowMath {
     const val VIDEO_CIRCLE_DIAMETER_DP = 172f
     const val VIDEO_CIRCLE_EXPANDED_CENTER_X_DP = 112f
     const val MORPH_PRE_ESCALATION_START_DP = 92
+
+    /**
+     * Full-screen swipe-to-record circular preview is ALWAYS dead-center (`(0f, 0f)` offset from
+     * `Alignment.Center`), independent of row horizontal drag offset or asymmetric screen insets.
+     */
+    fun resolveCenteredPreviewOffsetDp(
+        logicalDragOffsetDp: Int,
+        startInsetDp: Float = 0f,
+        endInsetDp: Float = 0f,
+    ): Pair<Float, Float> = 0f to 0f
 
     fun computeMorphingVisualState(
         phase: ChatRowSwipePhase,
@@ -215,6 +227,8 @@ object WalkieSwipeRowMath {
                 .joinToString("")
                 .ifEmpty { "?" }
 
+        val (previewOffsetX, previewOffsetY) =
+            resolveCenteredPreviewOffsetDp(logicalDragOffsetDp = logicalOffsetDp)
         return WalkieMorphingCircleVisualState(
             showWalkieAvatarPulse = showPulse,
             avatarPulseScale = pulseScale,
@@ -226,6 +240,8 @@ object WalkieSwipeRowMath {
             verticalLayoutHeightDeltaDp = 0,
             recipientFirstName = firstName,
             recipientInitials = initials,
+            previewHorizontalOffsetDp = previewOffsetX,
+            previewVerticalOffsetDp = previewOffsetY,
         )
     }
 

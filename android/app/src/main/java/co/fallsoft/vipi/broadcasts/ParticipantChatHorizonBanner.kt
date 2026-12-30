@@ -1,11 +1,15 @@
 package co.fallsoft.vipi.broadcasts
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -49,15 +53,19 @@ import co.fallsoft.vipi.horizon.LivingHorizonCanvas
 import co.fallsoft.vipi.horizon.LivingHorizonUiState
 import co.fallsoft.vipi.mirror.MirrorIdentityDescriptor
 import co.fallsoft.vipi.ui.VipiHaptics
+import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import java.time.LocalDate
 import java.time.LocalTime
 import kotlinx.coroutines.launch
 
-/** Single non-self participant projected onto a 1:1 or Group Chat fixed `92dp` Horizon header. */
+/** Single non-self participant projected onto a 1:1 or Group Chat compact Horizon header. */
 internal data class ParticipantHorizonMember(
     val userId: String,
     val displayName: String,
     val explicitPlaceId: String? = null,
+    val isInQuietHours: Boolean = false,
+    val isInFocus: Boolean = false,
+    val quietLabel: String? = null,
 )
 
 /** Decoupled broadcast store + callbacks so `broadcasts` never depends on `chat`. */
@@ -76,12 +84,42 @@ internal data class ParticipantBroadcastHooks(
  * Participant-Scoped Broadcasts deck across 1:1 and Group Chat threads.
  */
 internal object ParticipantChatHorizonPolicy {
-    const val FIXED_HEIGHT_PT: Float = 92f
-    const val HEADER_CONTENT_HEIGHT_PT: Float = 116f
+    const val FIXED_HEIGHT_PT: Float = 88f
+    const val RESTING_CONTENT_HEIGHT_PT: Float = 88f
+    const val HEADER_CONTENT_HEIGHT_PT: Float = RESTING_CONTENT_HEIGHT_PT
+    const val CALL_RESTING_CONTENT_HEIGHT_PT: Float = 136f
+    const val EXPANDED_CONTENT_HEIGHT_PT: Float = 248f
+    const val TIMELINE_OVERLAP_DP: Float = 22f
+    const val TIMELINE_TOP_FADE_DP: Float = 28f
+    const val EXPAND_SNAP_THRESHOLD: Float = 0.35f
     const val HEADER_SCRIM_HEIGHT_PT: Float = 48f
     const val HEADER_SCRIM_TOP_ALPHA: Float = 0.30f
     const val HEADER_PILL_SURFACE_ALPHA: Float = 0.88f
     const val ALWAYS_RENDER_HEADER_WHEN_EMPTY: Boolean = true
+
+    fun clampHeaderHeightPt(
+        heightPt: Float,
+        minPt: Float = RESTING_CONTENT_HEIGHT_PT,
+        maxPt: Float = EXPANDED_CONTENT_HEIGHT_PT,
+    ): Float = heightPt.coerceIn(minPt, maxPt.coerceAtLeast(minPt))
+
+    fun expandFractionForHeight(
+        heightPt: Float,
+        minPt: Float = RESTING_CONTENT_HEIGHT_PT,
+        maxPt: Float = EXPANDED_CONTENT_HEIGHT_PT,
+    ): Float {
+        val span = (maxPt - minPt).coerceAtLeast(1f)
+        return ((heightPt - minPt) / span).coerceIn(0f, 1f)
+    }
+
+    fun settleHeaderExpanded(currentFraction: Float, velocityPxPerSec: Float): Boolean =
+        when {
+            velocityPxPerSec > 450f -> true
+            velocityPxPerSec < -450f -> false
+            else -> currentFraction >= EXPAND_SNAP_THRESHOLD
+        }
+
+    fun shouldUseSleepingZone(isInQuietHours: Boolean): Boolean = isInQuietHours
 
     /** Ensures floating header chrome taps NEVER leak through to open Participant Broadcasts. */
     fun shouldOpenBroadcastsFromTap(hitFloatingChrome: Boolean): Boolean = !hitFloatingChrome
@@ -197,44 +235,103 @@ internal object ParticipantChatHorizonPolicy {
  *   they NEVER leak into Participant-Scoped Broadcasts.
  * - Always renders even if [participants] is empty so navigation controls NEVER disappear.
  */
+internal data class ParticipantHorizonSelfInfo(
+    val userId: String,
+    val displayName: String,
+    val placeId: String,
+    val activeBuildingId: String?,
+    val mirrorIdentity: MirrorIdentityDescriptor?,
+)
+
+internal data class ParticipantHorizonHeaderSlots(
+    val backControl: @Composable () -> Unit,
+    val identityControl: @Composable () -> Unit,
+    val trailingControls: @Composable RowScope.() -> Unit,
+    val overlayContent: (@Composable BoxScope.() -> Unit)? = null,
+)
+
 @Composable
 internal fun ParticipantChatHorizonHeader(
-    selfUserId: String,
-    selfDisplayName: String,
-    selfPlaceId: String,
-    selfActiveBuildingId: String?,
-    selfMirrorIdentity: MirrorIdentityDescriptor?,
+    self: ParticipantHorizonSelfInfo,
     participants: List<ParticipantHorizonMember>,
     modifier: Modifier = Modifier,
     broadcastHooks: ParticipantBroadcastHooks = ParticipantBroadcastHooks(),
-    backControl: @Composable () -> Unit,
-    identityControl: @Composable () -> Unit,
-    trailingControls: @Composable RowScope.() -> Unit,
+    minContentHeightPt: Float = ParticipantChatHorizonPolicy.HEADER_CONTENT_HEIGHT_PT,
+    collapseTrigger: Int = 0,
+    slots: ParticipantHorizonHeaderSlots,
 ) {
     if (!ParticipantChatHorizonPolicy.shouldRenderHeader(participants.size)) return
+    val selfUserId = self.userId
+    val selfDisplayName = self.displayName
+    val selfPlaceId = self.placeId
     val view = LocalView.current
     val density = LocalDensity.current
+    val motionEnabled = rememberVipiMotionEnabled()
     val statusBarTopDp = with(density) { WindowInsets.statusBars.getTop(this).toDp() }
-    val totalHeightDp = statusBarTopDp + ParticipantChatHorizonPolicy.HEADER_CONTENT_HEIGHT_PT.dp
-    val totalHeightPt = totalHeightDp.value
+    val maxHeightPt =
+        ParticipantChatHorizonPolicy.EXPANDED_CONTENT_HEIGHT_PT.coerceAtLeast(minContentHeightPt)
+    var expanded by remember { mutableStateOf(false) }
+    var isDragging by remember { mutableStateOf(false) }
+    var dragHeightPt by remember(minContentHeightPt) { mutableFloatStateOf(minContentHeightPt) }
+    LaunchedEffect(collapseTrigger) {
+        if (collapseTrigger > 0 && expanded) {
+            expanded = false
+            dragHeightPt = minContentHeightPt
+        }
+    }
+    val targetContentHeightPt =
+        if (isDragging) {
+            ParticipantChatHorizonPolicy.clampHeaderHeightPt(
+                dragHeightPt,
+                minContentHeightPt,
+                maxHeightPt,
+            )
+        } else if (expanded) {
+            maxHeightPt
+        } else {
+            minContentHeightPt
+        }
+    val contentHeightPt by
+        animateFloatAsState(
+            targetValue = targetContentHeightPt,
+            animationSpec =
+                if (isDragging || !motionEnabled) snap()
+                else spring(dampingRatio = 0.86f, stiffness = 360f),
+            label = "chat-horizon-height",
+        )
+    val expandFraction =
+        ParticipantChatHorizonPolicy.expandFractionForHeight(
+            contentHeightPt,
+            minContentHeightPt,
+            maxHeightPt,
+        )
+    val totalHeightDp = statusBarTopDp + contentHeightPt.dp
     val now = LocalTime.now()
     val today = LocalDate.now()
     val minuteOfDay = now.hour * 60 + now.minute
     val daySeed = today.toEpochDay()
-
-    val expandedBroadcastsOpenState = remember { mutableStateOf(false) }
-    var expandedBroadcastsOpen by expandedBroadcastsOpenState
+    var expandedBroadcastsOpen by remember { mutableStateOf(false) }
     var focusedPeerId by remember { mutableStateOf<String?>(null) }
-    var ritualSheetKind by remember { mutableStateOf<GreetingRitualKind?>(null) }
     val ritualScope = rememberCoroutineScope()
+    val todayIso = remember { today.toString() }
+    val momentKey =
+        remember(todayIso, minuteOfDay) {
+            co.fallsoft.vipi.horizon.HorizonDiegeticRitualPolicy.momentKeyFor(
+                todayIso,
+                minuteOfDay,
+            )
+        }
+    val publishedKeys = broadcastHooks.store?.completedRitualWindowKeys.orEmpty()
+    var localLitOverride by remember(momentKey) { mutableStateOf<Boolean?>(null) }
+    val isPublishedForWindow = momentKey in publishedKeys
+    val isRitualLit = localLitOverride ?: isPublishedForWindow
     val hasActiveRitualWindow =
         remember(broadcastHooks.store?.localState, minuteOfDay) {
             isRitualWindowActiveForBanner(broadcastHooks.store, minuteOfDay)
         }
-    val currentRitualKind = ritualKindForMinute(minuteOfDay)
+    val handleDiegeticActivation =
+        rememberBannerDiegeticActivator(broadcastHooks, ritualScope) { localLitOverride = it }
 
-    // Ensure crisp light status-bar icons over the full-bleed sky & top atmospheric scrim without
-    // racing against another mounted Horizon header during pop/push transitions.
     co.fallsoft.vipi.ui.StatusBarHeaderAppearanceEffect(isDarkHeader = true)
 
     val peerPlaceMap =
@@ -246,22 +343,15 @@ internal fun ParticipantChatHorizonHeader(
         }
     val horizonPeers =
         remember(participants, minuteOfDay) {
-            participants.map { p ->
-                val normId = p.userId.lowercase()
-                HorizonPeerPresence(
-                    peerId = normId,
-                    displayName = p.displayName,
-                    zone = ParticipantChatHorizonPolicy.zoneForParticipant(normId, minuteOfDay),
-                    avatarSlot = ParticipantChatHorizonPolicy.avatarSlotForParticipant(normId),
-                )
-            }
+            buildParticipantHorizonPeers(participants, minuteOfDay)
         }
+    val quietPeer =
+        remember(participants) { participants.firstOrNull { it.isInQuietHours || it.isInFocus } }
     val peerPlaceIds = remember(peerPlaceMap) { peerPlaceMap.values.distinct() }
     val participantIdSet =
         remember(participants, selfUserId) {
             (participants.map { it.userId.lowercase() } + selfUserId.lowercase()).toSet()
         }
-
     val openScopedBroadcasts: (String?, Boolean) -> Unit = { initialSender, hitFloatingChrome ->
         if (ParticipantChatHorizonPolicy.shouldOpenBroadcastsFromTap(hitFloatingChrome)) {
             VipiHaptics.selectionTick(view)
@@ -270,82 +360,57 @@ internal fun ParticipantChatHorizonHeader(
         }
     }
 
-    Box(
-        modifier =
-            modifier.fillMaxWidth().height(totalHeightDp).testTag("chat-participant-horizon-banner")
-    ) {
-        LivingHorizonCanvas(
-            state =
-                LivingHorizonUiState(
-                    expandFraction = 0.30f,
-                    fullFillHeightDp = totalHeightPt,
-                    fixedHeightPt = totalHeightPt,
-                    localMinuteOfDay = minuteOfDay,
-                    activeRitualWindow = hasActiveRitualWindow,
-                    peers = horizonPeers,
-                    showInSpaceBroadcastStrip = false,
-                    placeId = selfPlaceId,
-                    peerPlaceIds = peerPlaceIds,
-                    peerPlaceByPeerId = peerPlaceMap,
-                    selfActiveBuildingId = selfActiveBuildingId,
-                    selfMirrorIdentity = selfMirrorIdentity,
-                    sessionSeed = daySeed,
-                    enableWrapAroundPan = true,
-                ),
-            actions =
-                LivingHorizonActions(
-                    onPeerOrbTapped = { peerId -> openScopedBroadcasts(peerId, false) },
-                    onCanvasTapped = { openScopedBroadcasts(null, false) },
-                    onLampTapped = { ritualSheetKind = currentRitualKind },
-                    onToggleHorizonStage = { openScopedBroadcasts(null, false) },
-                ),
-        )
-        // Subtle top atmospheric scrim for crisp status-bar + floating-pill contrast over any sky.
-        Box(
-            modifier =
-                Modifier.fillMaxWidth()
-                    .height(statusBarTopDp + ParticipantChatHorizonPolicy.HEADER_SCRIM_HEIGHT_PT.dp)
-                    .align(Alignment.TopCenter)
-                    .background(
-                        Brush.verticalGradient(
-                            colors =
-                                listOf(
-                                    Color.Black.copy(
-                                        alpha = ParticipantChatHorizonPolicy.HEADER_SCRIM_TOP_ALPHA
-                                    ),
-                                    Color.Transparent,
-                                )
+    ParticipantHorizonHeaderFrame(
+        modifier = modifier,
+        state =
+            ParticipantHorizonFrameState(
+                self = self,
+                horizonPeers = horizonPeers,
+                peerPlaceMap = peerPlaceMap,
+                peerPlaceIds = peerPlaceIds,
+                quietPeer = quietPeer,
+                statusBarTopDp = statusBarTopDp,
+                totalHeightDp = totalHeightDp,
+                expandFraction = expandFraction,
+                minuteOfDay = minuteOfDay,
+                daySeed = daySeed,
+                todayIso = todayIso,
+                hasActiveRitualWindow = hasActiveRitualWindow,
+                isRitualLit = isRitualLit,
+                isPublishedForWindow = isPublishedForWindow,
+                minContentHeightPt = minContentHeightPt,
+                maxHeightPt = maxHeightPt,
+                contentHeightPt = contentHeightPt,
+                onDragStart = {
+                    isDragging = true
+                    dragHeightPt = contentHeightPt
+                },
+                onDragDelta = { deltaDp ->
+                    dragHeightPt =
+                        ParticipantChatHorizonPolicy.clampHeaderHeightPt(
+                            dragHeightPt + deltaDp,
+                            minContentHeightPt,
+                            maxHeightPt,
                         )
-                    )
-        )
-        // Floating frosted warm-paper/glass controls pinned below status bar on top of the sky.
-        Row(
-            modifier =
-                Modifier.fillMaxWidth()
-                    .align(Alignment.TopCenter)
-                    .statusBarsPadding()
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Row(
-                modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                backControl()
-                identityControl()
-            }
-            HorizonFloatingPillCapsule(content = trailingControls)
-        }
-        Box(
-            modifier =
-                Modifier.fillMaxWidth()
-                    .height(0.75.dp)
-                    .align(Alignment.BottomCenter)
-                    .background(Color.Black.copy(alpha = 0.12f))
-        )
-    }
+                },
+                onDragCancel = { isDragging = false },
+                onDragEnd = { velocityHint ->
+                    val currentFrac =
+                        ParticipantChatHorizonPolicy.expandFractionForHeight(
+                            dragHeightPt,
+                            minContentHeightPt,
+                            maxHeightPt,
+                        )
+                    expanded =
+                        ParticipantChatHorizonPolicy.settleHeaderExpanded(currentFrac, velocityHint)
+                    isDragging = false
+                },
+                onOpenScopedBroadcasts = openScopedBroadcasts,
+                onDiegeticActivation = handleDiegeticActivation,
+                onToggleExpanded = { expanded = !expanded },
+            ),
+        slots = slots,
+    )
 
     if (expandedBroadcastsOpen) {
         ParticipantScopedBroadcastsDialog(
@@ -360,23 +425,222 @@ internal fun ParticipantChatHorizonHeader(
             onDismiss = { expandedBroadcastsOpen = false },
         )
     }
+}
 
-    ritualSheetKind?.let { kind ->
-        DailyRitualModalSheet(
-            ritualKind = kind,
-            onSendRitual = { chosenKind, sceneId, note ->
-                val publisher = broadcastHooks.onPublish ?: return@DailyRitualModalSheet
-                ritualScope.launch {
-                    publisher(
-                        BroadcastInnerContent.GreetingRitual(
-                            ritualKind = chosenKind,
-                            sceneId = sceneId,
-                            note = note,
+private fun buildParticipantHorizonPeers(
+    participants: List<ParticipantHorizonMember>,
+    minuteOfDay: Int,
+): List<HorizonPeerPresence> = participants.map { p ->
+    val normId = p.userId.lowercase()
+    val zone =
+        if (ParticipantChatHorizonPolicy.shouldUseSleepingZone(p.isInQuietHours)) {
+            HorizonPresenceZone.SLEEPING
+        } else {
+            ParticipantChatHorizonPolicy.zoneForParticipant(normId, minuteOfDay)
+        }
+    HorizonPeerPresence(
+        peerId = normId,
+        displayName = p.displayName,
+        zone = zone,
+        avatarSlot = ParticipantChatHorizonPolicy.avatarSlotForParticipant(normId),
+    )
+}
+
+@Composable
+private fun rememberBannerDiegeticActivator(
+    broadcastHooks: ParticipantBroadcastHooks,
+    ritualScope: kotlinx.coroutines.CoroutineScope,
+    onLocalLitOverride: (Boolean) -> Unit,
+): (co.fallsoft.vipi.horizon.DiegeticRitualActivation) -> Unit =
+    remember(broadcastHooks, ritualScope) {
+        { act ->
+            onLocalLitOverride(act.nextLit)
+            if (act.nextLit) broadcastHooks.store?.markRitualWindowCompleted(act.momentKey)
+            else if (broadcastHooks.store?.isRitualWindowCompleted(act.momentKey) == true) {
+                broadcastHooks.store.toggleRitualWindowCompleted(act.momentKey)
+            }
+            if (act.shouldPublish) {
+                val publisher = broadcastHooks.onPublish
+                val kind =
+                    GreetingRitualKind.fromWire(act.ritualKindWire) ?: GreetingRitualKind.MORNING
+                if (publisher != null) {
+                    ritualScope.launch {
+                        publisher(
+                            BroadcastInnerContent.GreetingRitual(
+                                ritualKind = kind,
+                                sceneId = act.sceneId,
+                            )
                         )
+                    }
+                }
+            }
+        }
+    }
+
+private data class ParticipantHorizonFrameState(
+    val self: ParticipantHorizonSelfInfo,
+    val horizonPeers: List<HorizonPeerPresence>,
+    val peerPlaceMap: Map<String, String>,
+    val peerPlaceIds: List<String>,
+    val quietPeer: ParticipantHorizonMember?,
+    val statusBarTopDp: androidx.compose.ui.unit.Dp,
+    val totalHeightDp: androidx.compose.ui.unit.Dp,
+    val expandFraction: Float,
+    val minuteOfDay: Int,
+    val daySeed: Long,
+    val todayIso: String,
+    val hasActiveRitualWindow: Boolean,
+    val isRitualLit: Boolean,
+    val isPublishedForWindow: Boolean,
+    val minContentHeightPt: Float,
+    val maxHeightPt: Float,
+    val contentHeightPt: Float,
+    val onDragStart: () -> Unit,
+    val onDragDelta: (Float) -> Unit,
+    val onDragCancel: () -> Unit,
+    val onDragEnd: (Float) -> Unit,
+    val onOpenScopedBroadcasts: (String?, Boolean) -> Unit,
+    val onDiegeticActivation: (co.fallsoft.vipi.horizon.DiegeticRitualActivation) -> Unit,
+    val onToggleExpanded: () -> Unit,
+)
+
+@Composable
+private fun ParticipantHorizonHeaderFrame(
+    state: ParticipantHorizonFrameState,
+    slots: ParticipantHorizonHeaderSlots,
+    modifier: Modifier = Modifier,
+) {
+    val density = LocalDensity.current
+    val totalHeightPt = state.totalHeightDp.value
+    Box(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .height(state.totalHeightDp)
+                .pointerInput(state.minContentHeightPt, state.maxHeightPt) {
+                    var lastDeltaPx = 0f
+                    detectVerticalDragGestures(
+                        onDragStart = {
+                            lastDeltaPx = 0f
+                            state.onDragStart()
+                        },
+                        onVerticalDrag = { change, dragAmount ->
+                            change.consume()
+                            lastDeltaPx = dragAmount
+                            state.onDragDelta(with(density) { dragAmount.toDp().value })
+                        },
+                        onDragCancel = { state.onDragCancel() },
+                        onDragEnd = {
+                            val velocityHint =
+                                if (lastDeltaPx > 6f) 600f else if (lastDeltaPx < -6f) -600f else 0f
+                            state.onDragEnd(velocityHint)
+                        },
                     )
                 }
-            },
-            onDismiss = { ritualSheetKind = null },
+                .testTag("chat-participant-horizon-banner")
+    ) {
+        LivingHorizonCanvas(
+            state =
+                LivingHorizonUiState(
+                    expandFraction = (0.24f + state.expandFraction * 0.66f).coerceIn(0f, 1f),
+                    fullFillHeightDp = totalHeightPt,
+                    fixedHeightPt = totalHeightPt,
+                    localMinuteOfDay = state.minuteOfDay,
+                    activeRitualWindow = state.hasActiveRitualWindow,
+                    peers = state.horizonPeers,
+                    showInSpaceBroadcastStrip = false,
+                    placeId = state.self.placeId,
+                    peerPlaceIds = state.peerPlaceIds,
+                    peerPlaceByPeerId = state.peerPlaceMap,
+                    selfActiveBuildingId = state.self.activeBuildingId,
+                    selfMirrorIdentity = state.self.mirrorIdentity,
+                    sessionSeed = state.daySeed,
+                    enableWrapAroundPan = true,
+                    showDiegeticRitualObject = true,
+                    diegeticRitualLit = state.isRitualLit,
+                    diegeticRitualPublished = state.isPublishedForWindow,
+                    diegeticRitualTopInsetPt = state.statusBarTopDp.value + 44f,
+                ),
+            actions =
+                LivingHorizonActions(
+                    onPeerOrbTapped = { peerId -> state.onOpenScopedBroadcasts(peerId, false) },
+                    onCanvasTapped = { state.onOpenScopedBroadcasts(null, false) },
+                    onDiegeticRitualTapped = state.onDiegeticActivation,
+                    onLampTapped = {
+                        state.onDiegeticActivation(
+                            co.fallsoft.vipi.horizon.HorizonDiegeticRitualPolicy.toggleActivation(
+                                currentlyLit = state.isRitualLit,
+                                alreadyPublishedForWindow = state.isPublishedForWindow,
+                                localDateIso = state.todayIso,
+                                localMinuteOfDay = state.minuteOfDay,
+                            )
+                        )
+                    },
+                    onToggleHorizonStage = state.onToggleExpanded,
+                ),
+        )
+        if (state.quietPeer != null && state.quietPeer.isInQuietHours) {
+            Box(
+                modifier =
+                    Modifier.fillMaxSize()
+                        .background(
+                            Brush.horizontalGradient(
+                                0.0f to Color.Transparent,
+                                0.55f to Color(0xFF141129L).copy(alpha = 0.14f),
+                                1.0f to Color(0xFF120F26L).copy(alpha = 0.34f),
+                            )
+                        )
+            )
+        }
+        Box(
+            modifier =
+                Modifier.fillMaxWidth()
+                    .height(
+                        state.statusBarTopDp +
+                            ParticipantChatHorizonPolicy.HEADER_SCRIM_HEIGHT_PT.dp
+                    )
+                    .align(Alignment.TopCenter)
+                    .background(
+                        Brush.verticalGradient(
+                            colors =
+                                listOf(
+                                    Color.Black.copy(
+                                        alpha = ParticipantChatHorizonPolicy.HEADER_SCRIM_TOP_ALPHA
+                                    ),
+                                    Color.Transparent,
+                                )
+                        )
+                    )
+        )
+        Row(
+            modifier =
+                Modifier.fillMaxWidth()
+                    .align(Alignment.TopCenter)
+                    .statusBarsPadding()
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                slots.backControl()
+                slots.identityControl()
+            }
+            HorizonFloatingPillCapsule(content = slots.trailingControls)
+        }
+        if (state.quietPeer != null) {
+            HorizonPeerQuietBadge(
+                isFocus = state.quietPeer.isInFocus && !state.quietPeer.isInQuietHours,
+                label = state.quietPeer.quietLabel,
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 14.dp),
+            )
+        }
+        slots.overlayContent?.invoke(this)
+        HorizonPullExpandHandle(
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp)
         )
     }
 }
@@ -390,13 +654,6 @@ private fun isRitualWindowActiveForBanner(
         BroadcastsPolicy.MORNING_START_MIN until BroadcastsPolicy.MORNING_END_MIN ||
         minuteOfDay >= BroadcastsPolicy.GOODNIGHT_START_MIN ||
         minuteOfDay < BroadcastsPolicy.GOODNIGHT_END_MIN
-}
-
-private fun ritualKindForMinute(minuteOfDay: Int): GreetingRitualKind {
-    val isNight =
-        minuteOfDay >= BroadcastsPolicy.GOODNIGHT_START_MIN ||
-            minuteOfDay < BroadcastsPolicy.MORNING_START_MIN
-    return if (isNight) GreetingRitualKind.GOODNIGHT else GreetingRitualKind.MORNING
 }
 
 @Composable
@@ -526,13 +783,46 @@ internal fun ParticipantChatHorizonBanner(
     val expandedBroadcastsOpenState = remember { mutableStateOf(false) }
     var expandedBroadcastsOpen by expandedBroadcastsOpenState
     var focusedPeerId by remember { mutableStateOf<String?>(null) }
-    var ritualSheetKind by remember { mutableStateOf<GreetingRitualKind?>(null) }
     val ritualScope = rememberCoroutineScope()
+    val todayIso = remember { today.toString() }
+    val momentKey =
+        remember(todayIso, minuteOfDay) {
+            co.fallsoft.vipi.horizon.HorizonDiegeticRitualPolicy.momentKeyFor(
+                todayIso,
+                minuteOfDay,
+            )
+        }
+    val publishedKeys = broadcastHooks.store?.completedRitualWindowKeys.orEmpty()
+    var localLitOverride by remember(momentKey) { mutableStateOf<Boolean?>(null) }
+    val isPublishedForWindow = momentKey in publishedKeys
+    val isRitualLit = localLitOverride ?: isPublishedForWindow
     val hasActiveRitualWindow =
         remember(broadcastHooks.store?.localState, minuteOfDay) {
             isRitualWindowActiveForBanner(broadcastHooks.store, minuteOfDay)
         }
-    val currentRitualKind = ritualKindForMinute(minuteOfDay)
+    val handleDiegeticActivation: (co.fallsoft.vipi.horizon.DiegeticRitualActivation) -> Unit =
+        { act ->
+            localLitOverride = act.nextLit
+            if (act.nextLit) broadcastHooks.store?.markRitualWindowCompleted(act.momentKey)
+            else if (broadcastHooks.store?.isRitualWindowCompleted(act.momentKey) == true) {
+                broadcastHooks.store.toggleRitualWindowCompleted(act.momentKey)
+            }
+            if (act.shouldPublish) {
+                val publisher = broadcastHooks.onPublish
+                val kind =
+                    GreetingRitualKind.fromWire(act.ritualKindWire) ?: GreetingRitualKind.MORNING
+                if (publisher != null) {
+                    ritualScope.launch {
+                        publisher(
+                            BroadcastInnerContent.GreetingRitual(
+                                ritualKind = kind,
+                                sceneId = act.sceneId,
+                            )
+                        )
+                    }
+                }
+            }
+        }
 
     val peerPlaceMap =
         remember(participants) {
@@ -589,12 +879,25 @@ internal fun ParticipantChatHorizonBanner(
                     selfMirrorIdentity = selfMirrorIdentity,
                     sessionSeed = daySeed,
                     enableWrapAroundPan = true,
+                    showDiegeticRitualObject = true,
+                    diegeticRitualLit = isRitualLit,
+                    diegeticRitualPublished = isPublishedForWindow,
                 ),
             actions =
                 LivingHorizonActions(
                     onPeerOrbTapped = { peerId -> openScopedBroadcasts(peerId) },
                     onCanvasTapped = { openScopedBroadcasts(null) },
-                    onLampTapped = { ritualSheetKind = currentRitualKind },
+                    onDiegeticRitualTapped = handleDiegeticActivation,
+                    onLampTapped = {
+                        handleDiegeticActivation(
+                            co.fallsoft.vipi.horizon.HorizonDiegeticRitualPolicy.toggleActivation(
+                                currentlyLit = isRitualLit,
+                                alreadyPublishedForWindow = isPublishedForWindow,
+                                localDateIso = todayIso,
+                                localMinuteOfDay = minuteOfDay,
+                            )
+                        )
+                    },
                     onToggleHorizonStage = { openScopedBroadcasts(null) },
                 ),
         )
@@ -618,25 +921,6 @@ internal fun ParticipantChatHorizonBanner(
             focusedPeerId = focusedPeerId,
             broadcastHooks = broadcastHooks,
             onDismiss = { expandedBroadcastsOpen = false },
-        )
-    }
-
-    ritualSheetKind?.let { kind ->
-        DailyRitualModalSheet(
-            ritualKind = kind,
-            onSendRitual = { chosenKind, sceneId, note ->
-                val publisher = broadcastHooks.onPublish ?: return@DailyRitualModalSheet
-                ritualScope.launch {
-                    publisher(
-                        BroadcastInnerContent.GreetingRitual(
-                            ritualKind = chosenKind,
-                            sceneId = sceneId,
-                            note = note,
-                        )
-                    )
-                }
-            },
-            onDismiss = { ritualSheetKind = null },
         )
     }
 }
@@ -714,6 +998,7 @@ private fun ParticipantScopedBroadcastsDialog(
                         syncErrorCode = broadcastsStore?.lastSyncError,
                         playingVoiceBroadcastId = broadcastHooks.playingVoiceBroadcastId,
                         voiceRecorderHooks = broadcastHooks.voiceRecorderHooks,
+                        completedRitualKeys = broadcastsStore?.completedRitualWindowKeys.orEmpty(),
                     ),
                 actions =
                     Floor1BroadcastsActions(
@@ -724,6 +1009,13 @@ private fun ParticipantScopedBroadcastsDialog(
                             broadcastHooks.onToggleVoicePlayback(cardId, scopedDeck)
                         },
                         onSendPrivateDmReply = broadcastHooks.onSendPrivateDmReply,
+                        onSetRitualWindowLit = { momentKey, lit ->
+                            val store = broadcastsStore ?: return@Floor1BroadcastsActions
+                            if (lit) store.markRitualWindowCompleted(momentKey)
+                            else if (store.isRitualWindowCompleted(momentKey)) {
+                                store.toggleRitualWindowCompleted(momentKey)
+                            }
+                        },
                         onPublishStatusNote = { rawText, emoji ->
                             val store = broadcastsStore ?: return@Floor1BroadcastsActions
                             val clean = store.sanitizeStatusDraft(rawText).first

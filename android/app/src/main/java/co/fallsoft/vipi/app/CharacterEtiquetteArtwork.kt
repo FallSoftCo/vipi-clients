@@ -29,10 +29,10 @@ import kotlin.math.roundToInt
 
 /** The 4 story beats of the Character-Illustrated Etiquette & Rhythm Wizard. */
 internal enum class EtiquetteStoryBeat(val index: Int, val label: String, val headline: String) {
-    SUN_AND_MOON(0, "Rhythm", "Your Sun & Moon Rhythm"),
-    QUIET_HOLDS(1, "Quiet Holds", "Gentle Quiet Holds"),
-    WHO_CAN_KNOCK(2, "Knocks", "Who Can Knock Gently"),
-    HORIZON_PREVIEW(3, "Preview", "Your Living Horizon Preview");
+    SUN_AND_MOON(0, "Schedule", "Daily Schedule"),
+    QUIET_HOLDS(1, "Quiet hours", "Quiet Hours"),
+    WHO_CAN_KNOCK(2, "Urgent calls", "Who Can Reach You"),
+    HORIZON_PREVIEW(3, "Preview", "Preview");
 
     fun next(): EtiquetteStoryBeat = entries.getOrNull(index + 1) ?: this
 

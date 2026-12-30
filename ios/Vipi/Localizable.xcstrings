@@ -25853,88 +25853,6 @@
         }
       }
     },
-    "Capability Atlas": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "أطلس القدرات"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Funktionsatlas"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Atlas de funciones"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Atlas des capacités"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Atlante delle funzioni"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "機能アトラス"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "기능 아틀라스"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Atlas de funcionalidades"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Atlas de recursos"
-          }
-        },
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Atlas de funcionalidades"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Atlasi ya Uwezo"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "功能图谱"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "功能圖譜"
-          }
-        }
-      }
-    },
     "Caption": {
       "localizations": {
         "ar": {
@@ -27841,94 +27759,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "與聊天機器人\n聊天。"
-          }
-        }
-      }
-    },
-    "Chat with @rjuniyer (developer)": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "دردش مع ⁦@rjuniyer⁩ (المطوّر)"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mit @rjuniyer (Entwickler) chatten"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chat with @rjuniyer (developer)"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chatea con @rjuniyer (desarrollador)"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Discuter avec @rjuniyer (développeur)"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chatta con @rjuniyer (sviluppatore)"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "@rjuniyer（開発者）とチャット"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "@rjuniyer(개발자)와 채팅하기"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Conversar com @rjuniyer (desenvolvedor)"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Conversar com @rjuniyer (desenvolvedor)"
-          }
-        },
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Conversar com @rjuniyer (programador)"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Piga gumzo na @rjuniyer (msanidi)"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "与 @rjuniyer（开发者）聊天"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "與 @rjuniyer（開發者）聊天"
           }
         }
       }
@@ -62782,88 +62612,6 @@
         }
       }
     },
-    "Got it": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "حسناً"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Verstanden"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Entendido"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Compris"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ho capito"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "了解"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "확인"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Entendi"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Entendi"
-          }
-        },
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Entendido"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nimeelewa"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "知道了"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "知道了"
-          }
-        }
-      }
-    },
     "Grammar": {
       "localizations": {
         "ar": {
@@ -66130,88 +65878,6 @@
         }
       }
     },
-    "Hide captions": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "إخفاء التفريغ النصي"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Untertitel ausblenden"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ocultar subtítulos"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Masquer la transcription"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nascondi sottotitoli"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "文字起こしを隠す"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "자막 숨기기"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ocultar legendas"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ocultar legendas"
-          }
-        },
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ocultar legendas"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ficha manukuu"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "隐藏字幕"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "隱藏字幕"
-          }
-        }
-      }
-    },
     "Hide details": {
       "localizations": {
         "ar": {
@@ -67128,88 +66794,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "按住任何位置查看你的語言"
-          }
-        }
-      }
-    },
-    "Hold card to reveal meaning": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "اضغط مطوّلاً على البطاقة لإظهار المعنى"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Karte halten, um Bedeutung zu zeigen"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mantén pulsada la tarjeta para ver el significado"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Maintenir la carte pour voir le sens"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tieni premuta la scheda per il significato"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "カードを長押しで意味を表示"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "카드를 길게 눌러 의미 보기"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Segure o cartão para ver o significado"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Segure o cartão para ver o significado"
-          }
-        },
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mantenha o cartão premido para revelar o significado"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shikilia kadi kuona maana"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "长按卡片查看原意"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "按住卡片顯示意思"
           }
         }
       }
@@ -81490,170 +81074,6 @@
         }
       }
     },
-    "Living Horizon, %lld friends around": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "الأفق الحي، %lld من الأصدقاء بالجوار"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lebendiger Horizont, %lld Freunde in der Nähe"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Horizonte vivo, %lld amigos cerca"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Horizon vivant, %lld amis présents"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Orizzonte vivo, %lld amici presenti"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "リビングホライゾン、%lld人の友だちが滞在中"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "살아있는 수평선, 주변 친구 %lld명"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Horizonte vivo, %lld amigos por perto"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Horizonte vivo, %lld amigos por perto"
-          }
-        },
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Horizonte vivo, %lld amigos por perto"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Upeo Hai, marafiki %lld wapo"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "动态天际线，%lld 位好友在线"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "動態天際線，%lld 位好友在線"
-          }
-        }
-      }
-    },
-    "Living Horizon, quiet sky": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "الأفق الحي، سماء هادئة"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lebendiger Horizont, ruhiger Himmel"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Horizonte vivo, cielo tranquilo"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Horizon vivant, ciel paisible"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Orizzonte vivo, cielo sereno"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "リビングホライゾン、静かな空"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "살아있는 수평선, 고요한 하늘"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Horizonte vivo, céu calmo"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Horizonte vivo, céu calmo"
-          }
-        },
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Horizonte vivo, céu calmo"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Upeo Hai, anga tulivu"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "动态天际线，宁静天空"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "動態天際線，寧靜天空"
-          }
-        }
-      }
-    },
     "Loading audio credits…": {
       "localizations": {
         "ar": {
@@ -85818,88 +85238,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "訊息動作"
-          }
-        }
-      }
-    },
-    "Message gestures": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "إيماءات الرسائل"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nachrichtengesten"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gestos de mensajes"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gestes sur les messages"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gesti dei messaggi"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "メッセージのジェスチャー"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "메시지 제스처"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gestos de mensagem"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gestos de mensagem"
-          }
-        },
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gestos de mensagens"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ishara za ujumbe"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "消息手势"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "訊息手勢"
           }
         }
       }
@@ -100778,88 +100116,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "開啟並認領項目"
-          }
-        }
-      }
-    },
-    "Open Capability Atlas": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "فتح أطلس القدرات"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Funktionsatlas öffnen"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abrir Atlas de funciones"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ouvrir l’Atlas des capacités"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apri Atlante delle funzioni"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "機能アトラスを開く"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "기능 아틀라스 열기"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abrir Atlas de funcionalidades"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abrir Atlas de recursos"
-          }
-        },
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abrir Atlas de funcionalidades"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fungua Atlasi ya Uwezo"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "打开功能图谱"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "打開功能圖譜"
           }
         }
       }
@@ -127748,340 +127004,6 @@
         }
       }
     },
-    "Save your account before subscribing.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "احفظ حسابك قبل الاشتراك."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sichere dein Konto, bevor du ein Abonnement abschließt."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Save your account before subscribing."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Guarda tu cuenta antes de suscribirte."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enregistrez votre compte avant de vous abonner."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Salva il tuo account prima di abbonarti."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "サブスクリプションに登録する前にアカウントを保存してください。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "구독하기 전에 계정을 저장해 주세요."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Salve sua conta antes de assinar."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Salve sua conta antes de assinar."
-          }
-        },
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Guarde a sua conta antes de subscrever."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hifadhi akaunti yako kabla ya kujisajili."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "订阅前请先保存你的账户。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "訂閱前請先儲存你的帳號。"
-          }
-        }
-      }
-    },
-    "Save your account to keep using this feature.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "احفظ حسابك لمواصلة استخدام هذه الميزة."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Speichere dein Konto, um diese Funktion weiter zu nutzen."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Guarda tu cuenta para seguir usando esta función."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enregistrez votre compte pour continuer à utiliser cette fonctionnalité."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Salva il tuo account per continuare a usare questa funzione."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "この機能を使い続けるにはアカウントを保存してください。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "이 기능을 계속 사용하려면 계정을 저장하세요."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Salve sua conta para continuar usando este recurso."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Salve sua conta para continuar usando este recurso."
-          }
-        },
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Guarde a sua conta para continuar a utilizar esta funcionalidade."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hifadhi akaunti yako ili kuendelea kutumia kipengele hiki."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "保存你的账号以继续使用此功能。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "儲存你的帳號以繼續使用此功能。"
-          }
-        }
-      }
-    },
-    "Save your account to make voice calls.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "احفظ حسابك لإجراء مكالمات صوتية."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Speichere dein Konto, um Sprachanrufe zu tätigen."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Guarda tu cuenta para hacer llamadas de voz."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enregistrez votre compte pour passer des appels vocaux."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Salva il tuo account per effettuare chiamate vocali."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "音声通話をするにはアカウントを保存してください。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "음성 통화를 하려면 계정을 저장하세요."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Salve sua conta para fazer chamadas de voz."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Salve sua conta para fazer chamadas de voz."
-          }
-        },
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Guarde a sua conta para fazer chamadas de voz."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hifadhi akaunti yako ili kupiga simu za sauti."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "保存你的账号即可发起语音通话。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "儲存你的帳號即可撥打語音通話。"
-          }
-        }
-      }
-    },
-    "Save your account to share files or media.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "احفظ حسابك لمشاركة الملفات أو الوسائط."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Speichere dein Konto, um Dateien oder Medien zu teilen."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Guarda tu cuenta para compartir archivos o multimedia."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enregistrez votre compte pour partager des fichiers ou médias."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Salva il tuo account per condividere file o contenuti multimediali."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ファイルやメディアを共有するにはアカウントを保存してください。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "파일이나 미디어를 공유하려면 계정을 저장하세요."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Guarda a tua conta para partilhar ficheiros ou multimédia."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Salve sua conta para compartilhar arquivos ou mídia."
-          }
-        },
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Guarda a tua conta para partilhar ficheiros ou multimédia."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hifadhi akaunti yako ili kushiriki faili au midia."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "保存账号后即可分享文件或媒体。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "儲存帳號後即可分享檔案或媒體。"
-          }
-        }
-      }
-    },
     "Save your friend chat history in an encrypted file, wherever you choose to keep it.": {
       "localizations": {
         "ar": {
@@ -148401,170 +147323,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "體驗聊天目前無法使用，請稍後再試。"
-          }
-        }
-      }
-    },
-    "Starter chats can message only the person who invited you or @rjuniyer.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "يمكن للمحادثات التجريبية مراسلة الشخص الذي دعاك أو @rjuniyer فقط."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Einstiegschats können nur der Person schreiben, die dich eingeladen hat, oder @rjuniyer."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Los chats de prueba solo permiten escribir a quien te invitó o a @rjuniyer."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les discussions de découverte permettent uniquement d’écrire à la personne qui vous a invité ou à @rjuniyer."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le chat di prova permettono di scrivere solo a chi ti ha invitato o a @rjuniyer."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "お試しチャットでは招待してくれた相手または @rjuniyer にのみメッセージを送れます。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "체험 채팅에서는 초대한 사람 또는 @rjuniyer에게만 메시지를 보낼 수 있습니다."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "As conversas iniciais só permitem enviar mensagens para quem convidou você ou para @rjuniyer."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "As conversas iniciais só permitem enviar mensagens para quem convidou você ou para @rjuniyer."
-          }
-        },
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "As conversas iniciais só permitem enviar mensagens para quem o convidou ou para @rjuniyer."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gumzo za majaribio zinaweza kumtumia ujumbe mtu aliyekualika au @rjuniyer pekee."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "体验聊天仅支持向邀请你的人或 @rjuniyer 发送消息。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "體驗聊天僅支援傳送訊息給邀請你的人或 @rjuniyer。"
-          }
-        }
-      }
-    },
-    "Starter chats support text messages only. Save your account to send photos, videos, or voice notes.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تدعم المحادثات التجريبية الرسائل النصية فقط. احفظ حسابك لإرسال الصور أو الفيديو أو الرسائل الصوتية."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Einstiegschats unterstützen nur Textnachrichten. Speichere dein Konto, um Fotos, Videos oder Sprachnachrichten zu senden."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Los chats de prueba solo admiten mensajes de texto. Guarda tu cuenta para enviar fotos, vídeos o notas de voz."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les discussions de découverte acceptent uniquement le texte. Enregistrez votre compte pour envoyer des photos, vidéos ou messages vocaux."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le chat di prova supportano solo messaggi di testo. Salva il tuo account per inviare foto, video o note vocali."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "お試しチャットはテキストメッセージのみ対応しています。写真・動画・音声メッセージを送るにはアカウントを保存してください。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "체험 채팅은 텍스트 메시지만 지원합니다. 사진, 동영상 또는 음성 메시지를 보내려면 계정을 저장하세요."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "As conversas iniciais aceitam apenas mensagens de texto. Salve sua conta para enviar fotos, vídeos ou áudios."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "As conversas iniciais aceitam apenas mensagens de texto. Salve sua conta para enviar fotos, vídeos ou áudios."
-          }
-        },
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "As conversas iniciais suportam apenas mensagens de texto. Guarde a sua conta para enviar fotos, vídeos ou mensagens de voz."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gumzo za majaribio zinaauni ujumbe wa maandishi pekee. Hifadhi akaunti yako ili kutuma picha, video, au ujumbe wa sauti."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "体验聊天仅支持文字消息。保存你的账号即可发送照片、视频或语音消息。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "體驗聊天僅支援文字訊息。儲存你的帳號即可傳送相片、影片或語音訊息。"
           }
         }
       }
@@ -175194,94 +173952,6 @@
         }
       }
     },
-    "Unblock @rjuniyer in Settings to start a chat.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ألغِ حظر ⁦@rjuniyer⁩ في الإعدادات لبدء محادثة."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Heb die Blockierung von @rjuniyer in den Einstellungen auf, um einen Chat zu starten."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unblock @rjuniyer in Settings to start a chat."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Desbloquea a @rjuniyer en Ajustes para iniciar un chat."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Débloquez @rjuniyer dans les Réglages pour démarrer une discussion."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sblocca @rjuniyer nelle Impostazioni per avviare una chat."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "チャットを始めるには、設定で @rjuniyer のブロックを解除してください。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "채팅을 시작하려면 설정에서 @rjuniyer 차단을 해제하세요."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Desbloqueie @rjuniyer nos Ajustes para iniciar uma conversa."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Desbloqueie @rjuniyer nos Ajustes para iniciar uma conversa."
-          }
-        },
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Desbloqueie @rjuniyer nas Definições para iniciar uma conversa."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ondoa kizuizi kwa @rjuniyer kwenye Mipangilio ili kuanza gumzo."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "请在设置中取消屏蔽 @rjuniyer 后再开始聊天。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "請在設定中解除封鎖 @rjuniyer 後再開始聊天。"
-          }
-        }
-      }
-    },
     "Unblock this person to send a new message.": {
       "localizations": {
         "ar": {
@@ -189280,94 +187950,6 @@
         }
       }
     },
-    "You appear to be offline. Check your connection and try again to reach @rjuniyer.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "يبدو أنك غير متصل بالإنترنت. تحقّق من اتصالك وحاول مرة أخرى للتواصل مع ⁦@rjuniyer⁩."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Du scheinst offline zu sein. Prüfe deine Verbindung und versuche erneut, @rjuniyer zu erreichen."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You appear to be offline. Check your connection and try again to reach @rjuniyer."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Parece que no tienes conexión. Comprueba tu red e inténtalo de nuevo para contactar con @rjuniyer."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vous semblez hors ligne. Vérifiez votre connexion et réessayez pour contacter @rjuniyer."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sembri offline. Controlla la connessione e riprova per contattare @rjuniyer."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "オフラインのようです。接続を確認して、もう一度 @rjuniyer に連絡してみてください。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "오프라인 상태인 것 같습니다. 연결을 확인한 뒤 다시 시도해 @rjuniyer 에게 연락해 보세요."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Você parece estar offline. Verifique sua conexão e tente novamente para falar com @rjuniyer."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Você parece estar offline. Verifique sua conexão e tente novamente para falar com @rjuniyer."
-          }
-        },
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Parece estar offline. Verifique a ligação e tente novamente para contactar @rjuniyer."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inaonekana huna mtandao. Angalia muunganisho wako kisha ujaribu tena kumfikia @rjuniyer."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "你似乎处于离线状态。请检查网络后重试联系 @rjuniyer。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "你似乎處於離線狀態。請檢查網路後重試聯絡 @rjuniyer。"
-          }
-        }
-      }
-    },
     "You blocked this person.": {
       "localizations": {
         "ar": {
@@ -190883,88 +189465,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "您的 Fallsoft 登入帳號與其他 Fallsoft 應用程式中的帳號都會保留。"
-          }
-        }
-      }
-    },
-    "Your Feel": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "طابعك"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dein Stilgefühl"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tu ambiente"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Votre ambiance"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La tua atmosfera"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "紙と空の心地よさ"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "나만의 분위기"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sua atmosfera"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sua atmosfera"
-          }
-        },
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O seu ambiente"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mandhari yako"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "你的质感与氛围"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "你的質感與氛圍"
           }
         }
       }
@@ -197934,88 +196434,6 @@
         }
       }
     },
-    "You’ve reached your starter message limit. Save your account to keep chatting.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "لقد وصلت إلى حد رسائل التجربة. احفظ حسابك لمواصلة المحادثة."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Du hast dein Limit für Einstiegsnachrichten erreicht. Speichere dein Konto, um weiterzuschreiben."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Has alcanzado el límite de mensajes de prueba. Guarda tu cuenta para seguir conversando."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vous avez atteint la limite de messages de découverte. Enregistrez votre compte pour continuer."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hai raggiunto il limite di messaggi di prova. Salva il tuo account per continuare a scrivere."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "お試しメッセージの上限に達しました。会話を続けるにはアカウントを保存してください。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "체험 메시지 한도에 도달했습니다. 대화를 계속하려면 계정을 저장하세요."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Você atingiu o limite de mensagens iniciais. Salve sua conta para continuar conversando."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Você atingiu o limite de mensagens iniciais. Salve sua conta para continuar conversando."
-          }
-        },
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Atingiu o limite de mensagens iniciais. Guarde a sua conta para continuar a conversar."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Umefikia kikomo cha ujumbe wa majaribio. Hifadhi akaunti yako ili kuendelea kuzungumza."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已达到体验消息上限。保存你的账号即可继续聊天。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已達到體驗訊息上限。儲存你的帳號即可繼續聊天。"
-          }
-        }
-      }
-    },
     "You’ve used this month’s Bot mini replies. Your allowance refreshes next month.": {
       "localizations": {
         "ar": {
@@ -201971,6 +200389,668 @@
           "stringUnit": {
             "state": "translated",
             "value": "打給我"
+          }
+        }
+      }
+    },
+    "Create your account before subscribing.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "احفظ حسابك قبل الاشتراك."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sichere dein Konto, bevor du ein Abonnement abschließt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create your account before subscribing."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guarda tu cuenta antes de suscribirte."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrez votre compte avant de vous abonner."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salva il tuo account prima di abbonarti."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サブスクリプションに登録する前にアカウントを保存してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "구독하기 전에 계정을 저장해 주세요."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salve sua conta antes de assinar."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salve sua conta antes de assinar."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guarde a sua conta antes de subscrever."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hifadhi akaunti yako kabla ya kujisajili."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "订阅前请先保存你的账户。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "訂閱前請先儲存你的帳號。"
+          }
+        }
+      }
+    },
+    "Create your account to keep using this feature.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "احفظ حسابك لمواصلة استخدام هذه الميزة."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speichere dein Konto, um diese Funktion weiter zu nutzen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guarda tu cuenta para seguir usando esta función."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrez votre compte pour continuer à utiliser cette fonctionnalité."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salva il tuo account per continuare a usare questa funzione."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この機能を使い続けるにはアカウントを保存してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 기능을 계속 사용하려면 계정을 저장하세요."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salve sua conta para continuar usando este recurso."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salve sua conta para continuar usando este recurso."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guarde a sua conta para continuar a utilizar esta funcionalidade."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hifadhi akaunti yako ili kuendelea kutumia kipengele hiki."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存你的账号以继续使用此功能。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "儲存你的帳號以繼續使用此功能。"
+          }
+        }
+      }
+    },
+    "Create your account to make voice calls.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "احفظ حسابك لإجراء مكالمات صوتية."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speichere dein Konto, um Sprachanrufe zu tätigen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guarda tu cuenta para hacer llamadas de voz."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrez votre compte pour passer des appels vocaux."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salva il tuo account per effettuare chiamate vocali."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音声通話をするにはアカウントを保存してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "음성 통화를 하려면 계정을 저장하세요."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salve sua conta para fazer chamadas de voz."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salve sua conta para fazer chamadas de voz."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guarde a sua conta para fazer chamadas de voz."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hifadhi akaunti yako ili kupiga simu za sauti."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存你的账号即可发起语音通话。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "儲存你的帳號即可撥打語音通話。"
+          }
+        }
+      }
+    },
+    "Create your account to share files or media.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "احفظ حسابك لمشاركة الملفات أو الوسائط."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speichere dein Konto, um Dateien oder Medien zu teilen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guarda tu cuenta para compartir archivos o multimedia."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrez votre compte pour partager des fichiers ou médias."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salva il tuo account per condividere file o contenuti multimediali."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルやメディアを共有するにはアカウントを保存してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "파일이나 미디어를 공유하려면 계정을 저장하세요."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guarda a tua conta para partilhar ficheiros ou multimédia."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salve sua conta para compartilhar arquivos ou mídia."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guarda a tua conta para partilhar ficheiros ou multimédia."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hifadhi akaunti yako ili kushiriki faili au midia."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存账号后即可分享文件或媒体。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "儲存帳號後即可分享檔案或媒體。"
+          }
+        }
+      }
+    },
+    "Horizon, %lld friends around": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الأفق الحي، %lld من الأصدقاء بالجوار"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lebendiger Horizont, %lld Freunde in der Nähe"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horizonte vivo, %lld amigos cerca"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horizon vivant, %lld amis présents"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orizzonte vivo, %lld amici presenti"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リビングホライゾン、%lld人の友だちが滞在中"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "살아있는 수평선, 주변 친구 %lld명"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horizonte vivo, %lld amigos por perto"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horizonte vivo, %lld amigos por perto"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horizonte vivo, %lld amigos por perto"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upeo Hai, marafiki %lld wapo"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "动态天际线，%lld 位好友在线"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "動態天際線，%lld 位好友在線"
+          }
+        }
+      }
+    },
+    "Horizon, quiet sky": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الأفق الحي، سماء هادئة"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lebendiger Horizont, ruhiger Himmel"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horizonte vivo, cielo tranquilo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horizon vivant, ciel paisible"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orizzonte vivo, cielo sereno"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リビングホライゾン、静かな空"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "살아있는 수평선, 고요한 하늘"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horizonte vivo, céu calmo"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horizonte vivo, céu calmo"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horizonte vivo, céu calmo"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upeo Hai, anga tulivu"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "动态天际线，宁静天空"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "動態天際線，寧靜天空"
+          }
+        }
+      }
+    },
+    "Starter chats support text messages only. Create your account to send photos, videos, or voice notes.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تدعم المحادثات التجريبية الرسائل النصية فقط. احفظ حسابك لإرسال الصور أو الفيديو أو الرسائل الصوتية."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einstiegschats unterstützen nur Textnachrichten. Speichere dein Konto, um Fotos, Videos oder Sprachnachrichten zu senden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los chats de prueba solo admiten mensajes de texto. Guarda tu cuenta para enviar fotos, vídeos o notas de voz."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les discussions de découverte acceptent uniquement le texte. Enregistrez votre compte pour envoyer des photos, vidéos ou messages vocaux."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le chat di prova supportano solo messaggi di testo. Salva il tuo account per inviare foto, video o note vocali."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "お試しチャットはテキストメッセージのみ対応しています。写真・動画・音声メッセージを送るにはアカウントを保存してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "체험 채팅은 텍스트 메시지만 지원합니다. 사진, 동영상 또는 음성 메시지를 보내려면 계정을 저장하세요."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As conversas iniciais aceitam apenas mensagens de texto. Salve sua conta para enviar fotos, vídeos ou áudios."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As conversas iniciais aceitam apenas mensagens de texto. Salve sua conta para enviar fotos, vídeos ou áudios."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As conversas iniciais suportam apenas mensagens de texto. Guarde a sua conta para enviar fotos, vídeos ou mensagens de voz."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gumzo za majaribio zinaauni ujumbe wa maandishi pekee. Hifadhi akaunti yako ili kutuma picha, video, au ujumbe wa sauti."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "体验聊天仅支持文字消息。保存你的账号即可发送照片、视频或语音消息。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "體驗聊天僅支援文字訊息。儲存你的帳號即可傳送相片、影片或語音訊息。"
+          }
+        }
+      }
+    },
+    "You’ve reached your starter message limit. Create your account to keep chatting.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لقد وصلت إلى حد رسائل التجربة. احفظ حسابك لمواصلة المحادثة."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast dein Limit für Einstiegsnachrichten erreicht. Speichere dein Konto, um weiterzuschreiben."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Has alcanzado el límite de mensajes de prueba. Guarda tu cuenta para seguir conversando."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous avez atteint la limite de messages de découverte. Enregistrez votre compte pour continuer."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hai raggiunto il limite di messaggi di prova. Salva il tuo account per continuare a scrivere."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "お試しメッセージの上限に達しました。会話を続けるにはアカウントを保存してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "체험 메시지 한도에 도달했습니다. 대화를 계속하려면 계정을 저장하세요."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Você atingiu o limite de mensagens iniciais. Salve sua conta para continuar conversando."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Você atingiu o limite de mensagens iniciais. Salve sua conta para continuar conversando."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atingiu o limite de mensagens iniciais. Guarde a sua conta para continuar a conversar."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Umefikia kikomo cha ujumbe wa majaribio. Hifadhi akaunti yako ili kuendelea kuzungumza."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已达到体验消息上限。保存你的账号即可继续聊天。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已達到體驗訊息上限。儲存你的帳號即可繼續聊天。"
           }
         }
       }

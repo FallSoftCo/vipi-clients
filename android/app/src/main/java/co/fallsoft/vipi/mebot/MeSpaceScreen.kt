@@ -41,7 +41,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -60,6 +59,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
@@ -79,7 +79,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.ui.LocalVipiPalette
+import co.fallsoft.vipi.ui.StatusBarHeaderAppearanceEffect
+import co.fallsoft.vipi.ui.ThemeAndWallpaperFullScreen
 import co.fallsoft.vipi.ui.VipiHaptics
+import co.fallsoft.vipi.ui.vipiPalette
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -109,10 +112,17 @@ data class MeJournalGrammarHooks(
     val inlineContent: @Composable (entryId: String, text: String) -> Unit,
 )
 
+/** Optional composable slots injected into [MeSpaceScreen]. */
+data class MeSpaceScreenSlots(
+    val wizardContent: (@Composable () -> Unit)? = null,
+    val portraitBadgeContent: (@Composable () -> Unit)? = null,
+    val profileHeaderContent: (@Composable () -> Unit)? = null,
+)
+
 /**
  * Floor `-1` `"Me"` personal journal & braindump (modeled on Apple Journal & Insight Timer):
  * - Clean editorial serif `Me` header on left + 3 circular controls on right (`Your Look` live
- *   portrait badge slot, `Alone Time` crescent moon, and `⋯` quiet sheet).
+ *   portrait badge slot, `Alone Time` crescent moon, and `⋯` quiet full-screen overlay).
  * - Insight Timer left date-margin (`MMM` + day + vertical hairline) + open unboxed editorial prose
  *   and inline checkboxes directly on warm paper.
  * - Single floating pill composer with inline checklist toggle (`☑`) and circular send button.
@@ -124,18 +134,21 @@ fun MeSpaceScreen(
     sanctuaryActive: Boolean = false,
     callbacks: MeSpaceCallbacks = MeSpaceCallbacks(),
     modifier: Modifier = Modifier,
-    wizardContent: (@Composable () -> Unit)? = null,
-    portraitBadgeContent: (@Composable () -> Unit)? = null,
-    profileHeaderContent: (@Composable () -> Unit)? = null,
+    slots: MeSpaceScreenSlots = MeSpaceScreenSlots(),
     timelineListState: LazyListState = rememberLazyListState(),
     nestedScrollConnection: NestedScrollConnection? = null,
     topPullOffsetPxProvider: () -> Float = { 0f },
     headerModifier: Modifier = Modifier,
+    personalLabel: String = "You",
 ) {
+    val wizardContent = slots.wizardContent
+    val portraitBadgeContent = slots.portraitBadgeContent
+    val profileHeaderContent = slots.profileHeaderContent
     val colors =
         remember(store.activeTheme, sanctuaryActive) {
             store.activeTheme.resolveColors(sanctuaryDesaturated = sanctuaryActive)
         }
+    StatusBarHeaderAppearanceEffect(isDarkHeader = colors.isDark)
     val view = LocalView.current
     val density = LocalDensity.current
     val grainBrush =
@@ -167,6 +180,7 @@ fun MeSpaceScreen(
                     } else {
                         Column(modifier = Modifier.fillMaxWidth()) {
                             MeSpaceEditorialTopBar(
+                                personalLabel = personalLabel,
                                 colors = colors,
                                 portraitBadgeContent = portraitBadgeContent,
                                 onOpenYourLook = {
@@ -222,11 +236,13 @@ fun MeSpaceScreen(
         }
         val onReturn = callbacks.onReturnToChats
         if (
-            shouldShowMeReturnToChatsPill(
-                hasProfileHeader = profileHeaderContent != null,
-                hasReturnCallback = onReturn != null,
-                showingWizard = showingWizard,
-            ) && onReturn != null
+            !store.isThemePickerOpen &&
+                shouldShowMeReturnToChatsPill(
+                    hasProfileHeader = profileHeaderContent != null,
+                    hasReturnCallback = onReturn != null,
+                    showingWizard = showingWizard,
+                ) &&
+                onReturn != null
         ) {
             MeReturnToChatsPill(
                 colors = colors,
@@ -237,60 +253,89 @@ fun MeSpaceScreen(
                 modifier = Modifier.align(Alignment.TopStart).padding(start = 16.dp, top = 12.dp),
             )
         }
-    }
 
-    if (store.isThemePickerOpen) {
-        ModalBottomSheet(
-            onDismissRequest = { store.dismissThemePicker() },
-            containerColor = colors.surface,
-            contentColor = colors.ink,
-        ) {
-            MeSpaceThemePickerSheetContent(
-                activeTheme = store.activeTheme,
-                colors = colors,
-                onSelectTheme = { chosen ->
-                    VipiHaptics.selectionTick(view)
-                    store.selectTheme(chosen)
-                    store.dismissThemePicker()
-                },
+        if (store.isThemePickerOpen) {
+            val isDark = vipiPalette().canvas.luminance() < 0.5f
+            ThemeAndWallpaperFullScreen(
+                activeThemeId = store.activeTheme.themeId,
+                activeWallpaper = store.activeWallpaper,
+                dark = isDark,
+                onSelectTheme = { chosen -> store.selectThemeId(chosen) },
+                onSelectWallpaper = { chosen -> store.selectWallpaper(chosen) },
+                onBack = { store.dismissThemePicker() },
+                applyStatusBarsPadding = false,
+                modifier = Modifier.fillMaxSize(),
             )
         }
     }
 
     if (store.isDirectoryOpen) {
-        ModalBottomSheet(
-            onDismissRequest = { store.dismissDirectory() },
-            containerColor = colors.surface,
-            contentColor = colors.ink,
+        Box(
+            modifier =
+                Modifier.fillMaxSize()
+                    .background(colors.canvas.copy(alpha = 0.98f))
+                    .clickable(
+                        interactionSource =
+                            remember {
+                                androidx.compose.foundation.interaction.MutableInteractionSource()
+                            },
+                        indication = null,
+                    ) {
+                        store.dismissDirectory()
+                    }
+                    .testTag("me-directory-fullscreen-overlay")
         ) {
-            MeSpaceDirectorySheetContent(
-                colors = colors,
-                undoDepth = store.undoDepth,
-                onUndo = {
-                    VipiHaptics.selectionTick(view)
-                    store.undoLast()
-                    store.dismissDirectory()
-                },
-                onReturnToChats =
-                    callbacks.onReturnToChats?.let { jump ->
-                        {
+            Surface(
+                color = colors.canvas,
+                contentColor = colors.ink,
+                modifier = Modifier.fillMaxSize().navigationBarsPadding(),
+            ) {
+                Column(modifier = Modifier.fillMaxSize().padding(top = 12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                        horizontalArrangement = Arrangement.End,
+                    ) {
+                        androidx.compose.material3.TextButton(
+                            onClick = { store.dismissDirectory() }
+                        ) {
+                            Text(
+                                text = stringResource(R.string.inbox_select_done),
+                                color = colors.accentSwatch,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
+                    }
+                    MeSpaceDirectorySheetContent(
+                        colors = colors,
+                        undoDepth = store.undoDepth,
+                        onUndo = {
+                            VipiHaptics.selectionTick(view)
+                            store.undoLast()
+                            store.dismissDirectory()
+                        },
+                        onReturnToChats =
+                            callbacks.onReturnToChats?.let { jump ->
+                                {
+                                    VipiHaptics.selectionTick(view)
+                                    store.dismissDirectory()
+                                    jump()
+                                }
+                            },
+                        onPick = { dest ->
                             VipiHaptics.selectionTick(view)
                             store.dismissDirectory()
-                            jump()
-                        }
-                    },
-                onPick = { dest ->
-                    VipiHaptics.selectionTick(view)
-                    store.dismissDirectory()
-                    when (dest) {
-                        MeDirectoryDestination.SETUP_WIZARD -> store.openSetupWizard()
-                        MeDirectoryDestination.APP_THEMES -> store.openThemePicker()
-                        MeDirectoryDestination.MIRROR -> callbacks.onStepLeadingMirror()
-                        MeDirectoryDestination.ALONE_TIME -> callbacks.onStepTrailingAloneTime()
-                        else -> callbacks.onSelectDirectoryDestination(dest)
-                    }
-                },
-            )
+                            when (dest) {
+                                MeDirectoryDestination.SETUP_WIZARD -> store.openSetupWizard()
+                                MeDirectoryDestination.APP_THEMES -> store.openThemePicker()
+                                MeDirectoryDestination.MIRROR -> callbacks.onStepLeadingMirror()
+                                MeDirectoryDestination.ALONE_TIME ->
+                                    callbacks.onStepTrailingAloneTime()
+                                else -> callbacks.onSelectDirectoryDestination(dest)
+                            }
+                        },
+                    )
+                }
+            }
         }
     }
 }
@@ -343,6 +388,7 @@ private fun MeReturnToChatsPill(
 
 @Composable
 private fun MeSpaceEditorialTopBar(
+    personalLabel: String,
     colors: MeThemeResolvedColors,
     portraitBadgeContent: (@Composable () -> Unit)?,
     onOpenYourLook: () -> Unit,
@@ -361,7 +407,7 @@ private fun MeSpaceEditorialTopBar(
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(
-            text = stringResource(R.string.me_space_title),
+            text = resolvePersonalFloorLabel(personalLabel),
             color = colors.ink,
             fontSize = 31.sp,
             fontFamily = FontFamily.Serif,
@@ -852,7 +898,12 @@ private fun MeSpaceFloatingPillComposer(
             TextField(
                 value = draftText,
                 onValueChange = { draftText = it },
-                placeholder = { Text(placeholderText, color = colors.secondaryInk) },
+                placeholder = {
+                    co.fallsoft.vipi.ui.VipiBrandText(
+                        placeholderText,
+                        color = colors.secondaryInk,
+                    )
+                },
                 modifier = Modifier.weight(1f),
                 colors =
                     TextFieldDefaults.colors(

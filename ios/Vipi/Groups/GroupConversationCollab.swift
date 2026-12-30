@@ -79,70 +79,21 @@ extension GroupConversationView {
 
     @ViewBuilder var groupTopBannerStack: some View {
         let decisionPinActive = hasVisibleGroupDecisionPin
-        let unbootstrapped = isGroupUnbootstrapped
         VStack(spacing: 4) {
-            if unbootstrapped {
-                VStack(alignment: .leading, spacing: 8) {
-                    if groups.v2.isBootstrapPending(groupID: groupID) {
-                        HStack(spacing: 8) {
-                            ProgressView().controlSize(.small)
-                            Text("Syncing encryption…")
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(VipiDesign.ink)
-                        }
-                    }
-                    Text(
-                        "Group encryption confirmation is still pending on this device. Ask a group admin to tap Resync encryption for you, or open Group info to leave."
-                    )
-                    .font(.subheadline)
-                    .foregroundStyle(VipiDesign.ink)
-                    Button("Open Group info") { ui.showInfo = true }
-                        .font(.subheadline.weight(.semibold))
-                }
-                .padding()
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(VipiDesign.surface)
-                .vipiBannerTransition()
-            } else if let notice = groups.notice {
-                VStack(alignment: .leading, spacing: 10) {
-                    Text(notice).font(.body)
-                    Button("Refresh group") { Task { await groups.refresh() } }
-                }
-                .padding()
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(VipiDesign.surface)
-                .vipiBannerTransition()
-            } else {
-                LanguageSwitchDownloadHost(coordinator: ui.downloadCoordinator)
-                    .padding(.horizontal, 18)
-                DeepImmersionTooltipBanner(
-                    mode: state.immersionMode,
-                    onSwitchToShallow: {
-                        state.immersionMode = .incremental
-                    },
-                    onDismissed: {
-                        state.gestureCoach.markDeepImmersionTooltipDismissed()
-                    }
+            // Keep silent download task host mounted; encryption resync & group notices surface
+            // only as compact floating trailing FABs when manual action is genuinely required.
+            LanguageSwitchDownloadHost(coordinator: ui.downloadCoordinator)
+            if let toast = ui.qolToast {
+                ConversationQoLToastBanner(
+                    message: toast.message,
+                    showOpenSettings: toast.showOpenSettings,
+                    onDismiss: { ui.qolToast = nil }
                 )
-                .padding(.horizontal, 18)
-                .padding(.top, 8)
-                .padding(.bottom, 10)
-                if let toast = ui.qolToast {
-                    ConversationQoLToastBanner(
-                        message: toast.message,
-                        showOpenSettings: toast.showOpenSettings,
-                        onDismiss: { ui.qolToast = nil }
-                    )
-                    .vipiBannerTransition()
-                } else if decisionPinActive {
-                    groupDecisionPinStrip
-                } else {
-                    ConversationNeuralVoiceBanner(target: languageSelection.target, speech: ui.speech)
-                        .padding(.horizontal, 18)
-                }
+                .vipiBannerTransition()
+            } else if decisionPinActive {
+                groupDecisionPinStrip
             }
         }
-        .vipiBannerAnimation(isPresented: groups.notice != nil, value: groups.notice)
         .frame(maxWidth: .infinity)
         .fixedSize(horizontal: false, vertical: true)
         .layoutPriority(1)

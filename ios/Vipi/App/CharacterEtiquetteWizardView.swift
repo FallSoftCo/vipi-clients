@@ -1,8 +1,7 @@
 import SwiftUI
 import VipiCore
 
-/// 4-beat tactile, character-illustrated story wizard for Vipi etiquette, quiet hours,
-/// friend hints, and Living Horizon rhythm sync.
+/// Full-screen thumb-zone routine & quiet-hours wizard with large character-illustrated visuals.
 struct CharacterEtiquetteWizardView: View {
     let chat: ChatSession
     var onFinished: (() -> Void)? = nil
@@ -20,26 +19,30 @@ struct CharacterEtiquetteWizardView: View {
     @State private var initialServerQuietWindowEnabled = false
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                stepIndicatorBar
-                quickPauseStrip
-                storyStageCard
-                beatControls
-                if saveError {
-                    Text("Couldn’t save your rhythm. Try again.")
-                        .font(.footnote.weight(.medium))
-                        .foregroundStyle(VipiDesign.destructiveText)
-                        .padding(.horizontal, 4)
+        GeometryReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    stepIndicatorBar
+                    storyStageCard
+                    Spacer(minLength: 0)
+                    quickPauseStrip
+                    beatControls
+                    if saveError {
+                        Text("Couldn’t save your rhythm. Try again.")
+                            .font(.footnote.weight(.medium))
+                            .foregroundStyle(VipiDesign.destructiveText)
+                            .padding(.horizontal, 4)
+                    }
+                    navigationFooter
                 }
-                navigationFooter
+                .padding(.horizontal, 18)
+                .padding(.top, 10)
+                .padding(.bottom, 24)
+                .frame(minHeight: proxy.size.height, alignment: .top)
             }
-            .padding(.horizontal, 18)
-            .padding(.top, 12)
-            .padding(.bottom, 28)
         }
         .background(VipiPalette.color(.canvas).ignoresSafeArea())
-        .navigationTitle("Etiquette Story")
+        .navigationTitle("Set your routine")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear(perform: loadInitialState)
     }
@@ -161,8 +164,7 @@ struct CharacterEtiquetteWizardView: View {
             sleep: draft.sleepStartMinute,
             beat: currentBeat
         )
-        let selfIdentity =
-            MirrorLocalVault.shared.state.activeIdentity ?? MirrorLocalVault.shared.loadOrDefaultIdentity()
+        let selfIdentity = MirrorLocalVault.shared.currentOrRandomIdentity()
         return VStack(alignment: .leading, spacing: 0) {
             ZStack(alignment: .topTrailing) {
                 CharacterEtiquetteArtworkCanvas(
@@ -178,7 +180,7 @@ struct CharacterEtiquetteWizardView: View {
                     knockPulse: knockPulse,
                     reduceMotion: reduceMotion
                 )
-                .frame(height: 204)
+                .frame(height: 256)
                 .clipped()
 
                 Text(
@@ -484,7 +486,7 @@ struct CharacterEtiquetteWizardView: View {
                 HStack(spacing: 8) {
                     Image(systemName: "checkmark.circle.fill")
                         .foregroundStyle(VipiPalette.color(.action))
-                    Text("Saved to your routine and Living Horizon.")
+                    Text("Saved to your routine and Horizon.")
                         .font(.footnote.weight(.semibold))
                         .foregroundStyle(VipiPalette.color(.ink))
                 }

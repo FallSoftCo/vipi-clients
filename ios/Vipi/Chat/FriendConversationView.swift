@@ -8,6 +8,7 @@ struct FriendConversationView: View {
     @Environment(\.scenePhase) var scenePhase
     @Environment(\.dynamicTypeSize) var typeSize
     @Environment(\.accessibilityReduceMotion) var reduceMotion
+    @Environment(\.vipiThemeId) var themeId
     @State private var uiStorage: FriendConversationUIState
     var ui: FriendConversationUIState { uiStorage }
     let chat: ChatSession
@@ -144,9 +145,7 @@ struct FriendConversationView: View {
         }
     }
     var messageNotice: String? {
-        // When unblocked, local composer `error` already renders once above the composer;
-        // only include it in the top pill when the composer footer is hidden (`blocked`).
-        let notices = [chat.notice(for: peer), blocked ? ui.error : nil].compactMap { $0 }.filter { !$0.isEmpty }
+        let notices = [chat.notice(for: peer), ui.error].compactMap { $0 }.filter { !$0.isEmpty }
         var distinct: [String] = []
         for notice in notices where !distinct.contains(notice) { distinct.append(notice) }
         return distinct.isEmpty ? nil : distinct.joined(separator: "\n\n")
@@ -187,6 +186,15 @@ struct FriendConversationView: View {
     private var directChatTopChrome: some View {
         let inputs = resolveDirectHorizonInputs(
             chat: chat, peer: peer, isMessageRequest: isMessageRequest, blocked: blocked)
+        let quietCue = resolveDirectPeerQuietCue(
+            chat: chat, peer: peer, isMessageRequest: isMessageRequest, blocked: blocked)
+        let activeCallController = chat.voiceCalls
+        let activeCallInChat: ActiveVoiceCall? = {
+            guard let controller = activeCallController,
+                InChatCallPolicy.isCallActiveInChat(controller: controller, peer: peer)
+            else { return nil }
+            return controller.activeCall
+        }()
         ParticipantChatHorizonHeaderView(
             selfUserId: inputs.selfUserId,
             selfDisplayName: inputs.selfDisplayName,
@@ -194,6 +202,24 @@ struct FriendConversationView: View {
             selfActiveBuildingId: inputs.selfActiveBuildingId,
             selfMirrorIdentity: inputs.selfMirrorIdentity,
             participants: inputs.participants,
+            inCall: activeCallInChat != nil,
+            peerQuietCue: quietCue,
+            onTapPeerQuietBadge: (!isMessageRequest && !blocked && !chat.isGuestAccount)
+                ? {
+                    ui.composing = false
+                    ui.showEtiquetteSheet = true
+                } : nil,
+            collapseSignal: ui.horizonCollapseSignal,
+            topSafeAreaInset: ui.topSafeAreaInset,
+            callOverlay: (activeCallController != nil && activeCallInChat != nil)
+                ? AnyView(
+                    InChatCallHorizonOverlay(
+                        controller: activeCallController!,
+                        call: activeCallInChat!,
+                        reduceMotion: reduceMotion,
+                        onVerifySAS: { ui.showSecurityNumber = true }
+                    )
+                ) : nil,
             onPublishBroadcast: { content, store in
                 await CircleBroadcastPublisher.publish(
                     content: content, chat: chat, store: store,
@@ -253,20 +279,37 @@ struct FriendConversationView: View {
         }
     }
     private var presentedConversation: some View {
-        VStack(spacing: 0) {
-            directChatTopChrome
-            VoiceNoteMiniPlayerBar(controller: ui.voiceNotePlayback) { id in
-                if let match = ui.messages.first(where: { $0.id == id }) {
-                    jumpToMessage(id: match.id, timestampMs: match.createdAt, source: .mediaDrawer)
+        ZStack {
+            Color.clear
+                .onGeometryChange(for: CGFloat.self) {
+                    $0.safeAreaInsets.top
+                } action: { inset in
+                    if ui.topSafeAreaInset == nil || abs((ui.topSafeAreaInset ?? 0) - inset) > 0.5 {
+                        ui.topSafeAreaInset = inset
+                    }
                 }
+                .accessibilityHidden(true)
+            VStack(spacing: 0) {
+                directChatTopChrome
+                    .zIndex(2)
+                VoiceNoteMiniPlayerBar(controller: ui.voiceNotePlayback) { id in
+                    if let match = ui.messages.first(where: { $0.id == id }) {
+                        jumpToMessage(id: match.id, timestampMs: match.createdAt, source: .mediaDrawer)
+                    }
+                }
+                .zIndex(2)
+                directMainContent
+                    .clipped()
+                    .zIndex(0)
             }
-            directMainContent
-                .clipped()
+            .ignoresSafeArea(edges: .top)
         }
-        .ignoresSafeArea(edges: .top)
         .environment(ui.voiceNotePlayback)
         .background {
-            ConversationWaterScene(mode: state.immersionMode, motionEnabled: state.animateConversationBackground)
+            ConversationWallpaperBackdropView(
+                mode: state.immersionMode,
+                motionEnabled: state.animateConversationBackground
+            )
         }
         .background { if !usesAppTranslationServices { ConversationTranslationTask(immersion: ui.immersion) } }
         .background { ChatReadingGestureSurface(reading: state.chatReading) }
@@ -283,18 +326,33 @@ struct FriendConversationView: View {
                 selected: Bindable(ui).selectedActions, registry: ui.overlayRegistry, reading: state.chatReading,
                 onOverlayOpened: recordReactionOverlayOpen)
         }
+        .onPreferenceChange(ImmersionToggleFramePreferenceKey.self) { frame in
+            if ui.immersionToggleFrame != frame { ui.immersionToggleFrame = frame }
+        }
+        .overlay {
+            DeepImmersionHeaderTooltipHost(
+                tracker: ui.deepStuckTracker,
+                mode: state.immersionMode,
+                blocked: blocked,
+                isMessageRequest: isMessageRequest,
+                hasVisibleForeignMessage: coachTargetMessageID != nil,
+                isRevealing: state.chatReading.revealing,
+                anchorFrame: ui.immersionToggleFrame,
+                defaults: .standard,
+                onSwitchToShallow: {
+                    captureModeAnchor(for: .incremental)
+                    state.immersionMode = .incremental
+                },
+                onDismissed: {
+                    state.gestureCoach.markDeepImmersionTooltipDismissed()
+                }
+            )
+        }
         .sheet(isPresented: Bindable(ui).showTranslationHelp) {
             NavigationStack {
                 LanguageDownloadView(requestedPair: ui.translationHelpPair).toolbar {
                     ToolbarItem(placement: .confirmationAction) { Button("Done") { ui.showTranslationHelp = false } }
                 }
-            }
-        }
-        .sheet(isPresented: Bindable(ui).showGesturesGuide) {
-            ChatGesturesGuideSheet {
-                ui.gesturesGuideDismissed = true
-                ChatGesturesGuideStore.dismiss(chat.feedbackVault)
-                ui.showGesturesGuide = false
             }
         }
         .fullScreenCover(item: Bindable(ui).activePhoto) { selected in
@@ -374,7 +432,7 @@ struct FriendConversationView: View {
         }
         .sheet(isPresented: Bindable(ui).showSecurityNumber) { SecurityNumberView(chat: chat, peer: peer) }
         .sheet(isPresented: Bindable(ui).showEtiquetteSheet) { etiquetteSendSheet }
-        .sheet(isPresented: Bindable(ui).showCustomSoundSheet) {
+        .fullScreenCover(isPresented: Bindable(ui).showCustomSoundSheet) {
             CustomSoundPickerSheet(chat: chat, mode: .peerControl(peer: peer, peerName: chat.name(peer)))
         }
         .sheet(
@@ -400,32 +458,7 @@ struct FriendConversationView: View {
             HumanReportView(chat: chat, peer: peer, evidence: selection.evidence)
         }
         .sheet(isPresented: Bindable(ui).showMessageStatus) {
-            NavigationStack {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
-                        Text(messageNotice ?? "Your messages are up to date.")
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .accessibilityIdentifier("conversation-notice-detail")
-                        if chat.changedIdentities.contains(peer) {
-                            Button {
-                                ui.showMessageStatus = false
-                                ui.showSecurityNumber = true
-                            } label: {
-                                Label("Review changed keys", systemImage: "lock.trianglebadge.exclamationmark")
-                                    .frame(minHeight: 44)
-                            }
-                            .buttonStyle(.borderedProminent)
-                            .foregroundStyle(VipiDesign.onHighlight)
-                            .accessibilityIdentifier("status-peer-identity-review")
-                        }
-                    }
-                    .padding(24)
-                }.background(VipiDesign.canvas).navigationTitle("Message status")
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar {
-                        ToolbarItem(placement: .confirmationAction) { Button("Done") { ui.showMessageStatus = false } }
-                    }
-            }.presentationDetents([.medium, .large])
+            messageStatusSheet
         }
         .sheet(isPresented: Bindable(ui).showVoiceHelp) {
             voiceHelpSheet
@@ -442,6 +475,35 @@ struct FriendConversationView: View {
             refreshBodySnapshots()
         }
     }
+    private var messageStatusSheet: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text(messageNotice ?? "Your messages are up to date.")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityIdentifier("conversation-notice-detail")
+                    if chat.changedIdentities.contains(peer) {
+                        Button {
+                            ui.showMessageStatus = false
+                            ui.showSecurityNumber = true
+                        } label: {
+                            Label("Review changed keys", systemImage: "lock.trianglebadge.exclamationmark")
+                                .frame(minHeight: 44)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .foregroundStyle(VipiDesign.onHighlight)
+                        .accessibilityIdentifier("status-peer-identity-review")
+                    }
+                }
+                .padding(24)
+            }.background(VipiDesign.canvas).navigationTitle("Message status")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) { Button("Done") { ui.showMessageStatus = false } }
+                }
+        }.presentationDetents([.medium, .large])
+    }
+
     private var voiceHelpSheet: some View {
         NavigationStack {
             ScrollView {
@@ -541,9 +603,9 @@ struct FriendConversationView: View {
             .onAppear {
                 ui.autoplay.sceneActive = scenePhase == .active
                 ui.bindDownloadCompletion()
-                ui.gesturesGuideDismissed = ChatGesturesGuideStore.isDismissed(chat.feedbackVault)
                 ui.reactionCornerRetired = ReactionCornerHintStore.isRetired(chat.feedbackVault)
                 state.gestureCoach.reloadFromDefaults()
+                state.chatReading.onForeignTap = { [weak ui] in ui?.deepStuckTracker.recordForeignTap() }
                 ui.conversationActive = true
                 chat.visibleMessages(peer, incoming: [], outgoing: [])
                 reportVisibleMessages()
@@ -553,7 +615,7 @@ struct FriendConversationView: View {
                         onModels: {
                             ui.translationHelpPair = $0
                             ui.showTranslationHelp = true
-                        }, onVoiceHelp: { ui.showVoiceHelp = true })
+                        }, onVoiceHelp: handleManualVoiceHelp)
                 }
                 if ui.messageObserver == nil {
                     ui.messageObserver = chat.observeNewMessages { event in
@@ -567,6 +629,10 @@ struct FriendConversationView: View {
             .onChange(of: ui.messages.map(\.id), initial: true) { _, _ in
                 ui.immersion.warm(
                     ui.messages.filter { !$0.hasMediaOnlyPlaceholder }.map { (id: $0.id.uuidString, text: $0.text) })
+                evaluateDirectWalkieAutoplay(ui.messages, isLoaded: ui.loaded)
+            }
+            .onChange(of: ui.loaded) { _, loaded in
+                if loaded { evaluateDirectWalkieAutoplay(ui.messages, isLoaded: true) }
             }
             .onChange(of: ui.loaded && hasReceivedMessages, initial: true) { _, readyWithReceived in
                 if readyWithReceived { offerReplyNotificationsForReceivedMessage() }
@@ -621,6 +687,7 @@ struct FriendConversationView: View {
                 if let observer = ui.messageObserver { chat.removeMessageObserver(observer) }
                 ui.messageObserver = nil
                 state.chatReading.unbindPlayback(owner: ui.autoplay.ownerID)
+                state.chatReading.onForeignTap = nil
                 ui.autoplay.stop(speech: ui.speech)
                 state.chatReading.cancelInteractions()
                 ui.copyOriginal.abandon()
@@ -645,6 +712,7 @@ struct FriendConversationView: View {
             .onChange(of: ui.speech.state) { _, value in
                 if value == .ready, ui.speech.error == nil {
                     ui.showVoiceHelp = false
+                    ui.userRequestedVoiceAction = false
                     ui.autoplay.voicesReady()
                 }
             }
@@ -671,6 +739,11 @@ struct FriendConversationView: View {
             .onChange(of: chat.closed) { _, isClosed in
                 if isClosed { ui.draftDebouncer?.cancel() }
             }
+    }
+
+    private func handleManualVoiceHelp() {
+        ui.userRequestedVoiceAction = true
+        ui.showVoiceHelp = true
     }
 
     func ensureDraftDebouncer() -> DraftPersistenceDebouncer {
@@ -753,6 +826,7 @@ struct FriendConversationView: View {
         }
     }
     func toggleMode() {
+        ui.deepStuckTracker.recordDismissed()
         ui.copyOriginal.abandon()
         ui.autoplay.stop(speech: ui.speech)
         state.chatReading.cancelInteractions()
@@ -761,6 +835,9 @@ struct FriendConversationView: View {
     }
     func toggleAutoplay() {
         state.chatReading.cancelPendingPlayback()
+        if !ui.autoplay.enabled, ui.speech.state == .unavailable {
+            ui.userRequestedVoiceAction = true
+        }
         ui.autoplay.toggle(
             snapshot: ui.messages.map { .init(id: $0.id.uuidString, text: $0.text) },
             immersion: ui.immersion, speech: ui.speech)

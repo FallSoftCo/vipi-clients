@@ -257,45 +257,188 @@ class ChatGestureDiscoveryUnitTest {
     }
 
     @Test
-    fun directDeepImmersionTooltipPredicateMatchesChromeConditions() {
-        assertTrue(
-            shouldShowDirectDeepImmersionTooltip(
+    fun stuckDeepImmersionTooltipNeverShowsEagerlyAndTriggersOnlyOnStuckSignals() {
+        val tracker = DeepImmersionStuckTracker()
+        val t0 = 1_000L
+
+        // Never shown eagerly on chat open.
+        tracker.syncObservation(eligible = true, nowMs = t0)
+        assertFalse(
+            tracker.shouldShow(
                 deepModeActive = true,
                 dismissed = false,
                 blocked = false,
                 isMessageRequest = false,
                 compact = false,
                 hasImmersionModeAction = true,
+                hasVisibleForeignMessage = true,
+                nowMs = t0,
             )
         )
+        // Still hidden before linger threshold elapses.
         assertFalse(
-            shouldShowDirectDeepImmersionTooltip(
+            tracker.shouldShow(
+                deepModeActive = true,
+                dismissed = false,
+                blocked = false,
+                isMessageRequest = false,
+                compact = false,
+                hasImmersionModeAction = true,
+                hasVisibleForeignMessage = true,
+                nowMs = t0 + DeepImmersionStuckTracker.STUCK_LINGER_MS - 1L,
+            )
+        )
+        // Shows after linger threshold with zero interaction.
+        assertTrue(
+            tracker.shouldShow(
+                deepModeActive = true,
+                dismissed = false,
+                blocked = false,
+                isMessageRequest = false,
+                compact = false,
+                hasImmersionModeAction = true,
+                hasVisibleForeignMessage = true,
+                nowMs = t0 + DeepImmersionStuckTracker.STUCK_LINGER_MS,
+            )
+        )
+        // Blocked / compact / no toggle / no foreign message / shallow mode all suppress it.
+        assertFalse(
+            tracker.shouldShow(
                 deepModeActive = true,
                 dismissed = false,
                 blocked = true,
                 isMessageRequest = false,
                 compact = false,
                 hasImmersionModeAction = true,
+                hasVisibleForeignMessage = true,
+                nowMs = t0 + DeepImmersionStuckTracker.STUCK_LINGER_MS,
             )
         )
         assertFalse(
-            shouldShowDirectDeepImmersionTooltip(
+            tracker.shouldShow(
                 deepModeActive = true,
                 dismissed = false,
                 blocked = false,
                 isMessageRequest = false,
                 compact = true,
                 hasImmersionModeAction = true,
+                hasVisibleForeignMessage = true,
+                nowMs = t0 + DeepImmersionStuckTracker.STUCK_LINGER_MS,
             )
         )
         assertFalse(
-            shouldShowDirectDeepImmersionTooltip(
+            tracker.shouldShow(
                 deepModeActive = true,
                 dismissed = false,
                 blocked = false,
                 isMessageRequest = false,
                 compact = false,
                 hasImmersionModeAction = false,
+                hasVisibleForeignMessage = true,
+                nowMs = t0 + DeepImmersionStuckTracker.STUCK_LINGER_MS,
+            )
+        )
+        assertFalse(
+            tracker.shouldShow(
+                deepModeActive = false,
+                dismissed = false,
+                blocked = false,
+                isMessageRequest = false,
+                compact = false,
+                hasImmersionModeAction = true,
+                hasVisibleForeignMessage = true,
+                nowMs = t0 + DeepImmersionStuckTracker.STUCK_LINGER_MS,
+            )
+        )
+        assertFalse(
+            tracker.shouldShow(
+                deepModeActive = true,
+                dismissed = false,
+                blocked = false,
+                isMessageRequest = false,
+                compact = false,
+                hasImmersionModeAction = true,
+                hasVisibleForeignMessage = false,
+                nowMs = t0 + DeepImmersionStuckTracker.STUCK_LINGER_MS,
+            )
+        )
+
+        // Single tap counts as interaction (cancels linger trigger without showing immediately).
+        val tapTracker = DeepImmersionStuckTracker()
+        tapTracker.syncObservation(eligible = true, nowMs = t0)
+        tapTracker.recordForeignTap()
+        assertFalse(
+            tapTracker.shouldShow(
+                deepModeActive = true,
+                dismissed = false,
+                blocked = false,
+                isMessageRequest = false,
+                compact = false,
+                hasImmersionModeAction = true,
+                hasVisibleForeignMessage = true,
+                nowMs = t0 + DeepImmersionStuckTracker.STUCK_LINGER_MS * 2L,
+            )
+        )
+        assertNull(tapTracker.remainingLingerMs(eligible = true, nowMs = t0))
+
+        // Second hesitant tap without revealing triggers the tooltip.
+        tapTracker.recordForeignTap()
+        assertTrue(
+            tapTracker.shouldShow(
+                deepModeActive = true,
+                dismissed = false,
+                blocked = false,
+                isMessageRequest = false,
+                compact = false,
+                hasImmersionModeAction = true,
+                hasVisibleForeignMessage = true,
+                nowMs = t0 + 100L,
+            )
+        )
+        // Successful long-press reveal suppresses it immediately.
+        tapTracker.recordLongPressReveal()
+        assertFalse(
+            tapTracker.shouldShow(
+                deepModeActive = true,
+                dismissed = false,
+                blocked = false,
+                isMessageRequest = false,
+                compact = false,
+                hasImmersionModeAction = true,
+                hasVisibleForeignMessage = true,
+                nowMs = t0 + DeepImmersionStuckTracker.STUCK_LINGER_MS * 2L,
+            )
+        )
+
+        // Replying suppresses the linger trigger, and explicit dismissal suppresses permanently.
+        val replyTracker = DeepImmersionStuckTracker()
+        replyTracker.syncObservation(eligible = true, nowMs = t0)
+        replyTracker.recordReplySent()
+        assertFalse(
+            replyTracker.shouldShow(
+                deepModeActive = true,
+                dismissed = false,
+                blocked = false,
+                isMessageRequest = false,
+                compact = false,
+                hasImmersionModeAction = true,
+                hasVisibleForeignMessage = true,
+                nowMs = t0 + DeepImmersionStuckTracker.STUCK_LINGER_MS * 2L,
+            )
+        )
+        val dismissedTracker = DeepImmersionStuckTracker()
+        dismissedTracker.syncObservation(eligible = true, nowMs = t0)
+        dismissedTracker.recordDismissed()
+        assertFalse(
+            dismissedTracker.shouldShow(
+                deepModeActive = true,
+                dismissed = false,
+                blocked = false,
+                isMessageRequest = false,
+                compact = false,
+                hasImmersionModeAction = true,
+                hasVisibleForeignMessage = true,
+                nowMs = t0 + DeepImmersionStuckTracker.STUCK_LINGER_MS * 2L,
             )
         )
     }

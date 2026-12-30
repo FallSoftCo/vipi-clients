@@ -381,6 +381,7 @@ extension GroupConversationView {
     }
 
     func toggleMode() {
+        ui.deepStuckTracker.recordDismissed()
         ui.autoplay.stop(speech: ui.speech)
         state.chatReading.cancelInteractions()
         state.immersionMode = state.immersionMode.next
@@ -392,6 +393,9 @@ extension GroupConversationView {
             ui.autoplay.stop(speech: ui.speech)
             showGroupQoLToast(String(localized: "Tap any message to hear it in large groups."))
             return
+        }
+        if !ui.autoplay.enabled, ui.speech.state == .unavailable {
+            ui.userRequestedVoiceAction = true
         }
         ui.autoplay.toggle(
             snapshot: messages.map { .init(id: $0.renderID, text: $0.text) },

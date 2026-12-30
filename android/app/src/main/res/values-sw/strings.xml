@@ -725,8 +725,7 @@
     <string name="group_report_person_explanation" formatted="false">Tuma kitambulisho cha akaunti ya mtu huyu na sababu yako kwa Fallible Software, Co. (FallSoft) kwa ukaguzi. Hakuna ujumbe unaoshirikiwa. Ripoti huhifadhiwa kwa hadi siku 30.</string>
     <string name="group_report_received" formatted="false">Ripoti imepokelewa. Unaweza pia kumzuia mtu huyu kutoka kwenye Taarifa za kikundi.</string>
     <string name="group_member_fallback" formatted="false">Mwanachama wa kikundi</string>
-    <string name="group_message_gestures" formatted="false">Ishara za ujumbe</string>
-    <string name="group_encryption_details" formatted="false">Maelezo ya usimbaji fiche</string>
+<string name="group_encryption_details" formatted="false">Maelezo ya usimbaji fiche</string>
     <string name="settings_privacy" formatted="false">Faragha</string>
     <string name="settings_share_learning_language" formatted="false">Shiriki lugha yangu ya kujifunza na marafiki</string>
     <string name="settings_share_learning_language_detail" formatted="false">Imesimbwa fiche mwanzo hadi mwisho. Seva za Vipi haziwezi kuona unachojifunza.</string>
@@ -1104,9 +1103,7 @@
     <string name="group_members_show_all">Onyesha wanachama wote %1$d</string>
     <string name="group_members_show_fewer" formatted="false">Onyesha wanachama wachache</string>
     <string name="group_member_needs_approval_badge" formatted="false">Usimbaji unasubiri</string>
-    <string name="chat_gestures_banner_short" formatted="false">Gusa · Shikilia · Gusa mara mbili · Telezesha · Itikia</string>
-    <string name="chat_gestures_banner_guide" formatted="false">Mwongozo</string>
-    <string name="chat_gestures_tap_title" formatted="false">Gusa ujumbe</string>
+<string name="chat_gestures_tap_title" formatted="false">Gusa ujumbe</string>
     <string name="chat_gestures_tap_detail" formatted="false">Isikie ikitamkwa kwa sauti. Kugusa mara moja popote isipokuwa kadi iliyonukuliwa huanza uchezaji.</string>
     <string name="chat_gestures_hold_title" formatted="false">Bonyeza na ushikilie</string>
     <string name="chat_gestures_hold_detail" formatted="false">Shikilia popote kwenye skrini ili kuonyesha maana yake halisi huku ukiendelea kushikilia.</string>
@@ -1175,7 +1172,7 @@
     <string name="tab_split_total_label">Jumla (%1$s)</string>
     <string name="tab_split_split_between" formatted="false">Gawanya kati ya</string>
     <string name="tab_split_exact_amounts" formatted="false">Kiasi halisi</string>
-    <string name="tab_split_shares_label" formatted="false">Mafungu (1×, 2×)</string>
+    <string name="tab_split_shares_label" formatted="false">Mafungu</string>
     <string name="tab_split_person_shares_hint">Mafungu ya %1$s (k.m. 1 au 2)</string>
     <string name="tab_split_item_numbered">Kipengee %1$d</string>
     <string name="tab_split_add_item_label" formatted="false">Ongeza kipengee</string>
@@ -1439,13 +1436,13 @@
     <string name="group_invite_link_body_instant">Mtu yeyote mwenye kiungo hiki anaweza kujiunga mara moja (hadi watu %1$d). Ujumbe wa awali hubaki faraghani.</string>
     <string name="mic_permission_settings_title" formatted="false">Ufikiaji wa maikrofoni umezimwa</string>
     <string name="voice_playback_scrub_label" formatted="false">Maendeleo ya ujumbe wa sauti</string>
-    <string name="developer_contact_title" formatted="false">Piga gumzo na @rjuniyer (msanidi)</string>
+    <string name="developer_contact_title" formatted="false">Piga gumzo na msanidi</string>
     <string name="developer_contact_subtitle" formatted="false">Sema habari, uliza swali, au jaribu gumzo lililosimbwa mwanzo hadi mwisho. Hakuna kinachotumwa hadi uguse Tuma.</string>
     <string name="developer_contact_start" formatted="false">Anza gumzo</string>
     <string name="developer_contact_not_found" formatted="false">Imeshindikana kupata akaunti ya msanidi kwa sasa. Unaweza kujaribu tena baadaye.</string>
     <string name="developer_contact_own_account" formatted="false">Hiyo ni akaunti yako mwenyewe.</string>
-    <string name="developer_contact_blocked" formatted="false">Ondoa kizuizi kwa @rjuniyer kwenye Mipangilio ili kuanza gumzo.</string>
-    <string name="developer_contact_offline" formatted="false">Inaonekana huna mtandao. Angalia muunganisho wako kisha ujaribu tena kumfikia @rjuniyer.</string>
+    <string name="developer_contact_blocked" formatted="false">Ondoa kizuizi kwa msanidi kwenye Mipangilio ili kuanza gumzo.</string>
+    <string name="developer_contact_offline" formatted="false">Inaonekana huna mtandao. Angalia muunganisho wako kisha ujaribu tena kumfikia msanidi.</string>
     <string name="empty_inbox_your_username" formatted="false">Jina lako la mtumiaji</string>
     <string name="empty_inbox_copy" formatted="false">Nakili</string>
     <string name="empty_inbox_copied" formatted="false">Imenakiliwa</string>
@@ -1469,8 +1466,8 @@
     <string name="guest_awaiting_inviter_title" formatted="false">Unamsubiri rafiki yako</string>
     <string name="guest_awaiting_inviter_body" formatted="false">Mwaliko wa rafiki yako haujawa tayari. Kaa hapa tutaangalia tena, au jaribu sasa.</string>
     <string name="guest_invite_unavailable_title" formatted="false">Mwaliko haupatikani</string>
-    <string name="guest_invite_unavailable_body" formatted="false">Kiungo hiki cha mwaliko kimeisha muda au hakiwezi kutumika. Unaweza kujaribu Vipi na @rjuniyer (msanidi) au ingia.</string>
-    <string name="guest_try_with_developer" formatted="false">Jaribu na @rjuniyer</string>
+    <string name="guest_invite_unavailable_body" formatted="false">Kiungo hiki cha mwaliko kimeisha muda au hakiwezi kutumika. Unaweza kujaribu Vipi na msanidi au ingia.</string>
+    <string name="guest_try_with_developer" formatted="false">Jaribu na msanidi</string>
     <string name="guest_group_invite_sign_in_notice" formatted="false">Ingia ili ujiunge na kikundi.</string>
     <string name="guest_collision_title" formatted="false">Akaunti tayari ipo</string>
     <string name="guest_collision_body" formatted="false">Barua pepe hii tayari ina akaunti ya Vipi. Ingia kwenye akaunti hiyo (soga hii ya mgeni itafutwa), au chagua barua pepe nyingine ili uhifadhi soga hii.</string>
@@ -1479,8 +1476,8 @@
     <string name="guest_expired_title" formatted="false">Kipindi kimeisha muda</string>
     <string name="guest_expired_body" formatted="false">Kipindi hiki cha muda kimeisha. Anza soga mpya au ingia ili kuendelea.</string>
     <string name="guest_start_fresh" formatted="false">Anza upya</string>
-    <string name="guest_add_developer_title" formatted="false">Ongeza @rjuniyer (msanidi) kufanya mazoezi?</string>
-    <string name="guest_add_developer_body" formatted="false">Endelea kupiga soga na rafiki yako hapa, au ongeza @rjuniyer wakati wowote kufanya mazoezi ya lugha.</string>
+    <string name="guest_add_developer_title" formatted="false">Ongeza msanidi kufanya mazoezi?</string>
+    <string name="guest_add_developer_body" formatted="false">Endelea kupiga soga na rafiki yako hapa, au ongeza msanidi wakati wowote kufanya mazoezi ya lugha.</string>
     <string name="guest_add_developer_action" formatted="false">Ongeza</string>
     <string name="guest_add_developer_skip" formatted="false">Ruka</string>
     <string name="guest_text_only_notice" formatted="false">Hifadhi akaunti yako ili utume picha, ujumbe wa sauti, simu au kuanzisha vikundi.</string>
@@ -1865,20 +1862,12 @@
     <string name="alone_time_breath_guide">Vuta pumzi sek 4 · toa polepole sek 6</string>
     <string name="alone_time_unwind_placeholder">Dokezo la hiari la sekunde 10 kwa Mimi…</string>
     <string name="alone_time_unwind_done_cta">Hifadhi na maliza</string>
-    <string name="omnibar_placeholder">Tafuta watu, ujumbe, au andika kwa Mimi…</string>
-    <string name="omnibar_open_atlas_a11y">Fungua Atlasi ya Uwezo</string>
-    <string name="omnibar_jump_to_me_a11y">Ruka hadi nafasi ya Mimi</string>
+    <string name="omnibar_placeholder">Tafuta au muulize %1$s</string>
+    <string name="omnibar_jump_to_me_a11y">Ruka hadi %1$s</string>
     <string name="omnibar_route_peer">Fungua gumzo · %1$s</string>
     <string name="omnibar_route_me_command">Endesha katika Mimi</string>
     <string name="omnibar_route_save_to_me">Hifadhi katika Mimi</string>
     <string name="omnibar_route_wayfinder_honesty">Wayfinder · Huduma ya Kifaa · Sio E2EE</string>
-    <string name="atlas_sheet_title">Atlasi ya Uwezo</string>
-    <string name="atlas_sheet_subtitle">Ruka popote ndani ya Vipi kwa mguso mmoja—kila kipengele ni bure kwa kila mtu.</string>
-    <string name="atlas_dest_grammar">Sarufi</string>
-    <string name="atlas_dest_etiquette">Adabu za Mawasiliano</string>
-    <string name="atlas_dest_share_target">Mahali na Desturi</string>
-    <string name="atlas_parcels_title">Vifurushi Vilivyohifadhiwa</string>
-    <string name="atlas_parcels_subtitle">Matoleo ya kila Ijumaa ya kwanza ya mwezi unayoweza kuyatembelea tena wakati wowote.</string>
 
     <!-- Floor +0.5: Living Horizon & Parcel Unwrap -->
     <string name="horizon_canvas_calm_a11y">Upeo Hai, anga tulivu</string>
@@ -2105,12 +2094,13 @@
     <string name="broadcasts_toolbar_new">Chapisha</string>
     <string name="broadcasts_toolbar_placeholder" formatted="false">Shiriki wakati huu…</string>
     <string name="broadcasts_reply_to_peer">Jibu kwa faragha kwa %1$s…</string>
+    <string name="broadcasts_reply_privately_short">Jibu kwa faragha…</string>
     <string name="broadcasts_postcard_note_tab">Ujumbe wa postikadi</string>
     <string name="me_wizard_directory_item">Usanidi na Mdundo wa Upeo</string>
     <string name="me_wizard_skip_for_now">Ruka kwa sasa</string>
     <string name="me_wizard_continue">Endelea</string>
     <string name="me_wizard_back">Nyuma</string>
-    <string name="me_wizard_open_me">Fungua Me</string>
+    <string name="me_wizard_open_me">Fungua %1$s</string>
     <string name="me_wizard_step1_title">Yako pekee</string>
     <string name="me_wizard_step1_body">Me ni daftari lako la faragha nje ya mtandao na chumba chako tulivu. Si wasifu wa umma wala mpasho, na hakuna mtu anayeiona.</string>
     <string name="me_wizard_step1_pill_offline">Hubaki kwenye kifaa hiki</string>
@@ -2213,10 +2203,7 @@
     <string name="reaction_label_hundred">Mia moja</string>
     <string name="guest_join_to_chat" formatted="false">Jiunge kuzungumza</string>
     <string name="guest_join_to_chat_with_friend">Jiunge kuzungumza na %1$s</string>
-    <string name="deep_immersion_tooltip_title" formatted="false">Uzamishaji wa Kina umewashwa</string>
-    <string name="deep_immersion_tooltip_body" formatted="false">Ujumbe unaonekana kwa lugha ya rafiki yako kwanza. Shikilia popote kuona kwa lugha yako — au badili hadi Nyepesi kwa tafsiri sambamba.</string>
     <string name="deep_immersion_tooltip_switch_shallow" formatted="false">Badili hadi Nyepesi</string>
-    <string name="deep_immersion_tooltip_keep_deep" formatted="false">Endelea na Kina</string>
     <string name="horizon_sun_ritual_a11y">Ibada ya alfajiri inang\'aa, %1$s. Gusa kufungua au buruta kurekebisha muda.</string>
     <string name="horizon_moon_ritual_a11y">Taa ya usiku inang\'aa, %1$s. Gusa kufungua au buruta kurekebisha muda.</string>
     <string name="horizon_lamp_action_open_ritual" formatted="false">Fungua ibada</string>
@@ -2238,32 +2225,17 @@
     <string name="gesture_tooltip_hold_headline">Bonyeza na ushikilie popote kuona kwa %1$s</string>
     <string name="gesture_tooltip_hold_body" formatted="false">Bonyeza popote kwenye skrini — huhitaji kulenga.</string>
     <string name="gesture_tooltip_pinch_headline" formatted="false">Bana kwa vidole 2 kuona sarufi</string>
-    <string name="gesture_tooltip_pinch_body" formatted="false">Vuta karibu kuona maelezo ya sarufi neno kwa neno (0× → 1× → 2×).</string>
+    <string name="gesture_tooltip_pinch_body" formatted="false">Vuta karibu kuona maelezo ya sarufi neno kwa neno.</string>
     <string name="gesture_tooltip_your_language" formatted="false">lugha yako</string>
-    <string name="gesture_tooltip_all_gestures" formatted="false">Ishara zote</string>
     <string name="gesture_disambiguation_headline">Unatazama kwa %1$s — achilia ukimaliza</string>
     <string name="gesture_legend_tap_hear" formatted="false">Gusa → Sikia</string>
     <string name="gesture_legend_tap_react" formatted="false">Gusa + → Jibu</string>
     <string name="gesture_legend_pinch_grammar" formatted="false">Bana → Sarufi</string>
-    <string name="gesture_guide_title" formatted="false">Ishara za ujumbe</string>
-    <string name="gesture_guide_tile_tap_gesture" formatted="false">Gusa</string>
-    <string name="gesture_guide_tile_tap_outcome" formatted="false">Sikia</string>
-    <string name="gesture_guide_tile_tap_detail" formatted="false">Gusa ujumbe wowote kuusikiliza.</string>
-    <string name="gesture_guide_tile_hold_gesture" formatted="false">Shikilia popote</string>
-    <string name="gesture_guide_tile_hold_outcome" formatted="false">Tazama</string>
-    <string name="gesture_guide_tile_hold_detail" formatted="false">Shikilia popote kufichua tafsiri.</string>
-    <string name="gesture_guide_tile_pinch_gesture" formatted="false">Bana vidole 2</string>
-    <string name="gesture_guide_tile_pinch_outcome" formatted="false">Sarufi</string>
-    <string name="gesture_guide_tile_pinch_detail" formatted="false">Vuta karibu kuona maelezo ya maneno.</string>
-    <string name="gesture_guide_tile_react_gesture" formatted="false">Gusa +</string>
-    <string name="gesture_guide_tile_react_outcome" formatted="false">Hisia</string>
-    <string name="gesture_guide_tile_react_detail_ltr" formatted="false">Gusa + kutoa hisia · Telezesha kulia kujibu.</string>
-    <string name="gesture_guide_tile_react_detail_rtl" formatted="false">Gusa + kutoa hisia · Telezesha kushoto kujibu.</string>
     <string name="grammar_packs_title" formatted="false">Vifurushi vya Sarufi</string>
     <string name="grammar_packs_try_pinch_title" formatted="false">Jaribu Kubana</string>
-    <string name="grammar_packs_pinch_hint" formatted="false">Bana kwa vidole 2 au gusa kujaribu 1× → 2×</string>
-    <string name="grammar_packs_preview_1x" formatted="false">Hakiki 1×</string>
-    <string name="grammar_packs_open_2x" formatted="false">Fungua 2×</string>
+    <string name="grammar_packs_pinch_hint" formatted="false">Bana kwa vidole 2 au gusa kuchanganua maneno</string>
+    <string name="grammar_packs_preview_1x" formatted="false">Hakiki fupi</string>
+    <string name="grammar_packs_open_2x" formatted="false">Uchambuzi kamili</string>
     <string name="grammar_packs_custom_sentence" formatted="false">Jaribu sentensi yako</string>
     <string name="grammar_packs_custom_placeholder" formatted="false">Andika au bandika sentensi ya kuchambua…</string>
     <string name="grammar_packs_section_title" formatted="false">Vifurushi vya Nje ya Mtandao</string>
@@ -2277,4 +2249,54 @@
     <string name="grammar_packs_remove_confirm" formatted="false">Ondoa</string>
     <string name="grammar_packs_cancel" formatted="false">Ghairi</string>
     <string name="grammar_packs_pinch_a11y" formatted="false">Bana au gusa kupanua uchambuzi wa sarufi</string>
+    <string name="mambo_notifications_status_on_title" formatted="false">Arifa zimewashwa</string>
+    <string name="mambo_notifications_status_off_title" formatted="false">Arifa zimezimwa</string>
+    <string name="mambo_notifications_status_on_detail" formatted="false">Majibu yanafika mara moja.</string>
+    <string name="mambo_notifications_status_off_detail" formatted="false">Washa arifa.</string>
+    <string name="mambo_notifications_status_on_badge" formatted="false">Imewashwa</string>
+    <string name="mambo_notifications_status_off_badge" formatted="false">Imezimwa</string>
+    <string name="mambo_welcome_subtitle" formatted="false">Ufasaha na marafiki.</string>
+    <string name="mambo_welcome_invite_friend">%1$s amekualika kupiga soga kwenye Vipi.</string>
+    <string name="mambo_welcome_invite_generic" formatted="false">Rafiki amekualika kupiga soga kwenye Vipi.</string>
+    <string name="mambo_demo_heading" formatted="false">Piga soga kwa lugha yoyote</string>
+    <string name="mambo_demo_cue" formatted="false">Shikilia kuchungulia · Gusa kusikia</string>
+    <string name="upgrade_character_intro_title">Kutana na %1$s</string>
+    <string name="upgrade_character_intro_body">Sogeza chini hadi %1$s wakati wowote ili kubadili mwonekano au kuchagua mhusika mwingine.</string>
+    <string name="upgrade_character_intro_looks_good" formatted="false">Inapendeza</string>
+    <string name="upgrade_character_intro_customize">Fungua %1$s</string>
+    <string name="inbox_row_find_friend_title" formatted="false">Tafuta au alika rafiki</string>
+    <string name="inbox_row_find_friend_subtitle" formatted="false">Tafuta kwa jina la mtumiaji au tuma kiungo</string>
+    <string name="inbox_row_setup_profile_title" formatted="false">Weka wasifu wako</string>
+    <string name="inbox_row_setup_profile_subtitle" formatted="false">Chagua mwonekano na mhusika wako</string>
+    <string name="inbox_row_notifications_subtitle" formatted="false">Pata arifa rafiki anapojibu</string>
+    <string name="inbox_row_notifications_settings_subtitle" formatted="false">Fungua Mipangilio ili kuwasha arifa</string>
+    <string name="theme_picker_subtitle">Rangi za soga na mandhari hubadilika pamoja</string>
+    <string name="wallpaper_picker_title">Mandhari</string>
+    <string name="wallpaper_picker_subtitle">Badilisha mandhari ya soga pekee</string>
+    <string name="theme_customize_wallpaper">Badilisha mandhari ya soga</string>
+    <string name="me_theme_studio_linen">Studio</string>
+    <string name="me_theme_botanical_matcha">Mimea</string>
+    <string name="wallpaper_mambo">Mambo</string>
+    <string name="wallpaper_studio_linen">Studio</string>
+    <string name="wallpaper_terracotta">Udongo mwekundu</string>
+    <string name="wallpaper_botanical_matcha">Mimea</string>
+    <string name="wallpaper_starlight">Mwanga wa Nyota</string>
+    <string name="wallpaper_coastal">Pwani</string>
+    <string name="wallpaper_plain">Rahisi</string>
+    <string name="routine_wizard_title">Weka ratiba yako</string>
+    <string name="underground_floor2_title">Ratiba na Milio</string>
+    <string name="underground_floor2_subtitle">Mdundo wa kila siku, milio maalum, mahali pa upeo, arifa na mandhari.</string>
+    <string name="underground_floor2_short">Ratiba</string>
+    <string name="underground_floor3_title">Faragha na Akaunti</string>
+    <string name="underground_floor3_subtitle">Utambulisho, usimbaji fiche, nakala rudufu, watu waliozuiwa na akaunti.</string>
+    <string name="underground_floor3_short">Faragha</string>
+    <string name="underground_scroll_to_privacy">Vuta juu kwa Faragha na Akaunti</string>
+    <string name="custom_sound_vignette_idle">Gusa mlio wowote ili kusikia sauti yako</string>
+    <string name="custom_sound_vignette_recording">Inasikiliza rekodi yako…</string>
+    <string name="horizon_lantern_unlit_a11y" formatted="false">Taa ya karatasi. Gusa kuiwasha kwa salamu yako ya jioni.</string>
+    <string name="horizon_lantern_lit_a11y" formatted="false">Taa ya karatasi inayowaka. Gusa kufifisha salamu ya jioni.</string>
+    <string name="horizon_kettle_unlit_a11y" formatted="false">Birika la asubuhi. Gusa kupasha salamu yako ya asubuhi.</string>
+    <string name="horizon_kettle_lit_a11y" formatted="false">Birika la asubuhi linafuka mvuke. Gusa kutuliza salamu ya asubuhi.</string>
+    <string name="horizon_kite_unlit_a11y" formatted="false">Kishada cha kengele. Gusa kutuma salamu laini ya mchana.</string>
+    <string name="horizon_kite_lit_a11y" formatted="false">Kishada cha kengele kinachong\'aa. Gusa kupumzisha salamu ya mchana.</string>
 </resources>

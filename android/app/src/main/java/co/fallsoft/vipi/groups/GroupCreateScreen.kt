@@ -105,7 +105,7 @@ internal fun GroupCreateScreen(
                     )
                 }
                 item {
-                    Text(
+                    co.fallsoft.vipi.ui.VipiBrandText(
                         stringResource(R.string.group_field_privacy),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

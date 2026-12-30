@@ -508,13 +508,17 @@ struct VoiceWaveformBarsView: View {
     let progress: Double
     var isPlaying: Bool = false
     var barCount: Int = VoiceWaveformExtractor.defaultBarCount
-    var playedColor: Color = VipiDesign.highlight
-    var unplayedColor: Color = VipiDesign.secondary.opacity(0.28)
+    var playedColor: Color? = nil
+    var unplayedColor: Color? = nil
     var barWidth: CGFloat = 2.4
     var animationPhase: Double = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.vipiThemeId) private var themeId
+    @Environment(\.vipiOutgoingMessage) private var outgoingMessage
 
     var body: some View {
+        let resolvedPlayed = playedColor ?? VipiDesign.waveformPlayed(outgoingMessage, theme: themeId)
+        let resolvedUnplayed = unplayedColor ?? VipiDesign.waveformUnplayed(outgoingMessage, theme: themeId)
         let bars = VoiceWaveformExtractor.resample(peaks, to: barCount)
         let clampedProgress = progress.isFinite ? min(1.0, max(0.0, progress)) : 0.0
         let activeIdx = bars.isEmpty ? -1 : min(bars.count - 1, max(0, Int((clampedProgress * Double(bars.count)))))
@@ -527,7 +531,7 @@ struct VoiceWaveformBarsView: View {
                     let ripple = rippleScale(index: index, activeIndex: activeIdx)
                     let height = max(3, min(maxBarHeight, CGFloat(bars[index]) * maxBarHeight * ripple))
                     Capsule(style: .continuous)
-                        .fill(isPlayed ? playedColor : unplayedColor)
+                        .fill(isPlayed ? resolvedPlayed : resolvedUnplayed)
                         .frame(width: barWidth, height: height)
                     if index < bars.count - 1 {
                         Spacer(minLength: 1)

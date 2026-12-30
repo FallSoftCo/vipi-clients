@@ -161,6 +161,9 @@ public struct WalkieSwipeChatRowView<RowContent: View>: View {
     @Binding public var openRowId: String?
     public var reduceMotionOverride: Bool?
     public var cameraPreviewContent: AnyView?
+    public var hostsOverlayExternally: Bool
+    public var onVideoCircleOverlayChanged:
+        ((WalkieMorphingCircleVisualState?, ExpressCaptureCountdown?, ChatRowSwipePhase) -> Void)?
     private let rowContent: () -> RowContent
 
     @Environment(\.layoutDirection) private var layoutDirection
@@ -175,6 +178,9 @@ public struct WalkieSwipeChatRowView<RowContent: View>: View {
         openRowId: Binding<String?> = .constant(nil),
         reduceMotionOverride: Bool? = nil,
         cameraPreviewContent: AnyView? = nil,
+        hostsOverlayExternally: Bool = false,
+        onVideoCircleOverlayChanged:
+            ((WalkieMorphingCircleVisualState?, ExpressCaptureCountdown?, ChatRowSwipePhase) -> Void)? = nil,
         @ViewBuilder rowContent: @escaping () -> RowContent
     ) {
         self.state = state
@@ -183,6 +189,8 @@ public struct WalkieSwipeChatRowView<RowContent: View>: View {
         self._openRowId = openRowId
         self.reduceMotionOverride = reduceMotionOverride
         self.cameraPreviewContent = cameraPreviewContent
+        self.hostsOverlayExternally = hostsOverlayExternally
+        self.onVideoCircleOverlayChanged = onVideoCircleOverlayChanged
         self.rowContent = rowContent
     }
 
@@ -278,10 +286,12 @@ public struct WalkieSwipeChatRowView<RowContent: View>: View {
                 }
             }
             .clipped()
-            .overlay(alignment: .leading) {
-                // Only mount Video Circle overlay when a real camera preview surface is supplied
-                // (never display a fake viewfinder-only stub).
-                if cameraPreviewContent != nil, morphVisual.showMorphingVideoCircle, let countdown {
+            .overlay {
+                // Only mount row-local Video Circle overlay when not hosted in a full-screen
+                // centered overlay above the list.
+                if !hostsOverlayExternally, cameraPreviewContent != nil,
+                    morphVisual.showMorphingVideoCircle, let countdown
+                {
                     WalkieMorphingVideoCircleOverlayView(
                         visualState: morphVisual,
                         countdown: countdown,
@@ -290,7 +300,22 @@ public struct WalkieSwipeChatRowView<RowContent: View>: View {
                     )
                 }
             }
-            .zIndex((cameraPreviewContent != nil && morphVisual.showMorphingVideoCircle) ? 20 : 0)
+            .zIndex(
+                (!hostsOverlayExternally && cameraPreviewContent != nil && morphVisual.showMorphingVideoCircle)
+                    ? 20 : 0
+            )
+            .onChange(
+                of: hostsOverlayExternally
+                    ? "\(controller.gestureState.phase.rawValue)|\(logicalDp)|\(morphVisual.showMorphingVideoCircle)"
+                    : ""
+            ) { _, _ in
+                guard hostsOverlayExternally else { return }
+                if morphVisual.showMorphingVideoCircle, let countdown {
+                    onVideoCircleOverlayChanged?(morphVisual, countdown, controller.gestureState.phase)
+                } else {
+                    onVideoCircleOverlayChanged?(nil, nil, controller.gestureState.phase)
+                }
+            }
             .gesture(
                 WalkieRowSwipePanGesture(
                     enabled: !state.selectionMode,

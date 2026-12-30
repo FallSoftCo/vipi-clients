@@ -9,15 +9,18 @@ struct DeleteAccountView: View {
     var body: some View {
         Form {
             Section {
-                Text(
-                    "Your profile, sign-in session on this device, and messages waiting for delivery will be permanently removed from Vipi. Saved chats on this device will also be erased."
+                VipiBrandText(
+                    "Your profile, sign-in session on this device, and messages waiting for delivery will be permanently removed from Vipi. Saved chats on this device will also be erased.",
+                    baseFontSize: 17
                 )
-                Text(
-                    "If you signed in with Apple, you can also remove Vipi under iOS Settings > Apple Account > Sign in with Apple after deleting."
+                VipiBrandText(
+                    "If you signed in with Apple, you can also remove Vipi under iOS Settings > Apple Account > Sign in with Apple after deleting.",
+                    baseFontSize: 17
                 )
                 Text("This won’t erase friends’ copies or backups you saved elsewhere.")
-                Text(
-                    "Deleting your Vipi account does not cancel any active Apple App Store subscription. Manage or cancel subscriptions in your Apple Account settings."
+                VipiBrandText(
+                    "Deleting your Vipi account does not cancel any active Apple App Store subscription. Manage or cancel subscriptions in your Apple Account settings.",
+                    baseFontSize: 17
                 )
                 Link(
                     "Manage FallSoft account deletion online",

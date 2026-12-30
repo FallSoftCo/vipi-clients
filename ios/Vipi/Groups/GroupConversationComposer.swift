@@ -27,13 +27,8 @@ extension GroupConversationView {
             }
         )
         VStack(spacing: 9) {
-            if let error = ui.error, !error.isEmpty {
-                Text(error)
-                    .font(.subheadline)
-                    .foregroundStyle(VipiDesign.destructiveText)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 14)
-            }
+            // Only hard draft-length validation stays inline; errors and recovery actions render
+            // as compact floating trailing FABs above the composer when the keyboard is closed.
             VipiComposerLengthNotice(
                 rejectedDraftEdit: ui.rejectedDraftEdit,
                 messageTooLong: messageTooLong)
@@ -205,6 +200,7 @@ extension GroupConversationView {
             ) {
                 ui.sendFeedbackCount += 1
                 ui.composerLens.didSend()
+                ui.deepStuckTracker.recordReplySent()
                 if ui.text == draft {
                     withVipiAnimation(VipiMotion.snappy, reduceMotion: reduceMotion) {
                         ui.text = ""

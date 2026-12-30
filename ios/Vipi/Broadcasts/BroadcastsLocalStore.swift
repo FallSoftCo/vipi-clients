@@ -70,6 +70,7 @@ public final class BroadcastsLocalStore {
     private let clockMs: () -> Int64
 
     public private(set) var localState = BroadcastsLocalState()
+    public var diegeticRitualState = DiegeticRitualPersistedState()
     public private(set) var lastSyncError: String?
     public private(set) var isSyncing = false
     public private(set) var lastServerSyncUptime: TimeInterval = 0
@@ -687,6 +688,7 @@ public final class BroadcastsLocalStore {
 
     private func resetInMemoryForErasure() {
         localState = localState.wipeForAccountDeletion()
+        diegeticRitualState = DiegeticRitualPersistedState()
         lastSyncError = nil
         isSyncing = false
     }
@@ -779,6 +781,7 @@ public final class BroadcastsLocalStore {
         let fm = FileManager.default
         let dir = storeDirectoryURL
         guard fm.fileExists(atPath: dir.path) else { return }
+        diegeticRitualState = loadDiegeticRitualStateFromDisk()
 
         var loadedPayloads: [String: DecryptedBroadcastRecord] = [:]
         let payloadsURL = fileURL(forVaultKind: Self.kindPayloads)

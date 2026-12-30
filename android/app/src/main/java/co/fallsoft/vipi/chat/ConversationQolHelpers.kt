@@ -40,6 +40,13 @@ internal class DirectConversationQolState {
     var remindTarget by mutableStateOf<MessageReminderTarget?>(null)
     var autoPlayVoiceMessageId by mutableStateOf<UUID?>(null)
     var autoPlayVoiceTrigger by mutableIntStateOf(0)
+    val playedWalkieIds = WalkieAutoplayDeduplicator()
+
+    fun consumeAutoPlay(messageId: UUID) {
+        if (autoPlayVoiceMessageId == messageId) {
+            autoPlayVoiceMessageId = null
+        }
+    }
 
     fun captureUnreadIfNeeded(
         messages: List<ChatItem>,

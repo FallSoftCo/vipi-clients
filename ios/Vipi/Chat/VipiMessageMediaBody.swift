@@ -25,6 +25,7 @@ struct VipiMessageAttachmentsBody: View {
     var onVoiceFinished: ((String, Float) -> Void)? = nil
     var onSplitReceipt: ((ReceiptParseResult) -> Void)? = nil
     let loadPhotoThumbnail: (AttachmentManifest) async -> CGImage?
+    var loadVideoThumbnail: ((AttachmentManifest) async -> CGImage?)? = nil
     let viewPhoto: (AttachmentManifest) async throws -> CGImage
     let openMedia: @MainActor (AttachmentManifest) async throws -> URL
 
@@ -78,17 +79,23 @@ struct VipiMessageAttachmentsBody: View {
                     MediaPlaybackButton(
                         manifest: attachment,
                         available: available,
+                        messageText: text,
                         vault: vault,
                         autoAdvance: attachment.kind == .voice ? autoAdvance : nil,
                         messageID: messageID,
                         senderName: senderName,
                         onVoiceFinished: attachment.kind == .voice
                             ? { rate in onVoiceFinished?(attachment.id, rate) }
+                            : nil,
+                        loadVideoThumbnail: attachment.kind == .video
+                            ? loadVideoThumbnail.map { loader in { await loader(attachment) } }
                             : nil
                     ) {
                         speech.stop()
                         return try await openMedia(attachment)
                     }
+                    .padding(.horizontal, attachment.kind == .video ? 8 : 0)
+                    .padding(.top, attachment.kind == .video ? 8 : 0)
                 }
             }
             ForEach(attachments.filter { $0.kind == .file }, id: \.id) { fileAttachment in

@@ -220,11 +220,14 @@ class InlineVoicePlaybackDeviceTest {
                     InlineVoicePlayer(5_000) { error("unused") }
                     VoiceNoteCaptionSection(
                         controller = blocked,
-                        outgoing = false,
-                        elapsedMs = 0L,
-                        practiceLanguage = "sw",
-                        nativeLanguage = "en",
-                        translation = null,
+                        params =
+                            co.fallsoft.vipi.chat.VoiceNoteCaptionParams(
+                                outgoing = false,
+                                elapsedMs = 0L,
+                                practiceLanguage = "sw",
+                                nativeLanguage = "en",
+                                translation = null,
+                            ),
                         motionEnabled = false,
                     ) {
                         error("unused")
@@ -232,11 +235,14 @@ class InlineVoicePlaybackDeviceTest {
                     InlineVoicePlayer(5_000) { error("unused") }
                     VoiceNoteCaptionSection(
                         controller = active,
-                        outgoing = false,
-                        elapsedMs = 500L,
-                        practiceLanguage = "es",
-                        nativeLanguage = "en",
-                        translation = null,
+                        params =
+                            co.fallsoft.vipi.chat.VoiceNoteCaptionParams(
+                                outgoing = false,
+                                elapsedMs = 500L,
+                                practiceLanguage = "es",
+                                nativeLanguage = "en",
+                                translation = null,
+                            ),
                         motionEnabled = false,
                     ) {
                         error("unused")

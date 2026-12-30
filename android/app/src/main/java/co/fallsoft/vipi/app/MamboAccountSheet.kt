@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -35,6 +36,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SheetValue
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
@@ -68,6 +70,7 @@ import co.fallsoft.vipi.auth.MagicAuthStartResult
 import co.fallsoft.vipi.auth.SignInProvider
 import co.fallsoft.vipi.auth.requestMagicAuthCode
 import co.fallsoft.vipi.auth.verifyMagicAuthCode
+import co.fallsoft.vipi.ui.VipiBrandText
 import co.fallsoft.vipi.ui.VipiHaptics
 import co.fallsoft.vipi.ui.VipiMotion
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
@@ -147,10 +150,16 @@ internal fun MamboAccountSheet(
         }
     }
     val authError = model.authentication.error
+    val claimCollision = model.pendingClaimCollision
     var lastAuthError by remember { mutableStateOf(authError) }
     if (authError != null) lastAuthError = authError
-    LaunchedEffect(authError) {
-        if (authError != null) VipiHaptics.actionReject(view)
+    LaunchedEffect(authError, claimCollision) {
+        if (authError != null || claimCollision != null) VipiHaptics.actionReject(view)
+    }
+    LaunchedEffect(claimCollision) {
+        if (claimCollision != null) {
+            step = MagicAuthStep.EMAIL
+        }
     }
 
     fun ensureTermsAccepted(): Boolean {
@@ -177,7 +186,7 @@ internal fun MamboAccountSheet(
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.semantics { heading() },
             )
-            Text(
+            VipiBrandText(
                 stringResource(detailRes),
                 fontSize = 17.sp,
                 lineHeight = 25.sp,
@@ -211,7 +220,7 @@ internal fun MamboAccountSheet(
                 },
             )
             AnimatedVisibility(
-                visible = authError != null,
+                visible = authError != null && claimCollision == null,
                 enter = VipiMotion.bannerEnter(motionEnabled),
                 exit = VipiMotion.bannerExit(motionEnabled),
             ) {
@@ -237,96 +246,33 @@ internal fun MamboAccountSheet(
                 },
                 label = "mambo-account-step",
             ) { activeStep ->
-                Column(
-                    Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
-                ) {
-                    when (activeStep) {
-                        MagicAuthStep.CHOOSER ->
-                            AccountChooserStep(
-                                busy = model.authentication.busy,
-                                activeProvider = activeProvider,
-                                motionEnabled = motionEnabled,
-                                onSelectProvider = { provider ->
-                                    if (!ensureTermsAccepted()) return@AccountChooserStep
-                                    if (provider == SignInProvider.EMAIL) {
-                                        model.authentication.error = null
-                                        step = MagicAuthStep.EMAIL
-                                    } else {
-                                        activeProvider = provider
-                                        model.authentication.signIn(context, provider = provider)
-                                    }
-                                },
-                            )
-                        MagicAuthStep.EMAIL ->
-                            AccountEmailStep(
-                                email = email,
-                                onEmailChange = {
-                                    email = it
-                                    model.authentication.error = null
-                                },
-                                busy = model.authentication.busy,
-                                motionEnabled = motionEnabled,
-                                onSend = {
-                                    if (!ensureTermsAccepted()) return@AccountEmailStep
-                                    scope.launch {
-                                        if (sendMagicCodeOrFallback(context, model, email)) {
-                                            code = ""
-                                            codeResentNotice = false
-                                            resendCooldownSec = RESEND_COOLDOWN_SECONDS
-                                            step = MagicAuthStep.CODE
-                                        }
-                                    }
-                                },
-                                onBack = {
-                                    model.authentication.error = null
-                                    step = MagicAuthStep.CHOOSER
-                                },
-                            )
-                        MagicAuthStep.CODE ->
-                            AccountCodeStep(
-                                email = email,
-                                code = code,
-                                onCodeChange = {
-                                    code = it
-                                    model.authentication.error = null
-                                },
-                                busy = model.authentication.busy,
-                                resendCooldownSec = resendCooldownSec,
-                                codeResentNotice = codeResentNotice,
-                                motionEnabled = motionEnabled,
-                                onVerify = {
-                                    if (!ensureTermsAccepted()) return@AccountCodeStep
-                                    scope.launch {
-                                        if (
-                                            model.authentication.verifyMagicAuthCode(
-                                                email,
-                                                code,
-                                            )
-                                        ) {
-                                            onDismiss()
-                                        }
-                                    }
-                                },
-                                onChangeEmail = {
-                                    model.authentication.error = null
-                                    codeResentNotice = false
-                                    step = MagicAuthStep.EMAIL
-                                },
-                                onResend = {
-                                    scope.launch {
-                                        if (
-                                            model.authentication.requestMagicAuthCode(email) ==
-                                                MagicAuthStartResult.CODE_SENT
-                                        ) {
-                                            resendCooldownSec = RESEND_COOLDOWN_SECONDS
-                                            codeResentNotice = true
-                                        }
-                                    }
-                                },
-                            )
-                    }
-                }
+                MamboAccountStepContent(
+                    state =
+                        MamboAccountStepState(
+                            activeStep = activeStep,
+                            model = model,
+                            context = context,
+                            scope = scope,
+                            email = email,
+                            code = code,
+                            activeProvider = activeProvider,
+                            resendCooldownSec = resendCooldownSec,
+                            codeResentNotice = codeResentNotice,
+                            claimCollision = claimCollision,
+                            motionEnabled = motionEnabled,
+                        ),
+                    callbacks =
+                        MamboAccountStepCallbacks(
+                            ensureTermsAccepted = ::ensureTermsAccepted,
+                            onStepChange = { step = it },
+                            onActiveProviderChange = { activeProvider = it },
+                            onEmailChange = { email = it },
+                            onCodeChange = { code = it },
+                            onResendCooldownChange = { resendCooldownSec = it },
+                            onCodeResentNoticeChange = { codeResentNotice = it },
+                            onDismiss = onDismiss,
+                        ),
+                )
             }
 
             TextButton(
@@ -338,6 +284,150 @@ internal fun MamboAccountSheet(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+        }
+    }
+}
+
+private data class MamboAccountStepCallbacks(
+    val ensureTermsAccepted: () -> Boolean,
+    val onStepChange: (MagicAuthStep) -> Unit,
+    val onActiveProviderChange: (SignInProvider?) -> Unit,
+    val onEmailChange: (String) -> Unit,
+    val onCodeChange: (String) -> Unit,
+    val onResendCooldownChange: (Int) -> Unit,
+    val onCodeResentNoticeChange: (Boolean) -> Unit,
+    val onDismiss: () -> Unit,
+)
+
+private data class MamboAccountStepState(
+    val activeStep: MagicAuthStep,
+    val model: VipiModel,
+    val context: Context,
+    val scope: kotlinx.coroutines.CoroutineScope,
+    val email: String,
+    val code: String,
+    val activeProvider: SignInProvider?,
+    val resendCooldownSec: Int,
+    val codeResentNotice: Boolean,
+    val claimCollision: co.fallsoft.vipi.auth.GuestClaimCollision?,
+    val motionEnabled: Boolean,
+)
+
+@Composable
+private fun MamboAccountStepContent(
+    state: MamboAccountStepState,
+    callbacks: MamboAccountStepCallbacks,
+) {
+    val activeStep = state.activeStep
+    val model = state.model
+    val context = state.context
+    val scope = state.scope
+    val email = state.email
+    val code = state.code
+    val activeProvider = state.activeProvider
+    val resendCooldownSec = state.resendCooldownSec
+    val codeResentNotice = state.codeResentNotice
+    val claimCollision = state.claimCollision
+    val motionEnabled = state.motionEnabled
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        when (activeStep) {
+            MagicAuthStep.CHOOSER ->
+                AccountChooserStep(
+                    busy = model.authentication.busy,
+                    activeProvider = activeProvider,
+                    motionEnabled = motionEnabled,
+                    onSelectProvider = { provider ->
+                        if (!callbacks.ensureTermsAccepted()) return@AccountChooserStep
+                        if (provider == SignInProvider.EMAIL) {
+                            model.authentication.error = null
+                            callbacks.onStepChange(MagicAuthStep.EMAIL)
+                        } else {
+                            callbacks.onActiveProviderChange(provider)
+                            model.authentication.signIn(context, provider = provider)
+                        }
+                    },
+                )
+            MagicAuthStep.EMAIL ->
+                AccountEmailStep(
+                    email = email,
+                    onEmailChange = {
+                        callbacks.onEmailChange(it)
+                        model.authentication.error = null
+                        if (model.pendingClaimCollision != null) {
+                            model.pendingClaimCollision = null
+                            model.authentication.clearPendingClaimAuthState()
+                        }
+                    },
+                    busy = model.authentication.busy,
+                    collisionVisible = claimCollision != null,
+                    motionEnabled = motionEnabled,
+                    onUseExistingAccount = {
+                        scope.launch { resolveGuestCollisionUseExisting(model) }
+                    },
+                    onUseAnotherEmail = {
+                        callbacks.onEmailChange("")
+                        callbacks.onCodeChange("")
+                        callbacks.onCodeResentNoticeChange(false)
+                        callbacks.onStepChange(MagicAuthStep.EMAIL)
+                        resolveGuestCollisionUseAnotherEmail(model)
+                    },
+                    onSend = {
+                        if (!callbacks.ensureTermsAccepted()) return@AccountEmailStep
+                        scope.launch {
+                            if (sendMagicCodeOrFallback(context, model, email)) {
+                                callbacks.onCodeChange("")
+                                callbacks.onCodeResentNoticeChange(false)
+                                callbacks.onResendCooldownChange(RESEND_COOLDOWN_SECONDS)
+                                callbacks.onStepChange(MagicAuthStep.CODE)
+                            }
+                        }
+                    },
+                    onBack = {
+                        model.authentication.error = null
+                        if (model.pendingClaimCollision != null) {
+                            model.pendingClaimCollision = null
+                            model.authentication.clearPendingClaimAuthState()
+                        }
+                        callbacks.onStepChange(MagicAuthStep.CHOOSER)
+                    },
+                )
+            MagicAuthStep.CODE ->
+                AccountCodeStep(
+                    email = email,
+                    code = code,
+                    onCodeChange = {
+                        callbacks.onCodeChange(it)
+                        model.authentication.error = null
+                    },
+                    busy = model.authentication.busy,
+                    resendCooldownSec = resendCooldownSec,
+                    codeResentNotice = codeResentNotice,
+                    motionEnabled = motionEnabled,
+                    onVerify = {
+                        if (!callbacks.ensureTermsAccepted()) return@AccountCodeStep
+                        scope.launch {
+                            if (model.authentication.verifyMagicAuthCode(email, code)) {
+                                callbacks.onDismiss()
+                            }
+                        }
+                    },
+                    onChangeEmail = {
+                        model.authentication.error = null
+                        callbacks.onCodeResentNoticeChange(false)
+                        callbacks.onStepChange(MagicAuthStep.EMAIL)
+                    },
+                    onResend = {
+                        scope.launch {
+                            if (
+                                model.authentication.requestMagicAuthCode(email) ==
+                                    MagicAuthStartResult.CODE_SENT
+                            ) {
+                                callbacks.onResendCooldownChange(RESEND_COOLDOWN_SECONDS)
+                                callbacks.onCodeResentNoticeChange(true)
+                            }
+                        }
+                    },
+                )
         }
     }
 }
@@ -516,7 +606,10 @@ private fun AccountEmailStep(
     email: String,
     onEmailChange: (String) -> Unit,
     busy: Boolean,
+    collisionVisible: Boolean,
     motionEnabled: Boolean,
+    onUseExistingAccount: () -> Unit,
+    onUseAnotherEmail: () -> Unit,
     onSend: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -524,6 +617,7 @@ private fun AccountEmailStep(
         value = email,
         onValueChange = onEmailChange,
         enabled = !busy,
+        isError = collisionVisible,
         colors = vipiTextFieldColors(),
         label = { Text(stringResource(R.string.auth_email_label)) },
         singleLine = true,
@@ -536,36 +630,92 @@ private fun AccountEmailStep(
         shape = RoundedCornerShape(16.dp),
         modifier = Modifier.fillMaxWidth().testTag("mambo-magic-email"),
     )
-    val sendEnabled = email.isNotBlank() && !busy
-    val sendInteraction = remember { MutableInteractionSource() }
-    Button(
-        onClick = onSend,
-        enabled = sendEnabled,
-        colors = vipiPrimaryBusyButtonColors(spinnerActive = busy),
-        interactionSource = sendInteraction,
-        modifier =
-            Modifier.fillMaxWidth()
-                .heightIn(min = 54.dp)
-                .vipiPressScale(
-                    sendInteraction,
-                    enabled = sendEnabled,
-                    motionEnabled = motionEnabled,
-                )
-                .testTag("mambo-magic-send"),
-        shape = RoundedCornerShape(18.dp),
+    AnimatedVisibility(
+        visible = collisionVisible,
+        enter = VipiMotion.bannerEnter(motionEnabled),
+        exit = VipiMotion.bannerExit(motionEnabled),
     ) {
-        if (busy)
-            CircularProgressIndicator(
-                Modifier.size(20.dp),
-                color = MaterialTheme.colorScheme.onPrimary,
-                strokeWidth = 2.dp,
-            )
-        else
-            Text(
-                stringResource(R.string.auth_send_code),
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold,
-            )
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.6f),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.35f)),
+            modifier = Modifier.fillMaxWidth().testTag("guest-collision-inline"),
+        ) {
+            Column(
+                modifier = Modifier.padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.guest_collision_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                )
+                VipiBrandText(
+                    text = stringResource(R.string.guest_collision_body),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    useBrandTint = false,
+                )
+                Button(
+                    onClick = onUseExistingAccount,
+                    enabled = !busy,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("guest-collision-existing"),
+                ) {
+                    Text(
+                        stringResource(R.string.guest_collision_use_existing),
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+                TextButton(
+                    onClick = onUseAnotherEmail,
+                    enabled = !busy,
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .heightIn(min = 44.dp)
+                            .testTag("guest-collision-another-email"),
+                ) {
+                    Text(stringResource(R.string.guest_collision_use_another))
+                }
+            }
+        }
+    }
+    if (!collisionVisible) {
+        val sendEnabled = email.isNotBlank() && !busy
+        val sendInteraction = remember { MutableInteractionSource() }
+        Button(
+            onClick = onSend,
+            enabled = sendEnabled,
+            colors = vipiPrimaryBusyButtonColors(spinnerActive = busy),
+            interactionSource = sendInteraction,
+            modifier =
+                Modifier.fillMaxWidth()
+                    .heightIn(min = 54.dp)
+                    .vipiPressScale(
+                        sendInteraction,
+                        enabled = sendEnabled,
+                        motionEnabled = motionEnabled,
+                    )
+                    .testTag("mambo-magic-send"),
+            shape = RoundedCornerShape(18.dp),
+        ) {
+            if (busy)
+                CircularProgressIndicator(
+                    Modifier.size(20.dp),
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    strokeWidth = 2.dp,
+                )
+            else
+                Text(
+                    stringResource(R.string.auth_send_code),
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+        }
     }
     TextButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.nav_back))

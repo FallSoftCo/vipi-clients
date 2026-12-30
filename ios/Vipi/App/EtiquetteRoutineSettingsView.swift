@@ -1,7 +1,7 @@
 import SwiftUI
 import VipiCore
 
-/// Entry point presenting the 4-beat Character-Illustrated Etiquette & Rhythm Story Wizard.
+/// Entry point presenting the full-screen Character-Illustrated Routine & Quiet-Hours Wizard.
 /// Persists strictly in encrypted `MessageVault` and syncs Sun/Moon rhythm to `MeSpaceStore`.
 struct EtiquetteRoutineSettingsView: View {
     let chat: ChatSession
@@ -11,8 +11,8 @@ struct EtiquetteRoutineSettingsView: View {
     }
 }
 
-/// Pure state, sky-mood interpolation, and persistence mapping for the 4-beat
-/// Character-Illustrated Etiquette & Rhythm Story Wizard.
+/// Pure state, sky-mood interpolation, and persistence mapping for the full-screen
+/// Character-Illustrated Routine & Quiet-Hours Wizard.
 enum CharacterEtiquetteWizardPolicy: Sendable {
     enum WizardBeat: Int, CaseIterable, Identifiable, Sendable {
         case sunAndMoon = 0
@@ -36,7 +36,7 @@ enum CharacterEtiquetteWizardPolicy: Sendable {
             case .sunAndMoon: return String(localized: "Your Sun & Moon Rhythm")
             case .quietHolds: return String(localized: "Gentle Quiet Holds")
             case .whoCanKnock: return String(localized: "Who Can Knock Gently")
-            case .horizonPreview: return String(localized: "Your Living Horizon")
+            case .horizonPreview: return String(localized: "Your Horizon")
             }
         }
 

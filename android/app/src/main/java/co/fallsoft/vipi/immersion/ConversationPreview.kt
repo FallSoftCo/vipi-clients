@@ -163,8 +163,10 @@ internal fun shouldShowSpeechPreparationHelp(
     hasNeuralVoiceCatalogEntry: Boolean,
     neuralVoiceState: NeuralVoiceState,
     downloadsEnabled: Boolean = true,
+    imeVisible: Boolean = false,
 ): Boolean =
-    (showVoiceHelp || speechState == SpeechState.UNAVAILABLE) &&
+    !imeVisible &&
+        (showVoiceHelp || speechState == SpeechState.UNAVAILABLE) &&
         shouldShowSystemVoiceDownloadNeeded(
             hasNeuralVoiceCatalogEntry = hasNeuralVoiceCatalogEntry,
             neuralVoiceState = neuralVoiceState,
@@ -177,8 +179,10 @@ internal fun shouldShowSpeechPreparationHelp(
     showVoiceHelp: Boolean,
     speechState: SpeechState,
     downloadsEnabled: Boolean = true,
+    imeVisible: Boolean = false,
 ): Boolean =
-    (showVoiceHelp || speechState == SpeechState.UNAVAILABLE) &&
+    !imeVisible &&
+        (showVoiceHelp || speechState == SpeechState.UNAVAILABLE) &&
         shouldShowSystemVoiceDownloadNeeded(
             context = context,
             target = target,

@@ -23,6 +23,7 @@ final class MeSpaceStore {
     static let directoryName = "MeSpace"
     static let stateFileName = "me-space-state-v1.json"
     static let activeThemeDefaultsKey = "me_space.active_theme_v1"
+    static let wallpaperOverrideDefaultsKey = "me_space.wallpaper_override_v1"
     static let wizardCompletedDefaultsKey = "me_space.wizard_completed_v1"
     private static let schemaVersion = 1
     private static let maxTimelineEntries = 250
@@ -36,6 +37,18 @@ final class MeSpaceStore {
 
     private(set) var engine: MeBotEngine
     private(set) var activeTheme: MeSpaceAppTheme = .guavaCream
+    private(set) var wallpaperOverride: ConversationWallpaper?
+
+    var activeThemeId: VipiThemeId {
+        activeTheme.themeId
+    }
+
+    var activeWallpaper: ConversationWallpaper {
+        MamboWallpaperPolicy.resolveEffectiveWallpaper(
+            themeId: activeTheme.themeId,
+            wallpaperOverride: wallpaperOverride
+        )
+    }
     private(set) var composerMode: MeComposerMode = .note
     private(set) var timeline: [MeTimelineEntry] = []
     private(set) var vaultState: MeBotVaultState
@@ -171,7 +184,10 @@ final class MeSpaceStore {
         let timestamp = nowMs ?? clockMs()
         let changed = activeTheme != theme
         activeTheme = theme
+        wallpaperOverride = nil
         defaults.set(theme.rawValue, forKey: Self.activeThemeDefaultsKey)
+        defaults.removeObject(forKey: Self.wallpaperOverrideDefaultsKey)
+        syncGlobalPaletteIfPrimary()
         if changed && appendReceipt {
             appendEntry(
                 MeTimelineEntry(
@@ -184,6 +200,27 @@ final class MeSpaceStore {
             )
         }
         persistToDisk()
+    }
+
+    func selectThemeId(_ themeId: VipiThemeId, nowMs: Int64? = nil, appendReceipt: Bool = true) {
+        selectTheme(MeSpaceAppTheme.fromThemeId(themeId), nowMs: nowMs, appendReceipt: appendReceipt)
+    }
+
+    func selectWallpaper(_ wallpaper: ConversationWallpaper) {
+        if wallpaper == activeTheme.defaultWallpaper {
+            wallpaperOverride = nil
+            defaults.removeObject(forKey: Self.wallpaperOverrideDefaultsKey)
+        } else {
+            wallpaperOverride = wallpaper
+            defaults.set(wallpaper.wireId, forKey: Self.wallpaperOverrideDefaultsKey)
+        }
+        persistToDisk()
+    }
+
+    private func syncGlobalPaletteIfPrimary() {
+        if defaults === UserDefaults.standard {
+            VipiPalette.setActiveTheme(activeTheme.themeId)
+        }
     }
 
     @discardableResult
@@ -510,6 +547,8 @@ final class MeSpaceStore {
         engine.clearForSignOutOrErasure()
         timelineUndoSnapshots.removeAll()
         activeTheme = .guavaCream
+        wallpaperOverride = nil
+        syncGlobalPaletteIfPrimary()
         composerMode = .note
         timeline = []
         vaultState = engine.vault
@@ -562,22 +601,36 @@ final class MeSpaceStore {
         if let storedTheme = defaults.string(forKey: Self.activeThemeDefaultsKey) {
             activeTheme = MeSpaceAppTheme.fromWire(storedTheme)
         }
+        if let storedWallpaper = defaults.string(forKey: Self.wallpaperOverrideDefaultsKey) {
+            wallpaperOverride = ConversationWallpaper.fromWire(storedWallpaper)
+        }
         if defaults.bool(forKey: Self.wizardCompletedDefaultsKey) {
             hasCompletedFirstRunWizard = true
         }
         let fileURL = stateFileURL
-        guard FileManager.default.fileExists(atPath: fileURL.path) else { return }
+        guard FileManager.default.fileExists(atPath: fileURL.path) else {
+            syncGlobalPaletteIfPrimary()
+            return
+        }
         let decoded: PersistedMeSpaceState
         do {
             let data = try Data(contentsOf: fileURL)
             decoded = try JSONDecoder().decode(PersistedMeSpaceState.self, from: data)
         } catch {
+            syncGlobalPaletteIfPrimary()
             return
         }
-        guard decoded.version == Self.schemaVersion else { return }
+        guard decoded.version == Self.schemaVersion else {
+            syncGlobalPaletteIfPrimary()
+            return
+        }
         if defaults.string(forKey: Self.activeThemeDefaultsKey) == nil {
             activeTheme = MeSpaceAppTheme.fromWire(decoded.activeTheme)
         }
+        if defaults.object(forKey: Self.wallpaperOverrideDefaultsKey) == nil {
+            wallpaperOverride = ConversationWallpaper.fromWire(decoded.wallpaperOverride)
+        }
+        syncGlobalPaletteIfPrimary()
         hasCompletedFirstRunWizard =
             hasCompletedFirstRunWizard || (decoded.hasCompletedFirstRunWizard ?? false)
         if let rhythm = decoded.horizonRhythm {
@@ -602,6 +655,7 @@ final class MeSpaceStore {
         PersistedMeSpaceState(
             version: Self.schemaVersion,
             activeTheme: activeTheme.rawValue,
+            wallpaperOverride: wallpaperOverride?.wireId,
             nextEntrySeq: nextEntrySeq,
             hasCompletedFirstRunWizard: hasCompletedFirstRunWizard,
             horizonRhythm: horizonRhythm,
@@ -630,7 +684,9 @@ final class MeSpaceStore {
             box.store?.resetInMemoryForErasure()
         }
         defaults.removeObject(forKey: activeThemeDefaultsKey)
+        defaults.removeObject(forKey: wallpaperOverrideDefaultsKey)
         defaults.removeObject(forKey: wizardCompletedDefaultsKey)
+        VipiPalette.setActiveTheme(.mambo)
         let dir = baseDirectory.appendingPathComponent(directoryName, isDirectory: true)
         if FileManager.default.fileExists(atPath: dir.path) {
             try? FileManager.default.removeItem(at: dir)

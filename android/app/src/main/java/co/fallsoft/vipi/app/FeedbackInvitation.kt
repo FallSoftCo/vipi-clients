@@ -138,12 +138,12 @@ internal fun FundingQuestion(answer: (FundingChoice) -> Unit) {
         Column(
             Modifier.heightIn(max = 280.dp).verticalScroll(rememberScrollState()).padding(16.dp)
         ) {
-            Text(
+            co.fallsoft.vipi.ui.VipiBrandText(
                 stringResource(R.string.funding_question),
                 style = MaterialTheme.typography.titleMedium,
             )
             Spacer(Modifier.height(4.dp))
-            Text(
+            co.fallsoft.vipi.ui.VipiBrandText(
                 stringResource(R.string.funding_context),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

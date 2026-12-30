@@ -266,6 +266,13 @@
       "asset": "legal/upstream/icu-thai-breakiterator-Unicode-3.0.txt",
       "sha256": "a43278401c46460e00c4a3e0a2e2202ae092ffd1ac4bae50c62cc47aed15fe82",
       "bytes": 2219
+    },
+    {
+      "coordinate": "google-fonts:kaushan-script:OFL-1.1",
+      "url": "https://github.com/google/fonts/tree/main/ofl/kaushanscript",
+      "asset": "legal/upstream/kaushan-script-OFL-1.1.txt",
+      "sha256": "3336bf5d4e7eedba48ecb831f37bf676e901c39f2e6a422cceadd9d2ffa55be8",
+      "bytes": 4492
     }
   ]
 }

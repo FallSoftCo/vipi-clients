@@ -725,8 +725,7 @@
     <string name="group_report_person_explanation" formatted="false">Envoyez l’identifiant de compte de cette personne et votre motif à Fallible Software, Co. (FallSoft) pour examen. Aucun message n’est partagé. Les signalements sont conservés jusqu’à 30 jours.</string>
     <string name="group_report_received" formatted="false">Signalement reçu. Vous pouvez aussi bloquer cette personne depuis Infos du groupe.</string>
     <string name="group_member_fallback" formatted="false">Membre du groupe</string>
-    <string name="group_message_gestures" formatted="false">Gestes sur les messages</string>
-    <string name="group_encryption_details" formatted="false">Détails du chiffrement</string>
+<string name="group_encryption_details" formatted="false">Détails du chiffrement</string>
     <string name="settings_privacy" formatted="false">Confidentialité</string>
     <string name="settings_share_learning_language" formatted="false">Partager ma langue à pratiquer avec mes amis</string>
     <string name="settings_share_learning_language_detail" formatted="false">Chiffré de bout en bout. Les serveurs de Vipi ne peuvent pas voir ce que vous apprenez.</string>
@@ -1104,9 +1103,7 @@
     <string name="group_members_show_all">Afficher les %1$d membres</string>
     <string name="group_members_show_fewer" formatted="false">Afficher moins de membres</string>
     <string name="group_member_needs_approval_badge" formatted="false">Chiffrement en attente</string>
-    <string name="chat_gestures_banner_short" formatted="false">Toucher · Maintenir · Double tap · Glisser · Réagir</string>
-    <string name="chat_gestures_banner_guide" formatted="false">Guide</string>
-    <string name="chat_gestures_tap_title" formatted="false">Toucher un message</string>
+<string name="chat_gestures_tap_title" formatted="false">Toucher un message</string>
     <string name="chat_gestures_tap_detail" formatted="false">Écoutez-le à voix haute. Un toucher simple n’importe où, sauf sur la carte citée, lance la lecture.</string>
     <string name="chat_gestures_hold_title" formatted="false">Appuyer et maintenir</string>
     <string name="chat_gestures_hold_detail" formatted="false">Maintenez appuyé n’importe où sur l’écran pour révéler le sens d’origine tant que vous maintenez.</string>
@@ -1175,7 +1172,7 @@
     <string name="tab_split_total_label">Total (%1$s)</string>
     <string name="tab_split_split_between" formatted="false">Partager entre</string>
     <string name="tab_split_exact_amounts" formatted="false">Montants exacts</string>
-    <string name="tab_split_shares_label" formatted="false">Parts (1×, 2×)</string>
+    <string name="tab_split_shares_label" formatted="false">Parts</string>
     <string name="tab_split_person_shares_hint">Parts de %1$s (ex. 1 ou 2)</string>
     <string name="tab_split_item_numbered">Article %1$d</string>
     <string name="tab_split_add_item_label" formatted="false">Ajouter un élément</string>
@@ -1439,13 +1436,13 @@
     <string name="group_invite_link_body_instant">Toute personne disposant de ce lien peut rejoindre le groupe immédiatement (jusqu’à %1$d personnes). Les messages précédents restent privés.</string>
     <string name="mic_permission_settings_title" formatted="false">L’accès au micro est désactivé</string>
     <string name="voice_playback_scrub_label" formatted="false">Progression du message vocal</string>
-    <string name="developer_contact_title" formatted="false">Discuter avec @rjuniyer (développeur)</string>
+    <string name="developer_contact_title" formatted="false">Discuter avec le développeur</string>
     <string name="developer_contact_subtitle" formatted="false">Dites bonjour, posez une question ou testez la discussion chiffrée de bout en bout. Rien n’est envoyé tant que vous n’appuyez pas sur Envoyer.</string>
     <string name="developer_contact_start" formatted="false">Démarrer la discussion</string>
     <string name="developer_contact_not_found" formatted="false">Impossible de trouver le compte du développeur pour le moment. Vous pourrez réessayer plus tard.</string>
     <string name="developer_contact_own_account" formatted="false">C’est votre propre compte.</string>
-    <string name="developer_contact_blocked" formatted="false">Débloquez @rjuniyer dans les Paramètres pour démarrer une discussion.</string>
-    <string name="developer_contact_offline" formatted="false">Vous semblez hors ligne. Vérifiez votre connexion et réessayez pour contacter @rjuniyer.</string>
+    <string name="developer_contact_blocked" formatted="false">Débloquez le développeur dans les Paramètres pour démarrer une discussion.</string>
+    <string name="developer_contact_offline" formatted="false">Vous semblez hors ligne. Vérifiez votre connexion et réessayez pour contacter le développeur.</string>
     <string name="empty_inbox_your_username" formatted="false">Votre nom d’utilisateur</string>
     <string name="empty_inbox_copy" formatted="false">Copier</string>
     <string name="empty_inbox_copied" formatted="false">Copié</string>
@@ -1469,8 +1466,8 @@
     <string name="guest_awaiting_inviter_title" formatted="false">En attente de votre ami</string>
     <string name="guest_awaiting_inviter_body" formatted="false">L’invitation n’est pas encore prête. Restez ici pour une nouvelle vérification ou réessayez.</string>
     <string name="guest_invite_unavailable_title" formatted="false">Invitation indisponible</string>
-    <string name="guest_invite_unavailable_body" formatted="false">Ce lien d’invitation a expiré ou est invalide. Vous pouvez essayer Vipi avec @rjuniyer (développeur) ou vous connecter.</string>
-    <string name="guest_try_with_developer" formatted="false">Essayer avec @rjuniyer</string>
+    <string name="guest_invite_unavailable_body" formatted="false">Ce lien d’invitation a expiré ou est invalide. Vous pouvez essayer Vipi avec le développeur ou vous connecter.</string>
+    <string name="guest_try_with_developer" formatted="false">Essayer avec le développeur</string>
     <string name="guest_group_invite_sign_in_notice" formatted="false">Connectez-vous pour rejoindre un groupe.</string>
     <string name="guest_collision_title" formatted="false">Ce compte existe déjà</string>
     <string name="guest_collision_body" formatted="false">Cet e-mail possède déjà un compte Vipi. Connectez-vous à ce compte (cette discussion invité sera supprimée) ou choisissez un autre e-mail pour la conserver.</string>
@@ -1479,8 +1476,8 @@
     <string name="guest_expired_title" formatted="false">Session expirée</string>
     <string name="guest_expired_body" formatted="false">Cette session temporaire a expiré. Démarrez une nouvelle discussion ou connectez-vous.</string>
     <string name="guest_start_fresh" formatted="false">Recommencer</string>
-    <string name="guest_add_developer_title" formatted="false">Ajouter @rjuniyer (développeur) pour pratiquer ?</string>
-    <string name="guest_add_developer_body" formatted="false">Continuez à discuter avec votre ami ici, ou ajoutez @rjuniyer à tout moment pour pratiquer.</string>
+    <string name="guest_add_developer_title" formatted="false">Ajouter le développeur pour pratiquer ?</string>
+    <string name="guest_add_developer_body" formatted="false">Continuez à discuter avec votre ami ici, ou ajoutez le développeur à tout moment pour pratiquer.</string>
     <string name="guest_add_developer_action" formatted="false">Ajouter</string>
     <string name="guest_add_developer_skip" formatted="false">Passer</string>
     <string name="guest_text_only_notice" formatted="false">Enregistrez votre compte pour envoyer des photos, vocaux, appels ou créer des groupes.</string>
@@ -1865,20 +1862,12 @@
     <string name="alone_time_breath_guide">Inspirez 4 s · expirez doucement 6 s</string>
     <string name="alone_time_unwind_placeholder">Note d’apaisement facultative de 10 s pour Moi…</string>
     <string name="alone_time_unwind_done_cta">Enregistrer et terminer</string>
-    <string name="omnibar_placeholder">Rechercher contacts, messages ou écrire à Moi…</string>
-    <string name="omnibar_open_atlas_a11y">Ouvrir l’Atlas des capacités</string>
-    <string name="omnibar_jump_to_me_a11y">Aller à l’espace Moi</string>
+    <string name="omnibar_placeholder">Rechercher ou demander à %1$s</string>
+    <string name="omnibar_jump_to_me_a11y">Aller à %1$s</string>
     <string name="omnibar_route_peer">Ouvrir le chat · %1$s</string>
     <string name="omnibar_route_me_command">Exécuter dans Moi</string>
     <string name="omnibar_route_save_to_me">Enregistrer dans Moi</string>
     <string name="omnibar_route_wayfinder_honesty">Wayfinder · Service local · Non chiffré de bout en bout</string>
-    <string name="atlas_sheet_title">Atlas des capacités</string>
-    <string name="atlas_sheet_subtitle">Accédez partout dans Vipi en un geste — toutes les fonctions sont gratuites.</string>
-    <string name="atlas_dest_grammar">Grammaire</string>
-    <string name="atlas_dest_etiquette">Étiquette</string>
-    <string name="atlas_dest_share_target">Lieu et rituels</string>
-    <string name="atlas_parcels_title">Colis archivés</string>
-    <string name="atlas_parcels_subtitle">Nouveautés mensuelles du premier vendredi à revisiter à tout moment.</string>
 
     <!-- Floor +0.5: Living Horizon & Parcel Unwrap -->
     <string name="horizon_canvas_calm_a11y">Horizon vivant, ciel paisible</string>
@@ -2105,12 +2094,13 @@
     <string name="broadcasts_toolbar_new">Publier</string>
     <string name="broadcasts_toolbar_placeholder" formatted="false">Partagez un moment…</string>
     <string name="broadcasts_reply_to_peer">Répondre en privé à %1$s…</string>
+    <string name="broadcasts_reply_privately_short">Répondre en privé…</string>
     <string name="broadcasts_postcard_note_tab">Carte postale</string>
     <string name="me_wizard_directory_item">Configuration et rythme de l’Horizon</string>
     <string name="me_wizard_skip_for_now">Passer pour l’instant</string>
     <string name="me_wizard_continue">Continuer</string>
     <string name="me_wizard_back">Retour</string>
-    <string name="me_wizard_open_me">Ouvrir Me</string>
+    <string name="me_wizard_open_me">Ouvrir %1$s</string>
     <string name="me_wizard_step1_title">Rien qu’à vous</string>
     <string name="me_wizard_step1_body">Me est votre carnet privé hors ligne et votre espace calme. Jamais un profil public, jamais un fil, invisible pour tous.</string>
     <string name="me_wizard_step1_pill_offline">Reste sur cet appareil</string>
@@ -2213,10 +2203,7 @@
     <string name="reaction_label_hundred">Cent</string>
     <string name="guest_join_to_chat" formatted="false">Rejoindre la discussion</string>
     <string name="guest_join_to_chat_with_friend">Rejoindre %1$s pour discuter</string>
-    <string name="deep_immersion_tooltip_title" formatted="false">Immersion profonde activée</string>
-    <string name="deep_immersion_tooltip_body" formatted="false">Les messages s\'affichent d\'abord dans la langue de votre ami. Maintenez pour voir la traduction — ou passez en Légère pour un affichage côte à côte.</string>
     <string name="deep_immersion_tooltip_switch_shallow" formatted="false">Passer en Légère</string>
-    <string name="deep_immersion_tooltip_keep_deep" formatted="false">Garder Profonde</string>
     <string name="horizon_sun_ritual_a11y">Rituel du matin actif, %1$s. Touchez pour ouvrir ou glissez pour ajuster l\'heure.</string>
     <string name="horizon_moon_ritual_a11y">Lanterne du soir active, %1$s. Touchez pour ouvrir ou glissez pour ajuster l\'heure.</string>
     <string name="horizon_lamp_action_open_ritual" formatted="false">Ouvrir le rituel</string>
@@ -2238,32 +2225,17 @@
     <string name="gesture_tooltip_hold_headline">Maintenir partout pour voir en %1$s</string>
     <string name="gesture_tooltip_hold_body" formatted="false">Maintenez appuyé n\'importe où à l\'écran, sans viser.</string>
     <string name="gesture_tooltip_pinch_headline" formatted="false">Pincer à 2 doigts pour la grammaire</string>
-    <string name="gesture_tooltip_pinch_body" formatted="false">Zoomez sur la grammaire mot à mot (0× → 1× → 2×).</string>
+    <string name="gesture_tooltip_pinch_body" formatted="false">Zoomez sur la grammaire mot à mot.</string>
     <string name="gesture_tooltip_your_language" formatted="false">votre langue</string>
-    <string name="gesture_tooltip_all_gestures" formatted="false">Tous les gestes</string>
     <string name="gesture_disambiguation_headline">Aperçu en %1$s — relâchez quand vous avez fini</string>
     <string name="gesture_legend_tap_hear" formatted="false">Appuyer → Écouter</string>
     <string name="gesture_legend_tap_react" formatted="false">Appuyer + → Réagir</string>
     <string name="gesture_legend_pinch_grammar" formatted="false">Pincer → Grammaire</string>
-    <string name="gesture_guide_title" formatted="false">Gestes des messages</string>
-    <string name="gesture_guide_tile_tap_gesture" formatted="false">Appuyer</string>
-    <string name="gesture_guide_tile_tap_outcome" formatted="false">Écouter</string>
-    <string name="gesture_guide_tile_tap_detail" formatted="false">Touchez un message pour l\'écouter.</string>
-    <string name="gesture_guide_tile_hold_gesture" formatted="false">Maintenir</string>
-    <string name="gesture_guide_tile_hold_outcome" formatted="false">Aperçu</string>
-    <string name="gesture_guide_tile_hold_detail" formatted="false">Maintenez partout pour révéler la traduction.</string>
-    <string name="gesture_guide_tile_pinch_gesture" formatted="false">Pincer à 2 doigts</string>
-    <string name="gesture_guide_tile_pinch_outcome" formatted="false">Grammaire</string>
-    <string name="gesture_guide_tile_pinch_detail" formatted="false">Zoomez sur les notes en ligne.</string>
-    <string name="gesture_guide_tile_react_gesture" formatted="false">Appuyer +</string>
-    <string name="gesture_guide_tile_react_outcome" formatted="false">Réagir</string>
-    <string name="gesture_guide_tile_react_detail_ltr" formatted="false">Appuyez sur + pour réagir · Glissez à droite pour répondre.</string>
-    <string name="gesture_guide_tile_react_detail_rtl" formatted="false">Appuyez sur + pour réagir · Glissez à gauche pour répondre.</string>
     <string name="grammar_packs_title" formatted="false">Packs de grammaire</string>
     <string name="grammar_packs_try_pinch_title" formatted="false">Essayer le pincement</string>
-    <string name="grammar_packs_pinch_hint" formatted="false">Pincez à 2 doigts ou touchez pour tester 1× → 2×</string>
-    <string name="grammar_packs_preview_1x" formatted="false">Aperçu 1×</string>
-    <string name="grammar_packs_open_2x" formatted="false">Ouvrir 2×</string>
+    <string name="grammar_packs_pinch_hint" formatted="false">Pincez à 2 doigts ou touchez pour détailler les mots</string>
+    <string name="grammar_packs_preview_1x" formatted="false">Aperçu rapide</string>
+    <string name="grammar_packs_open_2x" formatted="false">Détail complet</string>
     <string name="grammar_packs_custom_sentence" formatted="false">Tester une phrase</string>
     <string name="grammar_packs_custom_placeholder" formatted="false">Saisissez ou collez une phrase à analyser…</string>
     <string name="grammar_packs_section_title" formatted="false">Packs hors ligne</string>
@@ -2277,4 +2249,54 @@
     <string name="grammar_packs_remove_confirm" formatted="false">Supprimer</string>
     <string name="grammar_packs_cancel" formatted="false">Annuler</string>
     <string name="grammar_packs_pinch_a11y" formatted="false">Pincez ou touchez pour afficher l’analyse grammaticale</string>
+    <string name="mambo_notifications_status_on_title" formatted="false">Les notifications sont activées</string>
+    <string name="mambo_notifications_status_off_title" formatted="false">Les notifications sont désactivées</string>
+    <string name="mambo_notifications_status_on_detail" formatted="false">Les réponses arrivent aussitôt.</string>
+    <string name="mambo_notifications_status_off_detail" formatted="false">Activez les alertes.</string>
+    <string name="mambo_notifications_status_on_badge" formatted="false">Activée</string>
+    <string name="mambo_notifications_status_off_badge" formatted="false">Désactivée</string>
+    <string name="mambo_welcome_subtitle" formatted="false">L\'aisance avec vos amis.</string>
+    <string name="mambo_welcome_invite_friend">%1$s vous invite à discuter sur Vipi.</string>
+    <string name="mambo_welcome_invite_generic" formatted="false">Un ami vous invite à discuter sur Vipi.</string>
+    <string name="mambo_demo_heading" formatted="false">Discutez dans toutes les langues</string>
+    <string name="mambo_demo_cue" formatted="false">Maintenez pour aperçu · Touchez pour écouter</string>
+    <string name="upgrade_character_intro_title">Découvrez %1$s</string>
+    <string name="upgrade_character_intro_body">Faites défiler jusqu\'à %1$s quand vous voulez pour personnaliser votre style ou changer de personnage.</string>
+    <string name="upgrade_character_intro_looks_good" formatted="false">Très bien</string>
+    <string name="upgrade_character_intro_customize">Ouvrir %1$s</string>
+    <string name="inbox_row_find_friend_title" formatted="false">Trouver ou inviter un ami</string>
+    <string name="inbox_row_find_friend_subtitle" formatted="false">Recherchez par nom d\'utilisateur ou envoyez un lien</string>
+    <string name="inbox_row_setup_profile_title" formatted="false">Configurez votre profil</string>
+    <string name="inbox_row_setup_profile_subtitle" formatted="false">Choisissez votre style et votre personnage</string>
+    <string name="inbox_row_notifications_subtitle" formatted="false">Recevez une alerte quand un ami répond</string>
+    <string name="inbox_row_notifications_settings_subtitle" formatted="false">Ouvrez les Réglages pour activer les alertes</string>
+    <string name="theme_picker_subtitle">Les couleurs du chat et le fond évoluent ensemble</string>
+    <string name="wallpaper_picker_title">Fond d\'écran</string>
+    <string name="wallpaper_picker_subtitle">Personnalisez l\'arrière-plan du chat séparément</string>
+    <string name="theme_customize_wallpaper">Personnaliser le fond</string>
+    <string name="me_theme_studio_linen">Studio</string>
+    <string name="me_theme_botanical_matcha">Botanique</string>
+    <string name="wallpaper_mambo">Mambo</string>
+    <string name="wallpaper_studio_linen">Studio</string>
+    <string name="wallpaper_terracotta">Terre cuite</string>
+    <string name="wallpaper_botanical_matcha">Botanique</string>
+    <string name="wallpaper_starlight">Étoiles</string>
+    <string name="wallpaper_coastal">Côte</string>
+    <string name="wallpaper_plain">Uni</string>
+    <string name="routine_wizard_title">Réglez votre routine</string>
+    <string name="underground_floor2_title">Routine et sons</string>
+    <string name="underground_floor2_subtitle">Rythme quotidien, sons personnalisés, lieu d\'horizon, alertes et thème.</string>
+    <string name="underground_floor2_short">Routine</string>
+    <string name="underground_floor3_title">Confidentialité et compte</string>
+    <string name="underground_floor3_subtitle">Identité, chiffrement, sauvegarde, personnes bloquées et compte.</string>
+    <string name="underground_floor3_short">Confidentialité</string>
+    <string name="underground_scroll_to_privacy">Tirez vers le haut pour Confidentialité et compte</string>
+    <string name="custom_sound_vignette_idle">Touchez une clochette pour écouter votre son</string>
+    <string name="custom_sound_vignette_recording">Écoute de votre enregistrement…</string>
+    <string name="horizon_lantern_unlit_a11y" formatted="false">Lanterne en papier. Touchez pour l\'allumer pour votre rituel du soir.</string>
+    <string name="horizon_lantern_lit_a11y" formatted="false">Lanterne en papier allumée. Touchez pour tamiser le rituel du soir.</string>
+    <string name="horizon_kettle_unlit_a11y" formatted="false">Bouilloire matinale. Touchez pour préparer votre rituel du matin.</string>
+    <string name="horizon_kettle_lit_a11y" formatted="false">Bouilloire matinale fumante. Touchez pour apaiser le rituel du matin.</string>
+    <string name="horizon_kite_unlit_a11y" formatted="false">Cerf-volant carillon. Touchez pour envoyer un doux signe en journée.</string>
+    <string name="horizon_kite_lit_a11y" formatted="false">Cerf-volant carillon illuminé. Touchez pour reposer le signe du jour.</string>
 </resources>

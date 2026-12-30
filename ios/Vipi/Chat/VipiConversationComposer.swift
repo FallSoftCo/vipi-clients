@@ -101,7 +101,8 @@ struct VipiComposerLengthNotice: View {
     }
 }
 
-/// Shared inline voice recording hands-free prompt and notice rows.
+/// Shared inline voice recording hands-free prompt shown only while actively recording.
+/// Denied mic/camera permissions surface via compact floating action FABs above the composer.
 struct VipiVoiceComposerHints: View {
     let voice: InlineVoiceComposer
     let cameraNotice: (message: String, showSettings: Bool)?
@@ -118,40 +119,24 @@ struct VipiVoiceComposerHints: View {
     }
 
     var body: some View {
-        Group {
-            if voice.showHandsFree {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 10) { recordingHint }
-                    VStack(alignment: .leading, spacing: 2) { recordingHint }
-                }
-                .padding(.horizontal, 14)
+        if voice.showHandsFree {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) { recordingHint }
+                VStack(alignment: .leading, spacing: 2) { recordingHint }
             }
-            if let notice = voice.notice {
-                HStack {
-                    Text(notice)
-                        .font(.footnote)
-                        .foregroundStyle(VipiDesign.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if voice.denied {
-                        Link("Open Settings", destination: URL(string: UIApplication.openSettingsURLString)!)
-                    }
-                }
+            .padding(.horizontal, 14)
+        } else if let notice = voice.notice, !voice.denied {
+            Text(notice)
+                .font(.caption)
+                .foregroundStyle(VipiDesign.secondary)
+                .lineLimit(1)
                 .padding(.horizontal, 14)
-            }
-            if let cameraNotice {
-                HStack {
-                    Text(cameraNotice.message)
-                        .font(.footnote)
-                        .foregroundStyle(VipiDesign.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if cameraNotice.showSettings {
-                        Link("Open Settings", destination: URL(string: UIApplication.openSettingsURLString)!)
-                            .font(.footnote.weight(.semibold))
-                    }
-                }
+        } else if let cameraNotice, !cameraNotice.showSettings {
+            Text(cameraNotice.message)
+                .font(.caption)
+                .foregroundStyle(VipiDesign.secondary)
+                .lineLimit(1)
                 .padding(.horizontal, 14)
-                .accessibilityIdentifier("camera-permission-notice")
-            }
         }
     }
 }

@@ -30,7 +30,6 @@ import co.fallsoft.vipi.broadcasts.BroadcastInnerEnvelope
 import co.fallsoft.vipi.broadcasts.BroadcastsDeckEngine
 import co.fallsoft.vipi.broadcasts.DailyRitualMomentPolicy
 import co.fallsoft.vipi.broadcasts.DecryptedBroadcastRecord
-import co.fallsoft.vipi.broadcasts.Floor0ContextualRitualStrip
 import co.fallsoft.vipi.broadcasts.Floor1BroadcastsActions
 import co.fallsoft.vipi.broadcasts.Floor1BroadcastsScreen
 import co.fallsoft.vipi.broadcasts.Floor1BroadcastsUiState
@@ -308,7 +307,7 @@ class SpatialStudioHardwareDeviceTest {
                     peerTimezoneHints = emptyMap(),
                     selfUserId = "11111111-1111-4111-8111-111111111111",
                 )
-            val floor0Moment = requireNotNull(DailyRitualMomentPolicy.evaluate(nowMs, "UTC", deck))
+            assertNotNull(DailyRitualMomentPolicy.evaluate(nowMs, "UTC", deck))
             assertEquals(1, DailyRitualMomentPolicy.floor1BroadcastCards(deck).size)
 
             val meStore =
@@ -389,10 +388,17 @@ class SpatialStudioHardwareDeviceTest {
                             }
                         6 ->
                             Box(modifier = Modifier.fillMaxWidth().testTag("hw-floor0-ritual")) {
-                                Floor0ContextualRitualStrip(
-                                    moment = floor0Moment,
-                                    onSendMoment = {},
-                                    onDismissMoment = {},
+                                LivingHorizonCanvas(
+                                    state =
+                                        nightHorizonState.copy(
+                                            expandFraction = 0.2f,
+                                            fullFillHeightDp = 156f,
+                                            fixedHeightPt = 156f,
+                                            showDiegeticRitualObject = true,
+                                            diegeticRitualLit = true,
+                                        ),
+                                    actions = LivingHorizonActions(),
+                                    reduceMotionOverride = true,
                                 )
                             }
                         7 ->
@@ -430,22 +436,26 @@ class SpatialStudioHardwareDeviceTest {
                             Box(modifier = Modifier.size(390.dp, 760.dp).testTag("hw-me-space")) {
                                 MeSpaceScreen(
                                     store = meStore,
-                                    portraitBadgeContent = {
-                                        MirrorAvatarCanvas(
-                                            identity = vault.loadOrDefaultIdentity(),
-                                            catalog = catalog,
-                                            surface = MirrorRenderSurface.MIRROR_STUDIO,
-                                            activeClips = emptyList(),
-                                            reduceMotion = true,
-                                            showHybridCornerBadge = false,
-                                            stageOptions =
-                                                MirrorAvatarStageOptions(
-                                                    borderless = false,
-                                                    framing = MirrorFraming.PORTRAIT,
-                                                ),
-                                            modifier = Modifier.size(40.dp).clip(CircleShape),
-                                        )
-                                    },
+                                    slots =
+                                        co.fallsoft.vipi.mebot.MeSpaceScreenSlots(
+                                            portraitBadgeContent = {
+                                                MirrorAvatarCanvas(
+                                                    identity = vault.loadOrDefaultIdentity(),
+                                                    catalog = catalog,
+                                                    surface = MirrorRenderSurface.MIRROR_STUDIO,
+                                                    activeClips = emptyList(),
+                                                    reduceMotion = true,
+                                                    showHybridCornerBadge = false,
+                                                    stageOptions =
+                                                        MirrorAvatarStageOptions(
+                                                            borderless = false,
+                                                            framing = MirrorFraming.PORTRAIT,
+                                                        ),
+                                                    modifier =
+                                                        Modifier.size(40.dp).clip(CircleShape),
+                                                )
+                                            }
+                                        ),
                                 )
                             }
                         else ->
@@ -509,7 +519,7 @@ class SpatialStudioHardwareDeviceTest {
             val ritualStripStats =
                 analyzeBitmap(compose.onNodeWithTag("hw-floor0-ritual").captureToImage())
             assertTrue(
-                "Floor 0 contextual Daily Ritual strip must rasterize cleanly (${ritualStripStats.distinctQuantizedColors})",
+                "Diegetic Horizon ritual lantern must rasterize cleanly (${ritualStripStats.distinctQuantizedColors})",
                 ritualStripStats.distinctQuantizedColors >= 8,
             )
 

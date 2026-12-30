@@ -93,12 +93,10 @@ final class I8PhaseBPolishTests: XCTestCase {
         XCTAssertTrue(
             DeveloperContactPolicy.shouldShow(
                 ownUsername: "alice", contacts: [friend], threadPeerIDs: [otherID], blockedPeers: []))
-        // Unsigned user -> shown safely (never crashes)
+        // Unsigned user -> DeveloperContactPolicy stays safe (never crashes),
+        // while Onboarding notifications no longer displays the developer contact card.
         XCTAssertTrue(DeveloperContactPolicy.shouldShow(for: nil))
-        XCTAssertTrue(
-            OnboardingView.canShowDeveloperContact(hasPendingInvitation: false, chat: nil))
-        XCTAssertFalse(
-            OnboardingView.canShowDeveloperContact(hasPendingInvitation: true, chat: nil))
+        XCTAssertEqual(OnboardingView.pageCount, 3)
 
         // Self account (case-insensitive & trimmed/@-prefixed) -> hidden
         XCTAssertFalse(
@@ -171,7 +169,7 @@ final class I8PhaseBPolishTests: XCTestCase {
                 DeveloperContactPolicy.errorMessage(for: error),
                 String(
                     localized:
-                        "You appear to be offline. Check your connection and try again to reach @rjuniyer."
+                        "You appear to be offline. Check your connection and try again to reach the developer."
                 ))
         }
         XCTAssertEqual(transport.requests.count, 1)
@@ -188,7 +186,7 @@ final class I8PhaseBPolishTests: XCTestCase {
             String(localized: "That’s your own account."))
         XCTAssertEqual(
             DeveloperContactPolicy.errorMessage(for: ServiceFailure(status: 0, code: "contact_blocked")),
-            String(localized: "Unblock @rjuniyer in Settings to start a chat."))
+            String(localized: "Unblock the developer in Settings to start a chat."))
 
         // 3. Successful lookup saves contact, sends ZERO messages, and auto-hides the card afterward.
         transport.requests.removeAll()
@@ -245,12 +243,9 @@ final class I8PhaseBPolishTests: XCTestCase {
             "Tour Vipi",
             "Replay tour",
             "Username copied",
-            "Chat with @rjuniyer (developer)",
             "Say hi, ask a question, or test end-to-end encrypted chat. Nothing is sent until you tap Send.",
             "Couldn’t find the developer account right now. You can try again later.",
             "That’s your own account.",
-            "Unblock @rjuniyer in Settings to start a chat.",
-            "You appear to be offline. Check your connection and try again to reach @rjuniyer.",
             "Download over cellular data",
             "Uses Wi-Fi only so language packs don’t use mobile data.",
             "Language packs can also download over mobile data.",

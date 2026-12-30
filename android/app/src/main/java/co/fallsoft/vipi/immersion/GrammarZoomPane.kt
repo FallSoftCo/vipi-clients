@@ -1,6 +1,5 @@
 package co.fallsoft.vipi.immersion
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -20,7 +19,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -30,7 +28,6 @@ import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.CloseFullscreen
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -47,7 +44,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -67,7 +66,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.ui.VipiPalette
-import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -79,10 +77,9 @@ sealed interface GrammarNavEntry {
 }
 
 /**
- * Full-screen `2×` offline grammar & cross-language concept-graph view. Strictly offline (zero
- * external search links), with `>= 48dp` touch targets, `VipiPalette` theme tokens, pull-down `2× →
- * 1×`, right-swipe stack pop, sticky RTL/LTR rail, playable phrase & clause audio, and attribution
- * footer.
+ * Full-screen offline grammar & cross-language concept-graph editorial canvas. Zero nested cards,
+ * zero language dropdown, strictly offline with `>= 48dp` touch targets, pull-down compact return,
+ * right-swipe stack pop, sticky RTL/LTR interlinear sentence rail, and attribution footer.
  */
 @Composable
 internal fun GrammarFullScreenPane(
@@ -95,8 +92,6 @@ internal fun GrammarFullScreenPane(
     onShrinkToInline: () -> Unit,
     onClose: () -> Unit,
     onSpeak: (String) -> Unit,
-    supportedLangs: List<String> = listOf(engine.lang),
-    onSelectLang: ((String) -> Unit)? = null,
 ) {
     val firstWord = data.tokens.indexOfFirst { it.kind == "word" && it.resolved }.coerceAtLeast(0)
     val startIdx =
@@ -173,13 +168,12 @@ internal fun GrammarFullScreenPane(
     ) {
         GrammarFullHeader(
             lang = engine.lang,
-            supportedLangs = supportedLangs,
             palette = palette,
-            onSelectLang = onSelectLang,
             onClose = onClose,
             onShrinkToInline = onShrinkToInline,
             onSpeak = { onSpeak(messageText) },
         )
+        HorizontalDivider(color = palette.separator.copy(alpha = 0.65f), thickness = 0.5.dp)
         GrammarSentenceRail(
             lang = engine.lang,
             data = data,
@@ -204,7 +198,7 @@ internal fun GrammarFullScreenPane(
                 },
             )
         }
-        HorizontalDivider(color = palette.separator, thickness = 0.75.dp)
+        HorizontalDivider(color = palette.separator.copy(alpha = 0.65f), thickness = 0.5.dp)
 
         GrammarPaneScrollBody(
             engine = engine,
@@ -306,9 +300,9 @@ private fun GrammarPaneScrollBody(
                     )
                 }
                 .verticalScroll(scrollState)
-                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .padding(horizontal = 20.dp, vertical = 16.dp)
                 .testTag("grammar-entry-pane-2x"),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         if (data.phrases.isNotEmpty()) {
             data.phrases.forEachIndexed { pIdx, phrase ->
@@ -323,13 +317,14 @@ private fun GrammarPaneScrollBody(
                     speakTag = "grammar-2x-phrase-speak-$pIdx",
                 )
             }
+            HorizontalDivider(color = palette.separator.copy(alpha = 0.55f), thickness = 0.5.dp)
         }
         when (current) {
             is GrammarNavEntry.Word -> {
                 val tok = current.synthetic ?: data.tokens.getOrNull(current.tokenIndex)
                 val base = tok?.primary
                 if (tok == null || base == null) {
-                    Text(tok?.raw.orEmpty(), color = palette.ink, fontSize = 22.sp)
+                    Text(tok?.raw.orEmpty(), color = palette.ink, fontSize = 24.sp)
                     Text(
                         stringResource(R.string.grammar_no_entry),
                         color = palette.secondary,
@@ -390,10 +385,10 @@ private fun GrammarPaneScrollBody(
                 }
             }
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(6.dp))
         Text(
             text = engine.attribution,
-            color = palette.secondary.copy(alpha = 0.78f),
+            color = palette.secondary.copy(alpha = 0.72f),
             fontSize = 10.5.sp,
             lineHeight = 14.sp,
             modifier = Modifier.testTag("grammar-attribution-footer"),
@@ -403,14 +398,12 @@ private fun GrammarPaneScrollBody(
 }
 
 @Composable
-private fun GrammarFullHeader(
+internal fun GrammarFullHeader(
     lang: String,
-    supportedLangs: List<String>,
     palette: VipiPalette,
-    onSelectLang: ((String) -> Unit)?,
     onClose: () -> Unit,
-    onShrinkToInline: () -> Unit,
-    onSpeak: () -> Unit,
+    onShrinkToInline: (() -> Unit)? = null,
+    onSpeak: (() -> Unit)? = null,
 ) {
     val backLabel = stringResource(R.string.grammar_back_to_chat)
     val speakDesc = stringResource(R.string.grammar_speak)
@@ -443,29 +436,34 @@ private fun GrammarFullHeader(
             )
         }
         Spacer(Modifier.weight(1f))
-        if (onSelectLang != null) {
-            GrammarLanguageSwitcherChip(
-                activeLang = lang,
-                supportedLangs = supportedLangs,
-                palette = palette,
-                onSelectLang = onSelectLang,
-            )
-        } else {
-            Text(
-                lang.uppercase(Locale.ROOT),
-                color = palette.secondary,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
+        Text(
+            text = localizedGrammarLanguageName(lang),
+            color = palette.secondary,
+            fontSize = 12.5.sp,
+            fontWeight = FontWeight.Medium,
+            modifier =
+                Modifier.padding(
+                        end = if (onSpeak == null && onShrinkToInline == null) 12.dp else 4.dp
+                    )
+                    .testTag("grammar-language-label"),
+        )
+        if (onSpeak != null) {
+            GrammarIconAction(
+                Icons.AutoMirrored.Outlined.VolumeUp,
+                speakDesc,
+                palette.action,
+                onSpeak,
             )
         }
-        GrammarIconAction(Icons.AutoMirrored.Outlined.VolumeUp, speakDesc, palette.action, onSpeak)
-        GrammarIconAction(
-            Icons.Outlined.CloseFullscreen,
-            shrinkDesc,
-            palette.ink,
-            onShrinkToInline,
-            tag = "grammar-shrink-1x",
-        )
+        if (onShrinkToInline != null) {
+            GrammarIconAction(
+                Icons.Outlined.CloseFullscreen,
+                shrinkDesc,
+                palette.ink,
+                onShrinkToInline,
+                tag = "grammar-shrink-1x",
+            )
+        }
     }
 }
 
@@ -495,15 +493,15 @@ private fun GrammarSentenceRail(
     Column(
         modifier =
             Modifier.fillMaxWidth()
-                .background(palette.subdued.copy(alpha = if (isDark) 0.42f else 0.48f))
-                .padding(horizontal = 12.dp, vertical = if (compact) 6.dp else 10.dp)
+                .background(palette.surface)
+                .padding(horizontal = 20.dp, vertical = if (compact) 6.dp else 12.dp)
                 .testTag("grammar-rail-2x"),
         verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp),
     ) {
         Box(
             modifier =
                 Modifier.fillMaxWidth()
-                    .heightIn(max = if (compact) 76.dp else 184.dp)
+                    .heightIn(max = if (compact) 76.dp else 188.dp)
                     .verticalScroll(rememberScrollState())
         ) {
             CompositionLocalProvider(
@@ -512,12 +510,12 @@ private fun GrammarSentenceRail(
             ) {
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     data.tokens.forEachIndexed { idx, tok ->
                         if (tok.kind == "punct") return@forEachIndexed
-                        GrammarAnatomyTokenPill(
+                        GrammarEditorialToken(
                             lang = lang,
                             tok = tok,
                             active = idx in hiSet,
@@ -547,34 +545,28 @@ private fun GrammarSentenceRail(
                     palette = palette,
                     modifier = Modifier.weight(1f),
                 )
-                Surface(
-                    color = palette.action.copy(alpha = if (isDark) 0.22f else 0.12f),
-                    shape = RoundedCornerShape(999.dp),
-                    border = BorderStroke(0.75.dp, palette.action.copy(alpha = 0.35f)),
+                Row(
                     modifier =
-                        Modifier.heightIn(min = 36.dp)
-                            .clip(RoundedCornerShape(999.dp))
+                        Modifier.heightIn(min = 40.dp)
+                            .clip(RoundedCornerShape(8.dp))
                             .clickable(role = Role.Button, onClick = onSpeak)
-                            .semantics { contentDescription = speakDesc },
+                            .semantics { contentDescription = speakDesc }
+                            .padding(horizontal = 6.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.VolumeUp,
-                            contentDescription = null,
-                            tint = palette.action,
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Text(
-                            text = speakDesc,
-                            color = palette.action,
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Outlined.VolumeUp,
+                        contentDescription = null,
+                        tint = palette.action,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Text(
+                        text = speakDesc,
+                        color = palette.action,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
                 }
             }
             if (summary.isNotEmpty()) {
@@ -599,91 +591,84 @@ private fun GrammarClauseStrip(
     onSpeakClause: (String) -> Unit = {},
 ) {
     val isDark = isDarkGrammarPalette(palette)
-    val plum = GrammarPosRole.PHRASE.accent(isDark)
+    val plumRaw = GrammarPosRole.PHRASE.accent(isDark)
+    val plum =
+        GrammarPosRole.PHRASE.editorialInkColor(
+            isDark,
+            effectiveGrammarBackdrop(palette),
+            palette.ink,
+        )
     val active = constructions.getOrNull(activeIdx)
     val speakDesc = stringResource(R.string.grammar_speak)
     Column(
         modifier =
             Modifier.fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 6.dp)
+                .padding(horizontal = 20.dp, vertical = 4.dp)
                 .testTag("grammar-clause-strip-2x"),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             constructions.take(5).forEachIndexed { ci, con ->
                 val sel = ci == activeIdx
                 val label = "${con.shortLabel}  ${con.surface}".trim()
-                Surface(
-                    color = GrammarPosRole.PHRASE.tintSurface(isDark, active = sel),
-                    shape = RoundedCornerShape(10.dp),
-                    border =
-                        BorderStroke(
-                            if (sel) 1.5.dp else 0.75.dp,
-                            GrammarPosRole.PHRASE.borderColor(isDark, active = sel),
-                        ),
+                Box(
                     modifier =
                         Modifier.heightIn(min = 48.dp)
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(RoundedCornerShape(4.dp))
                             .clickable(role = Role.Button) { onToggle(ci) }
                             .semantics { contentDescription = con.label }
+                            .drawBehind {
+                                if (sel) {
+                                    val stroke = 2.dp.toPx()
+                                    drawRect(
+                                        color = plumRaw,
+                                        topLeft = Offset(0f, size.height - stroke),
+                                        size = Size(size.width, stroke),
+                                    )
+                                }
+                            }
+                            .padding(horizontal = 2.dp)
                             .testTag("grammar-clause-pill-${con.type}"),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier =
-                                Modifier.width(3.dp)
-                                    .height(26.dp)
-                                    .background(if (sel) plum else plum.copy(alpha = 0.65f))
-                        )
-                        Text(
-                            text = label,
-                            color = if (sel || isDark) plum else palette.ink,
-                            fontSize = 12.sp,
-                            fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Medium,
-                            maxLines = 1,
-                            modifier = Modifier.padding(horizontal = 10.dp),
-                        )
-                    }
+                    Text(
+                        text = label,
+                        color = if (sel) plum else palette.secondary,
+                        fontSize = 12.5.sp,
+                        fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Medium,
+                        maxLines = 1,
+                    )
                 }
             }
         }
         if (active != null) {
-            Surface(
-                color = GrammarPosRole.PHRASE.tintSurface(isDark, active = false),
-                shape = RoundedCornerShape(10.dp),
-                border =
-                    BorderStroke(
-                        0.75.dp,
-                        GrammarPosRole.PHRASE.borderColor(isDark, active = false),
-                    ),
+            HorizontalDivider(color = palette.separator.copy(alpha = 0.5f), thickness = 0.5.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(start = 10.dp, end = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = active.explanation,
-                        color = palette.secondary,
-                        fontSize = 12.sp,
-                        lineHeight = 16.sp,
-                        modifier =
-                            Modifier.weight(1f)
-                                .padding(vertical = 8.dp)
-                                .testTag("grammar-clause-expl-2x"),
+                Text(
+                    text = active.explanation,
+                    color = palette.secondary,
+                    fontSize = 12.5.sp,
+                    lineHeight = 17.sp,
+                    modifier =
+                        Modifier.weight(1f)
+                            .padding(vertical = 6.dp)
+                            .testTag("grammar-clause-expl-2x"),
+                )
+                if (active.surface.isNotBlank()) {
+                    GrammarIconAction(
+                        icon = Icons.AutoMirrored.Outlined.VolumeUp,
+                        description = "$speakDesc: ${active.surface}",
+                        tint = plum,
+                        onClick = { onSpeakClause(active.surface) },
+                        tag = "grammar-clause-speak-2x",
                     )
-                    if (active.surface.isNotBlank()) {
-                        GrammarIconAction(
-                            icon = Icons.AutoMirrored.Outlined.VolumeUp,
-                            description = "$speakDesc: ${active.surface}",
-                            tint = plum,
-                            onClick = { onSpeakClause(active.surface) },
-                            tag = "grammar-clause-speak-2x",
-                        )
-                    }
                 }
             }
         }

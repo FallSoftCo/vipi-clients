@@ -1,44 +1,6 @@
 import SwiftUI
 import VipiCore
 
-/// Subtle persistent starter-message meter (`1 of 4` / `4 of 4`) with an early
-/// `"Save your account"` escape hatch inside the guest conversation.
-struct GuestOutboundMeterBanner: View {
-    let outboundCount: Int
-    let outboundCap: Int
-    let onSaveAccount: () -> Void
-
-    private var safeCap: Int { max(1, outboundCap) }
-    private var clampedCount: Int { min(safeCap, max(0, outboundCount)) }
-
-    var body: some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("\(clampedCount) of \(safeCap) starter messages")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(VipiDesign.secondary)
-                    .monospacedDigit()
-                    .accessibilityIdentifier("guest-outbound-meter")
-                ProgressView(value: Double(clampedCount), total: Double(safeCap))
-                    .tint(VipiDesign.highlight)
-                    .frame(maxWidth: 120)
-            }
-            Spacer(minLength: 8)
-            Button("Save your account", action: onSaveAccount)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(VipiDesign.highlight)
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
-                .accessibilityIdentifier("guest-banner-save-account")
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 4)
-        .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(VipiDesign.outline, lineWidth: 1))
-        .padding(.horizontal, 14)
-    }
-}
-
 /// Replaces the composer input once the guest hits the 4-message cap (or receives
 /// `403 guest_cap_reached`) while keeping incoming replies readable above.
 struct GuestCapComposerCard: View {
@@ -47,17 +9,17 @@ struct GuestCapComposerCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Label("Save your account to keep chatting", systemImage: "person.crop.circle.badge.checkmark")
+            Label("Create your account to keep chatting", systemImage: "person.crop.circle.badge.checkmark")
                 .font(.headline)
                 .foregroundStyle(VipiDesign.ink)
                 .fixedSize(horizontal: false, vertical: true)
             Text(
-                "You’ve sent your \(max(1, outboundCap)) starter messages. Save your account to keep this conversation going—your chats stay right here."
+                "You’ve sent your \(max(1, outboundCap)) starter messages. Create your account to keep this conversation going—your chats stay right here."
             )
             .font(.subheadline)
             .foregroundStyle(VipiDesign.secondary)
             .fixedSize(horizontal: false, vertical: true)
-            PrimaryButton(title: "Save your account", action: onSaveAccount)
+            PrimaryButton(title: "Create your account", action: onSaveAccount)
                 .accessibilityIdentifier("guest-cap-save-account")
         }
         .padding(16)
@@ -125,12 +87,12 @@ struct GuestInviteUnavailableCard: View {
                 .font(.headline)
                 .foregroundStyle(VipiDesign.ink)
             Text(
-                "The link may have expired or already been used. You can sign in or try a live chat with @rjuniyer (developer)."
+                "The link may have expired or already been used. You can sign in or try a live chat with the developer."
             )
             .font(.subheadline)
             .foregroundStyle(VipiDesign.secondary)
             .fixedSize(horizontal: false, vertical: true)
-            PrimaryButton(title: "Try with @rjuniyer", busy: busy, action: onTryDeveloper)
+            PrimaryButton(title: "Try with the developer", busy: busy, action: onTryDeveloper)
                 .accessibilityIdentifier("guest-invite-try-developer")
             HStack(spacing: 12) {
                 Button("Sign in", action: onSignIn)
@@ -183,113 +145,96 @@ struct GuestExpiredRecoveryCard: View {
                 .buttonStyle(.bordered)
                 .accessibilityIdentifier("guest-expired-start-fresh")
             if !accountDeleted, let onDeleteAccount {
-                Button("Delete Vipi account", role: .destructive, action: onDeleteAccount)
-                    .buttonStyle(.borderless)
-                    .accessibilityIdentifier("guest-expired-delete")
+                Button(role: .destructive, action: onDeleteAccount) {
+                    VipiBrandText(
+                        "Delete Vipi account",
+                        foregroundColor: VipiDesign.destructiveText,
+                        useBrandTint: false
+                    )
+                }
+                .buttonStyle(.borderless)
+                .accessibilityIdentifier("guest-expired-delete")
             }
         }
         .accessibilityIdentifier("guest-expired-recovery")
     }
 }
 
-/// Subtle persistent banner on the inbox reminding guest users they can save anytime.
-struct GuestInboxBanner: View {
-    let outboundCount: Int
-    let outboundCap: Int
-    let onSaveAccount: () -> Void
+/// Tracks in-flight recovery actions for `GuestClaimCollisionInlineCard`, guaranteeing
+/// `resolving` always resets via `defer` when recovery fails or is cancelled.
+@MainActor @Observable final class GuestClaimCollisionState {
+    private(set) var resolving = false
 
-    var body: some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Starter chat")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(VipiDesign.ink)
-                Text("\(min(max(1, outboundCap), max(0, outboundCount))) of \(max(1, outboundCap)) starter messages")
-                    .font(.caption)
-                    .foregroundStyle(VipiDesign.secondary)
-                    .monospacedDigit()
-            }
-            Spacer(minLength: 8)
-            Button("Save your account", action: onSaveAccount)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(VipiDesign.highlight)
-                .frame(minHeight: 44)
-                .accessibilityIdentifier("guest-inbox-save-account")
-        }
-        .padding(14)
-        .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(VipiDesign.outline, lineWidth: 1))
-        .accessibilityIdentifier("guest-inbox-banner")
+    @discardableResult
+    func perform(_ action: () async -> Bool) async -> Bool {
+        guard !resolving else { return false }
+        resolving = true
+        defer { resolving = false }
+        return await action()
     }
 }
 
-/// Shown on `409 account_already_exists` during guest claim.
-struct GuestClaimCollisionSheet: View {
+/// Inline recovery card shown directly inside `OnboardingAccountSheet` on
+/// `409 account_already_exists` during guest claim (no modal sheet popup).
+struct GuestClaimCollisionInlineCard: View {
     let busy: Bool
-    let onSignInExisting: () -> Void
-    let onUseAnotherEmail: () -> Void
-    @Environment(\.dismiss) private var dismiss
-    @State private var resolving = false
+    let onSignInExisting: () async -> Bool
+    let onUseAnotherEmail: () async -> Bool
+    @State private var actionState = GuestClaimCollisionState()
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    Image(systemName: "person.2.circle")
-                        .font(.system(size: 40))
-                        .foregroundStyle(VipiDesign.highlight)
-                        .accessibilityHidden(true)
-                    Text("An account already exists")
-                        .font(.title2.bold())
-                        .accessibilityAddTraits(.isHeader)
-                    Text(
-                        "That email is already linked to a Vipi account. You can sign in to it (which discards this starter chat) or use another email to keep this conversation."
+        let resolving = actionState.resolving
+        VStack(alignment: .leading, spacing: 12) {
+            Label("Account already exists", systemImage: "exclamationmark.circle.fill")
+                .font(.headline)
+                .foregroundStyle(VipiDesign.destructive)
+                .accessibilityAddTraits(.isHeader)
+            VipiBrandText(
+                "That email is already linked to a Vipi account. Sign in to that account (which discards this starter chat) or use a different email to keep this conversation.",
+                font: .subheadline,
+                baseFontSize: 15,
+                foregroundColor: VipiDesign.ink
+            )
+            .fixedSize(horizontal: false, vertical: true)
+            PrimaryButton(title: "Use a different email", busy: busy || resolving) {
+                Task { @MainActor in
+                    await actionState.perform(onUseAnotherEmail)
+                }
+            }
+            .accessibilityIdentifier("guest-collision-another-email")
+            Button(role: .destructive) {
+                Task { @MainActor in
+                    await actionState.perform(onSignInExisting)
+                }
+            } label: {
+                Text("Sign in to existing account")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(VipiDesign.destructive)
+                    .frame(maxWidth: .infinity, minHeight: 48)
+                    .contentShape(Rectangle())
+                    .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 14))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 14)
+                            .strokeBorder(VipiDesign.destructive.opacity(0.65), lineWidth: 1)
                     )
-                    .font(.body)
-                    .foregroundStyle(VipiDesign.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    PrimaryButton(title: "Use another email", busy: busy || resolving) {
-                        guard !resolving else { return }
-                        resolving = true
-                        onUseAnotherEmail()
-                        dismiss()
-                    }
-                    .accessibilityIdentifier("guest-collision-another-email")
-                    Button(role: .destructive) {
-                        guard !resolving else { return }
-                        resolving = true
-                        onSignInExisting()
-                        dismiss()
-                    } label: {
-                        Text("Sign in to existing account")
-                            .font(.body.weight(.semibold))
-                            .frame(maxWidth: .infinity, minHeight: 50)
-                            .contentShape(Rectangle())
-                            .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 16))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 16).strokeBorder(VipiDesign.destructive, lineWidth: 1)
-                            )
-                    }
-                    .disabled(busy || resolving)
-                    .accessibilityIdentifier("guest-collision-sign-in-existing")
-                }
-                .padding(24)
             }
-            .background(VipiDesign.canvas)
-            .navigationTitle("Account")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                }
-            }
+            .disabled(busy || resolving)
+            .accessibilityIdentifier("guest-collision-sign-in-existing")
         }
-        .presentationDetents([.large])
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(VipiDesign.destructive.opacity(0.08), in: RoundedRectangle(cornerRadius: 16))
+        .overlay(
+            RoundedRectangle(cornerRadius: 16)
+                .strokeBorder(VipiDesign.destructive.opacity(0.4), lineWidth: 1)
+        )
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("guest-collision-inline")
     }
 }
 
 /// Separate optional post-claim prompt shown only when `origin == .invite` and the
-/// claimed peer was not `@rjuniyer`. Keeps the friend thread open seamlessly.
+/// claimed peer was not the developer. Keeps the friend thread open seamlessly.
 struct GuestPostClaimDeveloperCard: View {
     let busy: Bool
     let errorMessage: String?
@@ -298,7 +243,7 @@ struct GuestPostClaimDeveloperCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Add @rjuniyer (developer) to practice?")
+            Text("Add the developer to practice?")
                 .font(.headline)
                 .foregroundStyle(VipiDesign.ink)
                 .fixedSize(horizontal: false, vertical: true)

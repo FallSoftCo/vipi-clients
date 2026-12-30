@@ -737,8 +737,7 @@
     <string name="group_report_person_explanation" formatted="false">أرسل معرّف حساب هذا الشخص وسبب البلاغ إلى Fallible Software, Co. (FallSoft) للمراجعة. لا تُشارك أي رسائل. ويُحتفظ بالبلاغات لمدة تصل إلى 30 يوماً.</string>
     <string name="group_report_received" formatted="false">تم استلام البلاغ. يمكنك أيضاً حظر هذا الشخص من معلومات المجموعة.</string>
     <string name="group_member_fallback" formatted="false">عضو في المجموعة</string>
-    <string name="group_message_gestures" formatted="false">إيماءات الرسائل</string>
-    <string name="group_encryption_details" formatted="false">تفاصيل التشفير</string>
+<string name="group_encryption_details" formatted="false">تفاصيل التشفير</string>
     <string name="settings_privacy" formatted="false">الخصوصية</string>
     <string name="settings_share_learning_language" formatted="false">مشاركة لغة التمرين مع الأصدقاء</string>
     <string name="settings_share_learning_language_detail" formatted="false">مشفر من طرف إلى طرف. لا تستطيع خوادم Vipi رؤية ما تتعلّمه.</string>
@@ -1144,9 +1143,7 @@
     <string name="group_members_show_all">عرض جميع الأعضاء (%1$d)</string>
     <string name="group_members_show_fewer" formatted="false">عرض عدد أقل من الأعضاء</string>
     <string name="group_member_needs_approval_badge" formatted="false">التشفير قيد الانتظار</string>
-    <string name="chat_gestures_banner_short" formatted="false">نقر · ضغط مطوّل · نقر مزدوج · سحب · تفاعل</string>
-    <string name="chat_gestures_banner_guide" formatted="false">الدليل</string>
-    <string name="chat_gestures_tap_title" formatted="false">انقر على رسالة</string>
+<string name="chat_gestures_tap_title" formatted="false">انقر على رسالة</string>
     <string name="chat_gestures_tap_detail" formatted="false">اسمعها منطوقة بصوت عالٍ. النقر مرة واحدة في أي مكان عدا بطاقة الاقتباس يشغّل الصوت.</string>
     <string name="chat_gestures_hold_title" formatted="false">ضغط مطوّل</string>
     <string name="chat_gestures_hold_detail" formatted="false">اضغط مطوّلًا في أي مكان على الشاشة لإظهار معناها الأصلي أثناء الضغط.</string>
@@ -1223,7 +1220,7 @@
     <string name="tab_split_total_label">الإجمالي (%1$s)</string>
     <string name="tab_split_split_between" formatted="false">تقسيم بين</string>
     <string name="tab_split_exact_amounts" formatted="false">مبالغ محددة</string>
-    <string name="tab_split_shares_label" formatted="false">الحصص (1×، 2×)</string>
+    <string name="tab_split_shares_label" formatted="false">الحصص</string>
     <string name="tab_split_person_shares_hint">حصص %1$s (مثل: 1 أو 2)</string>
     <string name="tab_split_item_numbered">العنصر %1$d</string>
     <string name="tab_split_add_item_label" formatted="false">إضافة عنصر</string>
@@ -1495,13 +1492,13 @@
     <string name="group_invite_link_body_instant">يمكن لأي شخص لديه هذا الرابط الانضمام فوراً (حتى %1$d شخصاً). وتبقى الرسائل السابقة خاصة.</string>
     <string name="mic_permission_settings_title" formatted="false">الوصول إلى الميكروفون متوقف</string>
     <string name="voice_playback_scrub_label" formatted="false">تقدّم الرسالة الصوتية</string>
-    <string name="developer_contact_title" formatted="false">دردش مع ⁦@rjuniyer⁩ (المطوّر)</string>
+    <string name="developer_contact_title" formatted="false">دردش مع المطوّر</string>
     <string name="developer_contact_subtitle" formatted="false">ألقِ التحية، أو اطرح سؤالاً، أو جرّب المحادثة المشفّرة من طرف إلى طرف. لن يُرسل شيء حتى تنقر على «إرسال».</string>
     <string name="developer_contact_start" formatted="false">بدء المحادثة</string>
     <string name="developer_contact_not_found" formatted="false">تعذّر العثور على حساب المطوّر الآن. يمكنك المحاولة مرة أخرى لاحقاً.</string>
     <string name="developer_contact_own_account" formatted="false">هذا حسابك الخاص.</string>
-    <string name="developer_contact_blocked" formatted="false">ألغِ حظر ⁦@rjuniyer⁩ في الإعدادات لبدء محادثة.</string>
-    <string name="developer_contact_offline" formatted="false">يبدو أنك غير متصل بالإنترنت. تحقّق من اتصالك وحاول مرة أخرى للتواصل مع ⁦@rjuniyer⁩.</string>
+    <string name="developer_contact_blocked" formatted="false">ألغِ حظر المطوّر في الإعدادات لبدء محادثة.</string>
+    <string name="developer_contact_offline" formatted="false">يبدو أنك غير متصل بالإنترنت. تحقّق من اتصالك وحاول مرة أخرى للتواصل مع المطوّر.</string>
     <string name="empty_inbox_your_username" formatted="false">اسم المستخدم الخاص بك</string>
     <string name="empty_inbox_copy" formatted="false">نسخ</string>
     <string name="empty_inbox_copied" formatted="false">تم النسخ</string>
@@ -1525,8 +1522,8 @@
     <string name="guest_awaiting_inviter_title" formatted="false">في انتظار صديقك</string>
     <string name="guest_awaiting_inviter_body" formatted="false">دعوة صديقك ليست جاهزة بعد. ابقَ هنا وسنتحقق مرة أخرى، أو أعد المحاولة الآن.</string>
     <string name="guest_invite_unavailable_title" formatted="false">الدعوة غير متاحة</string>
-    <string name="guest_invite_unavailable_body" formatted="false">انتهت صلاحية رابط الدعوة أو لا يمكن استخدامه. يمكنك تجربة Vipi مع @rjuniyer (المطور) أو تسجيل الدخول.</string>
-    <string name="guest_try_with_developer" formatted="false">جرّب مع @rjuniyer</string>
+    <string name="guest_invite_unavailable_body" formatted="false">انتهت صلاحية رابط الدعوة أو لا يمكن استخدامه. يمكنك تجربة Vipi مع المطوّر أو تسجيل الدخول.</string>
+    <string name="guest_try_with_developer" formatted="false">جرّب مع المطوّر</string>
     <string name="guest_group_invite_sign_in_notice" formatted="false">سجّل الدخول للانضمام إلى دردشة جماعية.</string>
     <string name="guest_collision_title" formatted="false">الحساب موجود بالفعل</string>
     <string name="guest_collision_body" formatted="false">هذا البريد الإلكتروني مرتبط بالفعل بحساب Vipi. سجّل الدخول إليه (سيُحذف سجل الضيف)، أو اختر بريدًا آخر للاحتفاظ بهذه المحادثة.</string>
@@ -1535,8 +1532,8 @@
     <string name="guest_expired_title" formatted="false">انتهت الجلسة</string>
     <string name="guest_expired_body" formatted="false">انتهت صلاحية هذه الجلسة المؤقتة. ابدأ محادثة جديدة أو سجّل الدخول للمتابعة.</string>
     <string name="guest_start_fresh" formatted="false">البدء من جديد</string>
-    <string name="guest_add_developer_title" formatted="false">هل تريد إضافة @rjuniyer (المطور) للتدريب؟</string>
-    <string name="guest_add_developer_body" formatted="false">تابع الدردشة مع صديقك هنا، أو أضف @rjuniyer في أي وقت للتدريب على اللغات.</string>
+    <string name="guest_add_developer_title" formatted="false">هل تريد إضافة المطوّر للتدريب؟</string>
+    <string name="guest_add_developer_body" formatted="false">تابع الدردشة مع صديقك هنا، أو أضف المطوّر في أي وقت للتدريب على اللغات.</string>
     <string name="guest_add_developer_action" formatted="false">إضافة</string>
     <string name="guest_add_developer_skip" formatted="false">تخطي</string>
     <string name="guest_text_only_notice" formatted="false">احفظ حسابك لإرسال الصور والرسائل الصوتية والمكالمات أو إنشاء مجموعات.</string>
@@ -1933,20 +1930,12 @@
     <string name="alone_time_breath_guide">شهيق ٤ ث · زفير هادئ ٦ ث</string>
     <string name="alone_time_unwind_placeholder">ملاحظة استرخاء اختيارية في عشر ثوانٍ لمساحتي…</string>
     <string name="alone_time_unwind_done_cta">حفظ وإنهاء الفترة</string>
-    <string name="omnibar_placeholder">ابحث في الأشخاص أو الرسائل أو اكتب لمساحتي…</string>
-    <string name="omnibar_open_atlas_a11y">فتح أطلس القدرات</string>
-    <string name="omnibar_jump_to_me_a11y">الانتقال إلى مساحة أنا</string>
+    <string name="omnibar_placeholder">ابحث أو اسأل %1$s</string>
+    <string name="omnibar_jump_to_me_a11y">الانتقال إلى %1$s</string>
     <string name="omnibar_route_peer">فتح الدردشة · %1$s</string>
     <string name="omnibar_route_me_command">تنفيذ في أنا</string>
     <string name="omnibar_route_save_to_me">حفظ في أنا</string>
     <string name="omnibar_route_wayfinder_honesty">الموجّه · خدمة محلية · ليست مشفّرة طرفياً</string>
-    <string name="atlas_sheet_title">أطلس القدرات</string>
-    <string name="atlas_sheet_subtitle">انتقل إلى أي مكان في Vipi بلمسة واحدة — كل المزايا مجانية للجميع.</string>
-    <string name="atlas_dest_grammar">القواعد</string>
-    <string name="atlas_dest_etiquette">آداب التواصل</string>
-    <string name="atlas_dest_share_target">المكان والطقوس</string>
-    <string name="atlas_parcels_title">الطرود المؤرشفة</string>
-    <string name="atlas_parcels_subtitle">إصدارات الجمعة الأولى الشهرية التي يمكنك استكشافها في أي وقت.</string>
 
     <!-- Floor +0.5: Living Horizon & Parcel Unwrap -->
     <string name="horizon_canvas_calm_a11y">الأفق الحي، سماء هادئة</string>
@@ -2177,12 +2166,13 @@
     <string name="broadcasts_toolbar_new">نشر</string>
     <string name="broadcasts_toolbar_placeholder" formatted="false">شارك لحظة…</string>
     <string name="broadcasts_reply_to_peer">رد بشكل خاص على %1$s…</string>
+    <string name="broadcasts_reply_privately_short">رد بشكل خاص…</string>
     <string name="broadcasts_postcard_note_tab">بطاقة ملاحظة</string>
     <string name="me_wizard_directory_item">الإعداد وإيقاع الأفق</string>
     <string name="me_wizard_skip_for_now">تخطي الآن</string>
     <string name="me_wizard_continue">متابعة</string>
     <string name="me_wizard_back">رجوع</string>
-    <string name="me_wizard_open_me">افتح مساحتي</string>
+    <string name="me_wizard_open_me">افتح %1$s</string>
     <string name="me_wizard_step1_title">لك وحدك</string>
     <string name="me_wizard_step1_body">مساحة Me هي دفترك الخاص دون اتصال وغرفة تحكمك الهادئة. ليست ملفاً عاماً ولا موجزاً، ولا يراها أحد غيرك.</string>
     <string name="me_wizard_step1_pill_offline">يبقى على هذا الجهاز</string>
@@ -2285,10 +2275,7 @@
     <string name="reaction_label_hundred">مئة بالمئة</string>
     <string name="guest_join_to_chat" formatted="false">انضم للدردشة</string>
     <string name="guest_join_to_chat_with_friend">انضم للدردشة مع %1$s</string>
-    <string name="deep_immersion_tooltip_title" formatted="false">الانغماس العميق قيد التشغيل</string>
-    <string name="deep_immersion_tooltip_body" formatted="false">تظهر الرسائل بلغة صديقك أولًا. اضغط مطولًا لرؤيتها بلغتك — أو بدّل إلى الخفيف للترجمة المتقابلة.</string>
     <string name="deep_immersion_tooltip_switch_shallow" formatted="false">التبديل إلى الخفيف</string>
-    <string name="deep_immersion_tooltip_keep_deep" formatted="false">إبقاء العميق</string>
     <string name="horizon_sun_ritual_a11y">طقس الشروق متوهج، %1$s. اضغط للفتح أو اسحب لضبط الوقت.</string>
     <string name="horizon_moon_ritual_a11y">فانوس المساء متوهج، %1$s. اضغط للفتح أو اسحب لضبط الوقت.</string>
     <string name="horizon_lamp_action_open_ritual" formatted="false">فتح الطقس</string>
@@ -2310,32 +2297,17 @@
     <string name="gesture_tooltip_hold_headline">اضغط مطولًا في أي مكان للمعاينة بلغة %1$s</string>
     <string name="gesture_tooltip_hold_body" formatted="false">اضغط باستمرار في أي مكان على الشاشة دون الحاجة للتصويب.</string>
     <string name="gesture_tooltip_pinch_headline" formatted="false">قرّب بإصبعين لعرض القواعد</string>
-    <string name="gesture_tooltip_pinch_body" formatted="false">كبّر لاستعراض القواعد كلمة بكلمة (0× → 1× → 2×).</string>
+    <string name="gesture_tooltip_pinch_body" formatted="false">كبّر لاستعراض القواعد كلمة بكلمة.</string>
     <string name="gesture_tooltip_your_language" formatted="false">لغتك</string>
-    <string name="gesture_tooltip_all_gestures" formatted="false">كل الإيماءات</string>
     <string name="gesture_disambiguation_headline">معاينة بلغة %1$s — ارفع إصبعك عند الانتهاء</string>
     <string name="gesture_legend_tap_hear" formatted="false">ضغط ← استماع</string>
     <string name="gesture_legend_tap_react" formatted="false">ضغط + ← تفاعل</string>
     <string name="gesture_legend_pinch_grammar" formatted="false">تقرّيب ← قواعد</string>
-    <string name="gesture_guide_title" formatted="false">إيماءات الرسائل</string>
-    <string name="gesture_guide_tile_tap_gesture" formatted="false">اضغط</string>
-    <string name="gesture_guide_tile_tap_outcome" formatted="false">استمع</string>
-    <string name="gesture_guide_tile_tap_detail" formatted="false">اضغط على أي رسالة لسماعها.</string>
-    <string name="gesture_guide_tile_hold_gesture" formatted="false">اضغط مطولًا</string>
-    <string name="gesture_guide_tile_hold_outcome" formatted="false">معاينة</string>
-    <string name="gesture_guide_tile_hold_detail" formatted="false">اضغط مطولًا في أي مكان لكشف الترجمة.</string>
-    <string name="gesture_guide_tile_pinch_gesture" formatted="false">قرّب بإصبعين</string>
-    <string name="gesture_guide_tile_pinch_outcome" formatted="false">قواعد</string>
-    <string name="gesture_guide_tile_pinch_detail" formatted="false">كبّر لعرض ملاحظات القواعد.</string>
-    <string name="gesture_guide_tile_react_gesture" formatted="false">اضغط +</string>
-    <string name="gesture_guide_tile_react_outcome" formatted="false">تفاعل</string>
-    <string name="gesture_guide_tile_react_detail_ltr" formatted="false">اضغط + للتفاعل · اسحب يمينًا للرد.</string>
-    <string name="gesture_guide_tile_react_detail_rtl" formatted="false">اضغط + للتفاعل · اسحب يسارًا للرد.</string>
     <string name="grammar_packs_title" formatted="false">حزم القواعد</string>
     <string name="grammar_packs_try_pinch_title" formatted="false">جرّب التكبير بإصبعين</string>
-    <string name="grammar_packs_pinch_hint" formatted="false">قرّب أو باعد بإصبعين أو اضغط لتجربة 1× ← 2×</string>
-    <string name="grammar_packs_preview_1x" formatted="false">معاينة 1×</string>
-    <string name="grammar_packs_open_2x" formatted="false">فتح 2×</string>
+    <string name="grammar_packs_pinch_hint" formatted="false">قرّب أو باعد بإصبعين أو اضغط لتفكيك الكلمات</string>
+    <string name="grammar_packs_preview_1x" formatted="false">معاينة سريعة</string>
+    <string name="grammar_packs_open_2x" formatted="false">شرح كامل</string>
     <string name="grammar_packs_custom_sentence" formatted="false">اختبار جملة مخصّصة</string>
     <string name="grammar_packs_custom_placeholder" formatted="false">اكتب جملة أو الصقها لتحليلها…</string>
     <string name="grammar_packs_section_title" formatted="false">حزم القواعد دون اتصال</string>
@@ -2349,4 +2321,54 @@
     <string name="grammar_packs_remove_confirm" formatted="false">إزالة</string>
     <string name="grammar_packs_cancel" formatted="false">إلغاء</string>
     <string name="grammar_packs_pinch_a11y" formatted="false">قرّب بإصبعين أو اضغط لتوسيع تحليل القواعد</string>
+    <string name="mambo_notifications_status_on_title" formatted="false">الإشعارات مفعّلة</string>
+    <string name="mambo_notifications_status_off_title" formatted="false">الإشعارات متوقفة</string>
+    <string name="mambo_notifications_status_on_detail" formatted="false">تصل الردود فوراً.</string>
+    <string name="mambo_notifications_status_off_detail" formatted="false">شغّل التنبيهات.</string>
+    <string name="mambo_notifications_status_on_badge" formatted="false">مفعّلة</string>
+    <string name="mambo_notifications_status_off_badge" formatted="false">متوقفة</string>
+    <string name="mambo_welcome_subtitle" formatted="false">إتقان اللغة مع الأصدقاء.</string>
+    <string name="mambo_welcome_invite_friend">دعاك %1$s للدردشة على Vipi.</string>
+    <string name="mambo_welcome_invite_generic" formatted="false">دعاك صديق للدردشة على Vipi.</string>
+    <string name="mambo_demo_heading" formatted="false">دردش بأي لغة</string>
+    <string name="mambo_demo_cue" formatted="false">اضغط مع الاستمرار للمعاينة · اضغط للاستماع</string>
+    <string name="upgrade_character_intro_title">تعرّف على %1$s</string>
+    <string name="upgrade_character_intro_body">مرّر للأسفل إلى %1$s في أي وقت لتخصيص مظهرك أو اختيار شخصية أخرى.</string>
+    <string name="upgrade_character_intro_looks_good" formatted="false">يبدو رائعاً</string>
+    <string name="upgrade_character_intro_customize">فتح %1$s</string>
+    <string name="inbox_row_find_friend_title" formatted="false">ابحث عن صديق أو ادعُه</string>
+    <string name="inbox_row_find_friend_subtitle" formatted="false">ابحث باسم المستخدم أو أرسل رابطاً</string>
+    <string name="inbox_row_setup_profile_title" formatted="false">إعداد ملفك الشخصي</string>
+    <string name="inbox_row_setup_profile_subtitle" formatted="false">اختر مظهرك وشخصيتك</string>
+    <string name="inbox_row_notifications_subtitle" formatted="false">احصل على تنبيهات عند رد صديق</string>
+    <string name="inbox_row_notifications_settings_subtitle" formatted="false">افتح الإعدادات لتشغيل التنبيهات</string>
+    <string name="theme_picker_subtitle">تتحدث ألوان الدردشة والخلفية معاً</string>
+    <string name="wallpaper_picker_title">الخلفية</string>
+    <string name="wallpaper_picker_subtitle">خصّص خلفية الدردشة بشكل منفصل</string>
+    <string name="theme_customize_wallpaper">تخصيص الخلفية</string>
+    <string name="me_theme_studio_linen">استوديو</string>
+    <string name="me_theme_botanical_matcha">نباتي</string>
+    <string name="wallpaper_mambo">مامبو</string>
+    <string name="wallpaper_studio_linen">استوديو</string>
+    <string name="wallpaper_terracotta">تيراكوتا</string>
+    <string name="wallpaper_botanical_matcha">نباتي</string>
+    <string name="wallpaper_starlight">ضوء النجوم</string>
+    <string name="wallpaper_coastal">ساحلي</string>
+    <string name="wallpaper_plain">سادة</string>
+    <string name="routine_wizard_title">اضبط روتينك</string>
+    <string name="underground_floor2_title">الروتين والأصوات</string>
+    <string name="underground_floor2_subtitle">الإيقاع اليومي والنغمات المخصصة ومكان الأفق والتنبيهات والسمة.</string>
+    <string name="underground_floor2_short">الروتين</string>
+    <string name="underground_floor3_title">الخصوصية والحساب</string>
+    <string name="underground_floor3_subtitle">الهوية والتشفير والنسخ الاحتياطي والأشخاص المحظورون والحساب.</string>
+    <string name="underground_floor3_short">الخصوصية</string>
+    <string name="underground_scroll_to_privacy">اسحب لأعلى للخصوصية والحساب</string>
+    <string name="custom_sound_vignette_idle">اضغط على أي نغمة لسماع صوتك</string>
+    <string name="custom_sound_vignette_recording">جارٍ الاستماع إلى تسجيلك…</string>
+    <string name="horizon_lantern_unlit_a11y" formatted="false">فانوس ورقي. اضغط لإضاءته في تفقّد المساء.</string>
+    <string name="horizon_lantern_lit_a11y" formatted="false">فانوس ورقي مضاء. اضغط لخفت تفقّد المساء.</string>
+    <string name="horizon_kettle_unlit_a11y" formatted="false">إبريق الصباح. اضغط لبدء تفقّد الصباح.</string>
+    <string name="horizon_kettle_lit_a11y" formatted="false">إبريق الصباح يبعث البخار. اضغط لإنهاء تفقّد الصباح.</string>
+    <string name="horizon_kite_unlit_a11y" formatted="false">طائرة هوائية. اضغط لإرسال تحية لطيفة في النهار.</string>
+    <string name="horizon_kite_lit_a11y" formatted="false">طائرة هوائية متوهجة. اضغط لإسكات تحية النهار.</string>
 </resources>

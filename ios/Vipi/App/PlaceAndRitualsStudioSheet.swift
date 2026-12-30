@@ -31,6 +31,16 @@ enum StudioPlaceVibe: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    var artworkSpec: (biome: HorizonWorldBiome, skyTopHex: UInt32, skyHorizonHex: UInt32) {
+        switch self {
+        case .home: return (.suburbanNeighborhood, 0xE8BFA4, 0xFBE9D8)
+        case .cafe: return (.historicOldTown, 0xD8A088, 0xF4DEC8)
+        case .walking: return (.ruralCountryside, 0x96BED6, 0xEAEAD4)
+        case .studio: return (.denseMetropolis, 0x8C7EA6, 0xF0C29E)
+        case .traveling: return (.coastalHarbor, 0x5D94B8, 0xDDEEF4)
+        }
+    }
+
     func apply(to config: inout MeHorizonRhythmConfig) {
         switch self {
         case .home:
@@ -130,7 +140,7 @@ struct PlaceAndRitualsStudioSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
     @State private var previewMinute: Int
-    @State private var activeRitualSheet: DailyRitualSheetPresentation?
+    @State private var localRitualFeedbackKind: GreetingRitualKind?
 
     init(
         meStore: MeSpaceStore,
@@ -156,6 +166,13 @@ struct PlaceAndRitualsStudioSheet: View {
         let selectedHomeId = MeRoutinePlacementResolver.effectiveHomeBuilding(config: cfg).id
         let previewIdentity = mirrorVault.state.activeIdentity ?? mirrorVault.loadOrDefaultIdentity()
         let ritualWindow = BroadcastsDeckEngine.activeRitualWindowForMinuteOfDay(previewMinute)
+        let nowMs = Int64(Date().timeIntervalSince1970 * 1_000)
+        let previewWindowKey = DiegeticRitualTimeWindow.windowKey(
+            nowMs: nowMs,
+            timeZone: .current,
+            minuteOfDayOverride: previewMinute
+        )
+        let isPreviewLit = broadcastsStore?.isDiegeticRitualLit(windowKey: previewWindowKey) == true
 
         NavigationStack {
             ScrollView {
@@ -165,26 +182,28 @@ struct PlaceAndRitualsStudioSheet: View {
                         LivingHorizonCanvas(
                             state: LivingHorizonUiState(
                                 expandFraction: 0.72,
-                                fullFillHeightPt: 176,
+                                fullFillHeightPt: 236,
                                 localMinuteOfDay: previewMinute,
                                 activeRitualWindow: ritualWindow.isActive,
                                 placeId: meStore.effectiveHorizonPlaceId(),
                                 selfActiveBuildingId: selectedHomeId,
                                 selfMirrorIdentity: previewIdentity,
                                 forceStudioPlaceScene: true,
-                                fixedHeightPt: 176,
-                                enableWrapAroundPan: false
+                                fixedHeightPt: 236,
+                                enableWrapAroundPan: false,
+                                diegeticRitualLit: isPreviewLit,
+                                showDiegeticRitualObject: true
                             ),
                             actions: LivingHorizonActions(
-                                onLampTapped: {
-                                    activeRitualSheet = .current(for: previewMinute)
+                                onDiegeticRitualTapped: {
+                                    toggleStudioRitual(minuteOfDay: previewMinute)
                                 }
                             )
                         )
-                        .frame(height: 176)
-                        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                        .frame(height: 236)
+                        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
                         .overlay(
-                            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                            RoundedRectangle(cornerRadius: 24, style: .continuous)
                                 .strokeBorder(colors.separator.opacity(0.65), lineWidth: 1)
                         )
 
@@ -216,6 +235,33 @@ struct PlaceAndRitualsStudioSheet: View {
                         }
                     )
 
+                    // 2b. Illustrated Horizon Place Grid
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("Visual Horizon")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(colors.ink)
+                        let currentPlaceId = meStore.effectiveHorizonPlaceId()
+                        LazyVGrid(
+                            columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)],
+                            spacing: 10
+                        ) {
+                            ForEach(HorizonTileArtworkCatalog.featuredVisualChoices(limit: 6), id: \.id) { place in
+                                HorizonPlaceArtworkTileView(
+                                    place: place,
+                                    selected: HorizonFlattenedWorldPainter.normalizePlaceId(currentPlaceId)
+                                        == HorizonFlattenedWorldPainter.normalizePlaceId(place.id),
+                                    height: 100,
+                                    localMinuteOfDay: previewMinute,
+                                    colors: colors
+                                ) {
+                                    var next = meStore.horizonRhythm
+                                    next.primaryPlaceId = place.id
+                                    meStore.updateHorizonRhythm(next)
+                                }
+                            }
+                        }
+                    }
+
                     // 3. Current Place / Vibe Tiles
                     VStack(alignment: .leading, spacing: 10) {
                         Text("Current place & vibe")
@@ -228,35 +274,15 @@ struct PlaceAndRitualsStudioSheet: View {
                         ) {
                             ForEach(StudioPlaceVibe.allCases) { option in
                                 let selected = option == vibe
-                                Button {
-                                    VipiHaptics.selectionChanged()
+                                StudioPlaceVibeTileView(
+                                    option: option,
+                                    selected: selected,
+                                    colors: colors
+                                ) {
                                     var next = meStore.horizonRhythm
                                     option.apply(to: &next)
                                     meStore.updateHorizonRhythm(next)
-                                } label: {
-                                    VStack(spacing: 6) {
-                                        Image(systemName: option.systemImage)
-                                            .font(.system(size: 18, weight: .semibold))
-                                            .foregroundStyle(selected ? colors.accentSwatch : colors.secondaryInk)
-                                        Text(verbatim: option.label)
-                                            .font(.caption.weight(selected ? .semibold : .medium))
-                                            .foregroundStyle(selected ? colors.ink : colors.secondaryInk)
-                                    }
-                                    .frame(maxWidth: .infinity, minHeight: 68)
-                                    .background(
-                                        selected ? colors.accentSwatch.opacity(0.14) : colors.surface,
-                                        in: RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                    )
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                            .strokeBorder(
-                                                selected ? colors.accentSwatch : colors.separator,
-                                                lineWidth: selected ? 2 : 1
-                                            )
-                                    )
                                 }
-                                .buttonStyle(VipiPressStyle())
-                                .accessibilityIdentifier("place-studio-vibe-\(option.rawValue)")
                             }
                         }
                     }
@@ -275,13 +301,14 @@ struct PlaceAndRitualsStudioSheet: View {
                             previewMinute = sleep
                         },
                         onOpenMorningRitual: {
-                            activeRitualSheet = DailyRitualSheetPresentation(
-                                kind: .morning, sceneId: GreetingRitualKind.morning.defaultSceneId)
+                            previewMinute = cfg.wakeMinuteOfDay
+                            toggleStudioRitual(minuteOfDay: 8 * 60, explicitKind: .morning)
                         },
                         onOpenEveningRitual: {
-                            activeRitualSheet = DailyRitualSheetPresentation(
-                                kind: .goodnight, sceneId: GreetingRitualKind.goodnight.defaultSceneId)
-                        }
+                            previewMinute = cfg.sleepStartMinute
+                            toggleStudioRitual(minuteOfDay: 21 * 60, explicitKind: .goodnight)
+                        },
+                        activeRitualFeedback: localRitualFeedbackKind
                     )
                 }
                 .padding(18)
@@ -295,22 +322,43 @@ struct PlaceAndRitualsStudioSheet: View {
                 }
             }
         }
-        .sheet(item: $activeRitualSheet) { presentation in
-            DailyRitualMomentSheet(
-                initialKind: presentation.kind,
-                initialSceneId: presentation.sceneId,
-                broadcastsStore: broadcastsStore,
-                onPublishRitual: { content, store in
-                    let selfId = chat?.profile?.id.uuidString.lowercased() ?? store.selfUserId
-                    let selfName = chat?.profile?.display_name ?? store.selfDisplayName
-                    return await CircleBroadcastPublisher.publish(
-                        content: content, chat: chat, store: store, selfId: selfId, selfName: selfName
-                    )
-                }
-            )
-        }
-        .presentationDetents([.large])
         .accessibilityIdentifier("place-and-rituals-studio-sheet")
+    }
+
+    private func toggleStudioRitual(minuteOfDay: Int, explicitKind: GreetingRitualKind? = nil) {
+        let nowMs = Int64(Date().timeIntervalSince1970 * 1_000)
+        let windowKey =
+            if let explicitKind {
+                DiegeticRitualTimeWindow.windowKey(for: explicitKind, nowMs: nowMs, timeZone: .current)
+            } else {
+                DiegeticRitualTimeWindow.windowKey(
+                    nowMs: nowMs, timeZone: .current, minuteOfDayOverride: minuteOfDay)
+            }
+        let kind = HorizonDiegeticObjectKind.forMinuteOfDay(minuteOfDay)
+        guard let store = broadcastsStore else {
+            localRitualFeedbackKind = explicitKind ?? kind.ritualKind
+            return
+        }
+        let outcome = store.toggleDiegeticRitual(windowKey: windowKey)
+        localRitualFeedbackKind = outcome.isNowLit ? (explicitKind ?? kind.ritualKind) : nil
+        guard outcome.shouldBroadcastE2ee else { return }
+        let content: BroadcastInnerContent =
+            if let explicitKind {
+                .greetingRitual(
+                    GreetingRitualPayload(ritualKind: explicitKind, sceneId: explicitKind.defaultSceneId))
+            } else {
+                kind.makeBroadcastContent()
+            }
+        let selfId = chat?.profile?.id.uuidString.lowercased() ?? store.selfUserId
+        let selfName = chat?.profile?.display_name ?? store.selfDisplayName
+        Task { @MainActor in
+            let ok = await CircleBroadcastPublisher.publish(
+                content: content, chat: chat, store: store, selfId: selfId, selfName: selfName
+            )
+            if !ok {
+                store.rollbackDiegeticRitualBroadcastGate(windowKey: windowKey)
+            }
+        }
     }
 
     private func saveRitualSchedule(wakeMinute: Int, sleepMinute: Int) {
@@ -328,6 +376,132 @@ struct PlaceAndRitualsStudioSheet: View {
     }
 }
 
+private struct StudioPlaceVibeTileView: View {
+    let option: StudioPlaceVibe
+    let selected: Bool
+    let colors: MeThemeResolvedColors
+    let action: () -> Void
+
+    var body: some View {
+        let art = option.artworkSpec
+        Button {
+            VipiHaptics.selectionChanged()
+            action()
+        } label: {
+            ZStack(alignment: .bottomLeading) {
+                Canvas { context, size in
+                    let groundY = size.height * 0.70
+                    let topColor = Color(
+                        .sRGB,
+                        red: Double((art.skyTopHex >> 16) & 0xFF) / 255.0,
+                        green: Double((art.skyTopHex >> 8) & 0xFF) / 255.0,
+                        blue: Double(art.skyTopHex & 0xFF) / 255.0
+                    )
+                    let bottomColor = Color(
+                        .sRGB,
+                        red: Double((art.skyHorizonHex >> 16) & 0xFF) / 255.0,
+                        green: Double((art.skyHorizonHex >> 8) & 0xFF) / 255.0,
+                        blue: Double(art.skyHorizonHex & 0xFF) / 255.0
+                    )
+                    context.fill(
+                        Path(CGRect(origin: .zero, size: size)),
+                        with: .linearGradient(
+                            Gradient(colors: [topColor, bottomColor]),
+                            startPoint: .zero,
+                            endPoint: CGPoint(x: 0, y: size.height)
+                        )
+                    )
+                    let sunR = min(size.width, size.height) * 0.16
+                    let sunCenter = CGPoint(x: size.width * 0.76, y: size.height * 0.28)
+                    context.fill(
+                        Path(
+                            ellipseIn: CGRect(
+                                x: sunCenter.x - sunR,
+                                y: sunCenter.y - sunR,
+                                width: sunR * 2,
+                                height: sunR * 2
+                            )
+                        ),
+                        with: .color(Color(red: 1.0, green: 0.894, blue: 0.659).opacity(0.65))
+                    )
+                    HorizonBiomeArtwork.drawBackdrop(
+                        art.biome,
+                        groundY: groundY,
+                        isNight: colors.isDark,
+                        in: &context,
+                        size: size
+                    )
+                    HorizonBiomeArtwork.drawGroundPlane(
+                        art.biome,
+                        groundY: groundY,
+                        curbY: size.height,
+                        isNight: colors.isDark,
+                        in: &context,
+                        size: size
+                    )
+                }
+                .accessibilityHidden(true)
+
+                LinearGradient(
+                    stops: [
+                        .init(color: .clear, location: 0.0),
+                        .init(color: Color(red: 0.10, green: 0.075, blue: 0.125).opacity(0.28), location: 0.30),
+                        .init(color: Color(red: 0.10, green: 0.075, blue: 0.125).opacity(0.80), location: 1.0)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .accessibilityHidden(true)
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Image(systemName: option.systemImage)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(Color.white.opacity(0.95))
+                    Text(verbatim: option.label)
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(Color.white)
+                        .lineLimit(1)
+                }
+                .padding(.horizontal, 10)
+                .padding(.bottom, 8)
+
+                if selected {
+                    VStack {
+                        HStack {
+                            Spacer()
+                            Image(systemName: "checkmark.circle.fill")
+                                .font(.caption.weight(.bold))
+                                .foregroundStyle(Color.white, colors.accentSwatch)
+                                .shadow(color: .black.opacity(0.35), radius: 2, y: 1)
+                        }
+                        Spacer()
+                    }
+                    .padding(7)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 82)
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(
+                        selected ? colors.accentSwatch : Color.white.opacity(0.24),
+                        lineWidth: selected ? 2.5 : 1
+                    )
+            )
+            .shadow(
+                color: selected ? colors.accentSwatch.opacity(0.26) : Color.black.opacity(0.08),
+                radius: selected ? 6 : 3,
+                y: 2
+            )
+        }
+        .buttonStyle(VipiPressStyle())
+        .accessibilityLabel(Text(verbatim: option.label))
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityIdentifier("place-studio-vibe-\(option.rawValue)")
+    }
+}
+
 private struct StudioSunMoonRitualArcCard: View {
     let wakeMinute: Int
     let sleepMinute: Int
@@ -336,6 +510,7 @@ private struct StudioSunMoonRitualArcCard: View {
     let onSleepChanged: (Int) -> Void
     let onOpenMorningRitual: () -> Void
     let onOpenEveningRitual: () -> Void
+    var activeRitualFeedback: GreetingRitualKind? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -448,12 +623,15 @@ private struct StudioSunMoonRitualArcCard: View {
                     VipiHaptics.selectionChanged()
                     onOpenMorningRitual()
                 } label: {
-                    Label("Sun Ritual", systemImage: "sun.horizon.fill")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(colors.ink)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(colors.canvas, in: Capsule())
-                        .overlay(Capsule().strokeBorder(colors.separator, lineWidth: 1))
+                    Label(
+                        activeRitualFeedback == .morning ? "Morning warmed" : "Sun Ritual",
+                        systemImage: activeRitualFeedback == .morning ? "checkmark.circle.fill" : "sun.horizon.fill"
+                    )
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(colors.ink)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .background(colors.canvas, in: Capsule())
+                    .overlay(Capsule().strokeBorder(colors.separator, lineWidth: 1))
                 }
                 .buttonStyle(VipiPressStyle())
 
@@ -461,12 +639,15 @@ private struct StudioSunMoonRitualArcCard: View {
                     VipiHaptics.selectionChanged()
                     onOpenEveningRitual()
                 } label: {
-                    Label("Moon Ritual", systemImage: "moon.stars.fill")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(colors.ink)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(colors.canvas, in: Capsule())
-                        .overlay(Capsule().strokeBorder(colors.separator, lineWidth: 1))
+                    Label(
+                        activeRitualFeedback == .goodnight ? "Lantern lit" : "Moon Ritual",
+                        systemImage: activeRitualFeedback == .goodnight ? "checkmark.circle.fill" : "moon.stars.fill"
+                    )
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(colors.ink)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .background(colors.canvas, in: Capsule())
+                    .overlay(Capsule().strokeBorder(colors.separator, lineWidth: 1))
                 }
                 .buttonStyle(VipiPressStyle())
             }

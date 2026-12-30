@@ -36,8 +36,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.crypto.SecurityNumberSheet
-import co.fallsoft.vipi.immersion.ChatGesturesGuideDialog
-import co.fallsoft.vipi.immersion.ChatGesturesGuideStore
 import co.fallsoft.vipi.immersion.ConversationRef
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
@@ -57,7 +55,6 @@ internal class FriendConversationDialogState {
     var reporting by mutableStateOf(false)
     var showSecurityNumber by mutableStateOf(false)
     var showVoiceHelp by mutableStateOf(false)
-    var showGesturesGuide by mutableStateOf(false)
     var showContactProfile by mutableStateOf(false)
     var showMediaDrawer by mutableStateOf(false)
     var showCallMeSheet by mutableStateOf(false)
@@ -100,7 +97,6 @@ internal fun FriendConversationDialogs(
     messages: List<ChatItem>,
     blocked: Boolean,
     dialogs: FriendConversationDialogState,
-    onDismissGesturesGuide: () -> Unit,
     onErrorChange: (String?) -> Unit,
     onRefresh: () -> Unit,
     requestDialogs: MessageRequestDialogState = MessageRequestDialogState(),
@@ -129,12 +125,6 @@ internal fun FriendConversationDialogs(
             onDismiss = onDismissRemind,
         )
     }
-    if (dialogs.showGesturesGuide)
-        ChatGesturesGuideDialog {
-            ChatGesturesGuideStore.dismiss(chat.streakVault)
-            dialogs.showGesturesGuide = false
-            onDismissGesturesGuide()
-        }
     if (dialogs.showSecurityNumber)
         SecurityNumberSheet(chat, peer, dismiss = { dialogs.showSecurityNumber = false })
     if (dialogs.chooseCopy)

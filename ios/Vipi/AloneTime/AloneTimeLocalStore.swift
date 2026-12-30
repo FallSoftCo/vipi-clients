@@ -63,12 +63,17 @@ enum AloneTimeDurationPreset: String, CaseIterable, Codable, Equatable, Identifi
     }
 }
 
-/// Compact tactile Sanctuary timer pills (`5m`, `15m`, `30m`, `1h`).
+/// Compact tactile Sanctuary timer pills (`5m` legacy override + calm `15m`, `30m`, `1h`, `2h` presets).
 enum SanctuaryQuickDuration: String, CaseIterable, Identifiable, Sendable {
     case minutes5 = "5m"
     case minutes15 = "15m"
     case minutes30 = "30m"
     case hour1 = "1h"
+    case hours2 = "2h"
+
+    static let sanctuaryPresets: [SanctuaryQuickDuration] = [
+        .minutes15, .minutes30, .hour1, .hours2
+    ]
 
     var id: String { rawValue }
 
@@ -78,6 +83,7 @@ enum SanctuaryQuickDuration: String, CaseIterable, Identifiable, Sendable {
         case .minutes15: return String(localized: "15m")
         case .minutes30: return String(localized: "30m")
         case .hour1: return String(localized: "1h")
+        case .hours2: return String(localized: "2h")
         }
     }
 
@@ -87,6 +93,7 @@ enum SanctuaryQuickDuration: String, CaseIterable, Identifiable, Sendable {
         case .minutes15: return 15 * 60_000
         case .minutes30: return 30 * 60_000
         case .hour1: return 60 * 60_000
+        case .hours2: return 120 * 60_000
         }
     }
 }
@@ -501,6 +508,23 @@ final class AloneTimeLocalStore {
         let timestamp = nowMs ?? clockMs()
         let remMs = max(0, endMs - timestamp)
         return Int((remMs + 59_999) / 60_000)
+    }
+
+    func remainingSessionSeconds(nowMs: Int64? = nil) -> Int {
+        guard let endMs = effectiveSessionEndsAtMs else { return 0 }
+        let timestamp = nowMs ?? clockMs()
+        let remMs = max(0, endMs - timestamp)
+        return Int((remMs + 999) / 1_000)
+    }
+
+    func remainingSessionFraction(nowMs: Int64? = nil) -> Double {
+        guard sessionState.phase.isSanctuaryActive,
+            let startMs = sessionState.sessionStartedAtMs,
+            let endMs = effectiveSessionEndsAtMs
+        else { return 1.0 }
+        let timestamp = nowMs ?? clockMs()
+        let totalMs = Double(max(1, endMs - startMs))
+        return min(1.0, max(0.0, Double(endMs - timestamp) / totalMs))
     }
 
     func remainingCooldownMinutes(nowMs: Int64? = nil) -> Int {

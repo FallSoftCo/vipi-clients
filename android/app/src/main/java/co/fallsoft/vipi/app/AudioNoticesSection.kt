@@ -242,7 +242,7 @@ internal fun AudioNoticesSection(
                     Modifier.fillMaxWidth().padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Text(
+                    co.fallsoft.vipi.ui.VipiBrandText(
                         stringResource(R.string.pronunciation_audio_notices_overview),
                         style = MaterialTheme.typography.bodyMedium,
                     )

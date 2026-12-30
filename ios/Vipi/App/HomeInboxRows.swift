@@ -286,41 +286,85 @@ private struct VisibleHomeMessagePreview: View {
     }
 }
 
-struct HomeInviteCard: View {
+/// Lightweight borderless inbox row matching real conversation geometry (46pt circle icon,
+/// clean title + crisp single-line subtitle, optional sibling dismiss `×`).
+struct HomeInboxActionRow: View {
+    let systemImage: String
+    let title: String
+    let subtitle: String
+    var busy = false
+    var errorMessage: String? = nil
+    var noticeMessage: String? = nil
+    let rowIdentifier: String
+    var dismissIdentifier: String? = nil
     let action: () -> Void
+    var onDismiss: (() -> Void)? = nil
+    @Environment(\.dynamicTypeSize) private var textSize
+
     var body: some View {
-        Button(action: action) {
-            HStack(spacing: 14) {
-                Image(systemName: "person.badge.plus")
-                    .font(.title3.weight(.semibold))
-                    .foregroundStyle(VipiDesign.highlight)
-                    .frame(width: 42, height: 42)
-                    .background(VipiDesign.highlight.opacity(0.14), in: Circle())
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Invite a friend")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(VipiDesign.ink)
-                    Text(
-                        "Share your personal link—friends can text in their own language while Vipi translates on your phone."
-                    )
-                    .font(.footnote)
-                    .foregroundStyle(VipiDesign.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+        HStack(alignment: .center, spacing: 4) {
+            Button(action: action) {
+                HStack(alignment: .center, spacing: 14) {
+                    if !textSize.isAccessibilitySize {
+                        Group {
+                            if busy {
+                                ProgressView().controlSize(.small).tint(VipiDesign.highlight)
+                            } else {
+                                Image(systemName: systemImage)
+                                    .font(.system(size: 19, weight: .semibold))
+                                    .foregroundStyle(VipiDesign.highlight)
+                            }
+                        }
+                        .frame(width: 46, height: 46)
+                        .background(VipiDesign.highlight.opacity(0.12), in: Circle())
+                        .accessibilityHidden(true)
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(verbatim: title)
+                            .font(.body.weight(.medium))
+                            .foregroundStyle(VipiDesign.ink)
+                            .lineLimit(textSize.isAccessibilitySize ? 2 : 1)
+                        Text(verbatim: subtitle)
+                            .font(.subheadline)
+                            .foregroundStyle(VipiDesign.secondary)
+                            .lineLimit(textSize.isAccessibilitySize ? 2 : 1)
+                        if let noticeMessage, !noticeMessage.isEmpty {
+                            Text(verbatim: noticeMessage)
+                                .font(.footnote)
+                                .foregroundStyle(VipiDesign.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        if let errorMessage, !errorMessage.isEmpty {
+                            Text(verbatim: errorMessage)
+                                .font(.footnote)
+                                .foregroundStyle(VipiDesign.destructiveText)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .accessibilityIdentifier("\(rowIdentifier)-error")
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                Spacer(minLength: 4)
-                Image(systemName: "square.and.arrow.up")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(VipiDesign.highlight)
-                    .accessibilityHidden(true)
+                .padding(.vertical, 14)
+                .contentShape(Rectangle())
             }
-            .padding(14)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 16))
-            .contentShape(Rectangle())
+            .buttonStyle(VipiPressStyle(scale: 0.99))
+            .disabled(busy)
+            .accessibilityIdentifier(rowIdentifier)
+
+            if let onDismiss {
+                Button(action: onDismiss) {
+                    Image(systemName: "xmark")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(VipiDesign.secondary)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Dismiss"))
+                .accessibilityIdentifier(dismissIdentifier ?? "\(rowIdentifier)-dismiss")
+            }
         }
-        .buttonStyle(VipiPressStyle(scale: 0.98))
-        .accessibilityIdentifier("inbox-invite-card")
+        .accessibilityElement(children: .contain)
     }
 }
 

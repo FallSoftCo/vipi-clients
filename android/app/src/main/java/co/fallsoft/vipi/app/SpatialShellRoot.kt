@@ -27,6 +27,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
@@ -59,7 +60,6 @@ import androidx.compose.ui.unit.sp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.broadcasts.BroadcastInnerContent
 import co.fallsoft.vipi.broadcasts.BroadcastsPolicy
-import co.fallsoft.vipi.broadcasts.DailyRitualModalSheet
 import co.fallsoft.vipi.broadcasts.DailyRitualMomentPolicy
 import co.fallsoft.vipi.broadcasts.GreetingRitualKind
 import co.fallsoft.vipi.chat.ChatSession
@@ -84,6 +84,7 @@ import co.fallsoft.vipi.horizon.MeRoutinePlacementResolver
 import co.fallsoft.vipi.horizon.PlaceAndRitualsStudioSheet
 import co.fallsoft.vipi.horizon.UniversalOmnibarAndAtlas
 import co.fallsoft.vipi.horizon.UniversalOmnibarCallbacks
+import co.fallsoft.vipi.mebot.resolvePersonalFloorLabel
 import co.fallsoft.vipi.ui.LocalIsActiveSpatialFloor
 import co.fallsoft.vipi.ui.VipiHaptics
 import co.fallsoft.vipi.ui.WaterClock
@@ -116,7 +117,6 @@ internal fun SpatialShellRoot(
     val view = LocalView.current
     val ritualScope = rememberCoroutineScope()
     var activeModalSheet by remember(userId) { mutableStateOf<SpatialAuxiliaryDestination?>(null) }
-    var activeRitualSheetKind by remember(userId) { mutableStateOf<GreetingRitualKind?>(null) }
 
     SpatialShellEffects(
         model = model,
@@ -130,10 +130,7 @@ internal fun SpatialShellRoot(
         onOpenAuxiliarySheet = { activeModalSheet = it },
     )
 
-    BackHandler(
-        enabled =
-            coordinator.currentFloor != SpatialFloor.ZERO_CHATS || coordinator.omnibar.isAtlasOpen
-    ) {
+    BackHandler(enabled = coordinator.currentFloor != SpatialFloor.ZERO_CHATS) {
         coordinator.handleBackPress()
     }
 
@@ -154,14 +151,8 @@ internal fun SpatialShellRoot(
         coordinator.returnToChatsForNavigation()
         model.openConversation(peerUuid)
     }
-    val openCurrentRitual: () -> Unit = {
-        val nowMin = LocalTime.now().let { it.hour * 60 + it.minute }
-        val isNight =
-            nowMin >= BroadcastsPolicy.GOODNIGHT_START_MIN ||
-                nowMin < BroadcastsPolicy.MORNING_START_MIN
-        activeRitualSheetKind =
-            if (isNight) GreetingRitualKind.GOODNIGHT else GreetingRitualKind.MORNING
-    }
+    val activateDiegeticRitual = rememberDiegeticRitualActivator(coordinator, chat, ritualScope)
+    val openCurrentRitual = rememberOpenCurrentRitualAction(coordinator, activateDiegeticRitual)
     val horizonActions =
         rememberLiveHorizonActions(
             coordinator = coordinator,
@@ -169,6 +160,7 @@ internal fun SpatialShellRoot(
             reduceMotion = reduceMotion,
             onOpenPeer = openPeerFromSpatial,
             onOpenRitual = openCurrentRitual,
+            onDiegeticRitualActivated = activateDiegeticRitual,
             onHaptic = { VipiHaptics.selectionTick(view) },
         )
 
@@ -210,46 +202,27 @@ internal fun SpatialShellRoot(
                     isActive = floor == currentFloor,
                     slideOffsetYPxProvider = { slideOffsetYPx.value },
                 ) {
-                    when (floor) {
-                        SpatialFloor.ZERO_CHATS ->
-                            SpatialFloorZeroChatsContent(
-                                model = model,
-                                coordinator = coordinator,
-                                listState = listState,
-                                waterClock = waterClock,
-                                searchQuery = searchQuery,
-                                onSearchQueryChange = onSearchQueryChange,
-                                horizonUiState = horizonUiState,
-                                horizonActions = horizonActions,
-                                reduceMotion = reduceMotion,
-                                topAnchorState = topAnchorState,
-                                onOpenPlaceAndRituals = {
-                                    activeModalSheet = SpatialAuxiliaryDestination.PLACE_RITUALS
-                                },
-                            )
-                        SpatialFloor.PLUS_0_5_HORIZON ->
-                            SpatialFloorHorizonFullStage(
-                                coordinator,
-                                horizonUiState,
-                                horizonActions,
-                                reduceMotion,
-                            )
-                        SpatialFloor.PLUS_1_BROADCASTS ->
-                            SpatialFloor1BroadcastsStage(
-                                coordinator = coordinator,
-                                chat = chat,
-                                horizonUiState = horizonUiState,
-                                reduceMotion = reduceMotion,
-                                onOpenDirectReply = openPeerFromSpatial,
-                            )
-                        SpatialFloor.MINUS_1_ME ->
-                            SpatialFloorMinus1Stage(
-                                coordinator,
-                                chat,
-                                isRtl,
-                                openPeerFromSpatial,
-                            )
-                    }
+                    SpatialFloorDispatch(
+                        SpatialFloorDispatchParams(
+                            floor = floor,
+                            model = model,
+                            coordinator = coordinator,
+                            chat = chat,
+                            isRtl = isRtl,
+                            listState = listState,
+                            waterClock = waterClock,
+                            searchQuery = searchQuery,
+                            onSearchQueryChange = onSearchQueryChange,
+                            horizonUiState = horizonUiState,
+                            horizonActions = horizonActions,
+                            reduceMotion = reduceMotion,
+                            topAnchorState = topAnchorState,
+                            onOpenPlaceAndRituals = {
+                                activeModalSheet = SpatialAuxiliaryDestination.PLACE_RITUALS
+                            },
+                            onOpenPeer = openPeerFromSpatial,
+                        )
+                    )
                 }
             }
         }
@@ -257,32 +230,179 @@ internal fun SpatialShellRoot(
 
     SpatialModalSheetsHost(
         activeModalSheet = activeModalSheet,
-        activeRitualSheetKind = activeRitualSheetKind,
         coordinator = coordinator,
         chat = chat,
         horizonUiState = horizonUiState,
         targetLanguage = model.targetLanguage,
         knownLanguage = model.knownLanguage,
-        ritualScope = ritualScope,
         onOpenCurrentRitual = openCurrentRitual,
         onDismissModal = { activeModalSheet = null },
-        onDismissRitual = { activeRitualSheetKind = null },
     )
+    if (
+        model.shouldShowUpgradeCharacterIntroNow(
+            isHomeVisible = coordinator.currentFloor == SpatialFloor.ZERO_CHATS
+        )
+    ) {
+        UpgradeCharacterIntroSheet(
+            mirrorVault = coordinator.mirrorVault,
+            displayName = chat?.profile?.displayName,
+            onCustomizeInMe = {
+                model.dismissUpgradeCharacterIntro()
+                coordinator.openMinus1SideRoom(FloorMinus1SideRoom.LEADING_MIRROR)
+            },
+            onDismiss = { model.dismissUpgradeCharacterIntro() },
+        )
+    }
+}
+
+@Composable
+private fun rememberDiegeticRitualActivator(
+    coordinator: SpatialShellCoordinator,
+    chat: ChatSession?,
+    ritualScope: kotlinx.coroutines.CoroutineScope,
+): (co.fallsoft.vipi.horizon.DiegeticRitualActivation) -> Unit =
+    remember(coordinator, chat, ritualScope) {
+        { act ->
+            val selfId = chat?.profile?.id?.toString() ?: "self"
+            val selfName = chat?.profile?.displayName?.ifBlank { chat.profile?.username } ?: "You"
+            if (act.nextLit) {
+                coordinator.broadcastsStore.markRitualWindowCompleted(act.momentKey)
+                coordinator.completeContextualRitualMoment(act.momentKey)
+            } else if (coordinator.broadcastsStore.isRitualWindowCompleted(act.momentKey)) {
+                coordinator.broadcastsStore.toggleRitualWindowCompleted(act.momentKey)
+            }
+            if (act.shouldPublish) {
+                val chosenKind =
+                    GreetingRitualKind.fromWire(act.ritualKindWire) ?: GreetingRitualKind.MORNING
+                ritualScope.launch {
+                    CircleBroadcastPublisher.publish(
+                        chat = chat,
+                        store = coordinator.broadcastsStore,
+                        selfId = selfId,
+                        selfName = selfName,
+                        content =
+                            BroadcastInnerContent.GreetingRitual(
+                                ritualKind = chosenKind,
+                                sceneId = act.sceneId,
+                            ),
+                    )
+                }
+            }
+        }
+    }
+
+@Composable
+private fun rememberOpenCurrentRitualAction(
+    coordinator: SpatialShellCoordinator,
+    activateDiegeticRitual: (co.fallsoft.vipi.horizon.DiegeticRitualActivation) -> Unit,
+): () -> Unit =
+    remember(coordinator, activateDiegeticRitual) {
+        {
+            val nowMin = LocalTime.now().let { it.hour * 60 + it.minute }
+            val todayIso = LocalDate.now().toString()
+            val key =
+                co.fallsoft.vipi.horizon.HorizonDiegeticRitualPolicy.momentKeyFor(todayIso, nowMin)
+            val alreadyLit =
+                key in coordinator.completedRitualMomentKeys ||
+                    coordinator.broadcastsStore.isRitualWindowCompleted(key)
+            activateDiegeticRitual(
+                co.fallsoft.vipi.horizon.HorizonDiegeticRitualPolicy.toggleActivation(
+                    currentlyLit = false,
+                    alreadyPublishedForWindow = alreadyLit,
+                    localDateIso = todayIso,
+                    localMinuteOfDay = nowMin,
+                )
+            )
+        }
+    }
+
+private data class SpatialFloorDispatchParams(
+    val floor: SpatialFloor,
+    val model: VipiModel,
+    val coordinator: SpatialShellCoordinator,
+    val chat: ChatSession?,
+    val isRtl: Boolean,
+    val listState: LazyListState,
+    val waterClock: WaterClock,
+    val searchQuery: String,
+    val onSearchQueryChange: (String) -> Unit,
+    val horizonUiState: LivingHorizonUiState,
+    val horizonActions: LivingHorizonActions,
+    val reduceMotion: Boolean,
+    val topAnchorState: co.fallsoft.vipi.chat.InboxTopAnchorState,
+    val onOpenPlaceAndRituals: () -> Unit,
+    val onOpenPeer: (UUID) -> Unit,
+)
+
+@Composable
+private fun SpatialFloorDispatch(params: SpatialFloorDispatchParams) {
+    when (params.floor) {
+        SpatialFloor.ZERO_CHATS ->
+            SpatialFloorZeroChatsContent(
+                model = params.model,
+                coordinator = params.coordinator,
+                listState = params.listState,
+                waterClock = params.waterClock,
+                searchQuery = params.searchQuery,
+                onSearchQueryChange = params.onSearchQueryChange,
+                horizonUiState = params.horizonUiState,
+                horizonActions = params.horizonActions,
+                reduceMotion = params.reduceMotion,
+                topAnchorState = params.topAnchorState,
+                onOpenPlaceAndRituals = params.onOpenPlaceAndRituals,
+            )
+        SpatialFloor.PLUS_0_5_HORIZON ->
+            SpatialFloorHorizonFullStage(
+                params.coordinator,
+                params.horizonUiState,
+                params.horizonActions,
+                params.reduceMotion,
+            )
+        SpatialFloor.PLUS_1_BROADCASTS ->
+            SpatialFloor1BroadcastsStage(
+                coordinator = params.coordinator,
+                chat = params.chat,
+                horizonUiState = params.horizonUiState,
+                reduceMotion = params.reduceMotion,
+                onOpenDirectReply = params.onOpenPeer,
+            )
+        SpatialFloor.MINUS_1_ME ->
+            SpatialFloorMinus1Stage(
+                params.coordinator,
+                params.chat,
+                params.isRtl,
+                params.onOpenPeer,
+            )
+        SpatialFloor.MINUS_2_ROUTINE_SOUNDS ->
+            SpatialFloorMinus2RoutineSoundsStage(
+                model = params.model,
+                coordinator = params.coordinator,
+                onAscendToMe = { params.coordinator.jumpToMe() },
+                onDescendToPrivacy = { params.coordinator.jumpToPrivacyAndAccount() },
+                initialOpenCustomSounds = params.coordinator.openCustomSoundsOnFloor2,
+                onConsumedInitialOpenCustomSounds = {
+                    params.coordinator.consumeOpenCustomSoundsOnFloor2()
+                },
+            )
+        SpatialFloor.MINUS_3_PRIVACY_ACCOUNT ->
+            SpatialFloorMinus3PrivacyAccountStage(
+                model = params.model,
+                coordinator = params.coordinator,
+                onAscendToRoutine = { params.coordinator.jumpToRoutineAndSounds() },
+            )
+    }
 }
 
 @Composable
 private fun SpatialModalSheetsHost(
     activeModalSheet: SpatialAuxiliaryDestination?,
-    activeRitualSheetKind: GreetingRitualKind?,
     coordinator: SpatialShellCoordinator,
     chat: ChatSession?,
     horizonUiState: LivingHorizonUiState,
     targetLanguage: String,
     knownLanguage: String = "en",
-    ritualScope: kotlinx.coroutines.CoroutineScope,
     onOpenCurrentRitual: () -> Unit,
     onDismissModal: () -> Unit,
-    onDismissRitual: () -> Unit,
 ) {
     if (activeModalSheet == SpatialAuxiliaryDestination.PLACE_RITUALS) {
         val nowMin = LocalTime.now().let { it.hour * 60 + it.minute }
@@ -326,32 +446,8 @@ private fun SpatialModalSheetsHost(
             targetLanguage = targetLanguage,
             knownLanguage = knownLanguage,
             meStore = coordinator.meStore,
+            aloneTimeStore = coordinator.aloneTimeStore,
             onDismiss = onDismissModal,
-        )
-    }
-
-    activeRitualSheetKind?.let { kind ->
-        val selfId = chat?.profile?.id?.toString() ?: "self"
-        val selfName = chat?.profile?.displayName?.ifBlank { chat.profile?.username } ?: "You"
-        DailyRitualModalSheet(
-            ritualKind = kind,
-            onSendRitual = { chosenKind, sceneId, note ->
-                ritualScope.launch {
-                    CircleBroadcastPublisher.publish(
-                        chat = chat,
-                        store = coordinator.broadcastsStore,
-                        selfId = selfId,
-                        selfName = selfName,
-                        content =
-                            BroadcastInnerContent.GreetingRitual(
-                                ritualKind = chosenKind,
-                                sceneId = sceneId,
-                                note = note,
-                            ),
-                    )
-                }
-            },
-            onDismiss = onDismissRitual,
         )
     }
 }
@@ -496,7 +592,8 @@ private fun routeSpatialAuxiliaryDestination(
         SpatialAuxiliaryRouteAction.NAVIGATE_NEW_CHAT -> model.navigate(Screen.NEW_CHAT)
         SpatialAuxiliaryRouteAction.SHOW_GUEST_CLAIM_SHEET -> model.showGuestClaimSheet = true
         SpatialAuxiliaryRouteAction.NAVIGATE_BACKUP -> model.navigate(Screen.BACKUP)
-        SpatialAuxiliaryRouteAction.NAVIGATE_SETTINGS -> model.navigate(Screen.SETTINGS)
+        SpatialAuxiliaryRouteAction.NAVIGATE_SETTINGS ->
+            model.spatialShell.jumpToPrivacyAndAccount()
         SpatialAuxiliaryRouteAction.NAVIGATE_ACCOUNT -> model.navigate(Screen.ACCOUNT)
     }
 }
@@ -529,6 +626,12 @@ private fun SpatialFloorZeroChatsContent(
             )
         }
     val sanctuaryActive = coordinator.aloneTimeStore.sessionState.phase.isSanctuaryActive
+    val mirrorState by coordinator.mirrorVault.stateFlow.collectAsState()
+    val hasCustomizedProfile =
+        co.fallsoft.vipi.chat.InboxPromptVisibilityPolicy.hasCustomizedProfileOrCharacter(
+            mirrorIdentityRevision = mirrorState.activeIdentity?.revision ?: 0L,
+            hasCompletedMeSetup = coordinator.meStore.hasCompletedFirstRunWizard,
+        )
 
     ChatsInbox(
         model = model,
@@ -541,6 +644,10 @@ private fun SpatialFloorZeroChatsContent(
             ChatsInboxSpatialHooks(
                 active = true,
                 nestedScrollConnection = nestedConnection,
+                hasCustomizedProfile = hasCustomizedProfile,
+                onOpenProfileSetup = {
+                    coordinator.openMinus1SideRoom(FloorMinus1SideRoom.LEADING_MIRROR)
+                },
                 topHorizonSlot = {
                     val compactedRiver =
                         compactLandscape || coordinator.horizonSnapshot.riverScrollOffsetPt >= 72
@@ -556,7 +663,7 @@ private fun SpatialFloorZeroChatsContent(
                         model = model,
                         state = restingState,
                         actions = horizonActions,
-                        onOpenSettings = { model.navigate(Screen.SETTINGS) },
+                        onOpenSettings = { coordinator.jumpToRoutineAndSounds() },
                         onOpenPlaceAndRituals = onOpenPlaceAndRituals,
                         onPullChanged = { pt -> coordinator.onTopPullChanged(pt, true, 0) },
                         onPullRelease = { pt ->
@@ -601,6 +708,7 @@ private fun SpatialFloorZeroChatsContent(
                         controller = coordinator.omnibar,
                         theme = coordinator.meStore.activeTheme,
                         sanctuaryActive = sanctuaryActive,
+                        personalLabel = resolvePersonalFloorLabel(model.chat?.profile?.displayName),
                         callbacks =
                             UniversalOmnibarCallbacks(
                                 onJumpToMe = { coordinator.jumpToMe() },
@@ -612,9 +720,6 @@ private fun SpatialFloorZeroChatsContent(
                                 onExecuteInMe = { coordinator.executeOmnibarCommandInMe(it) },
                                 onSaveNoteToMe = { coordinator.saveOmnibarNoteToMe(it) },
                                 onOpenWayfinder = { coordinator.openOmnibarWayfinder(it) },
-                                onSelectAtlasDestination = {
-                                    coordinator.routeAtlasDestination(it)
-                                },
                             ),
                         modifier = Modifier.testTag("spatial-floor0-omnibar"),
                     )
@@ -909,6 +1014,14 @@ private fun rememberLiveHorizonUiState(
                 BroadcastsPolicy.MORNING_START_MIN until BroadcastsPolicy.MORNING_END_MIN ||
             minuteOfDay >= BroadcastsPolicy.GOODNIGHT_START_MIN ||
             minuteOfDay < BroadcastsPolicy.GOODNIGHT_END_MIN
+    val diegeticMomentKey =
+        co.fallsoft.vipi.horizon.HorizonDiegeticRitualPolicy.momentKeyFor(
+            today.toString(),
+            minuteOfDay,
+        )
+    val diegeticLit =
+        diegeticMomentKey in coordinator.completedRitualMomentKeys ||
+            diegeticMomentKey in coordinator.broadcastsStore.completedRitualWindowKeys
     return LivingHorizonUiState(
         expandFraction = coordinator.horizonExpandFraction,
         localMinuteOfDay = minuteOfDay,
@@ -923,6 +1036,9 @@ private fun rememberLiveHorizonUiState(
         selfMirrorIdentity = selfIdentity,
         panOffsetPt = coordinator.horizonPanOffsetPt,
         sessionSeed = daySeed,
+        showDiegeticRitualObject = true,
+        diegeticRitualLit = diegeticLit,
+        diegeticRitualPublished = diegeticLit,
     )
 }
 
@@ -933,9 +1049,10 @@ private fun rememberLiveHorizonActions(
     reduceMotion: Boolean,
     onOpenPeer: (UUID) -> Unit,
     onOpenRitual: () -> Unit,
+    onDiegeticRitualActivated: (co.fallsoft.vipi.horizon.DiegeticRitualActivation) -> Unit,
     onHaptic: () -> Unit,
 ): LivingHorizonActions =
-    remember(coordinator, chat, reduceMotion, onOpenRitual) {
+    remember(coordinator, chat, reduceMotion, onOpenRitual, onDiegeticRitualActivated) {
         LivingHorizonActions(
             onPeerOrbTapped = { peerId -> resolveSpatialPeerUuid(peerId, chat)?.let(onOpenPeer) },
             onBroadcastClusterTapped = {
@@ -950,6 +1067,7 @@ private fun rememberLiveHorizonActions(
                 onHaptic()
                 onOpenRitual()
             },
+            onDiegeticRitualTapped = onDiegeticRitualActivated,
             onWayfinderShimmerTapped = { coordinator.openOmnibarWayfinder("") },
             onToggleHorizonStage = {
                 onHaptic()
