@@ -451,7 +451,8 @@ object PronunciationV3Core {
         val sCtx = max(0, s - 1)
         val eCtx = min(tCount - 1, e + 1)
         val ac = computeSpanAcoustics(ctx, i, grp.toSet(), s, e, ctx.spans.durs[i] > 0.0)
-        val gapBefore = if (i > 0) max(0, s - ctx.spans.ends[i - 1] - 1).toDouble() else s.toDouble()
+        val gapBefore =
+            if (i > 0) max(0, s - ctx.spans.ends[i - 1] - 1).toDouble() else s.toDouble()
         val gapAfter =
             if (i < lCount - 1) max(0, ctx.spans.starts[i + 1] - e - 1).toDouble()
             else (tCount - 1 - e).toDouble()
@@ -558,7 +559,8 @@ object PronunciationV3Core {
         val n = learner.size
         val m = reference.size
         if (n == 0 || m == 0) return HeadDTrajectoryComparison(0.0, DoubleArray(0), -1)
-        val simMat = Array(n) { i -> DoubleArray(m) { j -> cosineSimilarity(learner[i], reference[j]) } }
+        val simMat =
+            Array(n) { i -> DoubleArray(m) { j -> cosineSimilarity(learner[i], reference[j]) } }
         val bp = buildTrajectoryBackpointers(simMat, n, m)
         return backtrackTrajectory(simMat, bp, n, m)
     }
@@ -634,9 +636,10 @@ object PronunciationV3Core {
                 else -> j -= 1
             }
         }
-        val perRef = DoubleArray(m) { idx ->
-            if (refCnt[idx] > 0) ((refSum[idx] / refCnt[idx]) + 1.0) * 0.5 else 0.0
-        }
+        val perRef =
+            DoubleArray(m) { idx ->
+                if (refCnt[idx] > 0) ((refSum[idx] / refCnt[idx]) + 1.0) * 0.5 else 0.0
+            }
         var weakIdx = 0
         for (idx in 1 until m) {
             if (perRef[idx] < perRef[weakIdx]) weakIdx = idx
@@ -646,8 +649,8 @@ object PronunciationV3Core {
     }
 
     /**
-     * Composes calm, Vipi-voice guidance from Head-C + Head-B + optional Head-D signals:
-     * never emits percentages or numeric scores; highlights at most ONE word to polish.
+     * Composes calm, Vipi-voice guidance from Head-C + Head-B + optional Head-D signals: never
+     * emits percentages or numeric scores; highlights at most ONE word to polish.
      */
     fun composeFeedback(
         words: List<String>,
@@ -670,11 +673,13 @@ object PronunciationV3Core {
                 focusWordText = null,
                 expectedIpa = null,
                 heardIpa = null,
-                wordStatuses = words.mapIndexed { idx, w -> WordFeedback(idx, w, WordVisualStatus.NEUTRAL) },
+                wordStatuses =
+                    words.mapIndexed { idx, w -> WordFeedback(idx, w, WordVisualStatus.NEUTRAL) },
             )
         }
 
-        val (worstPhoneIdx, worstRisk) = findWorstPhoneRisk(phoneToWordIndex.size, rawGops, headCScores)
+        val (worstPhoneIdx, worstRisk) =
+            findWorstPhoneRisk(phoneToWordIndex.size, rawGops, headCScores)
         val phoneNeedsPolish = worstPhoneIdx >= 0 && worstRisk >= 0.34
         val creakMissing = expectedGlottalCreak && learnerPeakCreakProb < 0.22
         if (!phoneNeedsPolish && !creakMissing && !pitchContourMismatch && !durationRatioMismatch) {
@@ -689,7 +694,8 @@ object PronunciationV3Core {
                 focusWordText = null,
                 expectedIpa = null,
                 heardIpa = null,
-                wordStatuses = words.mapIndexed { idx, w -> WordFeedback(idx, w, WordVisualStatus.CLEAR) },
+                wordStatuses =
+                    words.mapIndexed { idx, w -> WordFeedback(idx, w, WordVisualStatus.CLEAR) },
             )
         }
 
@@ -697,7 +703,13 @@ object PronunciationV3Core {
             if (worstPhoneIdx in phoneToWordIndex.indices) {
                 phoneToWordIndex[worstPhoneIdx].coerceIn(0, words.lastIndex)
             } else 0
-        val tipKind = pickPolishTipKind(creakMissing, phoneNeedsPolish, pitchContourMismatch, durationRatioMismatch)
+        val tipKind =
+            pickPolishTipKind(
+                creakMissing,
+                phoneNeedsPolish,
+                pitchContourMismatch,
+                durationRatioMismatch,
+            )
         return CoachFeedback(
             tone = CoachTone.POLISH_ONE,
             tipKind = tipKind,
@@ -707,7 +719,11 @@ object PronunciationV3Core {
             heardIpa = heardIpaByPhone.getOrNull(worstPhoneIdx),
             wordStatuses =
                 words.mapIndexed { idx, w ->
-                    WordFeedback(idx, w, if (idx == focusWord) WordVisualStatus.POLISH else WordVisualStatus.CLEAR)
+                    WordFeedback(
+                        idx,
+                        w,
+                        if (idx == focusWord) WordVisualStatus.POLISH else WordVisualStatus.CLEAR,
+                    )
                 },
         )
     }
@@ -731,7 +747,11 @@ object PronunciationV3Core {
     }
 
     private fun phoneRiskAt(p: Int, rawGop: Double, headCScores: HeadCScores?): Double {
-        if (headCScores != null && p < headCScores.phoneMispLogit.size && p < headCScores.phoneAccuracy.size) {
+        if (
+            headCScores != null &&
+                p < headCScores.phoneMispLogit.size &&
+                p < headCScores.phoneAccuracy.size
+        ) {
             val mispProb = 1.0 / (1.0 + exp(-headCScores.phoneMispLogit[p].coerceIn(-20.0, 20.0)))
             val accDeficit = ((2.0 - headCScores.phoneAccuracy[p]) / 2.0).coerceIn(0.0, 1.0)
             return max(mispProb, accDeficit * 0.9)

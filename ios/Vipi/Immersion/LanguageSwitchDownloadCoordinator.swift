@@ -77,6 +77,7 @@ import SwiftUI
             languages: [source, target, "en"],
             allowCellular: resolvedAllowCellular
         )
+        PronunciationPackStore.shared.prefetchBestEffort(allowCellular: resolvedAllowCellular)
         prepareTask?.cancel()
         let run = UUID()
         revision = run
@@ -100,6 +101,7 @@ import SwiftUI
                 languages: [firstValid.source, firstValid.target, "en"],
                 allowCellular: resolvedAllowCellular
             )
+            PronunciationPackStore.shared.prefetchBestEffort(allowCellular: resolvedAllowCellular)
         }
         prepareTask?.cancel()
         let run = UUID()

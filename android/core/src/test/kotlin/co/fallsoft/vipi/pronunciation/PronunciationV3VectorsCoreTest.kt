@@ -60,7 +60,10 @@ class PronunciationV3VectorsCoreTest {
     fun headCFeatureVectorsMatchPythonBitClosely() {
         assertEquals(PronunciationV3Core.HEAD_C_FEATURE_DIM, root.int("head_c_feature_dim"))
         assertEquals(PronunciationV3Core.HEAD_C_V3_MODEL_SHA256, root.str("head_c_model_sha256"))
-        assertEquals(PronunciationV3Core.DUAL_HEAD_V3_MODEL_SHA256, root.str("dual_head_v3_model_sha256"))
+        assertEquals(
+            PronunciationV3Core.DUAL_HEAD_V3_MODEL_SHA256,
+            root.str("dual_head_v3_model_sha256"),
+        )
         assertFalse(PronunciationV3Core.CONSUMES_IMMERSION_QUOTA)
 
         val cases = root.arr("head_c_feature_vectors")
@@ -70,7 +73,10 @@ class PronunciationV3VectorsCoreTest {
             val name = obj.str("name")
             val targetGroups =
                 obj.arr("target_groups").map { g ->
-                    (g as CollabJsonValue.Arr).items.map { it.asLongOrNull()!!.toInt() }.toIntArray()
+                    (g as CollabJsonValue.Arr)
+                        .items
+                        .map { it.asLongOrNull()!!.toInt() }
+                        .toIntArray()
                 }
             val wordFlags =
                 obj.arr("word_initial_flags").map { it.asBoolOrNull()!! }.toBooleanArray()
@@ -78,13 +84,15 @@ class PronunciationV3VectorsCoreTest {
             val prosody = asMatrix(obj.arr("prosody"))
             val clipEmbed = asMatrix(obj.arr("clip_embed"))
             val xRms =
-                obj.arr("x_rms").map {
-                    when (it) {
-                        is CollabJsonValue.DoubleNum -> it.value
-                        is CollabJsonValue.IntNum -> it.value.toDouble()
-                        else -> error("Non-numeric rms")
+                obj.arr("x_rms")
+                    .map {
+                        when (it) {
+                            is CollabJsonValue.DoubleNum -> it.value
+                            is CollabJsonValue.IntNum -> it.value.toDouble()
+                            else -> error("Non-numeric rms")
+                        }
                     }
-                }.toDoubleArray()
+                    .toDoubleArray()
 
             val batch =
                 PronunciationV3Core.buildHeadCFeatures(
@@ -101,14 +109,24 @@ class PronunciationV3VectorsCoreTest {
             for (i in expectedPhoneIds.indices) {
                 assertEquals("$name phoneId[$i]", expectedPhoneIds[i], batch.phoneIds[i])
             }
-            val expectedGops = obj.arr("expected_raw_gops").map { (it as CollabJsonValue.DoubleNum).value }
+            val expectedGops =
+                obj.arr("expected_raw_gops").map { (it as CollabJsonValue.DoubleNum).value }
             for (i in expectedGops.indices) {
-                assertEquals("$name rawGop[$i]", expectedGops[i], batch.phones[i].rawGopPeakLp, 1e-4)
+                assertEquals(
+                    "$name rawGop[$i]",
+                    expectedGops[i],
+                    batch.phones[i].rawGopPeakLp,
+                    1e-4,
+                )
             }
             val expectedFeats = asMatrix(obj.arr("expected_feats"))
             assertEquals("$name feat rows", expectedFeats.size, batch.features.size)
             for (i in expectedFeats.indices) {
-                assertEquals("$name feat cols", PronunciationV3Core.HEAD_C_FEATURE_DIM, batch.features[i].size)
+                assertEquals(
+                    "$name feat cols",
+                    PronunciationV3Core.HEAD_C_FEATURE_DIM,
+                    batch.features[i].size,
+                )
                 for (d in 0 until PronunciationV3Core.HEAD_C_FEATURE_DIM) {
                     assertEquals(
                         "$name feat[$i][$d]",
@@ -176,7 +194,11 @@ class PronunciationV3VectorsCoreTest {
             } else {
                 assertNotNull("$name should match $expectedId", match)
                 assertEquals("$name candidateId", expectedId, match!!.candidateId)
-                assertEquals("$name matchedText", obj.str("expected_matched_text"), match.matchedText)
+                assertEquals(
+                    "$name matchedText",
+                    obj.str("expected_matched_text"),
+                    match.matchedText,
+                )
                 assertEquals("$name wordStart", obj.int("expected_word_start"), match.wordStart)
                 assertEquals("$name wordEnd", obj.int("expected_word_end"), match.wordEndInclusive)
             }
@@ -209,7 +231,10 @@ class PronunciationV3VectorsCoreTest {
         assertEquals("perro", polish.focusWordText)
         assertEquals("r", polish.expectedIpa)
         assertEquals("ɾ", polish.heardIpa)
-        assertEquals(1, polish.wordStatuses.count { it.status == PronunciationV3Core.WordVisualStatus.POLISH })
+        assertEquals(
+            1,
+            polish.wordStatuses.count { it.status == PronunciationV3Core.WordVisualStatus.POLISH },
+        )
 
         // VAD endpoint detection + idle auto-sleep
         var vad = ViewportSpeechMatcherCore.VadFrameState()
@@ -244,7 +269,8 @@ class PronunciationV3VectorsCoreTest {
         val singleClick =
             ViewportSpeechMatcherCore.matchVisibleCandidate(
                 spokenIpaTokens = listOf("t"),
-                candidates = listOf(ViewportSpeechMatcherCore.VisibleSpeechCandidate("a", "tu", "es", 0.5)),
+                candidates =
+                    listOf(ViewportSpeechMatcherCore.VisibleSpeechCandidate("a", "tu", "es", 0.5)),
                 anchorYNormalized = 0.5,
             )
         assertNull("1-phone click must not false-match", singleClick)
@@ -253,7 +279,12 @@ class PronunciationV3VectorsCoreTest {
         val emojiCandidates =
             listOf(
                 ViewportSpeechMatcherCore.VisibleSpeechCandidate("empty", "   🔥🔥  ", "es", 0.2),
-                ViewportSpeechMatcherCore.VisibleSpeechCandidate("ok", "¡Hola, amigo! 😊", "es", 0.6),
+                ViewportSpeechMatcherCore.VisibleSpeechCandidate(
+                    "ok",
+                    "¡Hola, amigo! 😊",
+                    "es",
+                    0.6,
+                ),
             )
         val holaMatch =
             ViewportSpeechMatcherCore.matchVisibleCandidate(
@@ -263,7 +294,10 @@ class PronunciationV3VectorsCoreTest {
             )
         assertNotNull(holaMatch)
         assertEquals("Hola", holaMatch!!.matchedText)
-        assertEquals("Hola", "¡Hola, amigo! 😊".substring(holaMatch.charStart, holaMatch.charEndExclusive))
+        assertEquals(
+            "Hola",
+            "¡Hola, amigo! 😊".substring(holaMatch.charStart, holaMatch.charEndExclusive),
+        )
 
         // 3. Spatial tie-breaker genuinely flips between top and bottom identical words
         val dupes =
@@ -271,10 +305,27 @@ class PronunciationV3VectorsCoreTest {
                 ViewportSpeechMatcherCore.VisibleSpeechCandidate("top", "Merci", "fr", 0.15),
                 ViewportSpeechMatcherCore.VisibleSpeechCandidate("bot", "Merci", "fr", 0.85),
             )
-        assertEquals("top", ViewportSpeechMatcherCore.matchVisibleCandidate(listOf("m", "ɛ", "ʁ", "s", "i"), dupes, 0.12)!!.candidateId)
-        assertEquals("bot", ViewportSpeechMatcherCore.matchVisibleCandidate(listOf("m", "ɛ", "ʁ", "s", "i"), dupes, 0.88)!!.candidateId)
+        assertEquals(
+            "top",
+            ViewportSpeechMatcherCore.matchVisibleCandidate(
+                    listOf("m", "ɛ", "ʁ", "s", "i"),
+                    dupes,
+                    0.12,
+                )!!
+                .candidateId,
+        )
+        assertEquals(
+            "bot",
+            ViewportSpeechMatcherCore.matchVisibleCandidate(
+                    listOf("m", "ɛ", "ʁ", "s", "i"),
+                    dupes,
+                    0.88,
+                )!!
+                .candidateId,
+        )
 
-        // 4. Vietnamese glottal creak missing MUST surface GLOTTAL_CREAK_ADD even when phones are clean
+        // 4. Vietnamese glottal creak missing MUST surface GLOTTAL_CREAK_ADD even when phones are
+        // clean
         val creakMiss =
             PronunciationV3Core.composeFeedback(
                 words = listOf("mã"),
@@ -322,7 +373,8 @@ class PronunciationV3VectorsCoreTest {
                 prosody = shortPros,
                 clipEmbed = shortEmb,
                 xRms = doubleArrayOf(0.0, 0.0, 0.0, 0.0),
-                targetGroups = listOf(intArrayOf(1, 2), intArrayOf(3), intArrayOf(4), intArrayOf(5)),
+                targetGroups =
+                    listOf(intArrayOf(1, 2), intArrayOf(3), intArrayOf(4), intArrayOf(5)),
                 wordInitialFlags = booleanArrayOf(true, false, false, false),
             )
         assertEquals(4, batch.features.size)

@@ -102,6 +102,7 @@ enum LocalTranslationProvider: Equatable { case apple, bergamot, unsupported }
             languages: [selected.source, selected.target, "en"],
             allowCellular: CellularDownloadPreference.isAllowed()
         )
+        PronunciationPackStore.shared.prefetchBestEffort(allowCellular: CellularDownloadPreference.isAllowed())
         guard availability == .downloadable else { return }
         prepare()
     }
@@ -133,6 +134,7 @@ enum LocalTranslationProvider: Equatable { case apple, bergamot, unsupported }
             languages: [pair.source, pair.target, "en"],
             allowCellular: CellularDownloadPreference.isAllowed()
         )
+        PronunciationPackStore.shared.prefetchBestEffort(allowCellular: CellularDownloadPreference.isAllowed())
         if let nativePrepare {
             preparationTask = Task { @MainActor [weak self] in
                 do {

@@ -8,11 +8,11 @@ import kotlin.math.min
 import kotlin.math.sqrt
 
 /**
- * Sub-2ms cross-platform Viewport Speech Matcher & Global Triple-Tap policy core:
- * matches a learner's spoken IPA sequence (from `Dual-Head v3`) against any currently visible
- * target-language candidate on screen (full message, sub-phrase, or single word) using
- * phonetic-feature-weighted edit distance so mispronounced words still lock onto the intended
- * visible text, with gentle spatial proximity tie-breaking and strict noise/chatter rejection.
+ * Sub-2ms cross-platform Viewport Speech Matcher & Global Triple-Tap policy core: matches a
+ * learner's spoken IPA sequence (from `Dual-Head v3`) against any currently visible target-language
+ * candidate on screen (full message, sub-phrase, or single word) using phonetic-feature-weighted
+ * edit distance so mispronounced words still lock onto the intended visible text, with gentle
+ * spatial proximity tie-breaking and strict noise/chatter rejection.
  */
 object ViewportSpeechMatcherCore {
     const val TRIPLE_TAP_WINDOW_MS: Long = 240L
@@ -109,7 +109,11 @@ object ViewportSpeechMatcherCore {
         return VadFrameState(idleMs = nextIdle) to ev
     }
 
-    fun frameRms(samples: FloatArray, offset: Int = 0, length: Int = samples.size - offset): Double {
+    fun frameRms(
+        samples: FloatArray,
+        offset: Int = 0,
+        length: Int = samples.size - offset,
+    ): Double {
         if (length <= 0 || offset < 0 || offset >= samples.size) return 0.0
         val end = min(samples.size, offset + length)
         var sumSq = 0.0
@@ -149,11 +153,18 @@ object ViewportSpeechMatcherCore {
         candidate: VisibleSpeechCandidate,
         anchorYNormalized: Double?,
     ): Pair<ViewportMatchResult, Double>? {
-        val spans = tokenizeWithIpa(candidate.text, candidate.language, candidate.readingHint, candidate.ipaHint)
+        val spans =
+            tokenizeWithIpa(
+                candidate.text,
+                candidate.language,
+                candidate.readingHint,
+                candidate.ipaHint,
+            )
         if (spans.isEmpty()) return null
         val spatialBonus =
             anchorYNormalized?.let {
-                (1.0 - abs(candidate.centerYNormalized - it).coerceIn(0.0, 1.0)) * SPATIAL_TIE_BREAK_WEIGHT
+                (1.0 - abs(candidate.centerYNormalized - it).coerceIn(0.0, 1.0)) *
+                    SPATIAL_TIE_BREAK_WEIGHT
             } ?: 0.0
 
         var best: Pair<ViewportMatchResult, Double>? = null
@@ -163,7 +174,9 @@ object ViewportSpeechMatcherCore {
             for (endIdx in startIdx until min(spans.size, startIdx + maxWindow)) {
                 concatIpa.addAll(spans[endIdx].ipaTokens)
                 if (concatIpa.isEmpty()) continue
-                val ratio = min(spoken.size, concatIpa.size).toDouble() / max(spoken.size, concatIpa.size).toDouble()
+                val ratio =
+                    min(spoken.size, concatIpa.size).toDouble() /
+                        max(spoken.size, concatIpa.size).toDouble()
                 if (ratio < 0.42) continue
                 val sim = phoneticSimilarity(spoken, concatIpa)
                 if (sim < MIN_MATCH_CONFIDENCE) continue
@@ -203,9 +216,12 @@ object ViewportSpeechMatcherCore {
         val rawWords = extractWordSpans(text)
         if (rawWords.isEmpty()) return emptyList()
         val lang = language.lowercase().substringBefore('-').substringBefore('_')
-        tokenizeFromIpaHint(rawWords, ipaHint)?.let { return it }
+        tokenizeFromIpaHint(rawWords, ipaHint)?.let {
+            return it
+        }
 
-        val readingWords = if (!readingHint.isNullOrBlank()) extractWordSpans(readingHint) else emptyList()
+        val readingWords =
+            if (!readingHint.isNullOrBlank()) extractWordSpans(readingHint) else emptyList()
         return rawWords.mapIndexed { idx, w ->
             val src =
                 when {
@@ -217,7 +233,10 @@ object ViewportSpeechMatcherCore {
         }
     }
 
-    private fun tokenizeFromIpaHint(rawWords: List<RawSpan>, ipaHint: String?): List<WordTokenSpan>? {
+    private fun tokenizeFromIpaHint(
+        rawWords: List<RawSpan>,
+        ipaHint: String?,
+    ): List<WordTokenSpan>? {
         if (ipaHint.isNullOrBlank()) return null
         val groups = ipaHint.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
         if (groups.size == rawWords.size) {
@@ -226,7 +245,15 @@ object ViewportSpeechMatcherCore {
             }
         }
         if (rawWords.size == 1) {
-            return listOf(WordTokenSpan(0, rawWords[0].surface, rawWords[0].start, rawWords[0].end, splitIpaString(ipaHint)))
+            return listOf(
+                WordTokenSpan(
+                    0,
+                    rawWords[0].surface,
+                    rawWords[0].start,
+                    rawWords[0].end,
+                    splitIpaString(ipaHint),
+                )
+            )
         }
         return null
     }
@@ -248,7 +275,9 @@ object ViewportSpeechMatcherCore {
                 i += 2
             } else {
                 val next = if (i + 1 < stripped.length) stripped[i + 1] else '\u0000'
-                lookupSingleChar(stripped[i], next, i == stripped.lastIndex, lang)?.let { out.add(it) }
+                lookupSingleChar(stripped[i], next, i == stripped.lastIndex, lang)?.let {
+                    out.add(it)
+                }
                 i += 1
             }
         }
@@ -265,7 +294,9 @@ object ViewportSpeechMatcherCore {
     }
 
     private fun lookupDigraph(pair: String, lang: String): List<String>? {
-        LANG_DIGRAPHS["$lang:$pair"]?.let { return it }
+        LANG_DIGRAPHS["$lang:$pair"]?.let {
+            return it
+        }
         return COMMON_DIGRAPHS[pair]
     }
 
@@ -275,7 +306,9 @@ object ViewportSpeechMatcherCore {
         if (c == 'h' && lang in SILENT_H_LANGS) return null
         if (c == 'c' && (next == 'e' || next == 'i')) return "s"
         if (c == 'g' && lang == "fr" && (next == 'e' || next == 'i')) return "ʒ"
-        LANG_CHAR_OVERRIDES["$lang:$c"]?.let { return it }
+        LANG_CHAR_OVERRIDES["$lang:$c"]?.let {
+            return it
+        }
         return BASE_CHAR_IPA[c]
     }
 
@@ -308,7 +341,9 @@ object ViewportSpeechMatcherCore {
     }
 
     private fun normalizePhoneme(raw: String): String? =
-        raw.trim().replace("ː", "").replace("ˈ", "").replace("ˌ", "").replace("g", "ɡ").ifEmpty { null }
+        raw.trim().replace("ː", "").replace("ˈ", "").replace("ˌ", "").replace("g", "ɡ").ifEmpty {
+            null
+        }
 
     private fun splitIpaString(ipa: String): List<String> {
         val out = ArrayList<String>()
@@ -341,7 +376,9 @@ object ViewportSpeechMatcherCore {
             while (i < text.length && !text[i].isLetterOrDigit()) i += 1
             if (i >= text.length) break
             val start = i
-            while (i < text.length && (text[i].isLetterOrDigit() || text[i] == '\'' || text[i] == '’')) i += 1
+            while (
+                i < text.length && (text[i].isLetterOrDigit() || text[i] == '\'' || text[i] == '’')
+            ) i += 1
             if (i > start) out.add(RawSpan(text.substring(start, i), start, i))
         }
         return out
@@ -371,30 +408,114 @@ object ViewportSpeechMatcherCore {
         )
     private val BASE_CHAR_IPA =
         mapOf(
-            'a' to "a", 'e' to "e", 'i' to "i", 'y' to "i", 'o' to "o", 'u' to "u",
-            'đ' to "d", 'b' to "b", 'c' to "k", 'd' to "d", 'f' to "f", 'g' to "ɡ",
-            'h' to "h", 'j' to "dʒ", 'k' to "k", 'l' to "l", 'm' to "m", 'n' to "n",
-            'ñ' to "ɲ", 'p' to "p", 'q' to "k", 'r' to "r", 's' to "s", 't' to "t",
-            'v' to "v", 'w' to "w", 'x' to "k", 'z' to "z",
+            'a' to "a",
+            'e' to "e",
+            'i' to "i",
+            'y' to "i",
+            'o' to "o",
+            'u' to "u",
+            'đ' to "d",
+            'b' to "b",
+            'c' to "k",
+            'd' to "d",
+            'f' to "f",
+            'g' to "ɡ",
+            'h' to "h",
+            'j' to "dʒ",
+            'k' to "k",
+            'l' to "l",
+            'm' to "m",
+            'n' to "n",
+            'ñ' to "ɲ",
+            'p' to "p",
+            'q' to "k",
+            'r' to "r",
+            's' to "s",
+            't' to "t",
+            'v' to "v",
+            'w' to "w",
+            'x' to "k",
+            'z' to "z",
         )
     private val LANG_CHAR_OVERRIDES =
         mapOf(
-            "vi:o" to "ɔ", "fr:u" to "y", "es:j" to "x", "fr:j" to "ʒ", "pt:j" to "ʒ", "de:j" to "j",
-            "fr:r" to "ʁ", "es:r" to "ɾ", "ja:r" to "ɾ", "en:r" to "ɹ",
-            "es:v" to "b", "vi:x" to "s", "zh:x" to "s",
+            "vi:o" to "ɔ",
+            "fr:u" to "y",
+            "es:j" to "x",
+            "fr:j" to "ʒ",
+            "pt:j" to "ʒ",
+            "de:j" to "j",
+            "fr:r" to "ʁ",
+            "es:r" to "ɾ",
+            "ja:r" to "ɾ",
+            "en:r" to "ɹ",
+            "es:v" to "b",
+            "vi:x" to "s",
+            "zh:x" to "s",
         )
     private val FRENCH_SILENT_FINALS = setOf('e', 's', 't')
     private val SILENT_H_LANGS = setOf("es", "fr", "it")
     private val IPA_SKIP_CHARS = setOf('/', '[', ']', 'ˈ', 'ˌ', '.', 'ː')
-    private val MULTI_CHAR_IPA = setOf("tʃ", "dʒ", "ts", "dz", "tɕ", "dʑ", "pʰ", "tʰ", "kʰ", "bʱ", "dʱ", "ɡʱ")
-    private val VOWELS = setOf("a", "ɑ", "æ", "e", "ɛ", "ə", "ɜ", "i", "ɪ", "o", "ɔ", "u", "ʊ", "y", "ø", "œ", "ɯ", "ɤ", "ʌ")
+    private val MULTI_CHAR_IPA =
+        setOf("tʃ", "dʒ", "ts", "dz", "tɕ", "dʑ", "pʰ", "tʰ", "kʰ", "bʱ", "dʱ", "ɡʱ")
+    private val VOWELS =
+        setOf(
+            "a",
+            "ɑ",
+            "æ",
+            "e",
+            "ɛ",
+            "ə",
+            "ɜ",
+            "i",
+            "ɪ",
+            "o",
+            "ɔ",
+            "u",
+            "ʊ",
+            "y",
+            "ø",
+            "œ",
+            "ɯ",
+            "ɤ",
+            "ʌ",
+        )
     private val CLOSE_PHONE_PAIRS =
         setOf(
-            "r|ɾ", "r|ʁ", "r|ɹ", "ɾ|ɹ", "l|ɹ", "l|ɾ",
-            "s|θ", "z|ð", "d|ð", "t|θ",
-            "i|ɪ", "u|ʊ", "u|y", "e|ɛ", "e|ə", "o|ɔ", "o|ə", "a|ɑ", "a|æ", "a|ə",
-            "b|p", "d|t", "ɡ|k", "f|v", "s|z", "ʃ|ʒ", "s|ʃ",
-            "k|q", "h|x", "n|ŋ", "n|ɲ", "b|v", "tʃ|ʃ", "dʒ|ʒ",
+            "r|ɾ",
+            "r|ʁ",
+            "r|ɹ",
+            "ɾ|ɹ",
+            "l|ɹ",
+            "l|ɾ",
+            "s|θ",
+            "z|ð",
+            "d|ð",
+            "t|θ",
+            "i|ɪ",
+            "u|ʊ",
+            "u|y",
+            "e|ɛ",
+            "e|ə",
+            "o|ɔ",
+            "o|ə",
+            "a|ɑ",
+            "a|æ",
+            "a|ə",
+            "b|p",
+            "d|t",
+            "ɡ|k",
+            "f|v",
+            "s|z",
+            "ʃ|ʒ",
+            "s|ʃ",
+            "k|q",
+            "h|x",
+            "n|ŋ",
+            "n|ɲ",
+            "b|v",
+            "tʃ|ʃ",
+            "dʒ|ʒ",
         )
     private val PLACE_GROUPS =
         listOf(

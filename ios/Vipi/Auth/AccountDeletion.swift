@@ -262,6 +262,7 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
         // Rendered message audio contains the same private conversation content
         // as the vault. Public downloaded voices and language packs are separate.
         try MessageSpeechCache.erase()
+        PronunciationPackStore.shared.resetForAccountDeletion()
         PronunciationDualHeadOnnx.shared.resetForAccountDeletion()
         CustomSoundStore.wipeAllCachedSoundFiles()
         MirrorLocalVault.shared.resetForAccountDeletion()

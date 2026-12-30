@@ -45,6 +45,19 @@ struct DualHeadEvaluatedPhone: Equatable, Sendable {
     let verdict: PronunciationGopCore.PhoneVerdict
 }
 
+struct DualHeadRawPass: Equatable, Sendable {
+    let modelID: String
+    let tokens: [String]
+    let tokenToID: [String: Int]
+    let logProbs: [[Double]]
+    let rawProsody: [[Double]]
+    let prosodyFrames: [DualHeadProsodyFrame]
+    let clipEmbed: [[Double]]
+    let xRms: [Double]
+    let greedyIpaTokens: [String]
+    let inferenceMs: Double
+}
+
 struct DualHeadAnalysisResult: Equatable, Sendable {
     let modelID: String
     let frameCount: Int
@@ -57,6 +70,7 @@ struct DualHeadAnalysisResult: Equatable, Sendable {
     let pitchRangeSemitones: Double
     let pitchSlopeSemitones: Double
     let alignedPhones: [DualHeadEvaluatedPhone]
+    let clipEmbedFrames: Int
     let consumesImmersionQuota: Bool
 }
 
@@ -94,6 +108,7 @@ final class PronunciationDualHeadOnnx: @unchecked Sendable {
         let tokens: [String]
         let tokenToID: [String: Int]
         let session: ORTSession
+        var supportsClipEmbed: Bool
     }
     private var environment: ORTEnv?
     private var loaded: LoadedDualHead?
@@ -204,17 +219,13 @@ final class PronunciationDualHeadOnnx: @unchecked Sendable {
         clear()
     }
 
-    func analyze(
+    func encodeRaw(
         samples: [Float],
         sampleRate: Int = PronunciationAcousticFeatureCore.sampleRate,
-        targetTokens: [String] = [],
-        nativeSignature: NativeClipSignatureCore.Signature? = nil,
-        toneSensitive: Bool = false,
-        lengthSensitive: Bool = false,
         isNotificationServiceExtension: Bool = PronunciationDualHeadOnnx.isRunningInAppExtension,
         packOverride: DualHeadPackFiles? = nil,
         nowMs: Int64 = Int64(Date().timeIntervalSince1970 * 1000.0)
-    ) async throws -> DualHeadAnalysisResult {
+    ) async throws -> DualHeadRawPass {
         guard !isNotificationServiceExtension else {
             throw DualHeadPronunciationError.blockedInExtension
         }
@@ -242,6 +253,8 @@ final class PronunciationDualHeadOnnx: @unchecked Sendable {
         guard features.frames > 0 else {
             throw DualHeadPronunciationError.emptyAudio
         }
+        let featDim = PronunciationAcousticFeatureCore.featureDim
+        let xRms = (0..<features.frames).map { Double(features.data[$0 * featDim + 84]) }
 
         return try await withCheckedThrowingContinuation { continuation in
             queue.async {
@@ -249,22 +262,23 @@ final class PronunciationDualHeadOnnx: @unchecked Sendable {
                     #if canImport(onnxruntime_objc)
                     let model = try self.ensureLoadedLocked(pack: pack)
                     let t0 = DispatchTime.now().uptimeNanoseconds
-                    let (logProbs, prosodyFrames) = try self.runInferenceLocked(model: model, features: features)
+                    let rawOut = try self.runInferenceLocked(model: model, features: features)
                     let elapsedMs = Double(DispatchTime.now().uptimeNanoseconds - t0) / 1_000_000.0
                     self.recordUsageLocked(nowMs: nowMs)
-                    let result = Self.buildAnalysisResult(
+                    let greedy = Self.decodeGreedyCTC(logProbs: rawOut.logProbs, tokens: model.tokens)
+                    let pass = DualHeadRawPass(
                         modelID: model.id,
                         tokens: model.tokens,
                         tokenToID: model.tokenToID,
-                        logProbs: logProbs,
-                        prosodyFrames: prosodyFrames,
-                        inferenceMs: elapsedMs,
-                        targetTokens: targetTokens,
-                        nativeSignature: nativeSignature,
-                        toneSensitive: toneSensitive,
-                        lengthSensitive: lengthSensitive
+                        logProbs: rawOut.logProbs,
+                        rawProsody: rawOut.rawProsody,
+                        prosodyFrames: rawOut.prosodyFrames,
+                        clipEmbed: rawOut.clipEmbed,
+                        xRms: xRms,
+                        greedyIpaTokens: greedy,
+                        inferenceMs: elapsedMs
                     )
-                    continuation.resume(returning: result)
+                    continuation.resume(returning: pass)
                     #else
                     throw DualHeadPronunciationError.runtimeUnavailable
                     #endif
@@ -273,6 +287,39 @@ final class PronunciationDualHeadOnnx: @unchecked Sendable {
                 }
             }
         }
+    }
+
+    func analyze(
+        samples: [Float],
+        sampleRate: Int = PronunciationAcousticFeatureCore.sampleRate,
+        targetTokens: [String] = [],
+        nativeSignature: NativeClipSignatureCore.Signature? = nil,
+        toneSensitive: Bool = false,
+        lengthSensitive: Bool = false,
+        isNotificationServiceExtension: Bool = PronunciationDualHeadOnnx.isRunningInAppExtension,
+        packOverride: DualHeadPackFiles? = nil,
+        nowMs: Int64 = Int64(Date().timeIntervalSince1970 * 1000.0)
+    ) async throws -> DualHeadAnalysisResult {
+        let raw = try await encodeRaw(
+            samples: samples,
+            sampleRate: sampleRate,
+            isNotificationServiceExtension: isNotificationServiceExtension,
+            packOverride: packOverride,
+            nowMs: nowMs
+        )
+        return Self.buildAnalysisResult(
+            modelID: raw.modelID,
+            tokens: raw.tokens,
+            tokenToID: raw.tokenToID,
+            logProbs: raw.logProbs,
+            prosodyFrames: raw.prosodyFrames,
+            inferenceMs: raw.inferenceMs,
+            targetTokens: targetTokens,
+            nativeSignature: nativeSignature,
+            toneSensitive: toneSensitive,
+            lengthSensitive: lengthSensitive,
+            clipEmbedFrames: raw.clipEmbed.count
+        )
     }
 
     private func evictLocked() {
@@ -324,15 +371,24 @@ final class PronunciationDualHeadOnnx: @unchecked Sendable {
         try options.setGraphOptimizationLevel(.all)
         loaded = nil
         let session = try ORTSession(env: env, modelPath: pack.modelURL.path, sessionOptions: options)
-        let fresh = LoadedDualHead(id: pack.id, tokens: tokens, tokenToID: tokenToID, session: session)
+        let fresh = LoadedDualHead(
+            id: pack.id, tokens: tokens, tokenToID: tokenToID, session: session, supportsClipEmbed: true
+        )
         loaded = fresh
         return fresh
+    }
+
+    private struct RawInferenceOutput {
+        let logProbs: [[Double]]
+        let rawProsody: [[Double]]
+        let prosodyFrames: [DualHeadProsodyFrame]
+        let clipEmbed: [[Double]]
     }
 
     private func runInferenceLocked(
         model: LoadedDualHead,
         features: PronunciationAcousticFeatureCore.FeatureMatrix
-    ) throws -> ([[Double]], [DualHeadProsodyFrame]) {
+    ) throws -> RawInferenceOutput {
         let xData = features.data.withUnsafeBytes { raw -> NSMutableData in
             guard let base = raw.baseAddress else { return NSMutableData() }
             return NSMutableData(bytes: base, length: raw.count)
@@ -342,18 +398,40 @@ final class PronunciationDualHeadOnnx: @unchecked Sendable {
             elementType: .float,
             shape: [1, NSNumber(value: features.frames), NSNumber(value: features.featureDim)]
         )
-        var lens: [Int64] = [Int64(features.frames)]
+        let lens: [Int64] = [Int64(features.frames)]
         let lensData = lens.withUnsafeBytes { raw -> NSMutableData in
             guard let base = raw.baseAddress else { return NSMutableData() }
             return NSMutableData(bytes: base, length: raw.count)
         }
         let lensTensor = try ORTValue(tensorData: lensData, elementType: .int64, shape: [1])
 
-        let outputs = try model.session.run(
-            withInputs: ["x": xTensor, "x_lens": lensTensor],
-            outputNames: Set(["ipa_log_probs", "prosody_out", "out_lens"]),
-            runOptions: nil
-        )
+        let outputs: [String: ORTValue]
+        if model.supportsClipEmbed {
+            do {
+                outputs = try model.session.run(
+                    withInputs: ["x": xTensor, "x_lens": lensTensor],
+                    outputNames: Set(["ipa_log_probs", "prosody_out", "out_lens", "clip_embed"]),
+                    runOptions: nil
+                )
+            } catch {
+                loaded?.supportsClipEmbed = false
+                outputs = try model.session.run(
+                    withInputs: ["x": xTensor, "x_lens": lensTensor],
+                    outputNames: Set(["ipa_log_probs", "prosody_out", "out_lens"]),
+                    runOptions: nil
+                )
+            }
+        } else {
+            outputs = try model.session.run(
+                withInputs: ["x": xTensor, "x_lens": lensTensor],
+                outputNames: Set(["ipa_log_probs", "prosody_out", "out_lens"]),
+                runOptions: nil
+            )
+        }
+        return try unpackInferenceOutputs(outputs)
+    }
+
+    private func unpackInferenceOutputs(_ outputs: [String: ORTValue]) throws -> RawInferenceOutput {
         guard let ipaVal = outputs["ipa_log_probs"],
             let prosVal = outputs["prosody_out"],
             let lenVal = outputs["out_lens"]
@@ -361,8 +439,7 @@ final class PronunciationDualHeadOnnx: @unchecked Sendable {
             throw DualHeadPronunciationError.inferenceFailed("Missing dual-head output tensors")
         }
 
-        let ipaInfo = try ipaVal.tensorTypeAndShapeInfo()
-        let ipaShape = ipaInfo.shape.map { $0.intValue }
+        let ipaShape = try ipaVal.tensorTypeAndShapeInfo().shape.map { $0.intValue }
         guard ipaShape.count == 3 else {
             throw DualHeadPronunciationError.inferenceFailed("Unexpected ipa_log_probs shape")
         }
@@ -386,7 +463,9 @@ final class PronunciationDualHeadOnnx: @unchecked Sendable {
 
         let prosData = try prosVal.tensorData()
         let prosPtr = prosData.bytes.bindMemory(to: Float.self, capacity: maxT * 6)
+        var rawProsody: [[Double]] = []
         var prosody: [DualHeadProsodyFrame] = []
+        rawProsody.reserveCapacity(tOut)
         prosody.reserveCapacity(tOut)
         for t in 0..<tOut {
             let base = t * 6
@@ -394,9 +473,31 @@ final class PronunciationDualHeadOnnx: @unchecked Sendable {
                 prosPtr[base], prosPtr[base + 1], prosPtr[base + 2],
                 prosPtr[base + 3], prosPtr[base + 4], prosPtr[base + 5]
             ]
+            rawProsody.append(slice.map(Double.init))
             prosody.append(Self.decodeProsodyFrame(slice))
         }
-        return (logProbs, prosody)
+
+        var clipEmbed: [[Double]] = []
+        if let embVal = outputs["clip_embed"],
+            let embShape = try? embVal.tensorTypeAndShapeInfo().shape.map({ $0.intValue }),
+            embShape.count == 3
+        {
+            let embT = min(tOut, embShape[1])
+            let embDim = embShape[2]
+            if let embData = try? embVal.tensorData() {
+                let embPtr = embData.bytes.bindMemory(to: Float.self, capacity: embShape[1] * embDim)
+                clipEmbed.reserveCapacity(embT)
+                for t in 0..<embT {
+                    var row = [Double](repeating: 0, count: embDim)
+                    let base = t * embDim
+                    for d in 0..<embDim { row[d] = Double(embPtr[base + d]) }
+                    clipEmbed.append(row)
+                }
+            }
+        }
+        return RawInferenceOutput(
+            logProbs: logProbs, rawProsody: rawProsody, prosodyFrames: prosody, clipEmbed: clipEmbed
+        )
     }
     #endif
 
@@ -448,7 +549,8 @@ final class PronunciationDualHeadOnnx: @unchecked Sendable {
         targetTokens: [String],
         nativeSignature: NativeClipSignatureCore.Signature?,
         toneSensitive: Bool,
-        lengthSensitive: Bool
+        lengthSensitive: Bool,
+        clipEmbedFrames: Int = 0
     ) -> DualHeadAnalysisResult {
         let greedy = decodeGreedyCTC(logProbs: logProbs, tokens: tokens)
         let effectiveTargets = targetTokens.isEmpty ? (nativeSignature?.ipaTokens ?? []) : targetTokens
@@ -540,6 +642,7 @@ final class PronunciationDualHeadOnnx: @unchecked Sendable {
             pitchRangeSemitones: summary.pitchRange,
             pitchSlopeSemitones: summary.pitchSlope,
             alignedPhones: evaluated,
+            clipEmbedFrames: clipEmbedFrames,
             consumesImmersionQuota: PronunciationGopCore.consumesImmersionQuota
         )
     }

@@ -218,7 +218,7 @@ final class PronunciationV3VectorTests: XCTestCase {
                 spokenIpaTokens: ["o", "l", "a"],
                 candidates: [
                     .init(id: "empty", text: "   🔥🔥  ", language: "es", centerYNormalized: 0.2),
-                    .init(id: "ok", text: emojiText, language: "es", centerYNormalized: 0.6),
+                    .init(id: "ok", text: emojiText, language: "es", centerYNormalized: 0.6)
                 ],
                 anchorYNormalized: 0.5
             )
@@ -226,21 +226,26 @@ final class PronunciationV3VectorTests: XCTestCase {
         XCTAssertEqual(holaMatch.matchedText, "Hola")
         let ns = emojiText as NSString
         XCTAssertEqual(
-            ns.substring(with: NSRange(location: holaMatch.charStart, length: holaMatch.charEndExclusive - holaMatch.charStart)),
+            ns.substring(
+                with: NSRange(location: holaMatch.charStart, length: holaMatch.charEndExclusive - holaMatch.charStart)),
             "Hola"
         )
 
         // 3. Spatial tie-breaker genuinely flips between top and bottom identical words
         let dupes = [
-            ViewportSpeechMatcherCore.VisibleSpeechCandidate(id: "top", text: "Merci", language: "fr", centerYNormalized: 0.15),
-            ViewportSpeechMatcherCore.VisibleSpeechCandidate(id: "bot", text: "Merci", language: "fr", centerYNormalized: 0.85),
+            ViewportSpeechMatcherCore.VisibleSpeechCandidate(
+                id: "top", text: "Merci", language: "fr", centerYNormalized: 0.15),
+            ViewportSpeechMatcherCore.VisibleSpeechCandidate(
+                id: "bot", text: "Merci", language: "fr", centerYNormalized: 0.85)
         ]
         XCTAssertEqual(
-            ViewportSpeechMatcherCore.matchVisibleCandidate(spokenIpaTokens: ["m", "ɛ", "ʁ", "s", "i"], candidates: dupes, anchorYNormalized: 0.12)?.candidateID,
+            ViewportSpeechMatcherCore.matchVisibleCandidate(
+                spokenIpaTokens: ["m", "ɛ", "ʁ", "s", "i"], candidates: dupes, anchorYNormalized: 0.12)?.candidateID,
             "top"
         )
         XCTAssertEqual(
-            ViewportSpeechMatcherCore.matchVisibleCandidate(spokenIpaTokens: ["m", "ɛ", "ʁ", "s", "i"], candidates: dupes, anchorYNormalized: 0.88)?.candidateID,
+            ViewportSpeechMatcherCore.matchVisibleCandidate(
+                spokenIpaTokens: ["m", "ɛ", "ʁ", "s", "i"], candidates: dupes, anchorYNormalized: 0.88)?.candidateID,
             "bot"
         )
 

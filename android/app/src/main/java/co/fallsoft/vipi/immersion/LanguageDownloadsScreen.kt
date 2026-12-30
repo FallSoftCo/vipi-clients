@@ -545,6 +545,10 @@ internal fun rememberPracticeLanguageSwitcher(
                 context = context,
                 allowCellular = allowCellular,
             )
+            co.fallsoft.vipi.speech.PronunciationPackStore.prefetchBestEffort(
+                context = context,
+                allowCellular = allowCellular,
+            )
         }
     }
     LaunchedEffect(translation, isDownloading) {

@@ -146,6 +146,7 @@ class VipiApplication : Application(), Configuration.Provider {
             ContactAvatarCache.clear()
             NeuralSpeech.clear()
             PronunciationDualHeadOnnx.clear()
+            co.fallsoft.vipi.speech.PronunciationHeadCOnnx.clear()
             NativePronunciationStore.evictInMemoryBucketReaders()
         }
     }

@@ -77,6 +77,34 @@ public enum ViewportSpeechMatcherCore {
         public let matchedWordTokens: [WordTokenSpan]
         public let hasReferenceAudio: Bool
         public let sourceKind: SourceKind
+
+        public init(
+            candidateID: String,
+            matchedText: String,
+            wordStart: Int,
+            wordEndInclusive: Int,
+            charStart: Int,
+            charEndExclusive: Int,
+            language: String,
+            confidence: Double,
+            acousticSimilarity: Double,
+            matchedWordTokens: [WordTokenSpan],
+            hasReferenceAudio: Bool,
+            sourceKind: SourceKind
+        ) {
+            self.candidateID = candidateID
+            self.matchedText = matchedText
+            self.wordStart = wordStart
+            self.wordEndInclusive = wordEndInclusive
+            self.charStart = charStart
+            self.charEndExclusive = charEndExclusive
+            self.language = language
+            self.confidence = confidence
+            self.acousticSimilarity = acousticSimilarity
+            self.matchedWordTokens = matchedWordTokens
+            self.hasReferenceAudio = hasReferenceAudio
+            self.sourceKind = sourceKind
+        }
     }
 
     public enum VadEvent: String, Equatable, Sendable {
@@ -148,7 +176,8 @@ public enum ViewportSpeechMatcherCore {
         var best: ViewportMatchResult? = nil
         var bestRank = -Double.infinity
         for candidate in candidates {
-            if let pair = bestSpanInCandidate(spoken: spoken, candidate: candidate, anchorYNormalized: anchorYNormalized),
+            if let pair = bestSpanInCandidate(
+                spoken: spoken, candidate: candidate, anchorYNormalized: anchorYNormalized),
                 pair.1 > bestRank
             {
                 bestRank = pair.1
@@ -168,9 +197,10 @@ public enum ViewportSpeechMatcherCore {
             readingHint: candidate.readingHint, ipaHint: candidate.ipaHint
         )
         guard !spans.isEmpty else { return nil }
-        let spatialBonus = anchorYNormalized.map {
-            (1.0 - min(1.0, max(0.0, abs(candidate.centerYNormalized - $0)))) * spatialTieBreakWeight
-        } ?? 0.0
+        let spatialBonus =
+            anchorYNormalized.map {
+                (1.0 - min(1.0, max(0.0, abs(candidate.centerYNormalized - $0)))) * spatialTieBreakWeight
+            } ?? 0.0
 
         var best: (ViewportMatchResult, Double)? = nil
         let maxWindow = min(spans.count, 8)
@@ -219,13 +249,16 @@ public enum ViewportSpeechMatcherCore {
         let lang = canonicalLang(language)
         if let fromIpa = tokenizeFromIpaHint(rawWords: rawWords, ipaHint: ipaHint) { return fromIpa }
 
-        let readingWords = (readingHint?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false)
+        let readingWords =
+            (readingHint?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false)
             ? extractWordSpans(readingHint!) : []
         return rawWords.enumerated().map { idx, w in
             let src: String
             if readingWords.count == rawWords.count {
                 src = readingWords[idx].surface
-            } else if rawWords.count == 1, let readingHint, !readingHint.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            } else if rawWords.count == 1, let readingHint,
+                !readingHint.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            {
                 src = readingHint
             } else {
                 src = w.surface
@@ -242,11 +275,17 @@ public enum ViewportSpeechMatcherCore {
         let groups = ipaHint.split(whereSeparator: \.isWhitespace).map(String.init)
         if groups.count == rawWords.count {
             return rawWords.enumerated().map { idx, w in
-                WordTokenSpan(wordIndex: idx, surface: w.surface, charStart: w.start, charEndExclusive: w.end, ipaTokens: splitIpaString(groups[idx]))
+                WordTokenSpan(
+                    wordIndex: idx, surface: w.surface, charStart: w.start, charEndExclusive: w.end,
+                    ipaTokens: splitIpaString(groups[idx]))
             }
         }
         if rawWords.count == 1 {
-            return [WordTokenSpan(wordIndex: 0, surface: rawWords[0].surface, charStart: rawWords[0].start, charEndExclusive: rawWords[0].end, ipaTokens: splitIpaString(ipaHint))]
+            return [
+                WordTokenSpan(
+                    wordIndex: 0, surface: rawWords[0].surface, charStart: rawWords[0].start,
+                    charEndExclusive: rawWords[0].end, ipaTokens: splitIpaString(ipaHint))
+            ]
         }
         return nil
     }
@@ -327,7 +366,8 @@ public enum ViewportSpeechMatcherCore {
     }
 
     private static func normalizePhoneme(_ raw: String) -> String? {
-        let clean = raw
+        let clean =
+            raw
             .trimmingCharacters(in: .whitespacesAndNewlines)
             .replacingOccurrences(of: "ː", with: "")
             .replacingOccurrences(of: "ˈ", with: "")
@@ -390,7 +430,10 @@ public enum ViewportSpeechMatcherCore {
                 idx = NSMaxRange(r)
             }
             if idx > start {
-                out.append(RawSpan(surface: ns.substring(with: NSRange(location: start, length: idx - start)), start: start, end: idx))
+                out.append(
+                    RawSpan(
+                        surface: ns.substring(with: NSRange(location: start, length: idx - start)), start: start,
+                        end: idx))
             }
         }
         return out
@@ -405,40 +448,44 @@ public enum ViewportSpeechMatcherCore {
     }
 
     private static let commonDigraphs: [String: [String]] = [
-        "ph": ["f"], "ch": ["tʃ"], "sh": ["ʃ"], "th": ["t"], "ng": ["ŋ"], "rr": ["r"], "qu": ["k"],
+        "ph": ["f"], "ch": ["tʃ"], "sh": ["ʃ"], "th": ["t"], "ng": ["ŋ"], "rr": ["r"], "qu": ["k"]
     ]
     private static let langDigraphs: [String: [String]] = [
         "fr:ch": ["ʃ"], "en:th": ["θ"], "es:gu": ["ɡ"], "fr:gu": ["ɡ"], "pt:gu": ["ɡ"],
-        "ja:ou": ["o"], "fr:ou": ["u"], "en:ea": ["i"], "es:ue": ["w", "e"],
+        "ja:ou": ["o"], "fr:ou": ["u"], "en:ea": ["i"], "es:ue": ["w", "e"]
     ]
     private static let baseCharIpa: [Character: String] = [
         "a": "a", "e": "e", "i": "i", "y": "i", "o": "o", "u": "u",
         "đ": "d", "b": "b", "c": "k", "d": "d", "f": "f", "g": "ɡ",
         "h": "h", "j": "dʒ", "k": "k", "l": "l", "m": "m", "n": "n",
         "ñ": "ɲ", "p": "p", "q": "k", "r": "r", "s": "s", "t": "t",
-        "v": "v", "w": "w", "x": "k", "z": "z",
+        "v": "v", "w": "w", "x": "k", "z": "z"
     ]
     private static let langCharOverrides: [String: String] = [
         "vi:o": "ɔ", "fr:u": "y", "es:j": "x", "fr:j": "ʒ", "pt:j": "ʒ", "de:j": "j",
         "fr:r": "ʁ", "es:r": "ɾ", "ja:r": "ɾ", "en:r": "ɹ",
-        "es:v": "b", "vi:x": "s", "zh:x": "s",
+        "es:v": "b", "vi:x": "s", "zh:x": "s"
     ]
     private static let frenchSilentFinals: Set<Character> = ["e", "s", "t"]
     private static let silentHLangs: Set<String> = ["es", "fr", "it"]
     private static let ipaSkipChars: Set<Character> = ["/", "[", "]", "ˈ", "ˌ", ".", "ː"]
-    private static let multiCharIpa: Set<String> = ["tʃ", "dʒ", "ts", "dz", "tɕ", "dʑ", "pʰ", "tʰ", "kʰ", "bʱ", "dʱ", "ɡʱ"]
-    private static let vowels: Set<String> = ["a", "ɑ", "æ", "e", "ɛ", "ə", "ɜ", "i", "ɪ", "o", "ɔ", "u", "ʊ", "y", "ø", "œ", "ɯ", "ɤ", "ʌ"]
+    private static let multiCharIpa: Set<String> = [
+        "tʃ", "dʒ", "ts", "dz", "tɕ", "dʑ", "pʰ", "tʰ", "kʰ", "bʱ", "dʱ", "ɡʱ"
+    ]
+    private static let vowels: Set<String> = [
+        "a", "ɑ", "æ", "e", "ɛ", "ə", "ɜ", "i", "ɪ", "o", "ɔ", "u", "ʊ", "y", "ø", "œ", "ɯ", "ɤ", "ʌ"
+    ]
     private static let closePhonePairs: Set<String> = [
         "r|ɾ", "r|ʁ", "r|ɹ", "ɾ|ɹ", "l|ɹ", "l|ɾ",
         "s|θ", "z|ð", "d|ð", "t|θ",
         "i|ɪ", "u|ʊ", "u|y", "e|ɛ", "e|ə", "o|ɔ", "o|ə", "a|ɑ", "a|æ", "a|ə",
         "b|p", "d|t", "ɡ|k", "f|v", "s|z", "ʃ|ʒ", "s|ʃ",
-        "k|q", "h|x", "n|ŋ", "n|ɲ", "b|v", "tʃ|ʃ", "dʒ|ʒ",
+        "k|q", "h|x", "n|ŋ", "n|ɲ", "b|v", "tʃ|ʃ", "dʒ|ʒ"
     ]
     private static let placeGroups: [Set<String>] = [
         ["p", "b", "m", "f", "v", "w"],
         ["t", "d", "n", "s", "z", "l", "r", "ɾ", "ɹ", "θ", "ð"],
         ["ʃ", "ʒ", "tʃ", "dʒ", "j", "ɲ"],
-        ["k", "ɡ", "ŋ", "x", "ʁ", "q", "h"],
+        ["k", "ɡ", "ŋ", "x", "ʁ", "q", "h"]
     ]
 }

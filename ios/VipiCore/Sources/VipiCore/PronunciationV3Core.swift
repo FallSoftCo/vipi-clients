@@ -98,6 +98,12 @@ public enum PronunciationV3Core {
         public let wordIndex: Int
         public let text: String
         public let status: WordVisualStatus
+
+        public init(wordIndex: Int, text: String, status: WordVisualStatus) {
+            self.wordIndex = wordIndex
+            self.text = text
+            self.status = status
+        }
     }
 
     public struct CoachFeedback: Equatable, Sendable {
@@ -109,6 +115,26 @@ public enum PronunciationV3Core {
         public let heardIpa: String?
         public let wordStatuses: [WordFeedback]
         public let consumesImmersionQuota: Bool
+
+        public init(
+            tone: CoachTone,
+            tipKind: ArticulatoryTipKind,
+            focusWordIndex: Int?,
+            focusWordText: String?,
+            expectedIpa: String?,
+            heardIpa: String?,
+            wordStatuses: [WordFeedback],
+            consumesImmersionQuota: Bool = PronunciationV3Core.consumesImmersionQuota
+        ) {
+            self.tone = tone
+            self.tipKind = tipKind
+            self.focusWordIndex = focusWordIndex
+            self.focusWordText = focusWordText
+            self.expectedIpa = expectedIpa
+            self.heardIpa = heardIpa
+            self.wordStatuses = wordStatuses
+            self.consumesImmersionQuota = consumesImmersionQuota
+        }
     }
 
     private struct FrameStats {
@@ -192,12 +218,15 @@ public enum PronunciationV3Core {
         for i in 0..<lCount {
             let wordInit = i < wordInitialFlags.count && wordInitialFlags[i]
             phoneIDs[i] = Int64(targetGroups[i][0])
-            aligned.append(populatePhoneRow(ctx: ctx, index: i, grp: targetGroups[i], lCount: lCount, wordInitial: wordInit, out: &feats[i]))
+            aligned.append(
+                populatePhoneRow(
+                    ctx: ctx, index: i, grp: targetGroups[i], lCount: lCount, wordInitial: wordInit, out: &feats[i]))
         }
         return HeadCFeatureBatch(features: feats, phoneIDs: phoneIDs, phones: aligned)
     }
 
-    private static func computePhoneEmissions(logProbs: [[Double]], targetGroups: [[Int]], vocabSize: Int) -> [[Double]] {
+    private static func computePhoneEmissions(logProbs: [[Double]], targetGroups: [[Int]], vocabSize: Int) -> [[Double]]
+    {
         let tCount = logProbs.count
         let lCount = targetGroups.count
         var emit = Array(repeating: Array(repeating: 0.0, count: lCount), count: tCount)
@@ -236,7 +265,9 @@ public enum PronunciationV3Core {
             canSkip[i] = targetGroups[i].allSatisfy { !prevSet.contains($0) }
         }
         for t in 1..<tCount {
-            stepViterbiFrame(prev: dp[t - 1], cur: &dp[t], bp: &bp[t], blkEmit: logProbs[t][0], emitRow: phoneEmit[t], canSkip: canSkip)
+            stepViterbiFrame(
+                prev: dp[t - 1], cur: &dp[t], bp: &bp[t], blkEmit: logProbs[t][0], emitRow: phoneEmit[t],
+                canSkip: canSkip)
         }
         var cur = dp[tCount - 1][stateCount - 1] >= dp[tCount - 1][stateCount - 2] ? stateCount - 1 : stateCount - 2
         var path = Array(repeating: 0, count: tCount)
@@ -350,7 +381,8 @@ public enum PronunciationV3Core {
                 count += 1
             }
             if count == 0 {
-                let approx = max(0, min(tCount - 1, Int(((Double(i) + 0.5) * Double(tCount) / Double(max(lCount, 1))).rounded())))
+                let approx = max(
+                    0, min(tCount - 1, Int(((Double(i) + 0.5) * Double(tCount) / Double(max(lCount, 1))).rounded())))
                 starts[i] = approx
                 ends[i] = approx
             } else {
@@ -544,7 +576,9 @@ public enum PronunciationV3Core {
         return (best, dir)
     }
 
-    private static func backtrackTrajectory(simMat: [[Double]], bp: [[Int]], n: Int, m: Int) -> HeadDTrajectoryComparison {
+    private static func backtrackTrajectory(simMat: [[Double]], bp: [[Int]], n: Int, m: Int)
+        -> HeadDTrajectoryComparison
+    {
         var refSum = Array(repeating: 0.0, count: m)
         var refCnt = Array(repeating: 0, count: m)
         var i = n - 1
@@ -594,11 +628,14 @@ public enum PronunciationV3Core {
             return CoachFeedback(
                 tone: .retryQuiet, tipKind: .speakCloser, focusWordIndex: nil, focusWordText: nil,
                 expectedIpa: nil, heardIpa: nil,
-                wordStatuses: words.enumerated().map { WordFeedback(wordIndex: $0.offset, text: $0.element, status: .neutral) },
+                wordStatuses: words.enumerated().map {
+                    WordFeedback(wordIndex: $0.offset, text: $0.element, status: .neutral)
+                },
                 consumesImmersionQuota: consumesImmersionQuota
             )
         }
-        let (worstPhoneIdx, worstRisk) = findWorstPhoneRisk(mappedCount: phoneToWordIndex.count, rawGops: rawGops, headCScores: headCScores)
+        let (worstPhoneIdx, worstRisk) = findWorstPhoneRisk(
+            mappedCount: phoneToWordIndex.count, rawGops: rawGops, headCScores: headCScores)
         let phoneNeedsPolish = worstPhoneIdx >= 0 && worstRisk >= 0.34
         let creakMissing = expectedGlottalCreak && learnerPeakCreakProb < 0.22
         if !phoneNeedsPolish && !creakMissing && !pitchContourMismatch && !durationRatioMismatch {
@@ -606,27 +643,36 @@ public enum PronunciationV3Core {
             return CoachFeedback(
                 tone: .clear, tipKind: tip, focusWordIndex: nil, focusWordText: nil,
                 expectedIpa: nil, heardIpa: nil,
-                wordStatuses: words.enumerated().map { WordFeedback(wordIndex: $0.offset, text: $0.element, status: .clear) },
+                wordStatuses: words.enumerated().map {
+                    WordFeedback(wordIndex: $0.offset, text: $0.element, status: .clear)
+                },
                 consumesImmersionQuota: consumesImmersionQuota
             )
         }
-        let focusWord = (worstPhoneIdx >= 0 && worstPhoneIdx < phoneToWordIndex.count)
+        let focusWord =
+            (worstPhoneIdx >= 0 && worstPhoneIdx < phoneToWordIndex.count)
             ? max(0, min(words.count - 1, phoneToWordIndex[worstPhoneIdx])) : 0
         let tipKind = pickPolishTipKind(
             creakMissing: creakMissing, phoneNeedsPolish: phoneNeedsPolish,
             pitchMismatch: pitchContourMismatch, durationMismatch: durationRatioMismatch
         )
-        let expIpa = (worstPhoneIdx >= 0 && worstPhoneIdx < expectedIpaByPhone.count) ? expectedIpaByPhone[worstPhoneIdx] : nil
-        let hrdIpa = (worstPhoneIdx >= 0 && worstPhoneIdx < heardIpaByPhone.count) ? heardIpaByPhone[worstPhoneIdx] : nil
+        let expIpa =
+            (worstPhoneIdx >= 0 && worstPhoneIdx < expectedIpaByPhone.count) ? expectedIpaByPhone[worstPhoneIdx] : nil
+        let hrdIpa =
+            (worstPhoneIdx >= 0 && worstPhoneIdx < heardIpaByPhone.count) ? heardIpaByPhone[worstPhoneIdx] : nil
         return CoachFeedback(
             tone: .polishOne, tipKind: tipKind, focusWordIndex: focusWord, focusWordText: words[focusWord],
             expectedIpa: expIpa, heardIpa: hrdIpa,
-            wordStatuses: words.enumerated().map { WordFeedback(wordIndex: $0.offset, text: $0.element, status: $0.offset == focusWord ? .polish : .clear) },
+            wordStatuses: words.enumerated().map {
+                WordFeedback(wordIndex: $0.offset, text: $0.element, status: $0.offset == focusWord ? .polish : .clear)
+            },
             consumesImmersionQuota: consumesImmersionQuota
         )
     }
 
-    private static func findWorstPhoneRisk(mappedCount: Int, rawGops: [Double], headCScores: HeadCScores?) -> (Int, Double) {
+    private static func findWorstPhoneRisk(mappedCount: Int, rawGops: [Double], headCScores: HeadCScores?) -> (
+        Int, Double
+    ) {
         let count = min(mappedCount, rawGops.count)
         var worstIdx = -1
         var worstRisk = 0.0

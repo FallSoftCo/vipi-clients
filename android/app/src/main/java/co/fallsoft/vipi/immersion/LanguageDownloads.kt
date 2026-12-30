@@ -380,6 +380,7 @@ internal suspend fun downloadTranslationModels(
         for (code in models) {
             SlangPackStore.prefetchForPairInBackground(code, "en", allowCellular, app)
         }
+        co.fallsoft.vipi.speech.PronunciationPackStore.prefetchBestEffort(app, allowCellular)
     }
     val bergamot = BergamotEnginePool.defaultOrNull(context)
     HybridLocalTranslation(fallback = LocalTranslation(), genAi = null, bergamot = bergamot).use {

@@ -69,6 +69,19 @@ internal data class DualHeadEvaluatedPhone(
     val verdict: PronunciationGopCore.PhoneVerdict,
 )
 
+internal data class DualHeadRawPass(
+    val modelId: String,
+    val tokens: List<String>,
+    val tokenToId: Map<String, Int>,
+    val logProbs: List<DoubleArray>,
+    val rawProsody: List<DoubleArray>,
+    val prosodyFrames: List<DualHeadProsodyFrame>,
+    val clipEmbed: List<DoubleArray>,
+    val xRms: DoubleArray,
+    val greedyIpaTokens: List<String>,
+    val inferenceMs: Double,
+)
+
 internal data class DualHeadAnalysisResult(
     val modelId: String,
     val frameCount: Int,
@@ -81,6 +94,7 @@ internal data class DualHeadAnalysisResult(
     val pitchRangeSemitones: Double,
     val pitchSlopeSemitones: Double,
     val alignedPhones: List<DualHeadEvaluatedPhone>,
+    val clipEmbedFrames: Int = 0,
     val consumesImmersionQuota: Boolean = PronunciationGopCore.CONSUMES_IMMERSION_QUOTA,
 )
 
@@ -205,18 +219,14 @@ internal object PronunciationDualHeadOnnx {
         if (dir.exists()) runCatching { dir.deleteRecursively() }
     }
 
-    internal suspend fun analyze(
+    internal suspend fun encodeRaw(
         context: Context,
         samples: FloatArray,
         sampleRate: Int = PronunciationAcousticFeatureCore.SAMPLE_RATE,
-        targetTokens: List<String> = emptyList(),
-        nativeSignature: NativeClipSignatureCore.Signature? = null,
-        toneSensitive: Boolean = false,
-        lengthSensitive: Boolean = false,
         isNotificationServiceExtension: Boolean = false,
         packOverride: DualHeadPackFiles? = null,
         nowMsProvider: () -> Long = { System.currentTimeMillis() },
-    ): DualHeadAnalysisResult {
+    ): DualHeadRawPass {
         if (isNotificationServiceExtension) {
             throw DualHeadPronunciationException(DualHeadPronunciationFailure.BLOCKED_IN_EXTENSION)
         }
@@ -252,6 +262,10 @@ internal object PronunciationDualHeadOnnx {
         if (features.frames <= 0) {
             throw DualHeadPronunciationException(DualHeadPronunciationFailure.EMPTY_AUDIO)
         }
+        val xRms =
+            DoubleArray(features.frames) { f ->
+                features.data[f * PronunciationAcousticFeatureCore.FEATURE_DIM + 84].toDouble()
+            }
 
         val lease = mutex.withLock { acquireModelLocked(pack) }
         return try {
@@ -259,21 +273,57 @@ internal object PronunciationDualHeadOnnx {
             val rawOut = withContext(Dispatchers.Default) { runInference(lease.value, features) }
             val elapsedMs = (System.nanoTime() - t0) / 1_000_000.0
             recordUsageAndScheduleIdleEviction(nowMsProvider())
-            buildAnalysisResult(
+            DualHeadRawPass(
                 modelId = lease.id,
                 tokens = lease.value.tokens,
                 tokenToId = lease.value.tokenToId,
                 logProbs = rawOut.logProbs,
+                rawProsody = rawOut.rawProsody,
                 prosodyFrames = rawOut.prosodyFrames,
+                clipEmbed = rawOut.clipEmbed,
+                xRms = xRms,
+                greedyIpaTokens = decodeGreedyCtc(rawOut.logProbs, lease.value.tokens),
                 inferenceMs = elapsedMs,
-                targetTokens = targetTokens,
-                nativeSignature = nativeSignature,
-                toneSensitive = toneSensitive,
-                lengthSensitive = lengthSensitive,
             )
         } finally {
             lease.close()
         }
+    }
+
+    internal suspend fun analyze(
+        context: Context,
+        samples: FloatArray,
+        sampleRate: Int = PronunciationAcousticFeatureCore.SAMPLE_RATE,
+        targetTokens: List<String> = emptyList(),
+        nativeSignature: NativeClipSignatureCore.Signature? = null,
+        toneSensitive: Boolean = false,
+        lengthSensitive: Boolean = false,
+        isNotificationServiceExtension: Boolean = false,
+        packOverride: DualHeadPackFiles? = null,
+        nowMsProvider: () -> Long = { System.currentTimeMillis() },
+    ): DualHeadAnalysisResult {
+        val raw =
+            encodeRaw(
+                context = context,
+                samples = samples,
+                sampleRate = sampleRate,
+                isNotificationServiceExtension = isNotificationServiceExtension,
+                packOverride = packOverride,
+                nowMsProvider = nowMsProvider,
+            )
+        return buildAnalysisResult(
+            modelId = raw.modelId,
+            tokens = raw.tokens,
+            tokenToId = raw.tokenToId,
+            logProbs = raw.logProbs,
+            prosodyFrames = raw.prosodyFrames,
+            inferenceMs = raw.inferenceMs,
+            targetTokens = targetTokens,
+            nativeSignature = nativeSignature,
+            toneSensitive = toneSensitive,
+            lengthSensitive = lengthSensitive,
+            clipEmbedFrames = raw.clipEmbed.size,
+        )
     }
 
     private fun recordUsageAndScheduleIdleEviction(nowMs: Long) {
@@ -321,7 +371,9 @@ internal object PronunciationDualHeadOnnx {
 
     private data class RawInferenceOutput(
         val logProbs: List<DoubleArray>,
+        val rawProsody: List<DoubleArray>,
         val prosodyFrames: List<DualHeadProsodyFrame>,
+        val clipEmbed: List<DoubleArray>,
     )
 
     private fun runInference(
@@ -355,8 +407,25 @@ internal object PronunciationDualHeadOnnx {
                         val row = ipa3d[0][t]
                         DoubleArray(row.size) { v -> row[v].toDouble() }
                     }
+                val rawPros =
+                    List(tOut) { t ->
+                        val row = pros3d[0][t]
+                        DoubleArray(row.size) { d -> row[d].toDouble() }
+                    }
                 val prosody = List(tOut) { t -> decodeProsodyFrame(pros3d[0][t]) }
-                return RawInferenceOutput(logProbs, prosody)
+                val clipEmbed =
+                    if (results.size() >= 4) {
+                        @Suppress("UNCHECKED_CAST")
+                        val emb3d = results[3].value as Array<Array<FloatArray>>
+                        val embT = min(tOut, emb3d[0].size)
+                        List(embT) { t ->
+                            val row = emb3d[0][t]
+                            DoubleArray(row.size) { d -> row[d].toDouble() }
+                        }
+                    } else {
+                        emptyList()
+                    }
+                return RawInferenceOutput(logProbs, rawPros, prosody, clipEmbed)
             }
         } catch (e: Exception) {
             throw DualHeadPronunciationException(
@@ -417,6 +486,7 @@ internal object PronunciationDualHeadOnnx {
         nativeSignature: NativeClipSignatureCore.Signature?,
         toneSensitive: Boolean,
         lengthSensitive: Boolean,
+        clipEmbedFrames: Int = 0,
     ): DualHeadAnalysisResult {
         val greedy = decodeGreedyCtc(logProbs, tokens)
         val effectiveTargets = targetTokens.ifEmpty { nativeSignature?.ipaTokens.orEmpty() }
@@ -509,6 +579,7 @@ internal object PronunciationDualHeadOnnx {
             pitchRangeSemitones = summary.pitchRange,
             pitchSlopeSemitones = summary.pitchSlope,
             alignedPhones = evaluated,
+            clipEmbedFrames = clipEmbedFrames,
         )
     }
 
