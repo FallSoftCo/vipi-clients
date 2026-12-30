@@ -631,4 +631,95 @@ import XCTest
         XCTAssertNotNil(coordinator.activeNotice)
         XCTAssertFalse(FileManager.default.fileExists(atPath: guestFileDir.path))
     }
+
+    // MARK: - 5. Gate M6 400 KB PDF ShareHostCoordinator Preparation & Error Copy
+
+    func testShareHostCoordinatorPrepares400KbPdfAndMapsAttachmentErrors() async throws {
+        let container = try makeTempDir("VipiSharePdf400k")
+        let repoDir = try makeTempDir("VipiSharePdfRepo")
+        let account = UUID()
+        defer {
+            try? FileManager.default.removeItem(at: container)
+            try? FileManager.default.removeItem(at: repoDir)
+            try? AttachmentRepository.eraseFiles(account: account)
+        }
+        let coordinator = ShareHostCoordinator(containerURLProvider: { container })
+        let repository = try AttachmentRepository(account: account, directory: repoDir)
+
+        var pdfBytes = Data("%PDF-1.7\n% Gate M6 real 400 KB PDF fixture\n".utf8)
+        let targetBytes = 400 * 1024
+        let trailer = Data("\n%%EOF\n".utf8)
+        let paddingCount = targetBytes - pdfBytes.count - trailer.count
+        pdfBytes.append(Data(repeating: 0x20, count: paddingCount))
+        pdfBytes.append(trailer)
+        XCTAssertEqual(pdfBytes.count, targetBytes)
+
+        let shareID = UUID().uuidString.lowercased()
+        let nowMs = Int64(Date().timeIntervalSince1970 * 1000)
+        let item = StagedShareItem(
+            relativePath: "item-0.bin",
+            descriptor: ShareItemDescriptor(
+                kind: .file,
+                mimeType: "application/pdf",
+                filename: "gate-m6-400kb.pdf",
+                sizeBytes: Int64(pdfBytes.count)
+            )
+        )
+        let manifest = StagedShareManifest(
+            id: shareID,
+            createdAtMs: nowMs,
+            selectedTargetID: UUID().uuidString.lowercased(),
+            etiquette: .sendNow,
+            destination: .encryptedFile,
+            items: [item]
+        )
+        _ = try stageManifest(in: container, manifest: manifest, files: ["item-0.bin": pdfBytes])
+
+        let prepared = try await coordinator.prepareAttachments(
+            items: [item],
+            shareID: shareID,
+            destination: .encryptedFile,
+            repository: repository
+        )
+        XCTAssertEqual(prepared.count, 1)
+        let attachment = try XCTUnwrap(prepared.first)
+        try attachment.validate()
+        XCTAssertEqual(attachment.kind, .file)
+        XCTAssertEqual(attachment.filename, "gate-m6-400kb.pdf")
+        XCTAssertEqual(attachment.contentType, "application/pdf")
+        XCTAssertEqual(attachment.original.plaintextBytes, targetBytes)
+        XCTAssertEqual(attachment.original.ciphertextBytes, targetBytes + 28)
+        XCTAssertTrue(repository.hasLocalCiphertext(for: attachment))
+        repository.discardPrepared(attachment)
+
+        // Verify local attachment/media failures never surface the misleading offline copy.
+        let offlineCopy = String(localized: "Can’t connect. Messages are saved here.")
+        XCTAssertEqual(
+            ShareHostCoordinator.attachmentFailureMessage(MediaCryptography.Failure.tooLarge),
+            String(localized: "Files must be 32 MB or smaller.")
+        )
+        for localError: Error in [
+            MediaCryptography.Failure.invalidFile,
+            MediaCryptography.Failure.invalidManifest,
+            MediaCryptography.Failure.authentication,
+            CocoaError(.fileReadNoSuchFile)
+        ] {
+            let msg = ShareHostCoordinator.attachmentFailureMessage(localError)
+            XCTAssertNotEqual(msg, offlineCopy)
+            XCTAssertEqual(msg, String(localized: "Couldn’t prepare this attachment. Try again."))
+        }
+        let mediaNotEnabledMsg = ShareHostCoordinator.attachmentFailureMessage(
+            ServiceFailure(status: 0, code: "media_not_enabled")
+        )
+        XCTAssertNotEqual(mediaNotEnabledMsg, offlineCopy)
+        XCTAssertEqual(mediaNotEnabledMsg, String(localized: "Attachments aren’t available for this chat right now."))
+
+        // Sanity-check Video Circle duration bounds & denied camera copy.
+        XCTAssertFalse(WalkieVideoCircleRules.shouldCommit(durationSeconds: 0.0))
+        XCTAssertFalse(WalkieVideoCircleRules.shouldCommit(durationSeconds: 0.4))
+        XCTAssertFalse(WalkieVideoCircleRules.shouldCommit(durationSeconds: .nan))
+        XCTAssertTrue(WalkieVideoCircleRules.shouldCommit(durationSeconds: 0.5))
+        XCTAssertTrue(WalkieVideoCircleRules.shouldCommit(durationSeconds: 15.0))
+        XCTAssertFalse(WalkieVideoCircleRules.cameraDeniedMessage().isEmpty)
+    }
 }

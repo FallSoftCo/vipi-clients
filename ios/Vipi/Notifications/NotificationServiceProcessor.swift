@@ -327,6 +327,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
             return
         }
         let isHiddenPreview = NotificationCommunicationAvatar.isHiddenPreview(userInfo: request.content.userInfo)
+        let captionsAllowed = NotificationAccess.isVoiceNoteCaptionsAllowed(root: rootProvider())
         let startedAt = uptimeProvider()
         let invocationID = UUID()
         let pending = PendingInvocation(
@@ -342,7 +343,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
             defer { Task { await self.serialGate.release() } }
             await self.processSerializedInvocation(
                 invocationID: invocationID, ticket: ticket, hintedMessageID: hintedMessageID,
-                allowTranscriptPreview: !isHiddenPreview,
+                allowTranscriptPreview: !isHiddenPreview && captionsAllowed,
                 startedAt: startedAt, cancelState: pendingCancel)
         }
         if activeRequests[invocationID] != nil {

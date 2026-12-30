@@ -12,14 +12,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.pager.HorizontalPager
@@ -41,10 +44,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -79,6 +81,7 @@ import co.fallsoft.vipi.mirror.MirrorV3CatalogCodec
 import co.fallsoft.vipi.ui.VipiHaptics
 import co.fallsoft.vipi.ui.VipiMotion
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
+import co.fallsoft.vipi.ui.vipiPalette
 import java.time.Instant
 import java.time.ZoneId
 import java.util.Locale
@@ -102,6 +105,7 @@ internal data class Floor1BroadcastsUiState(
     val peerPlaceLabels: Map<String, String> = emptyMap(),
     val syncErrorCode: String? = null,
     val voiceRecorderHooks: VoicePostcardRecorderHooks? = null,
+    val completedRitualKeys: Set<String> = emptySet(),
 ) {
     val localMinuteOfDay: Int
         get() {
@@ -127,6 +131,7 @@ internal data class Floor1BroadcastsActions(
     val onPublishVoicePostcard: (Long, List<Int>) -> Unit = { _, _ -> },
     val onPublishRitual: (GreetingRitualKind, String, String?) -> Unit = { _, _, _ -> },
     val onReciprocateRitual: (GreetingRitualKind, String?) -> Unit = { _, _ -> },
+    val onSetRitualWindowLit: (String, Boolean) -> Unit = { _, _ -> },
 )
 
 internal data class BroadcastToolbarContact(
@@ -273,98 +278,192 @@ internal fun Floor1BroadcastsScreen(
                 }
             }
     ) {
-        val fullWidthPt = maxWidth.value.coerceAtLeast(240f)
-        val fullHeightPt = maxHeight.value.coerceAtLeast(480f)
-        val stageHeightPt = (fullHeightPt * 0.60f).coerceAtLeast(320f)
-        val horizonLayout =
-            remember(fullWidthPt, stageHeightPt, state.localMinuteOfDay, effectiveHorizonPeers) {
-                HorizonSceneGeometry.resolveScene(
-                    HorizonSceneInput(
-                        viewportWidthPt = fullWidthPt,
-                        viewportHeightPt = stageHeightPt,
-                        expandFraction = 1f,
-                        localMinuteOfDay = state.localMinuteOfDay,
-                        peers = effectiveHorizonPeers,
-                    )
+        Floor1BroadcastsSceneContent(
+            state = state,
+            actions = actions,
+            scene =
+                Floor1SceneParams(
+                    fullWidthPt = maxWidth.value.coerceAtLeast(240f),
+                    fullHeightPt = maxHeight.value.coerceAtLeast(480f),
+                    cards = cards,
+                    toolbarContacts = toolbarContacts,
+                    effectiveHorizonPeers = effectiveHorizonPeers,
+                    focusedSenderId = focusedSenderId,
+                    pagerState = pagerState,
+                    composerOpen = composerOpen,
+                    motionEnabled = motionEnabled,
+                    onComposerOpenChange = { composerOpen = it },
+                    onJumpToPage = jumpToPage,
+                ),
+        )
+    }
+}
+
+private data class Floor1SceneParams(
+    val fullWidthPt: Float,
+    val fullHeightPt: Float,
+    val cards: List<BroadcastDeckCard>,
+    val toolbarContacts: List<BroadcastToolbarContact>,
+    val effectiveHorizonPeers: List<HorizonPeerPresence>,
+    val focusedSenderId: String?,
+    val pagerState: PagerState,
+    val composerOpen: Boolean,
+    val motionEnabled: Boolean,
+    val onComposerOpenChange: (Boolean) -> Unit,
+    val onJumpToPage: (Int) -> Unit,
+)
+
+@Composable
+private fun Floor1BroadcastsSceneContent(
+    state: Floor1BroadcastsUiState,
+    actions: Floor1BroadcastsActions,
+    scene: Floor1SceneParams,
+) {
+    val view = LocalView.current
+    val darkTheme = vipiPalette().canvas.luminance() < 0.5f
+    val stageHeightPt = Floor1ChromePolicy.resolveStageHeightPt(scene.fullHeightPt)
+    val horizonLayout =
+        remember(
+            scene.fullWidthPt,
+            stageHeightPt,
+            state.localMinuteOfDay,
+            scene.effectiveHorizonPeers,
+            darkTheme,
+        ) {
+            HorizonSceneGeometry.resolveScene(
+                HorizonSceneInput(
+                    viewportWidthPt = scene.fullWidthPt,
+                    viewportHeightPt = stageHeightPt,
+                    expandFraction = 1f,
+                    localMinuteOfDay = state.localMinuteOfDay,
+                    darkTheme = darkTheme,
+                    peers = scene.effectiveHorizonPeers,
                 )
-            }
-        val isDarkSky =
-            remember(horizonLayout.skyWash.zenithArgb) {
-                Color(horizonLayout.skyWash.zenithArgb).luminance() < 0.45f
-            }
-        BroadcastsStatusBarAppearanceEffect(isDarkSky = isDarkSky)
-        var ritualSheetKind by remember { mutableStateOf<GreetingRitualKind?>(null) }
-        val activeRitualWindow =
-            remember(state.deck.activeRitualWindow, state.localMinuteOfDay) {
-                state.deck.activeRitualWindow.isActive ||
-                    state.localMinuteOfDay in
-                        BroadcastsPolicy.MORNING_START_MIN until BroadcastsPolicy.MORNING_END_MIN ||
-                    state.localMinuteOfDay >= BroadcastsPolicy.GOODNIGHT_START_MIN ||
-                    state.localMinuteOfDay < BroadcastsPolicy.GOODNIGHT_END_MIN
-            }
-        val isNight =
-            state.localMinuteOfDay >= BroadcastsPolicy.GOODNIGHT_START_MIN ||
-                state.localMinuteOfDay < BroadcastsPolicy.MORNING_START_MIN
-        val currentRitualKind =
-            if (isNight) GreetingRitualKind.GOODNIGHT else GreetingRitualKind.MORNING
-        val horizonUiState =
-            LivingHorizonUiState(
-                expandFraction = 1f,
-                fullFillHeightDp = stageHeightPt,
-                localMinuteOfDay = state.localMinuteOfDay,
-                aloneTimeActive = state.aloneTimeActive,
-                activeRitualWindow = activeRitualWindow,
-                peers = effectiveHorizonPeers,
-                focusedPeerId = focusedSenderId,
-                showInSpaceBroadcastStrip = false,
-                placeId = state.placeId,
-                peerPlaceIds = state.peerPlaceIds,
             )
-        val anchorXFrac =
-            rememberStageForegroundAnchorXFrac(
-                fullWidthPt,
-                horizonUiState,
-                horizonLayout,
+        }
+    val orderedPlaces =
+        remember(state.placeId, state.peerPlaceIds) {
+            HorizonFlattenedWorldPainter.distinctNormalizedPlaceIds(
                 state.placeId,
                 state.peerPlaceIds,
-                focusedSenderId,
             )
-        val (apronTop, apronBottom) =
-            rememberStageApronColors(
-                meadowArgb = horizonLayout.skyWash.foregroundMeadowArgb,
-                zenithArgb = horizonLayout.skyWash.zenithArgb,
+        }
+    val effectiveTimezoneStops =
+        remember(orderedPlaces) {
+            HorizonForegroundBuildingPainter.centeredCyclicTimezoneStops(
+                emptyList(),
+                orderedPlaces,
             )
-        val apronBrush =
-            remember(apronTop, apronBottom) {
-                Brush.verticalGradient(listOf(apronTop, apronBottom))
+        }
+    val isDarkSky =
+        remember(
+            darkTheme,
+            horizonLayout.skyWash.zenithArgb,
+            horizonLayout.skyWash.phase,
+            effectiveTimezoneStops,
+            state.localMinuteOfDay,
+        ) {
+            Floor1ChromePolicy.isDarkHorizonSky(
+                darkTheme = darkTheme,
+                singleSkyZenithArgb = horizonLayout.skyWash.zenithArgb,
+                singleSkyPhase = horizonLayout.skyWash.phase,
+                timezoneStops = effectiveTimezoneStops,
+                localMinuteOfDay = state.localMinuteOfDay,
+            )
+        }
+    BroadcastsStatusBarAppearanceEffect(isDarkSky = isDarkSky)
+    val todayIso = remember { java.time.LocalDate.now().toString() }
+    val momentKey =
+        remember(todayIso, state.localMinuteOfDay) {
+            co.fallsoft.vipi.horizon.HorizonDiegeticRitualPolicy.momentKeyFor(
+                todayIso,
+                state.localMinuteOfDay,
+            )
+        }
+    var localLitOverride by remember(momentKey) { mutableStateOf<Boolean?>(null) }
+    val isPublishedForWindow = momentKey in state.completedRitualKeys
+    val isRitualLit = localLitOverride ?: isPublishedForWindow
+    val activeRitualWindow =
+        remember(state.deck.activeRitualWindow, state.localMinuteOfDay) {
+            state.deck.activeRitualWindow.isActive ||
+                state.localMinuteOfDay in
+                    BroadcastsPolicy.MORNING_START_MIN until BroadcastsPolicy.MORNING_END_MIN ||
+                state.localMinuteOfDay >= BroadcastsPolicy.GOODNIGHT_START_MIN ||
+                state.localMinuteOfDay < BroadcastsPolicy.GOODNIGHT_END_MIN
+        }
+    val horizonUiState =
+        LivingHorizonUiState(
+            expandFraction = 1f,
+            fullFillHeightDp = stageHeightPt,
+            localMinuteOfDay = state.localMinuteOfDay,
+            aloneTimeActive = state.aloneTimeActive,
+            activeRitualWindow = activeRitualWindow,
+            peers = scene.effectiveHorizonPeers,
+            focusedPeerId = scene.focusedSenderId,
+            showInSpaceBroadcastStrip = false,
+            placeId = state.placeId,
+            peerPlaceIds = state.peerPlaceIds,
+            showDiegeticRitualObject = true,
+            diegeticRitualLit = isRitualLit,
+            diegeticRitualPublished = isPublishedForWindow,
+            diegeticRitualTopInsetPt = 58f,
+        )
+    val handleDiegeticActivation: (co.fallsoft.vipi.horizon.DiegeticRitualActivation) -> Unit =
+        { act ->
+            localLitOverride = act.nextLit
+            actions.onSetRitualWindowLit(act.momentKey, act.nextLit)
+            if (act.shouldPublish) {
+                val kind =
+                    GreetingRitualKind.fromWire(act.ritualKindWire) ?: GreetingRitualKind.MORNING
+                actions.onPublishRitual(kind, act.sceneId, null)
             }
-        val stageMeltHeightDp = (stageHeightPt * 0.28f).dp
+        }
+    val anchorXFrac =
+        rememberStageForegroundAnchorXFrac(
+            scene.fullWidthPt,
+            horizonUiState,
+            horizonLayout,
+            state.placeId,
+            state.peerPlaceIds,
+            scene.focusedSenderId,
+        )
+    val (apronTop, apronBottom) =
+        rememberStageApronColors(
+            meadowArgb = horizonLayout.skyWash.foregroundMeadowArgb,
+            zenithArgb = horizonLayout.skyWash.zenithArgb,
+        )
+    val apronBrush =
+        remember(apronTop, apronBottom) { Brush.verticalGradient(listOf(apronTop, apronBottom)) }
+    Box(Modifier.fillMaxSize()) {
         Floor1StageBackdrop(
             apronTop = apronTop,
             apronBrush = apronBrush,
-            stageMeltHeightDp = stageMeltHeightDp,
+            stageMeltHeightDp = (stageHeightPt * 0.10f).dp,
             horizonUiState = horizonUiState,
-            cards = cards,
-            motionEnabled = motionEnabled,
-            pauseHorizonAmbient = pagerState.isScrollInProgress,
-            onJumpToPage = jumpToPage,
-            onLampTapped = { ritualSheetKind = currentRitualKind },
+            cards = scene.cards,
+            motionEnabled = scene.motionEnabled,
+            pauseHorizonAmbient = scene.pagerState.isScrollInProgress,
+            onJumpToPage = scene.onJumpToPage,
+            onDiegeticRitualTapped = handleDiegeticActivation,
+            onLampTapped = {
+                handleDiegeticActivation(
+                    co.fallsoft.vipi.horizon.HorizonDiegeticRitualPolicy.toggleActivation(
+                        currentlyLit = isRitualLit,
+                        alreadyPublishedForWindow = isPublishedForWindow,
+                        localDateIso = todayIso,
+                        localMinuteOfDay = state.localMinuteOfDay,
+                    )
+                )
+            },
             onReturnToHorizon = actions.onReturnToHorizon,
         )
-        ritualSheetKind?.let { kind ->
-            DailyRitualModalSheet(
-                ritualKind = kind,
-                onSendRitual = { chosenKind, sceneId, note ->
-                    actions.onPublishRitual(chosenKind, sceneId, note)
-                },
-                onDismiss = { ritualSheetKind = null },
-            )
-        }
-
-        // 2. Whisper-minimal top spatial chrome (floating circular `⌄` + local sky time badge).
         Floor1FloatingTopChrome(
             placeLabel =
-                resolvePlaceDisplayName(state.placeId, focusedSenderId, state.peerPlaceLabels),
+                resolvePlaceDisplayName(
+                    state.placeId,
+                    scene.focusedSenderId,
+                    state.peerPlaceLabels,
+                ),
             minuteOfDay = state.localMinuteOfDay,
             onReturnToHorizon = {
                 VipiHaptics.selectionTick(view)
@@ -372,28 +471,28 @@ internal fun Floor1BroadcastsScreen(
             },
             modifier = Modifier.align(Alignment.TopCenter),
         )
-
-        // 3. Bottom "toolbar"-style Broadcasts overlay dock anchored cleanly at thumb reach.
         Floor1BottomOverlayDock(
             state = state,
             actions = actions,
             dockState =
                 Floor1DockState(
-                    cards = cards,
-                    toolbarContacts = toolbarContacts,
-                    focusedSenderId = focusedSenderId,
-                    pagerState = pagerState,
+                    cards = scene.cards,
+                    toolbarContacts = scene.toolbarContacts,
+                    focusedSenderId = scene.focusedSenderId,
+                    pagerState = scene.pagerState,
                     anchorXFrac = anchorXFrac,
-                    composerOpen = composerOpen,
-                    motionEnabled = motionEnabled,
-                    onComposerOpenChange = { composerOpen = it },
-                    onSelectContact = { jumpToPage(it.cardIndex) },
+                    composerOpen = scene.composerOpen,
+                    motionEnabled = scene.motionEnabled,
+                    stagePillBottomPt =
+                        Floor1ChromePolicy.computePromenadePillBottomYPt(stageHeightPt),
+                    onComposerOpenChange = scene.onComposerOpenChange,
+                    onSelectContact = { scene.onJumpToPage(it.cardIndex) },
                     onToggleComposer = {
                         VipiHaptics.selectionTick(view)
-                        composerOpen = !composerOpen
+                        scene.onComposerOpenChange(!scene.composerOpen)
                     },
                 ),
-            modifier = Modifier.align(Alignment.BottomCenter),
+            modifier = Modifier.fillMaxSize(),
         )
     }
 }
@@ -406,6 +505,7 @@ private data class Floor1DockState(
     val anchorXFrac: Float,
     val composerOpen: Boolean,
     val motionEnabled: Boolean,
+    val stagePillBottomPt: Float,
     val onComposerOpenChange: (Boolean) -> Unit,
     val onSelectContact: (BroadcastToolbarContact) -> Unit,
     val onToggleComposer: () -> Unit,
@@ -418,10 +518,22 @@ private fun Floor1BottomOverlayDock(
     dockState: Floor1DockState,
     modifier: Modifier = Modifier,
 ) {
+    val density = LocalDensity.current
+    val imeVisible = WindowInsets.ime.getBottom(density) > 0
+    val statusBarTopDp = with(density) { WindowInsets.statusBars.getTop(this).toDp().value }
+    val dockTopPaddingDp =
+        if (imeVisible) 8f
+        else (dockState.stagePillBottomPt + 2f - statusBarTopDp).coerceAtLeast(8f)
     Column(
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier =
-            modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(bottom = 14.dp),
+            modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .padding(top = dockTopPaddingDp.dp)
+                .navigationBarsPadding()
+                .imePadding()
+                .padding(bottom = 10.dp),
     ) {
         val voiceError = state.voiceRecorderHooks?.errorMessage?.takeIf { it.isNotBlank() }
         Floor1SyncErrorBanner(
@@ -433,44 +545,51 @@ private fun Floor1BottomOverlayDock(
                 state.voiceRecorderHooks?.onClearError?.invoke()
             },
         )
-        AnimatedVisibility(
-            visible = dockState.composerOpen,
-            enter = VipiMotion.bannerEnter(dockState.motionEnabled),
-            exit = VipiMotion.bannerExit(dockState.motionEnabled),
+        Box(
+            contentAlignment = if (imeVisible) Alignment.BottomCenter else Alignment.TopCenter,
+            modifier = Modifier.weight(1f).fillMaxWidth(),
         ) {
-            BroadcastComposerCard(
-                onPublishStatusNote = { text, emoji ->
-                    actions.onPublishStatusNote(text, emoji)
-                    dockState.onComposerOpenChange(false)
-                },
-                onPublishVoicePostcard = { dur, wave ->
-                    actions.onPublishVoicePostcard(dur, wave)
-                    dockState.onComposerOpenChange(false)
-                },
-                onDismiss = { dockState.onComposerOpenChange(false) },
-                modifier = Modifier.padding(horizontal = 18.dp),
-                voiceRecorderHooks = state.voiceRecorderHooks,
-            )
-        }
-        if (!dockState.composerOpen) {
-            if (dockState.cards.isEmpty()) {
-                Floor1CalmHorizonEmptyDockCard(
-                    onOpenComposer = { dockState.onComposerOpenChange(true) },
-                    modifier = Modifier.padding(horizontal = 18.dp),
+            androidx.compose.animation.AnimatedVisibility(
+                visible = dockState.composerOpen,
+                enter = VipiMotion.bannerEnter(dockState.motionEnabled),
+                exit = VipiMotion.bannerExit(dockState.motionEnabled),
+            ) {
+                BroadcastComposerCard(
+                    onPublishStatusNote = { text, emoji ->
+                        actions.onPublishStatusNote(text, emoji)
+                        dockState.onComposerOpenChange(false)
+                    },
+                    onPublishVoicePostcard = { dur, wave ->
+                        actions.onPublishVoicePostcard(dur, wave)
+                        dockState.onComposerOpenChange(false)
+                    },
+                    onDismiss = { dockState.onComposerOpenChange(false) },
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                    voiceRecorderHooks = state.voiceRecorderHooks,
                 )
-            } else {
-                Floor1PointerTetherBeam(
-                    anchorXFrac = dockState.anchorXFrac,
-                    showTether = dockState.focusedSenderId != null,
-                )
-                Floor1BroadcastCardPager(
-                    pagerState = dockState.pagerState,
-                    cards = dockState.cards,
-                    toolbarContacts = dockState.toolbarContacts,
-                    state = state,
-                    actions = actions,
-                    motionEnabled = dockState.motionEnabled,
-                )
+            }
+            if (!dockState.composerOpen) {
+                if (dockState.cards.isEmpty()) {
+                    Floor1CalmHorizonEmptyDockCard(
+                        onOpenComposer = { dockState.onComposerOpenChange(true) },
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    )
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                        Floor1PointerTetherBeam(
+                            anchorXFrac = dockState.anchorXFrac,
+                            showTether = dockState.focusedSenderId != null,
+                        )
+                        Floor1BroadcastCardPager(
+                            pagerState = dockState.pagerState,
+                            cards = dockState.cards,
+                            toolbarContacts = dockState.toolbarContacts,
+                            state = state,
+                            actions = actions,
+                            motionEnabled = dockState.motionEnabled,
+                        )
+                    }
+                }
             }
         }
         Floor1BroadcastBottomToolbar(
@@ -545,6 +664,7 @@ private fun Floor1StageBackdrop(
     motionEnabled: Boolean,
     pauseHorizonAmbient: Boolean,
     onJumpToPage: (Int) -> Unit,
+    onDiegeticRitualTapped: (co.fallsoft.vipi.horizon.DiegeticRitualActivation) -> Unit,
     onLampTapped: () -> Unit,
     onReturnToHorizon: () -> Unit,
 ) {
@@ -560,6 +680,7 @@ private fun Floor1StageBackdrop(
                             if (targetIdx >= 0) onJumpToPage(targetIdx)
                         },
                         onLampTapped = onLampTapped,
+                        onDiegeticRitualTapped = onDiegeticRitualTapped,
                         onToggleHorizonStage = onReturnToHorizon,
                     ),
                 reduceMotionOverride = !motionEnabled,
@@ -594,7 +715,7 @@ private fun Floor1BroadcastCardPager(
 ) {
     HorizontalPager(
         state = pagerState,
-        contentPadding = PaddingValues(horizontal = 18.dp),
+        contentPadding = PaddingValues(horizontal = 14.dp),
         pageSpacing = 12.dp,
         beyondViewportPageCount = 1,
         modifier = Modifier.fillMaxWidth(),
@@ -646,8 +767,7 @@ private fun Floor1FloatingTopChrome(
     modifier: Modifier = Modifier,
 ) {
     val returnLabel = stringResource(R.string.broadcasts_return_horizon)
-    val mod = Math.floorMod(minuteOfDay, 1440)
-    val clock = String.format(Locale.US, "%02d:%02d", mod / 60, mod % 60)
+    val badgeText = Floor1ChromePolicy.formatSinglePlaceAndClock(placeLabel, minuteOfDay)
     Row(
         modifier =
             modifier
@@ -689,48 +809,38 @@ private fun Floor1FloatingTopChrome(
                     .padding(horizontal = 14.dp, vertical = 7.dp)
         ) {
             Text(
-                text = "$placeLabel · $clock",
+                text = badgeText,
                 color = Color(0xFF241720L),
                 fontFamily = FontFamily.Serif,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
+                maxLines = 1,
             )
         }
     }
 }
 
-/**
- * Upward luminous spotlight tether + alabaster speech-tail pointing directly at the friend above.
- */
+/** Delicate warm plumb-line thread aligning the spotlighted friend to the postcard below. */
 @Composable
 private fun Floor1PointerTetherBeam(anchorXFrac: Float, showTether: Boolean) {
     if (!showTether) return
-    Canvas(modifier = Modifier.fillMaxWidth().height(22.dp)) {
+    val stationery = rememberPostcardStationeryPalette()
+    Canvas(modifier = Modifier.fillMaxWidth().height(Floor1ChromePolicy.TETHER_HEIGHT_PT.dp)) {
         val tipX = (size.width * anchorXFrac).coerceIn(42.dp.toPx(), size.width - 42.dp.toPx())
         drawLine(
             brush =
                 Brush.verticalGradient(
-                    listOf(Color(0xFFFFE5A8L).copy(alpha = 0.15f), Color(0xFFFFFCF7L))
+                    listOf(Color(0xFFFFE5A8L).copy(alpha = 0.25f), stationery.postmarkInk)
                 ),
             start = Offset(tipX, 0f),
-            end = Offset(tipX, size.height - 9.dp.toPx()),
-            strokeWidth = 2.2.dp.toPx(),
+            end = Offset(tipX, size.height),
+            strokeWidth = 1.4.dp.toPx(),
         )
-        val tail =
-            Path().apply {
-                moveTo(tipX - 11.dp.toPx(), size.height)
-                lineTo(tipX, size.height - 11.dp.toPx())
-                lineTo(tipX + 11.dp.toPx(), size.height)
-                close()
-            }
-        drawPath(tail, Color(0xFFFFFCF8L))
-        val edge =
-            Path().apply {
-                moveTo(tipX - 11.dp.toPx(), size.height)
-                lineTo(tipX, size.height - 11.dp.toPx())
-                lineTo(tipX + 11.dp.toPx(), size.height)
-            }
-        drawPath(edge, Color(0xFFC4553FL).copy(alpha = 0.30f), style = Stroke(1.dp.toPx()))
+        drawCircle(
+            color = stationery.postmarkInk.copy(alpha = 0.85f),
+            radius = 2.6.dp.toPx(),
+            center = Offset(tipX, size.height - 1.dp.toPx()),
+        )
     }
 }
 
@@ -887,39 +997,37 @@ private fun Floor1CalmHorizonEmptyDockCard(
     onOpenComposer: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Box(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(26.dp))
-                .background(Color(0xFFFFFCF8L).copy(alpha = 0.96f))
-                .border(1.dp, Color(0xFF241720L).copy(alpha = 0.12f), RoundedCornerShape(26.dp))
-                .padding(horizontal = 24.dp, vertical = 22.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    SkeuomorphicPostcardSurface(
+        seedKey = "empty-calm-postcard",
+        showCorrespondenceRules = true,
+        modifier = modifier,
+    ) { stationery ->
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             Text(
                 text = stringResource(R.string.broadcasts_empty_title),
-                color = Color(0xFF241720L),
+                color = stationery.ink,
                 fontFamily = FontFamily.Serif,
                 fontSize = 19.sp,
                 fontWeight = FontWeight.Medium,
                 textAlign = TextAlign.Center,
             )
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(12.dp))
             Box(
                 contentAlignment = Alignment.Center,
                 modifier =
                     Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(Color(0xFFC4553FL))
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(stationery.accent)
                         .semantics { role = Role.Button }
                         .clickable(onClick = onOpenComposer)
                         .padding(horizontal = 18.dp, vertical = 9.dp),
             ) {
                 Text(
                     text = "+ " + stringResource(R.string.broadcasts_compose_action),
-                    color = Color(0xFFFFFCF7L),
+                    color = stationery.onAccent,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 13.sp,
                 )
@@ -1005,11 +1113,11 @@ private fun resolvePlaceDisplayName(
         peerPlaceLabels[senderId]
             ?.takeIf { it.isNotBlank() }
             ?.let {
-                return it
+                return Floor1ChromePolicy.stripEmbeddedClock(it)
             }
     }
     HorizonFlattenedWorldPainter.resolveGeoBiomeFallback(defaultPlaceId)?.name?.let {
-        return it
+        return Floor1ChromePolicy.stripEmbeddedClock(it)
     }
     return defaultPlaceId
         .substringAfterLast('/')
@@ -1018,10 +1126,8 @@ private fun resolvePlaceDisplayName(
         .ifBlank { "Horizon" }
 }
 
-private fun formatContactPlaceAndClock(placeName: String, minuteOfDay: Int): String {
-    val mod = Math.floorMod(minuteOfDay, 1440)
-    return String.format(Locale.US, "%s · %02d:%02d", placeName, mod / 60, mod % 60)
-}
+private fun formatContactPlaceAndClock(placeName: String, minuteOfDay: Int): String =
+    Floor1ChromePolicy.formatSinglePlaceAndClock(placeName, minuteOfDay)
 
 @Composable
 private fun rememberStageForegroundAnchorXFrac(

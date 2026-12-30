@@ -2,7 +2,7 @@ import Observation
 import SwiftUI
 import VipiCore
 
-/// Canonical destinations reachable in 1 tap from the `[ ⊞ ]` Live Capability Atlas.
+/// Canonical internal routes still reachable from `Alone Time` and `Me` directory.
 enum HorizonAtlasDestination: String, CaseIterable, Equatable, Identifiable, Sendable {
     case me = "me"
     case mirror = "mirror"
@@ -19,7 +19,7 @@ enum HorizonAtlasDestination: String, CaseIterable, Equatable, Identifiable, Sen
     var localizedTitle: String {
         switch self {
         case .me:
-            return String(localized: "Me")
+            return PersonalFloorLabel.resolve(displayName: nil)
         case .mirror:
             return String(localized: "Mirror")
         case .aloneTime:
@@ -40,7 +40,7 @@ enum HorizonAtlasDestination: String, CaseIterable, Equatable, Identifiable, Sen
     }
 }
 
-/// First-Friday monthly feature Parcel archived inside `"Me"` / `[ ⊞ ]` Atlas.
+/// First-Friday monthly feature Parcel archived inside `"Me"`.
 struct ArchivedParcelSummary: Equatable, Hashable, Identifiable, Sendable {
     let parcelId: String
     let title: String
@@ -49,7 +49,7 @@ struct ArchivedParcelSummary: Equatable, Hashable, Identifiable, Sendable {
     var id: String { parcelId }
 }
 
-/// Host callbacks for the Bottom Universal Omnibar & `[ ⊞ ]` Live Capability Atlas.
+/// Host callbacks for the Bottom Universal Omnibar.
 struct UniversalOmnibarCallbacks: Sendable {
     var onJumpToMe: @MainActor @Sendable () -> Void = {}
     var onSearchQueryChanged: @MainActor @Sendable (String) -> Void = { _ in }
@@ -57,8 +57,6 @@ struct UniversalOmnibarCallbacks: Sendable {
     var onExecuteInMe: @MainActor @Sendable (String) -> Void = { _ in }
     var onSaveNoteToMe: @MainActor @Sendable (String) -> Void = { _ in }
     var onOpenWayfinder: @MainActor @Sendable (String) -> Void = { _ in }
-    var onSelectAtlasDestination: @MainActor @Sendable (HorizonAtlasDestination) -> Void = { _ in }
-    var onOpenArchivedParcel: @MainActor @Sendable (ArchivedParcelSummary) -> Void = { _ in }
 }
 
 /// Deterministic zero-LLM model backing the Bottom Universal Omnibar (replaces vertical
@@ -69,8 +67,6 @@ final class UniversalOmnibarModel {
     private let meEngineProvider: () -> MeBotEngine
 
     private(set) var query = ""
-    private(set) var isAtlasOpen = false
-    private(set) var atlasFilterQuery = ""
     private(set) var routeDecision = OmnibarRouteDecision(kind: .searchPeopleAndMessages)
 
     init(meEngineProvider: @escaping () -> MeBotEngine) {
@@ -84,53 +80,25 @@ final class UniversalOmnibarModel {
             openAtlasTapped: false,
             meEngine: meEngineProvider()
         )
-        routeDecision = decision
-        if decision.kind == .openCapabilityAtlas {
-            isAtlasOpen = true
-        }
-    }
-
-    func tapOpenAtlas() {
-        routeDecision = HorizonOmnibarRouter.route(
-            rawInput: query,
-            openAtlasTapped: true,
-            meEngine: meEngineProvider()
-        )
-        atlasFilterQuery = ""
-        isAtlasOpen = true
-    }
-
-    func dismissAtlas() {
-        isAtlasOpen = false
-        atlasFilterQuery = ""
-    }
-
-    func updateAtlasFilter(_ raw: String) {
-        atlasFilterQuery = raw
+        routeDecision =
+            decision.kind == .openCapabilityAtlas
+            ? OmnibarRouteDecision(kind: .searchPeopleAndMessages)
+            : decision
     }
 
     func clearQuery() {
         query = ""
         routeDecision = OmnibarRouteDecision(kind: .searchPeopleAndMessages)
     }
-
-    func filteredDestinations() -> [HorizonAtlasDestination] {
-        let needle = atlasFilterQuery.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        guard !needle.isEmpty else { return HorizonAtlasDestination.allCases }
-        return HorizonAtlasDestination.allCases.filter { dest in
-            dest.localizedTitle.lowercased().contains(needle)
-                || dest.rawValue.replacingOccurrences(of: "_", with: " ").contains(needle)
-        }
-    }
 }
 
-/// Bottom Universal Omnibar (`"Me"` 1-tap anchor + live search/router + `[ ⊞ ]` Live Capability
-/// Atlas) with VoiceOver, Dynamic Type `AX3`, and RTL support.
+/// Bottom Universal Omnibar (`"Me"` 1-tap anchor + live search/router) with VoiceOver,
+/// Dynamic Type `AX3`, and RTL support.
 struct UniversalOmnibarAndAtlasView: View {
     let model: UniversalOmnibarModel
     var theme: MeSpaceAppTheme = .guavaCream
     var sanctuaryActive = false
-    var archivedParcels: [ArchivedParcelSummary] = []
+    var personalDisplayName: String? = nil
     var callbacks = UniversalOmnibarCallbacks()
 
     @Environment(\.colorScheme) private var colorScheme
@@ -154,20 +122,26 @@ struct UniversalOmnibarAndAtlasView: View {
                     VipiHaptics.selectionChanged()
                     callbacks.onJumpToMe()
                 } label: {
-                    Text("Me")
+                    Text(verbatim: PersonalFloorLabel.resolve(displayName: personalDisplayName))
                         .font(.subheadline.weight(.bold))
                         .foregroundStyle(colors.ink)
+                        .lineLimit(1)
                         .padding(.horizontal, 14)
                         .frame(minWidth: 48, minHeight: 44)
                         .background(colors.botCardFill, in: Capsule())
                 }
                 .buttonStyle(VipiPressStyle())
-                .accessibilityLabel(Text("Jump to Me space"))
+                .accessibilityLabel(
+                    Text(verbatim: PersonalFloorLabel.jumpAccessibilityLabel(displayName: personalDisplayName))
+                )
+                .accessibilityIdentifier("omnibar-personal-jump-pill")
 
                 HStack(spacing: 8) {
                     Image(systemName: "magnifyingglass")
                         .foregroundStyle(colors.secondaryInk)
-                    let searchPlaceholder = String(localized: "Search people, messages, or tell Me…")
+                    let searchPlaceholder = PersonalFloorLabel.searchPlaceholder(
+                        displayName: personalDisplayName
+                    )
                     TextField(
                         searchPlaceholder,
                         text: Binding(
@@ -203,19 +177,6 @@ struct UniversalOmnibarAndAtlasView: View {
                 .padding(.leading, 12)
                 .padding(.trailing, model.query.isEmpty ? 12 : 0)
                 .frame(minHeight: 44)
-
-                Button {
-                    VipiHaptics.selectionChanged()
-                    model.tapOpenAtlas()
-                } label: {
-                    Image(systemName: "square.grid.2x2")
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(colors.accentSwatch)
-                        .frame(width: 44, height: 44)
-                        .background(colors.botCardFill, in: Circle())
-                }
-                .buttonStyle(VipiPressStyle())
-                .accessibilityLabel(Text("Open Capability Atlas"))
             }
             .padding(.horizontal, 6)
             .padding(.vertical, 5)
@@ -225,29 +186,6 @@ struct UniversalOmnibarAndAtlasView: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
-        .sheet(
-            isPresented: Binding(
-                get: { model.isAtlasOpen },
-                set: { if !$0 { model.dismissAtlas() } }
-            )
-        ) {
-            LiveCapabilityAtlasSheet(
-                model: model,
-                colors: colors,
-                archivedParcels: archivedParcels,
-                onSelectDestination: { destination in
-                    VipiHaptics.selectionChanged()
-                    model.dismissAtlas()
-                    callbacks.onSelectAtlasDestination(destination)
-                },
-                onSelectParcel: { parcel in
-                    VipiHaptics.selectionChanged()
-                    model.dismissAtlas()
-                    callbacks.onOpenArchivedParcel(parcel)
-                }
-            )
-            .presentationDetents([.medium, .large])
-        }
     }
 
     @ViewBuilder
@@ -275,7 +213,7 @@ struct UniversalOmnibarAndAtlasView: View {
                 model.clearQuery()
                 callbacks.onExecuteInMe(trimmed)
             } label: {
-                Text("Run in Me")
+                Text(verbatim: PersonalFloorLabel.runActionTitle(displayName: personalDisplayName))
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(colors.onAction)
                     .padding(.horizontal, 12)
@@ -287,7 +225,7 @@ struct UniversalOmnibarAndAtlasView: View {
                 model.clearQuery()
                 callbacks.onSaveNoteToMe(trimmed)
             } label: {
-                Text("Save to Me")
+                Text(verbatim: PersonalFloorLabel.saveActionTitle(displayName: personalDisplayName))
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(colors.ink)
                     .padding(.horizontal, 12)
@@ -316,7 +254,7 @@ struct UniversalOmnibarAndAtlasView: View {
                     model.clearQuery()
                     callbacks.onSaveNoteToMe(trimmed)
                 } label: {
-                    Text("Save to Me")
+                    Text(verbatim: PersonalFloorLabel.saveActionTitle(displayName: personalDisplayName))
                         .font(.footnote.weight(.semibold))
                         .foregroundStyle(colors.ink)
                         .padding(.horizontal, 12)
@@ -327,106 +265,5 @@ struct UniversalOmnibarAndAtlasView: View {
         case .openCapabilityAtlas:
             EmptyView()
         }
-    }
-}
-
-private struct LiveCapabilityAtlasSheet: View {
-    let model: UniversalOmnibarModel
-    let colors: MeThemeResolvedColors
-    let archivedParcels: [ArchivedParcelSummary]
-    let onSelectDestination: (HorizonAtlasDestination) -> Void
-    let onSelectParcel: (ArchivedParcelSummary) -> Void
-
-    private let gridColumns = [
-        GridItem(.adaptive(minimum: 148), spacing: 10)
-    ]
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                Text("Capability Atlas")
-                    .font(.title3.weight(.bold))
-                    .foregroundStyle(colors.ink)
-                Text("Jump anywhere in Vipi in one tap—every feature free for everyone.")
-                    .font(.subheadline)
-                    .foregroundStyle(colors.secondaryInk)
-
-                HStack(spacing: 8) {
-                    Image(systemName: "magnifyingglass")
-                        .foregroundStyle(colors.secondaryInk)
-                    let filterPlaceholder = String(localized: "Search people, messages, or tell Me…")
-                    TextField(
-                        filterPlaceholder,
-                        text: Binding(
-                            get: { model.atlasFilterQuery },
-                            set: { model.updateAtlasFilter($0) }
-                        ),
-                        prompt: Text(verbatim: filterPlaceholder).foregroundStyle(colors.secondaryInk)
-                    )
-                    .foregroundStyle(colors.ink)
-                }
-                .padding(.horizontal, 12)
-                .frame(minHeight: 44)
-                .background(colors.canvas, in: RoundedRectangle(cornerRadius: 14))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 14)
-                        .stroke(colors.separator, lineWidth: 1)
-                )
-
-                LazyVGrid(columns: gridColumns, spacing: 10) {
-                    ForEach(model.filteredDestinations()) { destination in
-                        Button {
-                            onSelectDestination(destination)
-                        } label: {
-                            HStack {
-                                Text(verbatim: destination.localizedTitle)
-                                    .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(colors.ink)
-                                Spacer()
-                                Image(systemName: "arrow.forward")
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(colors.accentSwatch)
-                            }
-                            .padding(.horizontal, 14)
-                            .frame(minHeight: 50)
-                            .background(colors.botCardFill.opacity(0.72), in: RoundedRectangle(cornerRadius: 18))
-                            .shadow(color: colors.ink.opacity(0.05), radius: 3, y: 1)
-                        }
-                        .buttonStyle(VipiPressStyle())
-                    }
-                }
-
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Archived Parcels")
-                        .font(.headline.weight(.bold))
-                        .foregroundStyle(colors.ink)
-                    Text("First-Friday monthly feature releases you can revisit anytime.")
-                        .font(.footnote)
-                        .foregroundStyle(colors.secondaryInk)
-
-                    ForEach(archivedParcels) { parcel in
-                        Button {
-                            onSelectParcel(parcel)
-                        } label: {
-                            HStack {
-                                Text(verbatim: parcel.title)
-                                    .font(.subheadline.weight(.medium))
-                                    .foregroundStyle(colors.ink)
-                                Spacer()
-                                Text(verbatim: parcel.monthTag)
-                                    .font(.caption)
-                                    .foregroundStyle(colors.secondaryInk)
-                            }
-                            .padding(.vertical, 12)
-                            .frame(minHeight: 46)
-                        }
-                        .buttonStyle(.plain)
-                        Divider().background(colors.separator.opacity(0.45))
-                    }
-                }
-            }
-            .padding(18)
-        }
-        .background(colors.surface.ignoresSafeArea())
     }
 }

@@ -105,7 +105,7 @@ struct GroupPushLevelSection: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("group-info-custom-sound")
-                .sheet(isPresented: $showGroupSoundPicker) {
+                .fullScreenCover(isPresented: $showGroupSoundPicker) {
                     CustomSoundPickerSheet(
                         chat: chat,
                         mode: .groupSlot(groupID: group.id, groupTitle: group.title)

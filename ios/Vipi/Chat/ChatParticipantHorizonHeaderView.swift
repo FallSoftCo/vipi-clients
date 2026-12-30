@@ -32,9 +32,7 @@ func resolveDirectHorizonInputs(
         nowMs: Int64(nowDate.timeIntervalSince1970 * 1_000),
         activeOverride: meStore?.activeDailyOverride
     )
-    let selfIdentity =
-        MirrorLocalVault.shared.state.activeIdentity
-        ?? MirrorLocalVault.shared.loadOrDefaultIdentity()
+    let selfIdentity = MirrorLocalVault.shared.currentOrRandomIdentity()
     let selfId = chat.profile?.id.uuidString.lowercased() ?? "self"
     let rawSelfName = chat.profile?.display_name ?? ""
     let selfName = rawSelfName.isEmpty ? "You" : rawSelfName
@@ -54,6 +52,28 @@ func resolveDirectHorizonInputs(
         selfActiveBuildingId: selfRoutine.buildingId,
         selfMirrorIdentity: selfIdentity,
         participants: participants
+    )
+}
+
+@MainActor
+func resolveDirectPeerQuietCue(
+    chat: ChatSession,
+    peer: UUID,
+    isMessageRequest: Bool,
+    blocked: Bool,
+    nowMs: Int64? = nil,
+    localeIdentifier: String = Locale.current.identifier
+) -> HorizonPeerQuietCue? {
+    guard !isMessageRequest, !blocked else { return nil }
+    let trust = chat.etiquetteTrustContext(direct: peer)
+    guard trust.canShareOrAcceptProfileHints else { return nil }
+    return HorizonPeerQuietCue.resolve(
+        peerName: chat.name(peer),
+        peerRoutineHint: chat.peerRoutineHint(direct: peer),
+        peerTimeZoneID: chat.peerTimezoneHint(direct: peer)?.tz,
+        trust: trust,
+        nowMs: nowMs ?? chat.now,
+        localeIdentifier: localeIdentifier
     )
 }
 
@@ -91,6 +111,14 @@ struct HorizonCompactThreadControlsView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .background {
+                GeometryReader { proxy in
+                    Color.clear.preference(
+                        key: ImmersionToggleFramePreferenceKey.self,
+                        value: proxy.frame(in: .global)
+                    )
+                }
+            }
             .accessibilityLabel(mode == .fullMessages ? "Full messages" : "New words")
             .accessibilityIdentifier("conversation-immersion-mode")
 

@@ -21,7 +21,6 @@ struct GroupInfoView: View {
     @State private var name = ""
     @State private var adding = false
     @State private var shareInviteDraft: InviteDraft?
-    @State private var showGesturesGuide = false
     @State private var confirmation: GroupConfirmation?
     @State private var bootstrap: GroupPendingControl?
     @State private var reporting: HumanReportSelection?
@@ -219,8 +218,6 @@ struct GroupInfoView: View {
                         .disabled(!globalSharing)
                         .accessibilityIdentifier("group-info-share-learning-language")
                     }
-                    Button("Message gestures", systemImage: "hand.tap") { showGesturesGuide = true }
-                        .accessibilityIdentifier("conversation-gestures-guide")
                     if !infoSnapshot.reportableMessages.isEmpty {
                         Button("Report a message", systemImage: "flag") { choosingReport = true }
                             .accessibilityIdentifier("group-report-message-picker")
@@ -388,9 +385,6 @@ struct GroupInfoView: View {
         }
         .sheet(isPresented: $adding) {
             if let group { NavigationStack { GroupInviteView(groups: groups, groupID: group.id, people: people) } }
-        }
-        .sheet(isPresented: $showGesturesGuide) {
-            ChatGesturesGuideSheet { showGesturesGuide = false }
         }
         .sheet(item: $shareInviteDraft) { SystemInviteComposer(draft: $0) }
         .alert(
@@ -582,9 +576,11 @@ struct GroupInfoView: View {
         let isOwnerWithOthers =
             group.role(for: groups.account) == .owner && group.effectiveMemberCount > 1 && !isUnbootstrapped
         Section {
-            Text(
-                "Message text is end-to-end encrypted between current devices. Vipi can see the group name, people, roles and invitations. New members don’t receive earlier messages."
-            ).font(.body)
+            VipiBrandText(
+                "Message text is end-to-end encrypted between current devices. Vipi can see the group name, people, roles and invitations. New members don’t receive earlier messages.",
+                font: .body,
+                baseFontSize: 17
+            )
             Text(
                 group.isV2
                     ? "Removing someone or leaving can’t erase copies already delivered. Blocking someone hides their messages in this group without forcing you to leave."

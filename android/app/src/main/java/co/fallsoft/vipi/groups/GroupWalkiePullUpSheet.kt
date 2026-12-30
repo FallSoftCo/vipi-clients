@@ -2,509 +2,780 @@ package co.fallsoft.vipi.groups
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.os.SystemClock
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Canvas
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Mic
-import androidx.compose.material.icons.outlined.Radio
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Text
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import co.fallsoft.vipi.chat.ChatSession
 import co.fallsoft.vipi.chat.WalkieAudioMath
 import co.fallsoft.vipi.chat.WalkieAudioPipeline
 import co.fallsoft.vipi.chat.WalkieSendState
+import co.fallsoft.vipi.chat.animateOrJumpToItem
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.media.AttachmentRepository
 import co.fallsoft.vipi.ui.VipiHaptics
 import co.fallsoft.vipi.ui.vipiPalette
 import java.util.Locale
-import java.util.UUID
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 /**
- * Sleek thumb-zone bottom pull-up radio handle + Live Group Walkie Stage sheet.
- *
- * Dragging up (or tapping the radio handle) rises a warm Live Group Walkie Stage:
- * - Big **Hold-to-Talk Whole-Group Walkie Orb** with concentric golden radio wave rings driven by
- *   real `MicCapture` amplitude. Release encrypts & sends a real E2EE voice attachment to the
- *   group!
- * - **Quick Participant Whisper Chips** right above the thumb: hold any member to send a direct 1:1
- *   encrypted walkie straight to them!
+ * Pure gesture, reveal geometry, high-density studio waveform, and active-speaker policy for the
+ * edge-to-edge recessed under-chat whole-group Walkie layer.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+internal object GroupWalkieInlinePolicy {
+    const val EXPAND_DRAG_THRESHOLD_PX = -36f
+    const val COLLAPSE_DRAG_THRESHOLD_PX = 48f
+    const val COLLAPSED_LIP_HEIGHT_DP = 24f
+    const val EXPANDED_HEIGHT_DP = 98f
+    const val TOP_INNER_SHADOW_DP = 12f
+    const val WAVEFORM_BAR_COUNT = 96
+    const val PLAYHEAD_FRACTION = 0.72f
+    const val HANDS_FREE_TAP_MAX_MS = 240L
+    const val PULL_UP_HOLD_THRESHOLD_DP = 44f
+    const val PULL_UP_HOLD_DWELL_MS = 200L
+    const val AMPLITUDE_SAMPLE_INTERVAL_MS = 45L
+
+    val playheadIndex: Int =
+        ((WAVEFORM_BAR_COUNT - 1) * PLAYHEAD_FRACTION).toInt().coerceIn(0, WAVEFORM_BAR_COUNT - 1)
+
+    fun shouldExpandOnDrag(deltaY: Float): Boolean = deltaY < EXPAND_DRAG_THRESHOLD_PX
+
+    fun shouldCollapseOnDrag(deltaY: Float): Boolean = deltaY > COLLAPSE_DRAG_THRESHOLD_PX
+
+    fun shouldAutoCollapseAfterScroll(
+        hasBeenVisible: Boolean,
+        isRecording: Boolean,
+        itemVisible: Boolean,
+        canScrollForward: Boolean,
+    ): Boolean = hasBeenVisible && !isRecording && !itemVisible && canScrollForward
+
+    fun computeExpansionScrollClipPx(
+        itemOffset: Int,
+        itemSize: Int,
+        visibleBottom: Int,
+        lastSeenItemSize: Int,
+    ): Int {
+        if (itemSize <= lastSeenItemSize) return 0
+        return ((itemOffset + itemSize) - visibleBottom).coerceAtLeast(0)
+    }
+
+    fun resolveRevealHeightDp(
+        expanded: Boolean,
+        isRecording: Boolean,
+        isEncrypting: Boolean,
+        isIncomingPlaying: Boolean,
+        pullUpTravelDp: Float,
+    ): Float {
+        if (expanded || isRecording || isEncrypting || isIncomingPlaying) return EXPANDED_HEIGHT_DP
+        val safePull = if (pullUpTravelDp.isFinite()) pullUpTravelDp.coerceAtLeast(0f) else 0f
+        return (COLLAPSED_LIP_HEIGHT_DP + safePull * 0.85f).coerceIn(
+            COLLAPSED_LIP_HEIGHT_DP,
+            EXPANDED_HEIGHT_DP,
+        )
+    }
+
+    /** Quick tap (`< 240ms`) latches hands-free; hold `>= 240ms` or second tap sends on release. */
+    fun shouldToggleHandsFreeOnRelease(
+        startedHandsFree: Boolean,
+        releasedNormally: Boolean,
+        holdDurationMs: Long,
+    ): Boolean =
+        !startedHandsFree && releasedNormally && holdDurationMs in 0L until HANDS_FREE_TAP_MAX_MS
+
+    /** Engages live Walkie inside a single bottom pull-up-and-hold gesture after dwell. */
+    fun shouldActivateFromPullUpHold(
+        pullUpDistanceDp: Float,
+        holdElapsedMs: Long,
+        isFingerDown: Boolean,
+        isAlreadyRecording: Boolean,
+        isEncrypting: Boolean,
+    ): Boolean =
+        isFingerDown &&
+            !isAlreadyRecording &&
+            !isEncrypting &&
+            pullUpDistanceDp.isFinite() &&
+            pullUpDistanceDp >= PULL_UP_HOLD_THRESHOLD_DP &&
+            holdElapsedMs >= PULL_UP_HOLD_DWELL_MS
+
+    fun formatBannerTimer(elapsedMs: Long): String = formatWalkieBannerTimer(elapsedMs)
+
+    fun resolveSpeakerIndicator(
+        isRecording: Boolean,
+        isEncrypting: Boolean,
+        activeSpeakerName: String? = null,
+        elapsedMs: Long = 0L,
+    ): String =
+        resolveWalkieSpeakerIndicator(isRecording, isEncrypting, activeSpeakerName, elapsedMs)
+
+    fun emptyAmplitudeHistory(barCount: Int = WAVEFORM_BAR_COUNT): List<Float> =
+        List(barCount.coerceAtLeast(1)) { 0f }
+
+    fun appendAmplitudeHistory(
+        history: List<Float>,
+        nextAmplitude: Float,
+        barCount: Int = WAVEFORM_BAR_COUNT,
+    ): List<Float> = appendWalkieAmplitudeHistory(history, nextAmplitude, barCount)
+
+    fun resolveBannerWaveformBars(
+        history: List<Float>,
+        isRecording: Boolean,
+        isEncrypting: Boolean,
+        isIncomingPlaying: Boolean,
+        phaseRad: Float,
+        barCount: Int = WAVEFORM_BAR_COUNT,
+    ): List<Float> =
+        resolveWalkieBannerWaveformBars(
+            history = history,
+            isRecording = isRecording,
+            isEncrypting = isEncrypting,
+            isIncomingPlaying = isIncomingPlaying,
+            phaseRad = phaseRad,
+            barCount = barCount,
+        )
+}
+
+/**
+ * Shared state bridge connecting continuous bottom pull-up-and-hold gestures on the chat
+ * `LazyColumn` to the recessed edge-to-edge under-chat Walkie layer.
+ */
+@Stable
+internal class GroupWalkieInlineController {
+    var expanded by mutableStateOf(false)
+    var isRecording by mutableStateOf(false)
+    var isEncrypting by mutableStateOf(false)
+    var isFingerDown by mutableStateOf(false)
+    var pullUpEngagedAtBottom by mutableStateOf(false)
+    var pullUpTravelPx by mutableFloatStateOf(0f)
+    var pullUpCrossedThresholdAtMs by mutableStateOf<Long?>(null)
+    var pullUpHoldActive by mutableStateOf(false)
+
+    private var pullUpStartHandler: (() -> Boolean)? = null
+    private var pullUpReleaseHandler: ((committed: Boolean) -> Unit)? = null
+
+    fun attach(onPullUpStart: () -> Boolean, onPullUpRelease: (committed: Boolean) -> Unit) {
+        pullUpStartHandler = onPullUpStart
+        pullUpReleaseHandler = onPullUpRelease
+    }
+
+    fun detach() {
+        pullUpStartHandler = null
+        pullUpReleaseHandler = null
+    }
+
+    fun resetPullUpTracking() {
+        pullUpEngagedAtBottom = false
+        pullUpTravelPx = 0f
+        pullUpCrossedThresholdAtMs = null
+    }
+
+    fun onPointerDown() {
+        isFingerDown = true
+        resetPullUpTracking()
+    }
+
+    fun onPointerUp(committed: Boolean) {
+        isFingerDown = false
+        resetPullUpTracking()
+        if (pullUpHoldActive) {
+            pullUpHoldActive = false
+            pullUpReleaseHandler?.invoke(committed)
+        }
+    }
+
+    /** Tracks continuous upward travel once bottom overscroll begins, including expansion delta. */
+    fun recordBottomPullUpScroll(
+        consumedY: Float,
+        availableY: Float,
+        canScrollForward: Boolean,
+        isBusy: Boolean,
+        holdThresholdPx: Float,
+        nowUptimeMs: Long,
+    ) {
+        if (!isFingerDown) return
+        val totalDeltaY = consumedY + availableY
+        if (!pullUpEngagedAtBottom) {
+            if (!canScrollForward && availableY < 0f) {
+                pullUpEngagedAtBottom = true
+                pullUpTravelPx = -availableY
+            }
+        } else if (totalDeltaY != 0f) {
+            pullUpTravelPx = (pullUpTravelPx - totalDeltaY).coerceAtLeast(0f)
+            if (pullUpTravelPx == 0f) pullUpEngagedAtBottom = false
+        }
+        val armed = pullUpTravelPx >= holdThresholdPx && !isBusy && !pullUpHoldActive
+        pullUpCrossedThresholdAtMs = if (armed) pullUpCrossedThresholdAtMs ?: nowUptimeMs else null
+    }
+
+    fun tryStartFromPullUpHold(): Boolean {
+        expanded = true
+        return pullUpStartHandler?.invoke() ?: false
+    }
+}
+
+/**
+ * Passively observes finger down/up across the timeline so pull-up-and-hold stays one continuous
+ * gesture.
+ */
+internal fun Modifier.groupWalkiePullUpHoldPointer(
+    controller: GroupWalkieInlineController,
+    enabled: Boolean,
+): Modifier =
+    pointerInput(controller, enabled) {
+        if (!enabled) return@pointerInput
+        awaitPointerEventScope {
+            var wasPressed = false
+            try {
+                while (true) {
+                    val anyPressed =
+                        awaitPointerEvent(PointerEventPass.Initial).changes.any { it.pressed }
+                    if (!wasPressed && anyPressed) controller.onPointerDown()
+                    else if (wasPressed && !anyPressed) controller.onPointerUp(committed = true)
+                    wasPressed = anyPressed
+                }
+            } finally {
+                if (wasPressed || controller.pullUpHoldActive) {
+                    controller.onPointerUp(committed = false)
+                }
+            }
+        }
+    }
+
+/** Connects bottom overscroll / pull-up-and-hold on the group `LazyColumn` to the under-layer. */
 @Composable
-internal fun GroupWalkiePullUpOverlay(
-    chat: ChatSession,
-    session: GroupsSession,
-    group: GroupSnapshot?,
-    repository: AttachmentRepository,
-    blockedPeers: Set<UUID>,
+internal fun rememberGroupWalkieScrollConnection(
+    list: LazyListState,
+    enabled: Boolean,
+    expanded: Boolean,
+    isRecording: Boolean,
+    motionEnabled: Boolean,
+    onExpand: () -> Unit,
+    onCollapse: () -> Unit,
+    controller: GroupWalkieInlineController? = null,
+): NestedScrollConnection {
+    val view = LocalView.current
+    val density = LocalDensity.current
+    val holdThresholdPx by
+        rememberUpdatedState(
+            with(density) { GroupWalkieInlinePolicy.PULL_UP_HOLD_THRESHOLD_DP.dp.toPx() }
+        )
+    val latestExpanded by rememberUpdatedState(expanded)
+    val latestRecording by rememberUpdatedState(isRecording)
+    val latestEnabled by rememberUpdatedState(enabled)
+    var pullUpAccum by remember { mutableFloatStateOf(0f) }
+    var pullDownAccum by remember { mutableFloatStateOf(0f) }
+
+    PullUpHoldDwellEffect(controller, enabled, latestRecording, density)
+    WalkieUnderLayerScrollEffect(
+        list = list,
+        enabled = enabled,
+        expanded = expanded,
+        motionEnabled = motionEnabled,
+        isRecording = { latestRecording },
+        onCollapse = onCollapse,
+    )
+
+    return remember(list, controller) {
+        object : NestedScrollConnection {
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource,
+            ): Offset {
+                if (!latestEnabled || source != NestedScrollSource.UserInput) return Offset.Zero
+                controller?.recordBottomPullUpScroll(
+                    consumedY = consumed.y,
+                    availableY = available.y,
+                    canScrollForward = list.canScrollForward,
+                    isBusy = latestRecording || controller.isEncrypting,
+                    holdThresholdPx = holdThresholdPx,
+                    nowUptimeMs = SystemClock.uptimeMillis(),
+                )
+                val (nextUp, nextDown) =
+                    dispatchWalkieExpandCollapseScroll(
+                        pullUpAccum = pullUpAccum,
+                        pullDownAccum = pullDownAccum,
+                        availableY = available.y,
+                        expanded = latestExpanded,
+                        isRecording = latestRecording || controller?.pullUpHoldActive == true,
+                        canScrollForward = list.canScrollForward,
+                        canScrollBackward = list.canScrollBackward,
+                        onExpand = {
+                            VipiHaptics.selectionTick(view)
+                            onExpand()
+                        },
+                        onCollapse = {
+                            VipiHaptics.selectionTick(view)
+                            onCollapse()
+                        },
+                    )
+                pullUpAccum = nextUp
+                pullDownAccum = nextDown
+                return Offset.Zero
+            }
+
+            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+                pullUpAccum = 0f
+                pullDownAccum = 0f
+                controller?.resetPullUpTracking()
+                return Velocity.Zero
+            }
+        }
+    }
+}
+
+private fun dispatchWalkieExpandCollapseScroll(
+    pullUpAccum: Float,
+    pullDownAccum: Float,
+    availableY: Float,
+    expanded: Boolean,
+    isRecording: Boolean,
+    canScrollForward: Boolean,
+    canScrollBackward: Boolean,
+    onExpand: () -> Unit,
+    onCollapse: () -> Unit,
+): Pair<Float, Float> {
+    if (!expanded && !canScrollForward && availableY < 0f) {
+        val nextUp = pullUpAccum + availableY
+        if (GroupWalkieInlinePolicy.shouldExpandOnDrag(nextUp)) {
+            onExpand()
+            return 0f to 0f
+        }
+        return nextUp to 0f
+    }
+    if (expanded && !isRecording && !canScrollBackward && availableY > 0f) {
+        val nextDown = pullDownAccum + availableY
+        if (GroupWalkieInlinePolicy.shouldCollapseOnDrag(nextDown)) {
+            onCollapse()
+            return 0f to 0f
+        }
+        return 0f to nextDown
+    }
+    return if (availableY != 0f) 0f to 0f else pullUpAccum to pullDownAccum
+}
+
+@Composable
+private fun PullUpHoldDwellEffect(
+    controller: GroupWalkieInlineController?,
+    enabled: Boolean,
+    isRecording: Boolean,
+    density: androidx.compose.ui.unit.Density,
+) {
+    LaunchedEffect(
+        controller,
+        controller?.pullUpCrossedThresholdAtMs,
+        controller?.isFingerDown,
+        enabled,
+    ) {
+        val active = controller ?: return@LaunchedEffect
+        val crossedAtMs = active.pullUpCrossedThresholdAtMs ?: return@LaunchedEffect
+        if (!enabled || !active.isFingerDown || active.pullUpHoldActive) return@LaunchedEffect
+        delay(GroupWalkieInlinePolicy.PULL_UP_HOLD_DWELL_MS)
+        val elapsedMs = (SystemClock.uptimeMillis() - crossedAtMs).coerceAtLeast(0L)
+        val pullUpDp = with(density) { active.pullUpTravelPx.toDp().value }
+        if (
+            GroupWalkieInlinePolicy.shouldActivateFromPullUpHold(
+                pullUpDistanceDp = pullUpDp,
+                holdElapsedMs = elapsedMs,
+                isFingerDown = active.isFingerDown,
+                isAlreadyRecording = active.isRecording || isRecording,
+                isEncrypting = active.isEncrypting,
+            ) && active.tryStartFromPullUpHold()
+        ) {
+            active.pullUpHoldActive = true
+        }
+    }
+}
+
+@Composable
+private fun WalkieUnderLayerScrollEffect(
+    list: LazyListState,
+    enabled: Boolean,
+    expanded: Boolean,
+    motionEnabled: Boolean,
+    isRecording: () -> Boolean,
+    onCollapse: () -> Unit,
+) {
+    LaunchedEffect(expanded, enabled, list) {
+        if (!enabled || !expanded) return@LaunchedEffect
+        var wasAtBottom = false
+        withFrameNanos {}
+        if (!list.canScrollForward && list.layoutInfo.totalItemsCount > 0) {
+            list.animateOrJumpToItem(
+                (list.layoutInfo.totalItemsCount - 1).coerceAtLeast(0),
+                motionEnabled = motionEnabled,
+            )
+            wasAtBottom = true
+        }
+        snapshotFlow { list.isScrollInProgress to list.canScrollForward }
+            .distinctUntilChanged()
+            .collect { (scrolling, canScrollForward) ->
+                if (!canScrollForward) {
+                    wasAtBottom = true
+                } else if (
+                    scrolling &&
+                        GroupWalkieInlinePolicy.shouldAutoCollapseAfterScroll(
+                            hasBeenVisible = wasAtBottom,
+                            isRecording = isRecording(),
+                            itemVisible = false,
+                            canScrollForward = true,
+                        )
+                ) {
+                    onCollapse()
+                }
+            }
+    }
+}
+
+internal data class GroupWalkieUnderLayerHost(
+    val chat: ChatSession,
+    val session: GroupsSession,
+    val group: GroupSnapshot,
+    val repository: AttachmentRepository,
+)
+
+/**
+ * Edge-to-edge recessed whole-group Walkie studio layer anchored flush beneath the chat timeline
+ * directly above the footer (zero rounded corners, zero side margins, zero floating box chrome).
+ */
+@Composable
+internal fun GroupWalkieUnderLayerSlot(
+    host: GroupWalkieUnderLayerHost,
+    expanded: Boolean,
+    motionEnabled: Boolean,
+    onExpand: () -> Unit,
+    onRecordingChanged: (Boolean) -> Unit,
+    onRevealHeightChanged: (Dp) -> Unit = {},
+    controller: GroupWalkieInlineController? = null,
+    activeSpeakerName: String? = null,
     modifier: Modifier = Modifier,
 ) {
-    val activeGroup = group ?: return
+    val chat = host.chat
+    val session = host.session
+    val group = host.group
+    val repository = host.repository
     val context = LocalContext.current
     val view = LocalView.current
-    val palette = vipiPalette()
     val scope = rememberCoroutineScope()
     val pipeline = remember(scope) { WalkieAudioPipeline(scope) }
-    DisposableEffect(pipeline) { onDispose { pipeline.cancel() } }
+    var statusNotice by remember(group.id) { mutableStateOf<String?>(null) }
+    var isHandsFree by remember(group.id) { mutableStateOf(false) }
+    var amplitudeHistory by
+        remember(group.id) { mutableStateOf(GroupWalkieInlinePolicy.emptyAmplitudeHistory()) }
 
-    var sheetOpen by remember(activeGroup.id) { mutableStateOf(false) }
-    var statusNotice by remember(activeGroup.id) { mutableStateOf<String?>(null) }
-    var activeWhisperPeer by remember(activeGroup.id) { mutableStateOf<GroupMember?>(null) }
+    val isEncrypting = pipeline.state == WalkieSendState.ENCRYPTING
+    val latestGroup by rememberUpdatedState(group)
+    val latestSession by rememberUpdatedState(session)
+    val latestChat by rememberUpdatedState(chat)
+    val latestRepo by rememberUpdatedState(repository)
+    val latestContext by rememberUpdatedState(context)
 
     val micLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             if (!granted) statusNotice = "Microphone permission required for walkie"
         }
 
-    fun ensureMicPermission(): Boolean {
-        val ok =
-            ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
-                PackageManager.PERMISSION_GRANTED
-        if (!ok) micLauncher.launch(Manifest.permission.RECORD_AUDIO)
-        return ok
+    val commitWalkie: () -> Unit = {
+        isHandsFree = false
+        VipiHaptics.sendCommit(view)
+        val activeGroup = latestGroup
+        val activeChat = latestChat
+        val ref = ConversationRef.Group(activeGroup.id)
+        val langs =
+            listOfNotNull(
+                    activeChat.targetLanguage(ref),
+                    activeChat.translationFor(ref)?.source,
+                    Locale.getDefault().language,
+                )
+                .filter { it.isNotBlank() }
+        pipeline.finishAndSendToGroup(
+            session = latestSession,
+            group = activeGroup,
+            repository = latestRepo,
+            workScope = activeChat.sessionMediaScope,
+            onSent = { dur ->
+                statusNotice = "Sent (${WalkieAudioMath.formatDurationSeconds(dur)})"
+            },
+            onError = { statusNotice = it },
+            context = latestContext,
+            candidateLanguageCodes = langs,
+        )
     }
 
-    // Subtle thumb-zone pull-up radio handle pill at the bottom edge of Group Chat
+    val startCapture: () -> Boolean = {
+        startGroupWalkieCapture(
+            pipeline = pipeline,
+            canSend = !latestChat.isGuest && latestChat.ready,
+            context = latestContext,
+            accountId = latestSession.account,
+            groupId = latestGroup.id,
+            view = view,
+            requestPermission = { micLauncher.launch(Manifest.permission.RECORD_AUDIO) },
+            onLimitReached = commitWalkie,
+            onNotice = { statusNotice = it },
+            onResetHandsFree = {
+                isHandsFree = false
+                amplitudeHistory = GroupWalkieInlinePolicy.emptyAmplitudeHistory()
+            },
+        )
+    }
+
+    val latestStart by rememberUpdatedState(startCapture)
+    val latestCommit by rememberUpdatedState(commitWalkie)
+    BindGroupWalkieLifecycle(
+        pipeline = pipeline,
+        controller = controller,
+        expanded = expanded,
+        isEncrypting = isEncrypting,
+        onRecordingChanged = onRecordingChanged,
+        onPullUpStart = { latestStart() },
+        onPullUpRelease = { committed ->
+            if (!pipeline.isRecording) return@BindGroupWalkieLifecycle
+            if (committed) latestCommit()
+            else {
+                isHandsFree = false
+                pipeline.cancel()
+                VipiHaptics.voiceDiscard(view)
+            }
+        },
+        onResetCollapsed = {
+            isHandsFree = false
+            statusNotice = null
+        },
+        onSampleAmplitude = {
+            amplitudeHistory =
+                if (!pipeline.isRecording) GroupWalkieInlinePolicy.emptyAmplitudeHistory()
+                else
+                    GroupWalkieInlinePolicy.appendAmplitudeHistory(
+                        amplitudeHistory,
+                        pipeline.liveAmplitude,
+                    )
+        },
+    )
+
+    val incomingPlaying =
+        !pipeline.isRecording && !isEncrypting && !activeSpeakerName.isNullOrBlank()
+    val statusLine =
+        statusNotice
+            ?: GroupWalkieInlinePolicy.resolveSpeakerIndicator(
+                isRecording = pipeline.isRecording,
+                isEncrypting = isEncrypting,
+                activeSpeakerName = activeSpeakerName,
+                elapsedMs = pipeline.elapsedMs,
+            )
+
+    val showExpandedStage = expanded || pipeline.isRecording || isEncrypting || incomingPlaying
+    val (revealHeightDp, isLivePeeling) =
+        rememberWalkieRevealHeightDp(
+            controller = controller,
+            showExpandedStage = showExpandedStage,
+            expanded = expanded,
+            isRecording = pipeline.isRecording,
+            isEncrypting = isEncrypting,
+            isIncomingPlaying = incomingPlaying,
+            motionEnabled = motionEnabled,
+            onRevealHeightChanged = onRevealHeightChanged,
+        )
+
+    val colors =
+        resolveWalkieBannerColors(
+            palette = vipiPalette(),
+            isRecording = pipeline.isRecording,
+            isEncrypting = isEncrypting,
+            isIncomingPlaying = incomingPlaying,
+        )
+    val surfaceColor by
+        animateColorAsState(
+            targetValue = colors.background,
+            animationSpec = if (motionEnabled) tween(220) else snap(),
+            label = "group-walkie-surface-tint",
+        )
+
     Box(
-        contentAlignment = Alignment.Center,
+        contentAlignment = Alignment.BottomCenter,
         modifier =
             modifier
                 .fillMaxWidth()
-                .height(48.dp)
-                .testTag("group-walkie-pullup-handle")
-                .semantics {
-                    role = Role.Button
-                    contentDescription = "Open group walkie-talkie"
-                }
-                .pointerInput(activeGroup.id) {
-                    var dragUp = 0f
-                    detectVerticalDragGestures(
-                        onDragStart = { dragUp = 0f },
-                        onVerticalDrag = { _, amount -> dragUp += amount },
-                        onDragEnd = {
-                            if (dragUp < -24f) {
-                                VipiHaptics.selectionTick(view)
-                                sheetOpen = true
-                            }
-                            dragUp = 0f
-                        },
-                        onDragCancel = { dragUp = 0f },
-                    )
-                }
-                .clickable {
+                .height(revealHeightDp)
+                .background(surfaceColor)
+                .recessedInnerShadow(
+                    topShadowAlpha = colors.topShadowAlpha,
+                    topCreaseColor = colors.topCreaseColor,
+                    bottomHighlightColor = colors.bottomHighlightColor,
+                )
+                .testTag("group-walkie-inline-container"),
+    ) {
+        if (!showExpandedStage) {
+            GroupWalkieCollapsedLip(
+                groupTitle = group.title,
+                inkColor = colors.idleInk,
+                isPeeling = isLivePeeling,
+                onExpand = {
                     VipiHaptics.selectionTick(view)
-                    sheetOpen = true
+                    onExpand()
                 },
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            modifier =
-                Modifier.clip(RoundedCornerShape(999.dp))
-                    .background(palette.surface.copy(alpha = 0.92f))
-                    .border(0.75.dp, palette.action.copy(alpha = 0.28f), RoundedCornerShape(999.dp))
-                    .padding(horizontal = 12.dp, vertical = 3.dp),
-        ) {
-            Box(
-                modifier =
-                    Modifier.width(26.dp)
-                        .height(3.dp)
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(palette.action.copy(alpha = 0.55f))
-            )
-            Icon(
-                imageVector = Icons.Outlined.Radio,
-                contentDescription = null,
-                tint = palette.action,
-                modifier = Modifier.size(13.dp),
-            )
-        }
-    }
-
-    if (!sheetOpen) return
-
-    val whisperMembers =
-        remember(activeGroup.members, session.account, blockedPeers) {
-            activeGroup.members.filter { it.id != session.account && it.id !in blockedPeers }
-        }
-
-    ModalBottomSheet(
-        onDismissRequest = {
-            pipeline.cancel()
-            activeWhisperPeer = null
-            sheetOpen = false
-        },
-        containerColor = Color(0xFF1F182BL),
-        contentColor = Color(0xFFFFF6ECL),
-    ) {
-        GroupWalkieSheetContent(
-            chat = chat,
-            session = session,
-            activeGroup = activeGroup,
-            repository = repository,
-            pipeline = pipeline,
-            whisperMembers = whisperMembers,
-            activeWhisperPeer = activeWhisperPeer,
-            statusNotice = statusNotice,
-            onStatusNotice = { statusNotice = it },
-            onSelectWhisperPeer = { activeWhisperPeer = it },
-            onEnsureMicPermission = ::ensureMicPermission,
-        )
-    }
-}
-
-@Composable
-private fun GroupWalkieSheetContent(
-    chat: ChatSession,
-    session: GroupsSession,
-    activeGroup: GroupSnapshot,
-    repository: AttachmentRepository,
-    pipeline: WalkieAudioPipeline,
-    whisperMembers: List<GroupMember>,
-    activeWhisperPeer: GroupMember?,
-    statusNotice: String?,
-    onStatusNotice: (String?) -> Unit,
-    onSelectWhisperPeer: (GroupMember?) -> Unit,
-    onEnsureMicPermission: () -> Boolean,
-) {
-    val context = LocalContext.current
-    val view = LocalView.current
-    val canSend = !chat.isGuest && chat.ready
-    val commitWalkie: () -> Unit = {
-        VipiHaptics.sendCommit(view)
-        val whisperTarget = activeWhisperPeer
-        if (whisperTarget != null) {
-            val ref = ConversationRef.Direct(whisperTarget.id)
-            val candidateLanguages =
-                listOfNotNull(
-                        chat.targetLanguage(ref),
-                        chat.translationFor(ref)?.source,
-                        Locale.getDefault().language,
-                    )
-                    .filter { it.isNotBlank() }
-            pipeline.finishAndSendToDirect(
-                chat = chat,
-                peer = whisperTarget.id,
-                repository = repository,
-                workScope = chat.sessionMediaScope,
-                onSent = { dur ->
-                    onStatusNotice(
-                        "Whisper sent (${WalkieAudioMath.formatDurationSeconds(dur)}) to ${whisperTarget.name}"
-                    )
-                },
-                onError = { onStatusNotice(it) },
-                context = context,
-                candidateLanguageCodes = candidateLanguages,
             )
         } else {
-            val ref = ConversationRef.Group(activeGroup.id)
-            val candidateLanguages =
-                listOfNotNull(
-                        chat.targetLanguage(ref),
-                        chat.translationFor(ref)?.source,
-                        Locale.getDefault().language,
-                    )
-                    .filter { it.isNotBlank() }
-            pipeline.finishAndSendToGroup(
-                session = session,
-                group = activeGroup,
-                repository = repository,
-                workScope = chat.sessionMediaScope,
-                onSent = { dur ->
-                    onStatusNotice(
-                        "Sent (${WalkieAudioMath.formatDurationSeconds(dur)}) to ${activeGroup.title}"
-                    )
-                },
-                onError = { onStatusNotice(it) },
-                context = context,
-                candidateLanguageCodes = candidateLanguages,
-            )
-        }
-    }
-    Column(
-        modifier =
-            Modifier.fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 22.dp, vertical = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        val targetLabel =
-            activeWhisperPeer?.let { "Whisper to ${it.name}" }
-                ?: "Live Walkie · ${activeGroup.title}"
-        Text(
-            text = targetLabel,
-            color = Color(0xFFFFF6ECL),
-            fontSize = 18.sp,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-        )
-        GroupWalkieRadioOrb(
-            isRecording = pipeline.isRecording,
-            isEncrypting = pipeline.state == WalkieSendState.ENCRYPTING,
-            amplitude = pipeline.liveAmplitude,
-            elapsedMs = pipeline.elapsedMs,
-            targetName = activeWhisperPeer?.name ?: activeGroup.title,
-            onPressStart = {
-                if (!canSend) {
-                    onStatusNotice("Connect before sending a walkie")
-                    return@GroupWalkieRadioOrb false
-                }
-                if (!onEnsureMicPermission()) return@GroupWalkieRadioOrb false
-                val key = activeWhisperPeer?.let { "whisper:${it.id}" } ?: "group:${activeGroup.id}"
-                val started =
-                    pipeline.startRecording(
-                        context = context,
-                        accountId = session.account,
-                        targetKey = key,
-                        onLimitReached = { commitWalkie() },
-                        onFailure = { onStatusNotice(it) },
-                    )
-                if (started) {
-                    VipiHaptics.voiceRecordStart(view)
-                    onStatusNotice(null)
-                }
-                started
-            },
-            onPressRelease = { committed ->
-                if (!pipeline.isRecording) return@GroupWalkieRadioOrb
-                if (!committed) {
-                    pipeline.cancel()
-                    VipiHaptics.voiceDiscard(view)
-                    return@GroupWalkieRadioOrb
-                }
-                commitWalkie()
-            },
-        )
-        statusNotice?.let { msg ->
-            Text(
-                text = msg,
-                color = Color(0xFFF7D6A8L),
-                fontSize = 13.sp,
-                textAlign = TextAlign.Center,
-            )
-        }
-        if (whisperMembers.isNotEmpty()) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    text = "Quick Whisper (tap to switch target)",
-                    color = Color(0xFFD6C7D8L),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
-                )
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    item(key = "whole-group") {
-                        WhisperTargetChip(
-                            label = "Everyone",
-                            selected = activeWhisperPeer == null,
-                            onClick = {
-                                VipiHaptics.selectionTick(view)
-                                onSelectWhisperPeer(null)
-                            },
-                        )
-                    }
-                    items(whisperMembers, key = { it.id }) { member ->
-                        val selected = activeWhisperPeer?.id == member.id
-                        WhisperTargetChip(
-                            label = member.name.substringBefore(' '),
-                            selected = selected,
-                            enabled = canSend,
-                            onClick = {
-                                VipiHaptics.selectionTick(view)
-                                onSelectWhisperPeer(if (selected) null else member)
-                            },
-                        )
-                    }
-                }
-            }
-        }
-        Spacer(Modifier.height(10.dp))
-    }
-}
-
-@Composable
-private fun GroupWalkieRadioOrb(
-    isRecording: Boolean,
-    isEncrypting: Boolean,
-    amplitude: Float,
-    elapsedMs: Long,
-    targetName: String,
-    onPressStart: () -> Boolean,
-    onPressRelease: (committed: Boolean) -> Unit,
-) {
-    val gold = Color(0xFFF5C97BL)
-    val warmTerracotta = Color(0xFFD46A4AL)
-    val latestOnPressStart by rememberUpdatedState(onPressStart)
-    val latestOnPressRelease by rememberUpdatedState(onPressRelease)
-
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier =
-            Modifier.size(210.dp)
-                .testTag("group-walkie-orb")
-                .semantics {
-                    role = Role.Button
-                    contentDescription = "Hold to talk to $targetName"
-                    stateDescription =
-                        when {
-                            isEncrypting -> "Sending"
-                            isRecording -> "Recording"
-                            else -> "Ready"
-                        }
-                }
-                .pointerInput(Unit) {
-                    detectTapGestures(
-                        onPress = {
-                            val started = latestOnPressStart()
-                            val released = tryAwaitRelease()
-                            if (started) {
-                                latestOnPressRelease(released)
-                            }
-                        }
-                    )
-                },
-    ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val center = Offset(size.width * 0.5f, size.height * 0.5f)
-            val baseR = 54.dp.toPx()
-            val ringCount = 3
-            for (i in 1..ringCount) {
-                val ampBoost = if (isRecording) amplitude * 24.dp.toPx() else 0f
-                val r = baseR + i * 16.dp.toPx() + ampBoost * (i / 3f)
-                val alpha =
-                    if (isRecording) (0.55f - i * 0.14f + amplitude * 0.25f).coerceIn(0.08f, 0.8f)
-                    else 0.12f
-                drawCircle(
-                    color = gold.copy(alpha = alpha),
-                    radius = r,
-                    center = center,
-                    style =
-                        Stroke(width = (1.5f + if (isRecording) amplitude * 2f else 0f).dp.toPx()),
-                )
-            }
-            drawCircle(
-                brush =
-                    Brush.radialGradient(
-                        listOf(
-                            if (isRecording) Color(0xFFFFE5A8L) else gold.copy(alpha = 0.88f),
-                            if (isRecording) warmTerracotta else Color(0xFFBA654CL),
-                        ),
-                        center = center,
-                        radius = baseR * 1.1f,
+            GroupWalkieStudioStage(
+                state =
+                    WalkieStudioStageState(
+                        isRecording = pipeline.isRecording,
+                        isHandsFree = isHandsFree,
+                        isEncrypting = isEncrypting,
+                        isIncomingPlaying = incomingPlaying,
+                        elapsedMs = pipeline.elapsedMs,
+                        statusLine = statusLine,
+                        amplitudeHistory = amplitudeHistory,
+                        motionEnabled = motionEnabled,
+                        groupTitle = group.title,
                     ),
-                radius = baseR + if (isRecording) amplitude * 8.dp.toPx() else 0f,
-                center = center,
-            )
-        }
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(
-                imageVector = Icons.Outlined.Mic,
-                contentDescription = null,
-                tint = Color(0xFF22162AL),
-                modifier = Modifier.size(30.dp),
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text =
+                colors = colors,
+                onBannerPressDown = {
                     when {
-                        isEncrypting -> "Sending…"
-                        isRecording -> WalkieAudioMath.formatDurationSeconds(elapsedMs)
-                        else -> "Hold to talk"
-                    },
-                color = Color(0xFF22162AL),
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
+                        isEncrypting -> null
+                        pipeline.isRecording && isHandsFree -> true
+                        pipeline.isRecording -> null
+                        startCapture() -> false
+                        else -> null
+                    }
+                },
+                onBannerPressUp = { startedHandsFree, releasedNormally, holdDurationMs ->
+                    handleWalkieBannerPressUp(
+                        pipeline = pipeline,
+                        startedHandsFree = startedHandsFree,
+                        releasedNormally = releasedNormally,
+                        holdDurationMs = holdDurationMs,
+                        view = view,
+                        onEnterHandsFree = { isHandsFree = true },
+                        onResetHandsFree = { isHandsFree = false },
+                        onCommit = commitWalkie,
+                    )
+                },
             )
         }
     }
 }
 
-@Composable
-private fun WhisperTargetChip(
-    label: String,
-    selected: Boolean,
-    enabled: Boolean = true,
-    onClick: () -> Unit,
-) {
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier =
-            Modifier.defaultMinSize(minHeight = 40.dp)
-                .clip(RoundedCornerShape(999.dp))
-                .background(if (selected) Color(0xFFF5C97BL) else Color.White.copy(alpha = 0.10f))
-                .border(
-                    1.dp,
-                    if (selected) Color(0xFFF5C97BL) else Color.White.copy(alpha = 0.22f),
-                    RoundedCornerShape(999.dp),
-                )
-                .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-    ) {
-        Text(
-            text = label,
-            color = if (selected) Color(0xFF22162AL) else Color(0xFFFFF6ECL),
-            fontSize = 13.sp,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+private fun startGroupWalkieCapture(
+    pipeline: WalkieAudioPipeline,
+    canSend: Boolean,
+    context: android.content.Context,
+    accountId: java.util.UUID,
+    groupId: java.util.UUID,
+    view: android.view.View,
+    requestPermission: () -> Unit,
+    onLimitReached: () -> Unit,
+    onNotice: (String?) -> Unit,
+    onResetHandsFree: () -> Unit,
+): Boolean {
+    if (pipeline.isRecording || pipeline.state == WalkieSendState.ENCRYPTING) return false
+    if (!canSend) {
+        onNotice("Connect before sending a walkie")
+        return false
+    }
+    val hasMic =
+        ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+            PackageManager.PERMISSION_GRANTED
+    if (!hasMic) {
+        requestPermission()
+        return false
+    }
+    val started =
+        pipeline.startRecording(
+            context = context,
+            accountId = accountId,
+            targetKey = "group:$groupId",
+            onLimitReached = onLimitReached,
+            onFailure = {
+                onResetHandsFree()
+                onNotice(it)
+            },
         )
+    if (started) {
+        onResetHandsFree()
+        VipiHaptics.voiceRecordStart(view)
+        onNotice(null)
+    }
+    return started
+}
+
+@Composable
+private fun BindGroupWalkieLifecycle(
+    pipeline: WalkieAudioPipeline,
+    controller: GroupWalkieInlineController?,
+    expanded: Boolean,
+    isEncrypting: Boolean,
+    onRecordingChanged: (Boolean) -> Unit,
+    onPullUpStart: () -> Boolean,
+    onPullUpRelease: (committed: Boolean) -> Unit,
+    onResetCollapsed: () -> Unit,
+    onSampleAmplitude: () -> Unit,
+) {
+    DisposableEffect(pipeline, controller) {
+        controller?.attach(onPullUpStart, onPullUpRelease)
+        onDispose {
+            controller?.detach()
+            controller?.isRecording = false
+            controller?.isEncrypting = false
+            onRecordingChanged(false)
+            pipeline.cancel()
+        }
+    }
+    LaunchedEffect(pipeline.isRecording, isEncrypting) {
+        controller?.isRecording = pipeline.isRecording
+        controller?.isEncrypting = isEncrypting
+        onRecordingChanged(pipeline.isRecording)
+    }
+    LaunchedEffect(pipeline.isRecording) {
+        onSampleAmplitude()
+        while (pipeline.isRecording) {
+            delay(GroupWalkieInlinePolicy.AMPLITUDE_SAMPLE_INTERVAL_MS)
+            onSampleAmplitude()
+        }
+    }
+    LaunchedEffect(expanded) {
+        if (!expanded) {
+            if (pipeline.isRecording) {
+                pipeline.cancel()
+                controller?.isRecording = false
+                onRecordingChanged(false)
+            }
+            onResetCollapsed()
+        }
     }
 }

@@ -362,6 +362,100 @@ public enum HorizonTimezonePanorama: Sendable {
         )
     }
 
+    /// Periodic 360° circular sky column sampler for wrapped multi-city panoramas: wraps `xFrac`
+    /// modulo `1.0` and cosine-blends across the `last -> first` wrap boundary so `t = 0.0` and
+    /// `t = 1.0` match identically with zero vertical seam.
+    public static func sampleCyclicSkyColumn(
+        xFrac: Float,
+        utcMinutes: Int,
+        stops: [HorizonTimezoneStop]
+    ) -> HorizonSkyColumnSample {
+        precondition(!stops.isEmpty, "Timezone stops must not be empty")
+        let rawSorted = stops.sorted { $0.xFrac < $1.xFrac }
+        let ring: [HorizonTimezoneStop]
+        if rawSorted.count >= 2,
+            let first = rawSorted.first,
+            let last = rawSorted.last,
+            first.xFrac <= 0.001,
+            last.xFrac >= 0.999,
+            last.utcOffsetMinutes == first.utcOffsetMinutes
+        {
+            ring = Array(rawSorted.dropLast())
+        } else if rawSorted.count >= 2,
+            let first = rawSorted.first,
+            let last = rawSorted.last,
+            first.xFrac <= 0.001,
+            last.xFrac >= 0.999
+        {
+            ring = rawSorted.enumerated().map { idx, s in
+                HorizonTimezoneStop(
+                    xFrac: Float(idx) / Float(rawSorted.count),
+                    utcOffsetMinutes: s.utcOffsetMinutes,
+                    cityLabel: s.cityLabel
+                )
+            }
+        } else {
+            ring =
+                rawSorted.map { s in
+                    let wx =
+                        s.xFrac.isFinite
+                        ? (s.xFrac.truncatingRemainder(dividingBy: 1.0) + 1.0)
+                            .truncatingRemainder(dividingBy: 1.0)
+                        : 0.0
+                    return HorizonTimezoneStop(
+                        xFrac: wx,
+                        utcOffsetMinutes: s.utcOffsetMinutes,
+                        cityLabel: s.cityLabel
+                    )
+                }.sorted { $0.xFrac < $1.xFrac }
+        }
+        let x =
+            xFrac.isFinite
+            ? (xFrac.truncatingRemainder(dividingBy: 1.0) + 1.0)
+                .truncatingRemainder(dividingBy: 1.0)
+            : 0.0
+        let (s0, s1, t): (HorizonTimezoneStop, HorizonTimezoneStop, Float)
+        if ring.count == 1 {
+            (s0, s1, t) = (ring[0], ring[0], 0.0)
+        } else if x < ring[0].xFrac {
+            let a = ring[ring.count - 1]
+            let b = ring[0]
+            let span = max(0.0001, b.xFrac + 1.0 - a.xFrac)
+            let raw = min(1.0, max(0.0, (x + 1.0 - a.xFrac) / span))
+            (s0, s1, t) = (a, b, (1.0 - cos(raw * .pi)) * 0.5)
+        } else if x >= ring[ring.count - 1].xFrac {
+            let a = ring[ring.count - 1]
+            let b = ring[0]
+            let span = max(0.0001, b.xFrac + 1.0 - a.xFrac)
+            let raw = min(1.0, max(0.0, (x - a.xFrac) / span))
+            (s0, s1, t) = (a, b, (1.0 - cos(raw * .pi)) * 0.5)
+        } else {
+            var idx = 0
+            for i in 0..<(ring.count - 1) where ring[i].xFrac <= x { idx = i }
+            let a = ring[idx]
+            let b = ring[idx + 1]
+            let span = max(0.0001, b.xFrac - a.xFrac)
+            let raw = min(1.0, max(0.0, (x - a.xFrac) / span))
+            (s0, s1, t) = (a, b, (1.0 - cos(raw * .pi)) * 0.5)
+        }
+        let m0 = localMinuteOfDay(utcMinutes: utcMinutes, utcOffsetMinutes: s0.utcOffsetMinutes)
+        let m1 = localMinuteOfDay(utcMinutes: utcMinutes, utcOffsetMinutes: s1.utcOffsetMinutes)
+        let c0 = paletteForLocalMinute(m0)
+        let c1 = paletteForLocalMinute(m1)
+        let g0 = localNightGlowFactor(localMinuteOfDay: m0)
+        let g1 = localNightGlowFactor(localMinuteOfDay: m1)
+        let e0 = sunElevation(localMinuteOfDay: m0)
+        let e1 = sunElevation(localMinuteOfDay: m1)
+        return HorizonSkyColumnSample(
+            zenithArgb: lerpArgb(c0.0, c1.0, t),
+            midArgb: lerpArgb(c0.1, c1.1, t),
+            horizonArgb: lerpArgb(c0.2, c1.2, t),
+            nightGlow: g0 + (g1 - g0) * t,
+            sunElevation: e0 + (e1 - e0) * t,
+            localMinuteOfDay: t < 0.5 ? m0 : m1
+        )
+    }
+
     private static func paletteForLocalMinute(_ minOfDay: Int) -> (UInt32, UInt32, UInt32) {
         let h = Float(localMinuteOfDay(utcMinutes: minOfDay, utcOffsetMinutes: 0)) / 60.0
         if h < 4.5 || h >= 21.0 { return (0xFF1A_1730, 0xFF2E_2646, 0xFF56_4462) }

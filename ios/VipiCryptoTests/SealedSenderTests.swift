@@ -319,4 +319,145 @@ final class SealedSenderTests: XCTestCase {
         try bobCore.journal.applyStatus(replyID, state: "delivered")
         XCTAssertEqual(try bobCore.journal.outgoing(replyID)?.state, "delivered")
     }
+
+    func testGuestPeerBypassesSealedSenderForMessagesReceiptsAndOpaquePayloads() throws {
+        let host = UUID(), guestPeer = UUID(), trustedPeer = UUID()
+        let now = Int64(Date().timeIntervalSince1970 * 1000)
+        let expiresMs = UInt64(now) + 86_400_000
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer {
+            try? FileManager.default.removeItem(at: root)
+            for id in [host, guestPeer, trustedPeer] {
+                KeychainStore.delete(account: "messages-" + id.uuidString.lowercased())
+            }
+        }
+        let trustRootPriv = PrivateKey.generate()
+        let trustRoots = [trustRootPriv.publicKey]
+
+        let hostVault = try MessageVault(account: host, directory: root)
+        let guestVault = try MessageVault(account: guestPeer, directory: root)
+        let trustedVault = try MessageVault(account: trustedPeer, directory: root)
+        let hostCore = try MessagingCore(vault: hostVault, trustRoots: trustRoots)
+        let guestCore = try MessagingCore(vault: guestVault, trustRoots: trustRoots)
+        let trustedCore = try MessagingCore(vault: trustedVault, trustRoots: trustRoots)
+
+        let guestProfile = ChatProfile(
+            id: guestPeer, username: "g_7eefb42f434aa962", display_name: "EU Guest", is_guest: true)
+        let trustedProfile = ChatProfile(
+            id: trustedPeer, username: "trusted_friend", display_name: "Trusted Friend", is_guest: false)
+        let encoder = JSONEncoder()
+        try hostVault.transaction {
+            try hostVault.put("contact", guestPeer.uuidString.lowercased(), try encoder.encode(guestProfile))
+            try hostVault.put("contact", trustedPeer.uuidString.lowercased(), try encoder.encode(trustedProfile))
+            try MessageRequests.markAcceptedInTransaction(hostVault, peer: guestPeer)
+            try MessageRequests.markAcceptedInTransaction(hostVault, peer: trustedPeer)
+        }
+
+        let hostPub = try hostCore.keys.publication(now: now)
+        let hostCert = try makeCertificate(
+            senderUUID: host, identityPub: try PublicKey(hostPub.identity_key),
+            trustRootPriv: trustRootPriv, expiresMs: expiresMs)
+        try hostCore.keys.saveSenderCertificate(hostCert, expiresMs: expiresMs)
+
+        let guestPub = try guestCore.keys.publication(now: now)
+        let guestReq = UUID()
+        _ = try hostCore.keys.establish(
+            peer: guestPeer, requestID: guestReq,
+            response: ClaimedKeys(
+                request_id: guestReq, user_id: guestPeer, device_id: guestCore.device.id, signal_device_id: 1,
+                registration_id: guestPub.registration_id, identity_key: guestPub.identity_key,
+                signed: guestPub.signed, one_time: guestPub.one_time[0]))
+
+        let trustedPub = try trustedCore.keys.publication(now: now)
+        let trustedReq = UUID()
+        _ = try hostCore.keys.establish(
+            peer: trustedPeer, requestID: trustedReq,
+            response: ClaimedKeys(
+                request_id: trustedReq, user_id: trustedPeer, device_id: trustedCore.device.id, signal_device_id: 1,
+                registration_id: trustedPub.registration_id, identity_key: trustedPub.identity_key,
+                signed: trustedPub.signed, one_time: trustedPub.one_time[0]))
+
+        // Outgoing DM to guest peer MUST NOT wrap in SealedSender (cipher_type == 3, not 4),
+        // MUST omit required_chat_features_version and urgency so guest home cell accepts it.
+        let guestMsgID = UUID()
+        let guestOutgoing = try hostCore.queue(
+            id: guestMsgID, peer: guestPeer, text: "Welcome from US host", createdAt: now, now: now,
+            senderName: "Host", urgency: "urgent")
+        XCTAssertEqual(guestOutgoing.envelope.type, 3)
+        XCTAssertNotEqual(guestOutgoing.envelope.type, 4)
+        XCTAssertFalse(guestOutgoing.requiresChatFeatures)
+        XCTAssertNil(guestOutgoing.urgency)
+        let guestWireJSON = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: guestOutgoing.sendData()) as? [String: Any])
+        XCTAssertEqual(guestWireJSON["cipher_type"] as? Int, 3)
+        XCTAssertNil(guestWireJSON["required_chat_features_version"])
+        XCTAssertNil(guestWireJSON["urgency"])
+        let guestDecrypted = try guestCore.receive(guestOutgoing, now: now)
+        XCTAssertEqual(guestDecrypted.text, "Welcome from US host")
+
+        // Outgoing reaction control to guest peer must also bypass SealedSender and strip cfv/urgency.
+        let guestReactionID = UUID()
+        let guestReaction = try hostCore.queue(
+            id: guestReactionID, peer: guestPeer, text: "Reaction", createdAt: now + 10, now: now + 10,
+            features: .init(
+                reaction: .init(message_id: guestMsgID, target_sender_id: guestPeer, sequence: 1, emoji: "👍")),
+            senderName: "Host", urgency: "urgent")
+        XCTAssertNotEqual(guestReaction.envelope.type, 4)
+        XCTAssertFalse(guestReaction.requiresChatFeatures)
+        XCTAssertNil(guestReaction.urgency)
+
+        // Retry lookup must also keep guest reaction/urgency flags stripped.
+        let guestLookup = try XCTUnwrap(hostCore.routedOutgoing(id: guestReactionID, urgency: "urgent"))
+        XCTAssertFalse(guestLookup.requiresChatFeatures)
+        XCTAssertNil(guestLookup.urgency)
+
+        // Pre-seed a stale sealed receipt cache entry for guestPeer and confirm it is scrubbed & bypassed.
+        let staleCacheKey = "delivery/" + guestPeer.uuidString.lowercased()
+        let staleReceiptID = UUID()
+        let staleEntry = MessagingCore.CachedSealedReceipt(
+            kind: "delivery", peer: guestPeer, recipientDevice: guestCore.device.id,
+            messageIDs: [staleReceiptID], envelopeID: UUID(), body: Data("{}".utf8),
+            certExpiresMs: Int64(expiresMs))
+        try hostVault.transaction {
+            try hostVault.put(
+                MessagingCore.sealedReceiptCacheKind, staleCacheKey, try encoder.encode(staleEntry))
+        }
+        XCTAssertFalse(try hostCore.canSendSealedReceipt(to: guestPeer, now: now))
+        XCTAssertNil(
+            try hostCore.queueSealedReceipt(ids: [staleReceiptID], kind: "delivery", peer: guestPeer, now: now))
+        XCTAssertNil(
+            try hostCore.cachedOrQueueSealedReceipt(
+                ids: [staleReceiptID], kind: "delivery", peer: guestPeer, now: now))
+        XCTAssertNil(
+            try hostVault.readTransaction { try hostVault.get(MessagingCore.sealedReceiptCacheKind, staleCacheKey) })
+        XCTAssertNil(try hostCore.encryptOpaqueSealed(Data("invite".utf8), for: guestPeer, now: now))
+
+        // Incoming message from guest peer must NOT enqueue a sealed delivery receipt.
+        let guestToHostMsgID = UUID()
+        let guestToHost = try guestCore.queue(
+            id: guestToHostMsgID, peer: host, text: "Hi host", createdAt: now + 100, now: now + 100)
+        let date = ISO8601DateFormatter()
+        date.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let guestWire = RoutedMessage.Received(
+            id: guestToHostMsgID, sender_id: guestPeer, sender_device_id: guestCore.device.id,
+            recipient_device_id: hostCore.device.id,
+            created_at: date.string(from: Date(timeIntervalSince1970: Double(now + 100) / 1000)),
+            cipher_type: guestToHost.envelope.type, ciphertext: guestToHost.envelope.ciphertext,
+            group_id: nil, group_epoch: nil, group_message_id: nil, group_kind: nil)
+        let incomingOutcome = try hostCore.receiveIncoming(guestWire, account: host, now: now + 100)
+        XCTAssertEqual(incomingOutcome.chat?.text, "Hi host")
+        XCTAssertNil(try hostCore.journal.pendingSealedDeliveryReceipts()[guestPeer])
+
+        // Non-guest trusted peer MUST continue using SealedSender (cipher_type == 4).
+        let trustedMsgID = UUID()
+        let trustedOutgoing = try hostCore.queue(
+            id: trustedMsgID, peer: trustedPeer, text: "Hello trusted friend", createdAt: now, now: now,
+            senderName: "Host")
+        XCTAssertEqual(trustedOutgoing.envelope.type, 4)
+        XCTAssertTrue(try hostCore.canSendSealedReceipt(to: trustedPeer, now: now))
+        let trustedReceipt = try XCTUnwrap(
+            hostCore.queueSealedReceipt(ids: [trustedMsgID], kind: "delivery", peer: trustedPeer, now: now + 1))
+        XCTAssertEqual(trustedReceipt.envelope.type, 4)
+        XCTAssertNotNil(try hostCore.encryptOpaqueSealed(Data("invite".utf8), for: trustedPeer, now: now + 2))
+    }
 }

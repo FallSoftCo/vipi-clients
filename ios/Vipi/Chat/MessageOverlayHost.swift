@@ -422,7 +422,7 @@ struct WhatsAppMessageOverlayHost: View {
         } message: {
             Text(error ?? "")
         }
-        .sheet(item: Bindable(registry).grammarSheet) { target in
+        .fullScreenCover(item: Bindable(registry).grammarSheet) { target in
             GrammarSheetView(
                 text: target.text,
                 language: target.language,

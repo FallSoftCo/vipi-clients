@@ -18,6 +18,20 @@ internal fun grammarContrastRatio(fg: Color, bg: Color): Float {
 }
 
 /**
+ * Resolves a calm editorial secondary ink guaranteed to achieve WCAG AA `>= 4.5:1` contrast against
+ * an arbitrary bubble or surface [backdrop] across all 6 themes in Light/Dark modes.
+ */
+internal fun resolveInlineSecondaryInk(backdrop: Color, palette: VipiPalette): Color {
+    if (grammarContrastRatio(palette.secondary, backdrop) >= GRAMMAR_WCAG_AA_TEXT_RATIO) {
+        return palette.secondary
+    }
+    if (grammarContrastRatio(palette.ink, backdrop) >= GRAMMAR_WCAG_AA_TEXT_RATIO) {
+        return palette.ink
+    }
+    return if (backdrop.luminance() < 0.4f) Color(0xFFF3F4F6) else Color(0xFF1F242D)
+}
+
+/**
  * Semantic Part-of-Speech color families shared across `1×` inline and `2×` full-screen Grammar
  * Lens views. Refined hex values and active surface alphas guarantee WCAG AA contrast (`>= 4.5:1`
  * text / `>= 3:1` graphical accent) in both Light and Dark modes.
@@ -56,6 +70,16 @@ internal enum class GrammarPosRole(val label: String, val lightHex: Long, val da
         val fg = accent(isDark)
         val effectiveBg = tintSurface(isDark, active).compositeOver(backdrop)
         return if (grammarContrastRatio(fg, effectiveBg) >= GRAMMAR_WCAG_AA_TEXT_RATIO) fg
+        else fallbackInk
+    }
+
+    /**
+     * Returns [accent] when it meets WCAG AA `>= 4.5:1` directly against an open [backdrop] (zero
+     * card tint box); otherwise falls back to [fallbackInk] for editorial readability.
+     */
+    fun editorialInkColor(isDark: Boolean, backdrop: Color, fallbackInk: Color): Color {
+        val fg = accent(isDark)
+        return if (grammarContrastRatio(fg, backdrop) >= GRAMMAR_WCAG_AA_TEXT_RATIO) fg
         else fallbackInk
     }
 
@@ -141,7 +165,7 @@ internal fun posRoleFor(pos: String?, subpos: String = ""): GrammarPosRole {
     }
 }
 
-private fun fallbackPosRole(raw: String, sub: String): GrammarPosRole =
+internal fun fallbackPosRole(raw: String, sub: String): GrammarPosRole =
     when {
         sub.startsWith("prt") || sub.startsWith("prep") -> GrammarPosRole.PARTICLE
         raw.contains("verb") -> GrammarPosRole.VERB
@@ -150,6 +174,49 @@ private fun fallbackPosRole(raw: String, sub: String): GrammarPosRole =
         raw.contains("phrase") || raw.contains("idiom") -> GrammarPosRole.PHRASE
         else -> GrammarPosRole.NEUTRAL
     }
+
+/** Human-readable fine-grained POS label (e.g. `Pronoun` vs `Noun`, `Adverb` vs `Adj / Adv`). */
+internal fun displayPosLabel(
+    pos: String?,
+    subpos: String = "",
+    role: GrammarPosRole = posRoleFor(pos, subpos),
+): String {
+    val raw = pos?.trim()?.lowercase(Locale.ROOT).orEmpty()
+    val token = raw.substringBefore(' ').substringBefore('-').substringBefore('_')
+    return when (token) {
+        "pron",
+        "pronoun" -> "Pronoun"
+        "propn",
+        "proper" -> "Proper Noun"
+        "prep",
+        "preposition",
+        "adp" -> "Preposition"
+        "adv",
+        "adverb",
+        "rb" -> "Adverb"
+        "adj",
+        "adjective",
+        "jj" -> "Adjective"
+        "det",
+        "determiner",
+        "art",
+        "article" -> "Article"
+        "conj",
+        "cconj",
+        "sconj",
+        "conjunction" -> "Conjunction"
+        "aux",
+        "auxiliary" -> "Auxiliary"
+        "intj" -> "Interjection"
+        "contraction" -> "Contraction"
+        "num",
+        "numeral" -> "Number"
+        "part",
+        "prt",
+        "particle" -> "Particle"
+        else -> role.label
+    }
+}
 
 /** Returns distinct semantic POS roles present in [data] in stable editorial order. */
 internal fun presentPosRoles(data: UniversalMessage): List<GrammarPosRole> {

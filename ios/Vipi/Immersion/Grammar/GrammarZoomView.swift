@@ -3,7 +3,7 @@ import SwiftUI
 import VipiCore
 import os
 
-/// Presentation target for the `2×` full-screen offline grammar sheet.
+/// Presentation target for the full-screen offline grammar breakdown sheet.
 struct GrammarSheetTarget: Identifiable, Equatable {
     let id: UUID
     let text: String
@@ -452,8 +452,8 @@ enum GrammarLanguageDetector {
     }
 }
 
-/// `1×` inline interlinear anatomy lens rendered inside a chat bubble (zero Z-layers, zero nested scroll).
-/// Shows POS color-coded word pills with `shortGloss` underneath and a tappable Word Spotlight Strip.
+/// Inline interlinear grammar view rendered directly on an open surface inside a chat bubble
+/// or note (zero nested boxes, zero language dropdown, zero detours to a separate packs screen).
 struct GrammarZoomInlineView: View {
     static let maxInlineWords = 14
 
@@ -462,85 +462,139 @@ struct GrammarZoomInlineView: View {
     let messageID: String
     var speech: SpeechPlayback? = nil
     var allowCellularDownloads: Bool = CellularDownloadPreference.isAllowed()
+    var packStore: GrammarPackStore = .shared
+    var inBubble: Bool = false
     let onExpandFull: () -> Void
     let onCollapse: () -> Void
 
     @State private var analysis: UniversalMessage?
+    @State private var sentenceExplanation: GrammarSentenceExplanation?
     @State private var analysisError: String?
     @State private var selectedTokenIndex: Int?
-    @State private var packStore = GrammarPackStore.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.vipiOutgoingMessage) private var isOutgoing
+    @Environment(\.vipiThemeId) private var themeId
 
     private var resolvedLanguage: GrammarLanguage? { GrammarLanguage.resolve(language) }
     private var canonicalLang: String { resolvedLanguage?.rawValue ?? language }
+    private var languageDisplayName: String { GrammarLabView.localizedName(for: canonicalLang) }
     private var isRTL: Bool { resolvedLanguage?.isRTL ?? false }
     private var downloadState: GrammarPackStore.DownloadState { packStore.state(for: canonicalLang) }
+    private var surfaceStyle: GrammarSurfaceStyle { inBubble ? .bubble(outgoing: isOutgoing) : .canvas }
+    private var primaryInk: Color { GrammarAnatomyPalette.primaryInk(on: surfaceStyle, theme: themeId) }
+    private var secondaryInk: Color { GrammarAnatomyPalette.secondaryInk(on: surfaceStyle, theme: themeId) }
+    private var actionInk: Color { GrammarAnatomyPalette.actionInk(on: surfaceStyle, theme: themeId) }
+    private var dividerColor: Color { GrammarAnatomyPalette.dividerColor(on: surfaceStyle, theme: themeId) }
+    private var onActionInk: Color {
+        VipiPalette.color(surfaceStyle.isOutgoingBubble ? .outgoing : .onAction, theme: themeId)
+    }
+
+    private var isInstalled: Bool {
+        _ = packStore.states[canonicalLang]
+        return packStore.installedLanguages.contains(canonicalLang) || packStore.isInstalled(canonicalLang)
+    }
 
     var body: some View {
-        VStack(alignment: isRTL ? .trailing : .leading, spacing: 10) {
-            headerBar
+        VStack(alignment: isRTL ? .trailing : .leading, spacing: inBubble ? 8 : 10) {
+            if !inBubble {
+                headerBar
+            }
             if resolvedLanguage == nil {
                 Text("Couldn’t analyze this message offline.")
                     .font(.caption)
-                    .foregroundStyle(VipiPalette.color(.secondary))
-            } else if !packStore.isInstalled(canonicalLang) {
+                    .foregroundStyle(secondaryInk)
+            } else if !isInstalled {
                 packDownloadPrompt
             } else if let analysis {
                 inlineTokensBody(analysis)
             } else if let analysisError {
                 Text(analysisError)
                     .font(.caption)
-                    .foregroundStyle(VipiPalette.color(.secondary))
+                    .foregroundStyle(secondaryInk)
             } else {
                 ProgressView()
                     .controlSize(.small)
+                    .tint(secondaryInk)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.vertical, 6)
             }
         }
-        .padding(12)
-        .background(VipiPalette.color(.surface), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(VipiPalette.color(.outline).opacity(0.45), lineWidth: 1)
-        )
+        .padding(.horizontal, 6)
+        .padding(.vertical, 4)
+        .frame(maxWidth: inBubble ? .infinity : nil, alignment: isRTL ? .trailing : .leading)
+        .environment(\.grammarSurfaceStyle, surfaceStyle)
         .environment(\.layoutDirection, isRTL ? .rightToLeft : .leftToRight)
-        .task(id: "\(canonicalLang)|\(text)|\(packStore.isInstalled(canonicalLang))") {
+        .task(id: "\(canonicalLang)|\(text)|\(isInstalled)") {
             await loadAnalysisIfReady()
         }
+        .modifier(
+            InBubbleGrammarAccessibilityActions(
+                enabled: inBubble,
+                canExpand: resolvedLanguage != nil,
+                onExpandFull: onExpandFull,
+                onCollapse: onCollapse
+            )
+        )
         .accessibilityIdentifier("grammar-inline-1x")
     }
 
     private var headerBar: some View {
-        HStack(spacing: 6) {
-            Label("Grammar", systemImage: "text.magnifyingglass")
-                .font(.caption.weight(.bold))
-                .foregroundStyle(VipiPalette.color(.action))
+        HStack(alignment: .center, spacing: 2) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text("Grammar")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(primaryInk)
+                    .lineLimit(1)
+                if resolvedLanguage != nil {
+                    Text(languageDisplayName)
+                        .font(.caption)
+                        .foregroundStyle(secondaryInk)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                }
+            }
             Spacer(minLength: 4)
+            if let speech, resolvedLanguage != nil {
+                Button {
+                    speech.cycleTap(message: messageID, spans: [(text, canonicalLang)])
+                } label: {
+                    Image(systemName: "speaker.wave.2")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(secondaryInk)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(VipiPressStyle(scale: 0.94))
+                .accessibilityLabel("Play message")
+                .accessibilityIdentifier("grammar-inline-listen")
+            }
             if resolvedLanguage != nil {
                 Button(action: onExpandFull) {
                     Image(systemName: "arrow.up.left.and.arrow.down.right")
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(VipiPalette.color(.ink))
+                        .foregroundStyle(secondaryInk)
                         .frame(minWidth: 44, minHeight: 44)
-                        .background(VipiPalette.color(.canvas), in: Circle())
-                        .overlay(Circle().strokeBorder(VipiPalette.color(.separator), lineWidth: 0.75))
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(VipiPressStyle(scale: 0.94))
                 .accessibilityLabel("Open full grammar breakdown")
+                .accessibilityIdentifier("grammar-inline-expand")
             }
             Button(action: onCollapse) {
                 Image(systemName: "xmark")
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(VipiPalette.color(.secondary))
+                    .foregroundStyle(secondaryInk)
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Close grammar breakdown")
+            .accessibilityIdentifier("grammar-inline-close")
         }
-        .frame(minHeight: 44)
+        .frame(minHeight: 32)
+        .overlay(alignment: .bottom) {
+            Divider().overlay(dividerColor)
+        }
     }
 
     @ViewBuilder private var packDownloadPrompt: some View {
@@ -548,49 +602,64 @@ struct GrammarZoomInlineView: View {
         VStack(alignment: .leading, spacing: 8) {
             switch downloadState {
             case .downloading(let progress):
-                ProgressView(value: progress)
-                    .tint(VipiPalette.color(.action))
-                Text("Downloading offline grammar pack…")
-                    .font(.caption)
-                    .foregroundStyle(VipiPalette.color(.secondary))
+                let clamped = max(0, min(1, progress))
+                ProgressView(value: clamped)
+                    .tint(actionInk)
+                    .accessibilityIdentifier("grammar-download-progress")
+                Text(
+                    String(
+                        format: String(localized: "Downloading %@ grammar… %lld%%"),
+                        languageDisplayName,
+                        Int64((clamped * 100).rounded())
+                    )
+                )
+                .font(.caption)
+                .foregroundStyle(secondaryInk)
             case .verifying:
                 ProgressView()
                     .controlSize(.small)
-                Text("Verifying grammar pack…")
+                    .tint(secondaryInk)
+                Text("Preparing offline notes…")
                     .font(.caption)
-                    .foregroundStyle(VipiPalette.color(.secondary))
+                    .foregroundStyle(secondaryInk)
             case .failed(let message):
                 Text(message)
                     .font(.caption)
-                    .foregroundStyle(VipiPalette.color(.failed))
-                downloadButton(sizeText: sizeText)
+                    .foregroundStyle(
+                        VipiPalette.color(surfaceStyle.isOutgoingBubble ? .outgoingFailed : .failed, theme: themeId)
+                    )
+                    .accessibilityIdentifier("grammar-download-error")
+                downloadButton(label: String(localized: "Try again"), sizeText: "")
             case .idle, .installed:
-                Text("Download this offline language pack to explore grammar.")
-                    .font(.caption)
-                    .foregroundStyle(VipiPalette.color(.secondary))
-                downloadButton(sizeText: sizeText)
+                Text(
+                    String(
+                        format: String(localized: "Download %@ once to explore word breakdowns offline."),
+                        languageDisplayName
+                    )
+                )
+                .font(.caption)
+                .foregroundStyle(secondaryInk)
+                downloadButton(
+                    label: String(format: String(localized: "Download %@"), languageDisplayName),
+                    sizeText: sizeText
+                )
             }
         }
+        .padding(.vertical, 4)
     }
 
-    private func downloadButton(sizeText: String) -> some View {
+    private func downloadButton(label: String, sizeText: String) -> some View {
         Button {
             let lang = canonicalLang
             let allowCellular = allowCellularDownloads
             Task { _ = try? await packStore.ensurePackInstalled(lang, allowCellular: allowCellular) }
         } label: {
-            HStack(spacing: 6) {
-                Image(systemName: "arrow.down.circle.fill")
-                Text(
-                    sizeText.isEmpty
-                        ? String(localized: "Download pack")
-                        : String(format: String(localized: "Download pack (%@)"), sizeText))
-            }
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(VipiPalette.color(.onAction))
-            .padding(.horizontal, 14)
-            .frame(minHeight: 44)
-            .background(VipiPalette.color(.action), in: Capsule())
+            Label(sizeText.isEmpty ? label : "\(label) (\(sizeText))", systemImage: "arrow.down.circle.fill")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(onActionInk)
+                .padding(.horizontal, 14)
+                .frame(minHeight: 44)
+                .background(actionInk, in: Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("grammar-download-button")
@@ -601,11 +670,7 @@ struct GrammarZoomInlineView: View {
         let shown = Array(wordEntries.prefix(Self.maxInlineWords))
         let families = GrammarAnatomyPalette.presentFamilies(in: message)
 
-        if !families.isEmpty {
-            GrammarPOSLegendBar(families: families, isRTL: isRTL)
-        }
-
-        GrammarFlowLayout(spacing: 6, lineSpacing: 8, isRTL: isRTL) {
+        GrammarFlowLayout(spacing: 10, lineSpacing: 12, isRTL: isRTL) {
             ForEach(shown, id: \.offset) { idx, token in
                 let family = GrammarAnatomyPalette.family(for: token.primary?.pos ?? "")
                 GrammarAnatomyWordPill(
@@ -613,6 +678,7 @@ struct GrammarZoomInlineView: View {
                     gloss: token.primary?.shortGloss,
                     family: family,
                     isSelected: selectedTokenIndex == idx,
+                    serifWord: !isRTL,
                     compact: true
                 ) {
                     withVipiAnimation(VipiMotion.snappy, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade) {
@@ -626,6 +692,28 @@ struct GrammarZoomInlineView: View {
         }
         .frame(maxWidth: .infinity, alignment: isRTL ? .trailing : .leading)
 
+        if let summary = sentenceExplanation?.summary, !summary.isEmpty {
+            VStack(alignment: .leading, spacing: 6) {
+                Rectangle()
+                    .fill(dividerColor)
+                    .frame(height: 0.5)
+                Text(summary)
+                    .font(.footnote)
+                    .lineSpacing(2.5)
+                    .foregroundStyle(secondaryInk)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .environment(\.layoutDirection, .leftToRight)
+            }
+            .padding(.top, 2)
+            .accessibilityIdentifier("grammar-inline-sentence-explanation")
+        }
+
+        if !inBubble && !families.isEmpty {
+            GrammarPOSLegendBar(families: families, isRTL: isRTL)
+                .padding(.top, 2)
+        }
+
         if let idx = selectedTokenIndex, message.tokens.indices.contains(idx) {
             let token = message.tokens[idx]
             GrammarWordSpotlightStrip(token: token, isRTL: isRTL, canSpeak: speech != nil) {
@@ -634,44 +722,66 @@ struct GrammarZoomInlineView: View {
             .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
         }
 
-        Button(action: onExpandFull) {
-            HStack(spacing: 5) {
-                Image(systemName: "arrow.up.left.and.arrow.down.right")
-                    .font(.caption2.weight(.bold))
-                Text(
-                    wordEntries.count > Self.maxInlineWords
-                        ? String(format: String(localized: "Full breakdown (%lld words)"), wordEntries.count)
-                        : String(localized: "Explore grammar & concepts")
-                )
-                .font(.caption.weight(.semibold))
+        if !inBubble {
+            Button(action: onExpandFull) {
+                HStack(spacing: 5) {
+                    Text(
+                        wordEntries.count > Self.maxInlineWords
+                            ? String(format: String(localized: "Full breakdown (%lld words)"), wordEntries.count)
+                            : String(localized: "Full breakdown")
+                    )
+                    .font(.caption.weight(.semibold))
+                    Image(systemName: "arrow.up.right")
+                        .font(.caption2.weight(.bold))
+                }
+                .foregroundStyle(actionInk)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
             }
-            .foregroundStyle(VipiPalette.color(.action))
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
+            .buttonStyle(.plain)
         }
-        .buttonStyle(.plain)
+    }
+
+    private struct InBubbleGrammarAccessibilityActions: ViewModifier {
+        let enabled: Bool
+        let canExpand: Bool
+        let onExpandFull: () -> Void
+        let onCollapse: () -> Void
+
+        func body(content: Content) -> some View {
+            if enabled {
+                if canExpand {
+                    content
+                        .accessibilityAction(named: Text("Expand full grammar"), onExpandFull)
+                        .accessibilityAction(named: Text("Collapse grammar"), onCollapse)
+                } else {
+                    content
+                        .accessibilityAction(named: Text("Collapse grammar"), onCollapse)
+                }
+            } else {
+                content
+            }
+        }
     }
 
     private func loadAnalysisIfReady() async {
         guard resolvedLanguage != nil, let dbURL = packStore.databaseURL(for: canonicalLang) else {
             analysis = nil
+            sentenceExplanation = nil
             analysisError = nil
             selectedTokenIndex = nil
             return
         }
         analysisError = nil
         do {
-            let result = try await GrammarEngine.shared.explain(
-                text: text,
-                language: canonicalLang,
-                databaseURL: dbURL
-            )
+            let result = try await GrammarEngine.shared.explain(text: text, language: canonicalLang, databaseURL: dbURL)
+            let concepts = await GrammarEngine.shared.concepts(language: canonicalLang)
             guard !Task.isCancelled else { return }
             analysis = result
+            sentenceExplanation = GrammarSentenceExplainer.explain(result, concepts: concepts)
             selectedTokenIndex = nil
         } catch {
-            guard !Task.isCancelled else { return }
-            analysisError = String(localized: "Couldn’t analyze this message offline.")
+            if !Task.isCancelled { analysisError = String(localized: "Couldn’t analyze this message offline.") }
         }
     }
 }

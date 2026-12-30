@@ -16,8 +16,8 @@ settings:
     SWIFT_STRICT_CONCURRENCY: complete
     ENABLE_STRICT_OBJC_MSGSEND: YES
     DEVELOPMENT_TEAM: 3TNL2455JT
-    MARKETING_VERSION: '1.1.3'
-    CURRENT_PROJECT_VERSION: '42'
+    MARKETING_VERSION: '1.2.0'
+    CURRENT_PROJECT_VERSION: '43'
     CODE_SIGN_STYLE: Automatic
     ENABLE_USER_SCRIPT_SANDBOXING: YES
 packages:
@@ -42,7 +42,9 @@ targets:
     sources:
       - path: InvitationShared
       - path: Vipi
-        excludes: [ThirdPartyNotices]
+        excludes: [ThirdPartyNotices, Resources/Fonts]
+      - path: Vipi/Resources/Fonts/VipiWordmark.ttf
+        buildPhase: resources
       - path: Vipi/ThirdPartyNotices
         type: folder
         buildPhase: resources
@@ -178,6 +180,7 @@ targets:
         UIBackgroundModes: [audio, remote-notification, fetch, voip]
         BGTaskSchedulerPermittedIdentifiers: [co.fallsoft.vipi.session-refresh]
         NSUserActivityTypes: [INSendMessageIntent]
+        UIAppFonts: [VipiWordmark.ttf]
     settings:
       base:
         COREML_CODEGEN_LANGUAGE: None
@@ -196,7 +199,7 @@ targets:
         SUPPORTS_MACCATALYST: NO
         'LIBRARY_SEARCH_PATHS[sdk=iphonesimulator*]': $(inherited) $(SRCROOT)/../vendor/libsignal/target/aarch64-apple-ios-sim/release
         'LIBRARY_SEARCH_PATHS[sdk=iphoneos*]': $(inherited) $(SRCROOT)/../vendor/libsignal/target/aarch64-apple-ios/release
-        OTHER_LDFLAGS: $(inherited) -lsqlite3 -lc++ -liconv -ObjC -weak_framework CoreML
+        OTHER_LDFLAGS: $(inherited) -lsqlite3 -lc++ -liconv -ObjC -weak_framework CoreML -weak_framework FoundationModels
       configs:
         Debug:
           WORKOS_CLIENT_ID: client_01M5S2CDSQ8F7FEX26G3CY9VS1
@@ -211,6 +214,8 @@ targets:
     platform: iOS
     sources:
       - path: InvitationShared
+      - path: Vipi/UI/VipiThemeCatalog.swift
+      - path: Vipi/UI/VipiThemePalettes.swift
       - path: Vipi/UI/VipiPalette.swift
       - path: VipiClip
         excludes: [Info.plist, VipiClip.entitlements, PrivacyInfo.xcprivacy]
@@ -331,6 +336,9 @@ targets:
       - path: VipiShareExtension
         excludes: [Info.plist, VipiShareExtension.entitlements, PrivacyInfo.xcprivacy]
       - path: Vipi/App/ShareExtensionStager.swift
+      - path: Vipi/UI/VipiWordmarkTypography.swift
+      - path: Vipi/Resources/Fonts/VipiWordmark.ttf
+        buildPhase: resources
       - path: VipiShareExtension/PrivacyInfo.xcprivacy
         buildPhase: resources
     dependencies:
@@ -341,6 +349,7 @@ targets:
         CFBundleDisplayName: Vipi
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UIAppFonts: [VipiWordmark.ttf]
         NSExtension:
           NSExtensionPointIdentifier: com.apple.share-services
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
@@ -367,6 +376,7 @@ targets:
     sources:
       - path: VipiCryptoTests
         excludes: [Resources]
+      - path: VipiShareExtension/ShareExtensionTheme.swift
       - path: VipiCryptoTests/Resources/groups-membership-cases.json
         buildPhase: resources
       - path: ../qa/backup/ascii.vipihistory
@@ -422,6 +432,8 @@ targets:
       - path: ../qa/protocol/keyboard-autocorrect-vectors-v1.json
         buildPhase: resources
       - path: ../qa/protocol/keyboard-wave1-layouts-v1.json
+        buildPhase: resources
+      - path: ../qa/protocol/my-phone-ai-vectors-v1.json
         buildPhase: resources
     dependencies:
       - target: Vipi

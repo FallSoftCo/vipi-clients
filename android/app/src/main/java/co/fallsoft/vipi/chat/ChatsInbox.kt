@@ -40,6 +40,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -78,18 +79,19 @@ import co.fallsoft.vipi.auth.ReauthenticationCard
 import co.fallsoft.vipi.groups.GroupMessage
 import co.fallsoft.vipi.groups.GroupSnapshot
 import co.fallsoft.vipi.immersion.ImmersionTrendAdvisorCard
+import co.fallsoft.vipi.notifications.NotificationPromptSurface
 import co.fallsoft.vipi.notifications.OemBatteryGuidanceBanner
 import co.fallsoft.vipi.notifications.OemBatteryOptimization
 import co.fallsoft.vipi.notifications.OemBatteryRecoveryTracker
-import co.fallsoft.vipi.notifications.PopulatedInboxNotificationBanner
 import co.fallsoft.vipi.quota.TrendPromptResponse
-import co.fallsoft.vipi.ui.ConversationWaterScene
+import co.fallsoft.vipi.ui.ConversationWallpaperBackdrop
 import co.fallsoft.vipi.ui.VipiHaptics
 import co.fallsoft.vipi.ui.VipiMotion
 import co.fallsoft.vipi.ui.WaterClock
 import co.fallsoft.vipi.ui.prefersIncreasedContrast
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import co.fallsoft.vipi.ui.vipiAnimateItem
+import co.fallsoft.vipi.ui.vipiPalette
 import co.fallsoft.vipi.ui.vipiPressScale
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
@@ -171,22 +173,6 @@ private fun ImmersionTrendAdvisorSlot(
             },
         )
     }
-}
-
-@Composable
-private fun GuestInboxMeterSlot(
-    model: VipiModel,
-    chat: ChatSession?,
-    needsRecovery: Boolean,
-    needsSignIn: Boolean,
-) {
-    val isGuest = model.authentication.isGuest || chat?.isGuest == true
-    if (!isGuest || needsRecovery || needsSignIn || chat?.guestExpired == true) return
-    GuestMessageMeterStrip(
-        count = chat?.guestOutboundCount ?: 0,
-        cap = chat?.guestOutboundCap ?: co.fallsoft.vipi.auth.GuestProtocol.OUTBOUND_MESSAGE_CAP,
-        onSaveAccount = { model.showGuestClaimSheet = true },
-    )
 }
 
 @Composable
@@ -417,31 +403,23 @@ private fun androidx.compose.foundation.lazy.LazyListScope.inboxFallbackItems(
     needsRecovery: Boolean,
     needsSignIn: Boolean,
     requestThreads: List<ChatThread>,
-    canInvite: Boolean,
     emptyState: EmptyInboxUiState,
     emptyActions: EmptyInboxActions,
-    inviteCardEndPadding: androidx.compose.ui.unit.Dp,
     onOpenAccount: () -> Unit,
+    emptyMinHeight: androidx.compose.ui.unit.Dp,
+    motionEnabled: Boolean,
 ) {
-    val motionEnabled = emptyState.motionEnabled
     if (model.authentication.userID == null) {
         item("account") {
-            InboxSignedOutPrompt(model, motionEnabled, minHeight = emptyState.minHeight) {
+            InboxSignedOutPrompt(model, motionEnabled, minHeight = emptyMinHeight) {
                 onOpenAccount()
             }
         }
     } else if (!needsRecovery && !needsSignIn && requestThreads.isEmpty()) {
         item("empty") { InboxEmptyPrompt(model, emptyState, emptyActions) }
-    } else if (!needsRecovery && !needsSignIn && canInvite) {
-        item("inbox-invite-requests-only") {
-            InboxInviteCard(
-                emptyState.inviteBusy,
-                emptyState.inviteError,
-                motionEnabled,
-                vipiAnimateItem(motionEnabled),
-                inviteCardEndPadding,
-                emptyActions.onInvite,
-            )
+    } else if (!needsRecovery && !needsSignIn) {
+        item("inbox-requests-helper-rows") {
+            InboxEmptyPrompt(model, emptyState, emptyActions)
         }
     }
 }
@@ -575,6 +553,8 @@ internal data class ChatsInboxSpatialHooks(
     val nestedScrollConnection: NestedScrollConnection? = null,
     val topHorizonSlot: (@Composable () -> Unit)? = null,
     val bottomOmnibarSlot: (@Composable () -> Unit)? = null,
+    val hasCustomizedProfile: Boolean = false,
+    val onOpenProfileSetup: (() -> Unit)? = null,
 )
 
 private data class InboxSearchState(
@@ -779,6 +759,22 @@ internal fun ChatsInbox(
     val inviteTitle = stringResource(R.string.nav_invite)
     var inviteBusy by remember { mutableStateOf(false) }
     var inviteError by remember { mutableStateOf(false) }
+    var developerRowDismissed by
+        remember(model.authentication.userID) {
+            mutableStateOf(model.prefs.getBoolean(PREF_DEVELOPER_ROW_DISMISSED, false))
+        }
+    var profileRowDismissed by
+        remember(model.authentication.userID) {
+            mutableStateOf(model.prefs.getBoolean(PREF_PROFILE_ROW_DISMISSED, false))
+        }
+    val dismissDeveloperRow: () -> Unit = {
+        developerRowDismissed = true
+        model.prefs.edit().putBoolean(PREF_DEVELOPER_ROW_DISMISSED, true).apply()
+    }
+    val dismissProfileRow: () -> Unit = {
+        profileRowDismissed = true
+        model.prefs.edit().putBoolean(PREF_PROFILE_ROW_DISMISSED, true).apply()
+    }
     val batteryTracker = remember(context) { OemBatteryRecoveryTracker(context) }
     val originActive = canCompose && !model.replayingGuide && !accountSheet && !requestsSheet
     val devChat =
@@ -804,16 +800,10 @@ internal fun ChatsInbox(
     val searchState =
         rememberInboxSearchState(model.authentication.userID, spatialHooks.active, searchQuery)
     val (searchOpen, setSearchOpen, searchActive) = searchState
-    val hideFabForEmptyOnboarding =
-        !loading && !searchActive && !mgmt.selectMode && canCompose && rows.isEmpty()
     val inviteCardEndPadding =
         inboxInviteCardEndPaddingDp(
                 screenHeightDp = LocalConfiguration.current.screenHeightDp,
-                fabVisible =
-                    !searchActive &&
-                        !mgmt.selectMode &&
-                        !hideFabForEmptyOnboarding &&
-                        (canCompose || rows.isNotEmpty()),
+                fabVisible = !searchActive && !mgmt.selectMode && (canCompose || rows.isNotEmpty()),
             )
             .dp
     InboxInitialTopAnchorEffect(
@@ -825,232 +815,409 @@ internal fun ChatsInbox(
     )
     val (fullBleedHorizon, showFallbackHeader, scaffoldInsets) =
         rememberInboxScaffoldChrome(spatialHooks.active, searchActive, mgmt.selectMode)
+    val videoCircleOverlayHost = remember { ActiveVideoCircleOverlayState() }
+    val palette = vipiPalette()
     // The action belongs to the conversation pane on expanded/folded widths.
     // The outer canvas still covers the complete edge-to-edge window.
-    Box(
-        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
-        contentAlignment = Alignment.TopCenter,
-    ) {
-        ConversationWaterScene(
-            deep = model.immersionMode == co.fallsoft.vipi.immersion.ImmersionMode.FULL_MESSAGES,
-            model.animateConversationBackground,
-            Modifier.matchParentSize(),
-            waterClock,
-            plainBackground = prefersIncreasedContrast(),
-            listSurface = true,
-        )
-        Scaffold(
-            modifier =
-                if (fullBleedHorizon) Modifier.fillMaxSize()
-                else Modifier.widthIn(max = 680.dp).fillMaxSize(),
-            containerColor = Color.Transparent,
-            contentWindowInsets = scaffoldInsets,
-            snackbarHost = {
-                SnackbarHost(
-                    snackbarHost,
-                    modifier = Modifier.horizontalSafeDrawingIf(fullBleedHorizon),
-                )
-            },
-            bottomBar = {
-                InboxScaffoldBottomBarHost(
-                    mgmt,
-                    chat,
-                    groups,
-                    isGuest,
-                    activeSelected,
-                    directPrefs,
-                    groupPrefs,
-                    snackbarHost,
-                    spatialHooks,
-                )
-            },
-            floatingActionButtonPosition = FabPosition.End,
-            floatingActionButton = {
-                if (!searchActive && !mgmt.selectMode && !hideFabForEmptyOnboarding) {
-                    InboxComposeFab(
-                        canCompose,
-                        rows.isNotEmpty(),
-                        ready,
-                        newChatLabel,
-                        motionEnabled,
-                        newChat,
-                        Modifier.horizontalSafeDrawingIf(fullBleedHorizon),
+    CompositionLocalProvider(LocalVideoCircleOverlayHost provides videoCircleOverlayHost) {
+        Box(
+            Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            ConversationWallpaperBackdrop(
+                deep =
+                    model.immersionMode == co.fallsoft.vipi.immersion.ImmersionMode.FULL_MESSAGES,
+                model.animateConversationBackground,
+                Modifier.matchParentSize(),
+                waterClock,
+                plainBackground = prefersIncreasedContrast(),
+                listSurface = true,
+            )
+            Scaffold(
+                modifier =
+                    if (fullBleedHorizon) Modifier.fillMaxSize()
+                    else Modifier.widthIn(max = 680.dp).fillMaxSize(),
+                containerColor = Color.Transparent,
+                contentWindowInsets = scaffoldInsets,
+                snackbarHost = {
+                    SnackbarHost(
+                        snackbarHost,
+                        modifier = Modifier.horizontalSafeDrawingIf(fullBleedHorizon),
                     )
-                }
-            },
-        ) { insets ->
-            Column(
-                Modifier.fillMaxSize().padding(insets).withSpatialScroll(spatialHooks),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                var showingFeedbackSurvey by remember(chat) { mutableStateOf(false) }
-                val topPrompt =
-                    rememberTopPromptBannerState(
-                        model,
-                        batteryTracker,
-                        canCompose,
-                        rows.isNotEmpty(),
-                        showingFeedbackSurvey || requestThreads.isNotEmpty(),
-                        searchActive,
-                        devChat.error,
-                    )
-                InboxHeaderChrome(
-                    fullBleedHorizon,
-                    showFallbackHeader,
-                    spatialHooks,
-                    mgmt.selectMode,
-                    model,
-                    canCompose,
-                    baseRows.isNotEmpty(),
-                    searchQuery,
-                    motionEnabled,
-                    onSearchQueryChange,
-                    searchState,
-                )
-                Column(
-                    Modifier.widthIn(max = 680.dp)
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .horizontalSafeDrawingIf(fullBleedHorizon)
-                ) {
-                    InboxTopBannersRow(
-                        canCompose,
-                        model,
+                },
+                bottomBar = {
+                    InboxScaffoldBottomBarHost(
+                        mgmt,
                         chat,
-                        showingFeedbackSurvey,
-                        motionEnabled,
-                        needsRecovery,
-                        needsSignIn,
+                        groups,
+                        isGuest,
+                        activeSelected,
+                        directPrefs,
+                        groupPrefs,
+                        snackbarHost,
+                        spatialHooks,
+                    )
+                },
+                floatingActionButtonPosition = FabPosition.End,
+                floatingActionButton = {
+                    if (!searchActive && !mgmt.selectMode) {
+                        InboxComposeFab(
+                            canCompose,
+                            rows.isNotEmpty(),
+                            ready,
+                            newChatLabel,
+                            motionEnabled,
+                            newChat,
+                            Modifier.horizontalSafeDrawingIf(fullBleedHorizon),
+                        )
+                    }
+                },
+            ) { insets ->
+                Column(
+                    Modifier.fillMaxSize().padding(insets).withSpatialScroll(spatialHooks),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    var showingFeedbackSurvey by remember(chat) { mutableStateOf(false) }
+                    val developerEligible =
+                        DeveloperContactPolicy.shouldShow(
+                            chat,
+                            hasPendingInvitation = hasActiveFriendInvitation(model),
+                        )
+                    val showDeveloperRow =
+                        InboxPromptVisibilityPolicy.shouldShowDeveloperRow(
+                            canCompose = canCompose,
+                            dismissed = developerRowDismissed,
+                            developerEligible = developerEligible,
+                            searchActive = searchActive,
+                            selectMode = mgmt.selectMode,
+                        )
+                    val showProfileSetupRow =
+                        InboxPromptVisibilityPolicy.shouldShowProfileSetupRow(
+                            canCompose = canCompose,
+                            dismissed = profileRowDismissed,
+                            hasCustomizedProfile = spatialHooks.hasCustomizedProfile,
+                            hasProfileDestination = spatialHooks.onOpenProfileSetup != null,
+                            searchActive = searchActive,
+                            selectMode = mgmt.selectMode,
+                        )
+                    val (showEmptyNotificationRow, showPopulatedNotificationRow) =
+                        computeInboxNotificationPrompts(
+                            model = model,
+                            showingFeedbackSurvey = showingFeedbackSurvey,
+                            requestThreadsEmpty = requestThreads.isEmpty(),
+                            canCompose = canCompose,
+                            rowsEmpty = rows.isEmpty(),
+                            searchActive = searchActive,
+                            selectMode = mgmt.selectMode,
+                        )
+                    val topPrompt =
+                        rememberTopPromptBannerState(
+                            model,
+                            batteryTracker,
+                            canCompose,
+                            rows.isNotEmpty(),
+                            showingFeedbackSurvey || requestThreads.isNotEmpty(),
+                            showPopulatedNotificationRow,
+                            searchActive,
+                            if (showDeveloperRow) null else devChat.error,
+                        )
+                    InboxHeaderChrome(
                         fullBleedHorizon,
                         showFallbackHeader,
-                    ) {
-                        showingFeedbackSurvey = it
-                    }
-                    InboxControlStripHost(
-                        isGuest,
-                        baseRows,
-                        loading,
-                        searchActive,
-                        mgmt,
-                        mainRows,
-                        hasNoAccountChats,
-                        visibleRows,
-                        activeSelected.size,
+                        spatialHooks,
+                        mgmt.selectMode,
+                        model,
+                        canCompose,
+                        baseRows.isNotEmpty(),
+                        searchQuery,
+                        motionEnabled,
+                        onSearchQueryChange,
+                        searchState,
                     )
-                    // Reserve the complete 56dp FAB +16dp placement gap +16dp
-                    // breathing room, so the final row scrolls fully above it.
-                    val compactLandscape = LocalConfiguration.current.screenHeightDp < 480
-                    val listBottomPadding =
-                        when {
-                            searchActive || mgmt.selectMode -> 0.dp
-                            hideFabForEmptyOnboarding -> 16.dp
-                            spatialHooks.active && compactLandscape -> 96.dp
-                            rows.isNotEmpty() || canCompose -> 88.dp
-                            else -> 0.dp
-                        }
-                    InboxLazyListViewport(
-                        modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds(),
-                        listState = listState,
-                        bottomPadding = listBottomPadding,
-                    ) { emptyMinHeight ->
-                        inboxStatusItems(
+                    Column(
+                        Modifier.widthIn(max = 680.dp)
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .horizontalSafeDrawingIf(fullBleedHorizon)
+                    ) {
+                        InboxTopBannersRow(
+                            canCompose,
                             model,
                             chat,
-                            context,
-                            scope,
-                            needsRecovery,
-                            needsSignIn,
-                            loading,
+                            showingFeedbackSurvey,
                             motionEnabled,
+                            fullBleedHorizon,
+                            showFallbackHeader,
+                        ) {
+                            showingFeedbackSurvey = it
+                        }
+                        InboxControlStripHost(
+                            isGuest,
+                            baseRows,
+                            loading,
+                            searchActive,
+                            mgmt,
+                            mainRows,
+                            hasNoAccountChats,
+                            visibleRows,
+                            activeSelected.size,
                         )
-                        if (!loading) {
-                            inboxTopBannerItems(
+                        // Reserve the complete 56dp FAB +16dp placement gap +16dp
+                        // breathing room, so the final row scrolls fully above it.
+                        val compactLandscape = LocalConfiguration.current.screenHeightDp < 480
+                        val listBottomPadding =
+                            when {
+                                searchActive || mgmt.selectMode -> 0.dp
+                                spatialHooks.active && compactLandscape -> 96.dp
+                                rows.isNotEmpty() || canCompose -> 88.dp
+                                else -> 0.dp
+                            }
+                        val mainContentInput =
+                            InboxMainContentInput(
                                 model,
                                 chat,
-                                needsSignIn,
-                                needsRecovery,
-                                requestThreads,
-                                motionEnabled,
-                            ) {
-                                requestsSheet = true
-                            }
-                            homeGroupInvitationsSection(
                                 groups,
-                                chat?.contacts.orEmpty(),
+                                rows,
+                                archivedRows,
+                                visibleRows,
+                                directPrefs,
+                                groupPrefs,
+                                matchedKeys,
+                                acceptedPeerSet,
+                                activeGroupIds,
+                                streaks,
+                                groupStreaks,
+                                mgmt,
+                                walkieHooks,
+                                searchQuery,
                                 searchActive,
                                 isGuest,
+                                canCompose,
+                                canInvite,
+                                inviteBusy,
+                                inviteError,
+                                inviteCardEndPadding,
+                                needsRecovery,
+                                needsSignIn,
+                                requestThreads,
+                                devChat,
+                                showDeveloperRow,
+                                showProfileSetupRow,
+                                showEmptyNotificationRow,
+                                showPopulatedNotificationRow,
+                                dismissDeveloperRow,
+                                dismissProfileRow,
+                                spatialHooks.onOpenProfileSetup,
+                                ready,
+                                newChatLabel,
                                 motionEnabled,
+                                emptyMinHeight = 0.dp,
+                                view = view,
+                                onPinLimit = {
+                                    scope.launch { snackbarHost.showSnackbar(pinLimitMessage) }
+                                },
+                                onShareInvite = ::shareInvite,
+                                onNewChat = newChat,
+                                onOpenAccount = { accountSheet = true },
                             )
-                            inboxTopPromptBannerItem(
-                                model,
-                                topPrompt,
-                                batteryTracker,
-                                devChat.error,
-                                devChat.clearError,
-                                motionEnabled,
+                        InboxListViewportHost(
+                            InboxListViewportInput(
+                                modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds(),
+                                listState = listState,
+                                bottomPadding = listBottomPadding,
+                                model = model,
+                                chat = chat,
+                                groups = groups,
+                                needsRecovery = needsRecovery,
+                                needsSignIn = needsSignIn,
+                                loading = loading,
+                                searchActive = searchActive,
+                                isGuest = isGuest,
+                                motionEnabled = motionEnabled,
+                                topPrompt = topPrompt,
+                                batteryTracker = batteryTracker,
+                                devChat = devChat,
+                                requestThreads = requestThreads,
+                                mainContentInput = mainContentInput,
+                                onOpenRequests = { requestsSheet = true },
                             )
-                            inboxMainContentSection(
-                                InboxMainContentInput(
-                                    model = model,
-                                    chat = chat,
-                                    groups = groups,
-                                    rows = rows,
-                                    archivedRows = archivedRows,
-                                    visibleRows = visibleRows,
-                                    directPrefs = directPrefs,
-                                    groupPrefs = groupPrefs,
-                                    matchedKeys = matchedKeys,
-                                    acceptedPeerSet = acceptedPeerSet,
-                                    activeGroupIds = activeGroupIds,
-                                    streaks = streaks,
-                                    groupStreaks = groupStreaks,
-                                    mgmt = mgmt,
-                                    walkieHooks = walkieHooks,
-                                    searchQuery = searchQuery,
-                                    searchActive = searchActive,
-                                    isGuest = isGuest,
-                                    canCompose = canCompose,
-                                    canInvite = canInvite,
-                                    inviteBusy = inviteBusy,
-                                    inviteError = inviteError,
-                                    inviteCardEndPadding = inviteCardEndPadding,
-                                    needsRecovery = needsRecovery,
-                                    needsSignIn = needsSignIn,
-                                    requestThreads = requestThreads,
-                                    devChat = devChat,
-                                    ready = ready,
-                                    newChatLabel = newChatLabel,
-                                    motionEnabled = motionEnabled,
-                                    emptyMinHeight = emptyMinHeight,
-                                    view = view,
-                                    onPinLimit = {
-                                        scope.launch { snackbarHost.showSnackbar(pinLimitMessage) }
-                                    },
-                                    onShareInvite = ::shareInvite,
-                                    onNewChat = newChat,
-                                    onOpenAccount = { accountSheet = true },
-                                )
-                            )
-                        }
+                        )
                     }
                 }
             }
+            FullScreenCenteredVideoCircleOverlayHost(videoCircleOverlayHost, palette)
         }
     }
-    if (requestsSheet && chat != null && requestThreads.isNotEmpty())
-        MessageRequestsSheet(
+    InboxTrailingOverlays(
+        InboxTrailingOverlaysState(
+            requestsSheet,
             chat,
+            groups,
             requestThreads,
+            mgmt,
+            snackbarHost,
+            ownerSkippedMessage,
+            callMePeer,
+            scope,
+            accountSheet,
+            model,
+            { requestsSheet = false },
             { peer ->
                 requestsSheet = false
                 model.openConversation(peer)
             },
-        ) {
-            requestsSheet = false
+            { callMePeer = null },
+            { accountSheet = false },
+        )
+    )
+}
+
+private data class InboxTrailingOverlaysState(
+    val requestsSheet: Boolean,
+    val chat: ChatSession?,
+    val groups: co.fallsoft.vipi.groups.GroupsSession?,
+    val requestThreads: List<ChatThread>,
+    val mgmt: InboxManagementUiState,
+    val snackbarHost: SnackbarHostState,
+    val ownerSkippedMessage: String,
+    val callMePeer: UUID?,
+    val scope: kotlinx.coroutines.CoroutineScope,
+    val accountSheet: Boolean,
+    val model: VipiModel,
+    val onDismissRequests: () -> Unit,
+    val onOpenPeerFromRequest: (UUID) -> Unit,
+    val onClearCallMePeer: () -> Unit,
+    val onDismissAccountSheet: () -> Unit,
+)
+
+@Composable
+private fun InboxTrailingOverlays(state: InboxTrailingOverlaysState) {
+    if (state.requestsSheet && state.chat != null && state.requestThreads.isNotEmpty()) {
+        MessageRequestsSheet(
+            state.chat,
+            state.requestThreads,
+            state.onOpenPeerFromRequest,
+            state.onDismissRequests,
+        )
+    }
+    InboxCallMeSheetHost(
+        state.chat,
+        state.callMePeer,
+        state.scope,
+        state.snackbarHost,
+        state.onClearCallMePeer,
+    )
+    InboxDialogsSlot(
+        state.chat,
+        state.groups,
+        state.mgmt,
+        state.snackbarHost,
+        state.ownerSkippedMessage,
+    )
+    InboxAccountSheetSlot(state.accountSheet, state.model, state.onDismissAccountSheet)
+}
+
+private fun computeInboxNotificationPrompts(
+    model: VipiModel,
+    showingFeedbackSurvey: Boolean,
+    requestThreadsEmpty: Boolean,
+    canCompose: Boolean,
+    rowsEmpty: Boolean,
+    searchActive: Boolean,
+    selectMode: Boolean,
+): Pair<Boolean, Boolean> {
+    if (showingFeedbackSurvey || !requestThreadsEmpty) return false to false
+    val empty =
+        InboxPromptVisibilityPolicy.shouldShowNotificationRow(
+            notificationEligible =
+                model.notificationPrompts.shouldShowEmptyInboxPrompt(
+                    signedInReady = canCompose,
+                    isEmpty = rowsEmpty,
+                ),
+            searchActive = searchActive,
+            selectMode = selectMode,
+        )
+    val populated =
+        InboxPromptVisibilityPolicy.shouldShowNotificationRow(
+            notificationEligible =
+                model.notificationPrompts.shouldShowPopulatedInboxPrompt(
+                    signedInReady = canCompose,
+                    hasConversations = !rowsEmpty,
+                ),
+            searchActive = searchActive,
+            selectMode = selectMode,
+        )
+    return empty to populated
+}
+
+private data class InboxListViewportInput(
+    val modifier: Modifier,
+    val listState: LazyListState,
+    val bottomPadding: androidx.compose.ui.unit.Dp,
+    val model: VipiModel,
+    val chat: ChatSession?,
+    val groups: co.fallsoft.vipi.groups.GroupsSession?,
+    val needsRecovery: Boolean,
+    val needsSignIn: Boolean,
+    val loading: Boolean,
+    val searchActive: Boolean,
+    val isGuest: Boolean,
+    val motionEnabled: Boolean,
+    val topPrompt: TopPromptBannerState,
+    val batteryTracker: OemBatteryRecoveryTracker,
+    val devChat: DeveloperContactLauncher,
+    val requestThreads: List<ChatThread>,
+    val mainContentInput: InboxMainContentInput,
+    val onOpenRequests: () -> Unit,
+)
+
+@Composable
+private fun InboxListViewportHost(input: InboxListViewportInput) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    InboxLazyListViewport(
+        modifier = input.modifier,
+        listState = input.listState,
+        bottomPadding = input.bottomPadding,
+    ) { emptyMinHeight ->
+        inboxStatusItems(
+            input.model,
+            input.chat,
+            context,
+            scope,
+            input.needsRecovery,
+            input.needsSignIn,
+            input.loading,
+            input.motionEnabled,
+        )
+        if (!input.loading) {
+            inboxTopBannerItems(
+                input.model,
+                input.chat,
+                input.needsSignIn,
+                input.needsRecovery,
+                input.requestThreads,
+                input.motionEnabled,
+                input.onOpenRequests,
+            )
+            homeGroupInvitationsSection(
+                input.groups,
+                input.chat?.contacts.orEmpty(),
+                input.searchActive,
+                input.isGuest,
+                input.motionEnabled,
+            )
+            inboxTopPromptBannerItem(
+                input.model,
+                input.topPrompt,
+                input.batteryTracker,
+                input.devChat.error,
+                input.devChat.clearError,
+                input.motionEnabled,
+            )
+            inboxMainContentSection(input.mainContentInput.copy(emptyMinHeight = emptyMinHeight))
         }
-    InboxCallMeSheetHost(chat, callMePeer, scope, snackbarHost) { callMePeer = null }
-    InboxDialogsSlot(chat, groups, mgmt, snackbarHost, ownerSkippedMessage)
-    InboxAccountSheetSlot(accountSheet, model) { accountSheet = false }
+    }
 }
 
 private data class InboxMainContentInput(
@@ -1081,6 +1248,13 @@ private data class InboxMainContentInput(
     val needsSignIn: Boolean,
     val requestThreads: List<ChatThread>,
     val devChat: DeveloperContactLauncher,
+    val showDeveloperRow: Boolean,
+    val showProfileSetupRow: Boolean,
+    val showEmptyNotificationRow: Boolean,
+    val showPopulatedNotificationRow: Boolean,
+    val onDismissDeveloperRow: () -> Unit,
+    val onDismissProfileRow: () -> Unit,
+    val onOpenProfileSetup: (() -> Unit)?,
     val ready: Boolean,
     val newChatLabel: String,
     val motionEnabled: Boolean,
@@ -1099,6 +1273,23 @@ private fun LazyListScope.inboxMainContentSection(input: InboxMainContentInput) 
             !input.searchActive &&
             !input.mgmt.selectMode &&
             input.archivedRows.isNotEmpty()
+    val showMyPhoneRow =
+        input.model.myPhoneAi.availability.showsInInbox &&
+            !input.mgmt.selectMode &&
+            (!input.searchActive ||
+                co.fallsoft.vipi.mebot.MyPhoneAiPromptPolicy.matchesSearchQuery(
+                    input.searchQuery,
+                    input.model.myPhoneAi.messages,
+                ))
+    if (showMyPhoneRow) {
+        item(key = "my-phone-local-ai", contentType = "my-phone") {
+            MyPhoneAiInboxRow(
+                store = input.model.myPhoneAi,
+                onOpen = { input.model.openMyPhoneConversation() },
+                modifier = vipiAnimateItem(input.motionEnabled),
+            )
+        }
+    }
     if (
         shouldRenderInboxRowsSection(input.rows, input.archivedRows, input.searchQuery) &&
             input.chat != null
@@ -1129,6 +1320,7 @@ private fun LazyListScope.inboxMainContentSection(input: InboxMainContentInput) 
             input.mgmt.noAccountOnly,
             input.motionEnabled,
         )
+        inboxHelperPromptRowsSection(input)
         inboxArchivedEntryItem(showArchivedRow, input.archivedRows.size, input.motionEnabled) {
             input.mgmt.showingArchived = true
         }
@@ -1152,27 +1344,61 @@ private fun LazyListScope.inboxMainContentSection(input: InboxMainContentInput) 
             input.needsRecovery,
             input.needsSignIn,
             input.requestThreads,
-            input.canInvite,
-            emptyInboxState(
-                input.canCompose,
-                input.canInvite,
-                input.inviteBusy,
-                input.inviteError,
-                input.devChat,
-                input.ready,
-                input.newChatLabel,
-                input.motionEnabled,
-                input.emptyMinHeight,
+            EmptyInboxUiState(
+                canCompose = input.canCompose,
+                developerBusy = input.devChat.busy,
+                developerError = input.devChat.error,
+                showDeveloperRow = input.showDeveloperRow,
+                showProfileSetupRow = input.showProfileSetupRow,
+                showNotificationRow = input.showEmptyNotificationRow,
+                ready = input.ready,
+                newChatLabel = input.newChatLabel,
             ),
             EmptyInboxActions(
-                input.onShareInvite,
-                input.devChat.start,
-                { input.model.openGroups(create = true, query = "") },
-                input.onNewChat,
+                onNewChat = input.onNewChat,
+                onStartDeveloperChat = input.devChat.start,
+                onDismissDeveloperRow = input.onDismissDeveloperRow,
+                onOpenProfileSetup = input.onOpenProfileSetup,
+                onDismissProfileRow = input.onDismissProfileRow,
             ),
-            input.inviteCardEndPadding,
             input.onOpenAccount,
+            input.emptyMinHeight,
+            input.motionEnabled,
         )
+    }
+}
+
+private fun LazyListScope.inboxHelperPromptRowsSection(input: InboxMainContentInput) {
+    if (input.showPopulatedNotificationRow) {
+        item("inbox-notification-row") {
+            InboxNotificationRow(
+                coordinator = input.model.notificationPrompts,
+                surface = NotificationPromptSurface.POPULATED_INBOX,
+                onPermissionChanged = input.model::notificationPermissionChanged,
+                modifier = vipiAnimateItem(input.motionEnabled),
+            )
+        }
+    }
+    if (input.showDeveloperRow) {
+        item("inbox-developer-row") {
+            InboxDeveloperRow(
+                busy = input.devChat.busy,
+                errorMessage = input.devChat.error,
+                onStartChat = input.devChat.start,
+                onDismiss = input.onDismissDeveloperRow,
+                modifier = vipiAnimateItem(input.motionEnabled),
+            )
+        }
+    }
+    val openProfile = input.onOpenProfileSetup
+    if (input.showProfileSetupRow && openProfile != null) {
+        item("inbox-profile-setup-row") {
+            InboxProfileSetupRow(
+                onOpenProfileSetup = openProfile,
+                onDismiss = input.onDismissProfileRow,
+                modifier = vipiAnimateItem(input.motionEnabled),
+            )
+        }
     }
 }
 
@@ -1293,8 +1519,6 @@ private fun InboxTopBannersRow(
     chat: ChatSession?,
     showingFeedbackSurvey: Boolean,
     motionEnabled: Boolean,
-    needsRecovery: Boolean,
-    needsSignIn: Boolean,
     fullBleedHorizon: Boolean,
     showFallbackHeader: Boolean,
     onFeedbackVisibilityChanged: (Boolean) -> Unit,
@@ -1307,7 +1531,6 @@ private fun InboxTopBannersRow(
             motionEnabled,
             onFeedbackVisibilityChanged,
         )
-    GuestInboxMeterSlot(model, chat, needsRecovery, needsSignIn)
     if (!fullBleedHorizon && showFallbackHeader) {
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .65f))
     }
@@ -1493,30 +1716,6 @@ private fun InboxDeveloperChatEffect(
     }
 }
 
-private fun emptyInboxState(
-    canCompose: Boolean,
-    canInvite: Boolean,
-    inviteBusy: Boolean,
-    inviteError: Boolean,
-    devChat: DeveloperContactLauncher,
-    ready: Boolean,
-    newChatLabel: String,
-    motionEnabled: Boolean,
-    minHeight: androidx.compose.ui.unit.Dp,
-) =
-    EmptyInboxUiState(
-        canCompose,
-        canInvite,
-        inviteBusy,
-        inviteError,
-        devChat.busy,
-        devChat.error,
-        ready,
-        newChatLabel,
-        motionEnabled,
-        minHeight,
-    )
-
 private fun buildInboxControlStripState(
     isGuest: Boolean,
     baseRows: List<InboxEntry>,
@@ -1541,12 +1740,11 @@ private fun buildInboxControlStripState(
     )
 
 private data class TopPromptBannerState(
-    val showPopulatedPrompt: Boolean,
     val showBatteryPrompt: Boolean,
     val showDevErrorPrompt: Boolean,
 ) {
     val anyVisible: Boolean
-        get() = showPopulatedPrompt || showBatteryPrompt || showDevErrorPrompt
+        get() = showBatteryPrompt || showDevErrorPrompt
 }
 
 private fun LazyListScope.inboxTopPromptBannerItem(
@@ -1560,8 +1758,6 @@ private fun LazyListScope.inboxTopPromptBannerItem(
     if (!state.anyVisible) return
     item(key = "inbox-top-prompt-banners") {
         InboxTopPromptBannerSlot(
-            model,
-            state.showPopulatedPrompt,
             state.showBatteryPrompt,
             batteryTracker,
             if (state.showDevErrorPrompt) developerError else null,
@@ -1578,23 +1774,17 @@ private fun rememberTopPromptBannerState(
     canCompose: Boolean,
     hasRows: Boolean,
     suppressed: Boolean,
+    notificationRowVisible: Boolean,
     searchActive: Boolean,
     developerError: String?,
 ): TopPromptBannerState {
-    val showPopulatedPrompt =
-        !suppressed &&
-            model.notificationPrompts.shouldShowPopulatedInboxPrompt(
-                signedInReady = canCompose,
-                hasConversations = hasRows,
-            )
     val showBatteryPrompt =
         rememberShowOemBatteryBanner(
             batteryTracker = batteryTracker,
-            candidate = canCompose && !searchActive && !suppressed && !showPopulatedPrompt,
+            candidate = canCompose && !searchActive && !suppressed && !notificationRowVisible,
             notificationsAllowed = model.notificationPrompts.notificationsAllowed,
         )
     return TopPromptBannerState(
-        showPopulatedPrompt = showPopulatedPrompt,
         showBatteryPrompt = showBatteryPrompt,
         showDevErrorPrompt = shouldShowPopulatedDeveloperError(hasRows, developerError),
     )
@@ -1641,8 +1831,6 @@ private fun rememberShowOemBatteryBanner(
 
 @Composable
 private fun InboxTopPromptBannerSlot(
-    model: VipiModel,
-    showPopulatedPrompt: Boolean,
     showBattery: Boolean,
     batteryTracker: OemBatteryRecoveryTracker,
     developerError: String?,
@@ -1650,16 +1838,6 @@ private fun InboxTopPromptBannerSlot(
     motionEnabled: Boolean,
 ) {
     Column(Modifier.fillMaxWidth()) {
-        AnimatedVisibility(
-            visible = showPopulatedPrompt,
-            enter = VipiMotion.bannerEnter(motionEnabled),
-            exit = VipiMotion.bannerExit(motionEnabled),
-        ) {
-            PopulatedInboxNotificationBanner(
-                coordinator = model.notificationPrompts,
-                onPermissionChanged = model::notificationPermissionChanged,
-            )
-        }
         AnimatedVisibility(
             visible = showBattery,
             enter = VipiMotion.bannerEnter(motionEnabled),

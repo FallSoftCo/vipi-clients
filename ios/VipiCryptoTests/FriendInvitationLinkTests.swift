@@ -175,13 +175,15 @@ import XCTest
         XCTAssertTrue(nextClip.invalidLink)
     }
 
-    func testDailyRitualSheetPresentationResolvesMoonHoursToGoodnight() {
-        XCTAssertEqual(DailyRitualSheetPresentation.current(for: 1_140).kind, .goodnight)
-        XCTAssertEqual(DailyRitualSheetPresentation.current(for: 1_170).kind, .goodnight)
-        XCTAssertEqual(DailyRitualSheetPresentation.current(for: 150).kind, .goodnight)
-        XCTAssertEqual(DailyRitualSheetPresentation.current(for: 270).kind, .goodnight)
-        XCTAssertEqual(DailyRitualSheetPresentation.current(for: 330).kind, .morning)
-        XCTAssertEqual(DailyRitualSheetPresentation.current(for: 420).kind, .morning)
+    func testDiegeticRitualObjectResolvesMoonHoursToEveningLantern() {
+        XCTAssertEqual(HorizonDiegeticObjectKind.forMinuteOfDay(1_080), .eveningLantern)
+        XCTAssertEqual(HorizonDiegeticObjectKind.forMinuteOfDay(1_140), .eveningLantern)
+        XCTAssertEqual(HorizonDiegeticObjectKind.forMinuteOfDay(1_170), .eveningLantern)
+        XCTAssertEqual(HorizonDiegeticObjectKind.forMinuteOfDay(150), .eveningLantern)
+        XCTAssertEqual(HorizonDiegeticObjectKind.forMinuteOfDay(270), .eveningLantern)
+        XCTAssertEqual(HorizonDiegeticObjectKind.forMinuteOfDay(300), .morningKettle)
+        XCTAssertEqual(HorizonDiegeticObjectKind.forMinuteOfDay(420), .morningKettle)
+        XCTAssertEqual(HorizonDiegeticObjectKind.forMinuteOfDay(780), .afternoonKite)
     }
 
     func testLampGestureTapVsDragAndPlaceStudioPolicy() {

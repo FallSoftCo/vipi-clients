@@ -1033,14 +1033,16 @@ final class AttachmentRepository: Sendable {
         maxPixelSize: Int = 512
     ) async throws -> CGImage? {
         try manifest.validate()
-        guard manifest.kind == .photo else { return nil }
+        guard manifest.kind == .photo || (manifest.kind == .video && manifest.thumbnail != nil) else {
+            return nil
+        }
         if let local = await cachedThumbnailImage(manifest, maxPixelSize: maxPixelSize) {
             return local
         }
         let targetPart: MediaPart?
         if let thumb = manifest.thumbnail {
             targetPart = thumb
-        } else if manifest.original.ciphertextBytes <= 1_048_576 {
+        } else if manifest.kind == .photo && manifest.original.ciphertextBytes <= 1_048_576 {
             targetPart = manifest.original
         } else {
             targetPart = nil

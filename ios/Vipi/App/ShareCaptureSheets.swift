@@ -6,6 +6,7 @@ import VipiCore
 /// Immersion Browser, and local clipboard copy actions before cleaning up staged files on close.
 struct ShareMeCaptureSheet: View {
     let route: ShareHostCoordinator.MeQuickCaptureRoute
+    var personalDisplayName: String? = nil
     let onPromote: (ShareHostCoordinator.MePromotion) -> Void
     let onDismiss: () -> Void
 
@@ -59,7 +60,7 @@ struct ShareMeCaptureSheet: View {
                 .padding(16)
             }
             .background(VipiDesign.canvas)
-            .navigationTitle("Me")
+            .navigationTitle(PersonalFloorLabel.resolve(displayName: personalDisplayName))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {

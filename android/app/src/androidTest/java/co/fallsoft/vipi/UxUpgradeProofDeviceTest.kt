@@ -129,11 +129,14 @@ class UxUpgradeProofDeviceTest {
                             )
                             Column(Modifier.fillMaxSize()) {
                                 ParticipantChatHorizonHeader(
-                                    selfUserId = "self-arjun",
-                                    selfDisplayName = "Arjun",
-                                    selfPlaceId = "us/nyc/brooklyn/williamsburg",
-                                    selfActiveBuildingId = "home",
-                                    selfMirrorIdentity = null,
+                                    self =
+                                        co.fallsoft.vipi.broadcasts.ParticipantHorizonSelfInfo(
+                                            userId = "self-arjun",
+                                            displayName = "Arjun",
+                                            placeId = "us/nyc/brooklyn/williamsburg",
+                                            activeBuildingId = "home",
+                                            mirrorIdentity = null,
+                                        ),
                                     participants =
                                         listOf(
                                             ParticipantHorizonMember(
@@ -142,50 +145,57 @@ class UxUpgradeProofDeviceTest {
                                                 explicitPlaceId = "jp/kyoto/higashiyama/gion",
                                             )
                                         ),
-                                    backControl = { HorizonBackPillButton { backTaps++ } },
-                                    identityControl = {
-                                        HorizonIdentityPillContent(
-                                            name = "Maya Chen",
-                                            peerId = mayaId,
-                                            onClick = { identityTaps++ },
-                                            clickLabel = "Open profile",
-                                        )
-                                    },
-                                    trailingControls = {
-                                        HorizonCompactThreadControls(
-                                            languageSource = "en",
-                                            languageTarget = "ja",
-                                            languageDefaultTarget = "ja",
-                                            languageUsesDefault = true,
-                                            onLanguage = {},
-                                            onUseDefaultLanguage = {},
-                                            mode = ImmersionMode.NEW_WORD,
-                                            onMode = {},
-                                            autoplay = false,
-                                            audioAvailable = true,
-                                            onAutoplay = {},
-                                        )
-                                        IconButton(
-                                            onClick = {},
-                                            modifier = Modifier.size(32.dp),
-                                        ) {
-                                            Icon(
-                                                Icons.Outlined.Call,
-                                                contentDescription = "Call",
-                                                modifier = Modifier.size(18.dp),
-                                            )
-                                        }
-                                        IconButton(
-                                            onClick = {},
-                                            modifier = Modifier.size(32.dp),
-                                        ) {
-                                            Icon(
-                                                Icons.Outlined.MoreVert,
-                                                contentDescription = "Options",
-                                                modifier = Modifier.size(18.dp),
-                                            )
-                                        }
-                                    },
+                                    slots =
+                                        co.fallsoft.vipi.broadcasts.ParticipantHorizonHeaderSlots(
+                                            backControl = { HorizonBackPillButton { backTaps++ } },
+                                            identityControl = {
+                                                HorizonIdentityPillContent(
+                                                    name = "Maya Chen",
+                                                    peerId = mayaId,
+                                                    onClick = { identityTaps++ },
+                                                    clickLabel = "Open profile",
+                                                )
+                                            },
+                                            trailingControls = {
+                                                HorizonCompactThreadControls(
+                                                    language =
+                                                        co.fallsoft.vipi.chat
+                                                            .HorizonLanguageControlsState(
+                                                                source = "en",
+                                                                target = "ja",
+                                                                defaultTarget = "ja",
+                                                                usesDefault = true,
+                                                                onLanguage = {},
+                                                                onUseDefaultLanguage = {},
+                                                            ),
+                                                    mode = ImmersionMode.NEW_WORD,
+                                                    onMode = {},
+                                                    autoplay = false,
+                                                    audioAvailable = true,
+                                                    onAutoplay = {},
+                                                )
+                                                IconButton(
+                                                    onClick = {},
+                                                    modifier = Modifier.size(32.dp),
+                                                ) {
+                                                    Icon(
+                                                        Icons.Outlined.Call,
+                                                        contentDescription = "Call",
+                                                        modifier = Modifier.size(18.dp),
+                                                    )
+                                                }
+                                                IconButton(
+                                                    onClick = {},
+                                                    modifier = Modifier.size(32.dp),
+                                                ) {
+                                                    Icon(
+                                                        Icons.Outlined.MoreVert,
+                                                        contentDescription = "Options",
+                                                        modifier = Modifier.size(18.dp),
+                                                    )
+                                                }
+                                            },
+                                        ),
                                 )
                                 SampleChatTimeline(
                                     bubbles =
@@ -211,11 +221,14 @@ class UxUpgradeProofDeviceTest {
                             )
                             Column(Modifier.fillMaxSize()) {
                                 ParticipantChatHorizonHeader(
-                                    selfUserId = "self-arjun",
-                                    selfDisplayName = "Arjun",
-                                    selfPlaceId = "us/nyc/brooklyn/williamsburg",
-                                    selfActiveBuildingId = "cafe",
-                                    selfMirrorIdentity = null,
+                                    self =
+                                        co.fallsoft.vipi.broadcasts.ParticipantHorizonSelfInfo(
+                                            userId = "self-arjun",
+                                            displayName = "Arjun",
+                                            placeId = "us/nyc/brooklyn/williamsburg",
+                                            activeBuildingId = "cafe",
+                                            mirrorIdentity = null,
+                                        ),
                                     participants =
                                         listOf(
                                             ParticipantHorizonMember(
@@ -230,41 +243,48 @@ class UxUpgradeProofDeviceTest {
                                                     "ch/bernese_oberland/lauterbrunnen",
                                             ),
                                         ),
-                                    backControl = { HorizonBackPillButton { backTaps++ } },
-                                    identityControl = {
-                                        HorizonIdentityPillContent(
-                                            name = "Kyoto Trip",
-                                            peerId = kyotoId,
-                                            subtitle = "3 members · 2 langs",
-                                            onClick = { identityTaps++ },
-                                            clickLabel = "Group info",
-                                        )
-                                    },
-                                    trailingControls = {
-                                        HorizonCompactThreadControls(
-                                            languageSource = "en",
-                                            languageTarget = "ja",
-                                            languageDefaultTarget = "ja",
-                                            languageUsesDefault = true,
-                                            onLanguage = {},
-                                            onUseDefaultLanguage = {},
-                                            mode = ImmersionMode.FULL_MESSAGES,
-                                            onMode = {},
-                                            autoplay = true,
-                                            audioAvailable = true,
-                                            onAutoplay = {},
-                                        )
-                                        IconButton(
-                                            onClick = {},
-                                            modifier = Modifier.size(32.dp),
-                                        ) {
-                                            Icon(
-                                                Icons.Outlined.MoreVert,
-                                                contentDescription = "Options",
-                                                modifier = Modifier.size(18.dp),
-                                            )
-                                        }
-                                    },
+                                    slots =
+                                        co.fallsoft.vipi.broadcasts.ParticipantHorizonHeaderSlots(
+                                            backControl = { HorizonBackPillButton { backTaps++ } },
+                                            identityControl = {
+                                                HorizonIdentityPillContent(
+                                                    name = "Kyoto Trip",
+                                                    peerId = kyotoId,
+                                                    subtitle = "3 members · 2 langs",
+                                                    onClick = { identityTaps++ },
+                                                    clickLabel = "Group info",
+                                                )
+                                            },
+                                            trailingControls = {
+                                                HorizonCompactThreadControls(
+                                                    language =
+                                                        co.fallsoft.vipi.chat
+                                                            .HorizonLanguageControlsState(
+                                                                source = "en",
+                                                                target = "ja",
+                                                                defaultTarget = "ja",
+                                                                usesDefault = true,
+                                                                onLanguage = {},
+                                                                onUseDefaultLanguage = {},
+                                                            ),
+                                                    mode = ImmersionMode.FULL_MESSAGES,
+                                                    onMode = {},
+                                                    autoplay = true,
+                                                    audioAvailable = true,
+                                                    onAutoplay = {},
+                                                )
+                                                IconButton(
+                                                    onClick = {},
+                                                    modifier = Modifier.size(32.dp),
+                                                ) {
+                                                    Icon(
+                                                        Icons.Outlined.MoreVert,
+                                                        contentDescription = "Options",
+                                                        modifier = Modifier.size(18.dp),
+                                                    )
+                                                }
+                                            },
+                                        ),
                                 )
                                 // Transient notice tucked cleanly BELOW the Horizon-as-Header stage
                                 Surface(

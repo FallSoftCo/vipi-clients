@@ -170,6 +170,11 @@ public actor GrammarEngine {
         return packs[lang]?.concepts[conceptId]
     }
 
+    public func concepts(language: String) -> [String: ConceptNode] {
+        guard let lang = GrammarLanguage.resolve(language) else { return [:] }
+        return packs[lang]?.concepts ?? [:]
+    }
+
     public func crossLanguageRows(conceptId: String, language: String) -> [CrossLangRow] {
         guard let lang = GrammarLanguage.resolve(language) else { return [] }
         let rows = packs[lang]?.crossLang[conceptId] ?? []

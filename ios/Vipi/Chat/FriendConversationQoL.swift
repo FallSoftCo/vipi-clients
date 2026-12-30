@@ -84,26 +84,6 @@ extension FriendConversationView {
         return chat.peerTimezoneHint(direct: peer)?.tz
     }
 
-    @ViewBuilder var etiquetteComposerWhisperRow: some View {
-        let trust = chat.etiquetteTrustContext(direct: peer)
-        if trust.canShareOrAcceptProfileHints {
-            EtiquetteComposerWhisper(
-                peerName: chat.name(peer),
-                peerRoutineHint: chat.peerRoutineHint(direct: peer),
-                peerTimeZoneID: peerTimeZoneIDForWhisper,
-                trust: trust,
-                canSendNow: canSend,
-                quietArmed: ui.sendQuietlyArmed,
-                onHoldUntil: { holdUntilMs, targetTz in
-                    let payload = EtiquettePayload(
-                        mode: .defer, bucket: .nextOpen, deliverAlertAtMs: holdUntilMs, targetTz: targetTz)
-                    send(silent: false, etiquette: payload)
-                },
-                onSendQuietly: handleQuietHoursWhisperTap
-            )
-        }
-    }
-
     var etiquetteSendSheet: some View {
         EtiquetteSendSheet(
             isGroup: false,
@@ -360,6 +340,86 @@ extension FriendConversationView {
         }
     }
 
+    func evaluateDirectWalkieAutoplay(_ items: [ChatItem], isLoaded: Bool) {
+        guard isLoaded else { return }
+        if !ui.walkieAutoplaySeeded {
+            ui.walkieAutoplay.markAllPlayed(items.map(\.id))
+            ui.walkieAutoplaySeeded = true
+            return
+        }
+        let previouslySeen = ui.walkieAutoplay.snapshot()
+        let freshItems = items.filter { !previouslySeen.contains($0.id) }
+        guard !freshItems.isEmpty else { return }
+
+        let isForeground = scenePhase == .active && ui.conversationActive
+        let isCallActive = !AudioSessionCoordinator.canStartNonCallAudio()
+        let isSanctuaryBlocked = !AloneTimeLocalStore.currentSanctuaryGate().allowsIncomingRing(
+            from: peer.uuidString.lowercased(),
+            nowMs: chat.now
+        )
+        let isMuted = chat.isDirectMuted(peer)
+
+        var walkieToPlay: ChatItem?
+        for item in freshItems {
+            let isSilent = item.silent || item.etiquette?.mode == .silent
+            let isHeld = item.heldUntilMs.map { $0 > chat.now } == true
+            let eligible =
+                !isMuted && !isHeld && !ui.voice.active && item.state != "imported"
+                && WalkieAutoplayPolicy.shouldAutoplayIncomingWalkie(
+                    text: item.text,
+                    attachments: item.attachments,
+                    isOutgoing: item.outgoing,
+                    isForeground: isForeground,
+                    isVoiceCallActive: isCallActive,
+                    isSanctuaryBlocked: isSanctuaryBlocked,
+                    isMessageRequest: isMessageRequest,
+                    isBlocked: blocked,
+                    isSilent: isSilent,
+                    messageID: item.id,
+                    playedIDs: ui.walkieAutoplay.snapshot()
+                )
+            ui.walkieAutoplay.markPlayed(item.id)
+            if eligible {
+                walkieToPlay = item
+            }
+        }
+
+        guard let target = walkieToPlay,
+            let voiceAttachment = target.attachments.first(where: { $0.kind == .voice })
+        else { return }
+        let attachmentID = voiceAttachment.id
+        let vaultRef = chat.vault
+        let durationHint = Double(voiceAttachment.durationMillis ?? 0) / 1_000.0
+        let startEpoch = VoiceWaveformStore.currentPurgeEpoch
+        let targetPeer = peer
+        let senderLabel = authorName(targetPeer)
+        ui.voiceNotePlayback.startAutoPlay(
+            attachmentID: attachmentID,
+            messageID: target.id,
+            senderName: senderLabel,
+            durationHint: durationHint,
+            initialPosition: 0,
+            rate: 1.0,
+            savePosition: { pos, total in
+                VoicePlaybackResumeStore.save(
+                    attachmentID: attachmentID, positionSeconds: pos, durationSeconds: total, vault: vaultRef)
+            },
+            clearPosition: {
+                VoicePlaybackResumeStore.clear(attachmentID: attachmentID, vault: vaultRef)
+            },
+            onWaveform: { peaks in
+                VoiceWaveformStore.save(
+                    peaks, attachmentID: attachmentID, vault: vaultRef, expectedEpoch: startEpoch)
+            },
+            onFinished: { rate in
+                handleVoiceNoteFinished(attachmentID: attachmentID, rate: rate)
+            }
+        ) {
+            ui.speech.stop()
+            return try await chat.openMedia(voiceAttachment, peer: targetPeer)
+        }
+    }
+
     func residentSearchTranslations() -> [String: [String]] {
         var map: [String: [String]] = [:]
         for (identity, value) in ui.immersion.translations {
@@ -376,40 +436,30 @@ extension FriendConversationView {
     }
 
     @ViewBuilder func directRowBottomAccessories(for item: ChatItem) -> some View {
-        outgoingDeliveryRetryAccessory(for: item)
-        voiceNoteTranscriptAccessory(for: item)
+        EmptyView()
     }
 
-    @ViewBuilder func outgoingDeliveryRetryAccessory(for item: ChatItem) -> some View {
-        if item.outgoing
-            && (item.state == "failed" || item.state == "expired" || (item.state == "queued" && !chat.syncing))
-            && !blocked && !chat.changedIdentities.contains(peer)
-        {
-            let isFailure = item.state == "failed" || item.state == "expired"
-            HStack {
-                Spacer(minLength: 0)
-                Button {
-                    Task {
-                        await chat.retryOutgoingMessage(item, peer: peer)
-                        refresh()
-                    }
-                } label: {
-                    Label(
-                        isFailure
-                            ? String(localized: "Not sent · Tap to retry")
-                            : String(localized: "Queued · Tap to retry"),
-                        systemImage: isFailure ? "arrow.clockwise.circle.fill" : "arrow.clockwise"
-                    )
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(isFailure ? VipiDesign.destructiveText : VipiDesign.secondary)
-                    .padding(.horizontal, 10)
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
+    func outgoingDeliveryRetrySideIndicator(for item: ChatItem) -> AnyView? {
+        guard
+            item.outgoing
+                && (item.state == "failed" || item.state == "expired" || (item.state == "queued" && !chat.syncing))
+                && !blocked && !chat.changedIdentities.contains(peer)
+        else { return nil }
+        let isFailure = item.state == "failed" || item.state == "expired"
+        return AnyView(
+            QuietBubbleSideStatusButton(
+                tone: isFailure ? .failed : .queued,
+                accessibilityLabelText: isFailure
+                    ? String(localized: "Not sent. Tap to retry.")
+                    : String(localized: "Waiting to send. Tap to retry."),
+                identifier: "direct-retry-" + item.id.uuidString
+            ) {
+                Task {
+                    await chat.retryOutgoingMessage(item, peer: peer)
+                    refresh()
                 }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("direct-retry-" + item.id.uuidString)
             }
-        }
+        )
     }
 
     func rowMetadata(_ item: ChatItem) -> some View {
@@ -421,11 +471,14 @@ extension FriendConversationView {
             .accessibilityIdentifier("message-meta-" + item.id.uuidString)
     }
 
-    @ViewBuilder func voiceNoteMetadata(_ item: ChatItem) -> some View {
+    @ViewBuilder func voiceNoteMetadata(
+        _ item: ChatItem,
+        resolvedGrammar: (text: String, language: GrammarLanguage)? = nil
+    ) -> some View {
         if item.outgoing || item.state == "imported" {
-            actionMetadata(item, resolvedGrammar: nil)
+            actionMetadata(item, resolvedGrammar: resolvedGrammar)
         } else {
-            actionMetadata(item, resolvedGrammar: nil)
+            actionMetadata(item, resolvedGrammar: resolvedGrammar)
                 .contextMenu {
                     Button("Report message", systemImage: "flag") { ui.reporting = HumanReportSelection(message: item) }
                 }

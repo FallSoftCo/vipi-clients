@@ -16,7 +16,11 @@ struct OwnDeviceReplacementView: View {
         NavigationStack {
             Form {
                 Section {
-                    Text("Use Vipi on this device").font(.title2.weight(.semibold))
+                    VipiBrandText(
+                        "Use Vipi on this device",
+                        font: .title2.weight(.semibold),
+                        baseFontSize: 22
+                    )
                     Text(
                         "This device will replace whichever other device is currently active and sign it out. A recent sign-in is required."
                     )

@@ -172,7 +172,8 @@ class A8PhaseBPolishUnitTest {
 
         val blocked =
             DeveloperContactPolicy.errorMessage(null, ServiceFailure(403, "contact_blocked"))
-        assertTrue(blocked.contains("@rjuniyer"))
+        assertFalse(blocked.contains("@rjuniyer"))
+        assertTrue(blocked.contains("developer", ignoreCase = true))
 
         val offline = DeveloperContactPolicy.errorMessage(null, RuntimeException("network down"))
         assertTrue(offline.contains("offline", ignoreCase = true))

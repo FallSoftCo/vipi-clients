@@ -50,7 +50,12 @@ enum class Appearance {
  * edge-to-edge system bar icon polarity.
  */
 @Composable
-internal fun VipiTheme(appearance: Appearance, content: @Composable () -> Unit) {
+internal fun VipiTheme(
+    appearance: Appearance,
+    themeId: VipiThemeId = VipiThemeId.MAMBO,
+    wallpaper: ConversationWallpaper = themeId.defaultWallpaper,
+    content: @Composable () -> Unit,
+) {
     val dark =
         appearance == Appearance.DARK || (appearance == Appearance.SYSTEM && isSystemInDarkTheme())
     val activity =
@@ -71,11 +76,8 @@ internal fun VipiTheme(appearance: Appearance, content: @Composable () -> Unit) 
     }
     val increased = prefersIncreasedContrast()
     val palette =
-        when {
-            dark && increased -> VipiPalettes.IncreasedContrastDark
-            dark -> VipiPalettes.Dark
-            increased -> VipiPalettes.IncreasedContrastLight
-            else -> VipiPalettes.Light
+        remember(themeId, dark, increased) {
+            VipiThemePalettes.resolve(themeId, dark = dark, increasedContrast = increased)
         }
     val colors = palette.materialColors(dark)
     MaterialTheme(
@@ -95,6 +97,8 @@ internal fun VipiTheme(appearance: Appearance, content: @Composable () -> Unit) 
     ) {
         CompositionLocalProvider(
             LocalVipiPalette provides palette,
+            LocalVipiThemeId provides themeId,
+            LocalConversationWallpaper provides wallpaper,
             LocalContentColor provides palette.ink,
             LocalTextSelectionColors provides
                 TextSelectionColors(palette.focus, palette.practiceFill),

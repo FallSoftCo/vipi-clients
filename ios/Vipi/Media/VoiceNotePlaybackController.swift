@@ -521,6 +521,7 @@ struct VoiceNoteMiniPlayerBar: View {
     let controller: VoiceNotePlaybackController
     var onJumpToMessage: ((UUID) -> Void)? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.vipiThemeId) private var themeId
 
     private func formatTime(_ seconds: Double) -> String {
         Duration.seconds(Int(max(0, seconds))).formatted(.time(pattern: .minuteSecond))
@@ -540,7 +541,7 @@ struct VoiceNoteMiniPlayerBar: View {
                                 .font(.body.weight(.semibold))
                         }
                     }
-                    .foregroundStyle(VipiDesign.highlight)
+                    .foregroundStyle(VipiPalette.color(.action, theme: themeId))
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
                 }
@@ -574,7 +575,7 @@ struct VoiceNoteMiniPlayerBar: View {
                                 if controller.isEarpieceRouted {
                                     Image(systemName: "ear.and.waveform")
                                         .font(.caption2.weight(.semibold))
-                                        .foregroundStyle(VipiDesign.highlight)
+                                        .foregroundStyle(VipiPalette.color(.waveformPlayed, theme: themeId))
                                 }
                                 Text(controller.activeSenderName ?? String(localized: "Voice message"))
                                     .font(.caption.weight(.semibold))
@@ -590,8 +591,8 @@ struct VoiceNoteMiniPlayerBar: View {
                                 progress: progress,
                                 isPlaying: controller.state == .playing,
                                 barCount: VoiceWaveformExtractor.miniBarCount,
-                                playedColor: VipiDesign.highlight,
-                                unplayedColor: VipiDesign.secondary.opacity(0.28),
+                                playedColor: VipiDesign.waveformPlayed(false, theme: themeId),
+                                unplayedColor: VipiDesign.waveformUnplayed(false, theme: themeId),
                                 barWidth: 2.0,
                                 animationPhase: context.date.timeIntervalSinceReferenceDate
                             )

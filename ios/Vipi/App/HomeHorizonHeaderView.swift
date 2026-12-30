@@ -123,7 +123,6 @@ struct HomeHorizonHeaderView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
     @State private var showPlaceStudio = false
-    @State private var activeRitualSheet: DailyRitualSheetPresentation?
 
     @MainActor
     static func activeWindowTopSafeAreaInset() -> CGFloat? {
@@ -173,14 +172,23 @@ struct HomeHorizonHeaderView: View {
                 panOffsetPt: baseState.panOffsetPt,
                 sessionSeed: baseState.sessionSeed,
                 fixedHeightPt: totalHeight,
-                enableWrapAroundPan: true
+                enableWrapAroundPan: true,
+                diegeticRitualLit: baseState.diegeticRitualLit,
+                showDiegeticRitualObject: true,
+                diegeticObjectTopClearancePt: topInset + 50
             )
             let actions = SpatialShellProjection.buildHorizonActions(
                 coordinator: coordinator,
                 chat: chat,
                 reduceMotion: reduceMotion,
                 callbacks: callbacks,
-                onLampTapped: { activeRitualSheet = .current(for: uiState.localMinuteOfDay) }
+                onDiegeticRitualTapped: {
+                    SpatialShellProjection.toggleDiegeticRitualMoment(
+                        coordinator: coordinator,
+                        chat: chat,
+                        minuteOfDay: uiState.localMinuteOfDay
+                    )
+                }
             )
             let darkTheme = colorScheme == .dark
             let skyWash = HorizonSceneGeometry.resolveSkyWash(
@@ -262,26 +270,12 @@ struct HomeHorizonHeaderView: View {
                 HorizonParcelUnwrapView(session: coordinator.parcelSession, actions: actions.parcelActions)
                     .padding(.horizontal, 20)
             }
-            .sheet(isPresented: $showPlaceStudio) {
+            .fullScreenCover(isPresented: $showPlaceStudio) {
                 PlaceAndRitualsStudioSheet(
                     meStore: coordinator.meStore,
                     mirrorVault: coordinator.mirrorVault,
                     chat: chat,
                     broadcastsStore: coordinator.broadcastsStore
-                )
-            }
-            .sheet(item: $activeRitualSheet) { presentation in
-                DailyRitualMomentSheet(
-                    initialKind: presentation.kind,
-                    initialSceneId: presentation.sceneId,
-                    broadcastsStore: coordinator.broadcastsStore,
-                    onPublishRitual: { content, store in
-                        let selfId = chat?.profile?.id.uuidString.lowercased() ?? store.selfUserId
-                        let selfName = chat?.profile?.display_name ?? store.selfDisplayName
-                        return await CircleBroadcastPublisher.publish(
-                            content: content, chat: chat, store: store, selfId: selfId, selfName: selfName
-                        )
-                    }
                 )
             }
             .contentShape(Rectangle())

@@ -6,6 +6,7 @@ import co.fallsoft.vipi.media.AttachmentManifest
 import co.fallsoft.vipi.media.formatVoiceNotificationBody
 import co.fallsoft.vipi.media.mediaLabel
 import co.fallsoft.vipi.media.sanitizeTranscriptPreview
+import co.fallsoft.vipi.notifications.ConsolidatedVoiceNotificationPolicy
 import co.fallsoft.vipi.notifications.PushDelivery
 import java.util.UUID
 import org.json.JSONObject
@@ -23,9 +24,12 @@ internal fun formatAttachmentNotificationPreview(
     val fallback = attachmentLabel(attachment.kind)?.let(sanitizePreview)
     if (attachment.kind == AttachmentKind.VOICE) {
         val cleanTranscript = sanitizeTranscriptPreview(attachment.transcriptPreview)
-        if (cleanTranscript != null) {
-            return formatVoiceNotificationBody(cleanTranscript, fallback.orEmpty())
-        }
+        return ConsolidatedVoiceNotificationPolicy.consolidateVoiceBody(
+                sanitizedTranscript = cleanTranscript,
+                fallbackLabel = fallback.orEmpty(),
+                formatWithTranscript = ::formatVoiceNotificationBody,
+            )
+            .takeIf { it.isNotEmpty() }
     }
     return fallback
 }

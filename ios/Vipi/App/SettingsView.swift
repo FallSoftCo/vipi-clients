@@ -110,7 +110,7 @@ struct SettingsView: View {
         .sheet(isPresented: $showingGuestClaimSheet) {
             OnboardingAccountSheet(claimingGuest: true)
         }
-        .sheet(isPresented: $showingPlaceStudio) {
+        .fullScreenCover(isPresented: $showingPlaceStudio) {
             if let meStore = MeSpaceStore.activeInstanceOrNull() {
                 PlaceAndRitualsStudioSheet(
                     meStore: meStore,
@@ -119,14 +119,21 @@ struct SettingsView: View {
                 )
             }
         }
-        .sheet(isPresented: $showingSoundPicker) {
+        .fullScreenCover(isPresented: $showingSoundPicker) {
             if let chat {
                 CustomSoundPickerSheet(chat: chat, mode: .ownSlot(.message))
             }
         }
-        .navigationDestination(isPresented: $showingEtiquetteWizard) {
+        .fullScreenCover(isPresented: $showingEtiquetteWizard) {
             if let chat {
-                EtiquetteRoutineSettingsView(chat: chat)
+                NavigationStack {
+                    CharacterEtiquetteWizardView(chat: chat, onFinished: { showingEtiquetteWizard = false })
+                        .toolbar {
+                            ToolbarItem(placement: .cancellationAction) {
+                                Button("Close") { showingEtiquetteWizard = false }
+                            }
+                        }
+                }
             }
         }
         .navigationDestination(isPresented: $showingPrivacy) {
@@ -239,13 +246,14 @@ struct SettingsView: View {
             .buttonStyle(VipiPressStyle())
             .accessibilityIdentifier("settings-place-studio-tile")
 
-            // 3. Rhythm & Etiquette Story Wizard
+            // 3. Set your routine wizard
             if chat != nil {
-                NavigationLink {
-                    if let chat { EtiquetteRoutineSettingsView(chat: chat) }
+                Button {
+                    VipiHaptics.selectionChanged()
+                    showingEtiquetteWizard = true
                 } label: {
                     SpatialBentoTile(
-                        title: String(localized: "Etiquette Story"),
+                        title: String(localized: "Set your routine"),
                         subtitle:
                             "\(CharacterEtiquetteWizardPolicy.formatClock(wakeMin))–\(CharacterEtiquetteWizardPolicy.formatClock(sleepMin))"
                     ) {
@@ -526,7 +534,7 @@ struct SettingsView: View {
             Text("\(min(max(1, cap), max(0, count))) of \(max(1, cap)) starter messages")
                 .font(.caption.monospacedDigit())
                 .foregroundStyle(VipiDesign.secondary)
-            Button("Save your account") { showingGuestClaimSheet = true }
+            Button("Create your account") { showingGuestClaimSheet = true }
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(VipiDesign.highlight)
                 .accessibilityIdentifier("settings-guest-save-account")

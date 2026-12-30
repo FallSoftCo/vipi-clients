@@ -301,4 +301,141 @@ class GrammarAnatomyUnitTest {
             grammarPackStudioDemoSentence("xx-ZZ", "Custom fallback phrase"),
         )
     }
+
+    @Test
+    fun editorialInkColorMeetsWcagContrastOnOpenSurfacesWithoutCardBoxes() {
+        val openBackdrops =
+            listOf(
+                Triple(
+                    "light-surface",
+                    false,
+                    VipiPalettes.Light.surface to VipiPalettes.Light.ink,
+                ),
+                Triple(
+                    "light-incoming",
+                    false,
+                    VipiPalettes.Light.incoming to VipiPalettes.Light.ink,
+                ),
+                Triple(
+                    "light-outgoing",
+                    false,
+                    VipiPalettes.Light.outgoing to VipiPalettes.Light.outgoingInk,
+                ),
+                Triple("dark-surface", true, VipiPalettes.Dark.surface to VipiPalettes.Dark.ink),
+                Triple("dark-incoming", true, VipiPalettes.Dark.incoming to VipiPalettes.Dark.ink),
+                Triple(
+                    "dark-outgoing",
+                    true,
+                    VipiPalettes.Dark.outgoing to VipiPalettes.Dark.outgoingInk,
+                ),
+            )
+        for (role in GrammarPosRole.entries) {
+            for ((label, isDark, pair) in openBackdrops) {
+                val (bg, fallbackInk) = pair
+                val ink = role.editorialInkColor(isDark, bg, fallbackInk)
+                val ratio = contrastRatio(ink, bg)
+                assertTrue(
+                    "${role.name} editorial ink on $label contrast $ratio must be >= 4.5:1",
+                    ratio >= 4.5f,
+                )
+            }
+        }
+    }
+
+    @Test
+    fun grammarTargetLanguageLocksToDetectedMessageLanguageWithoutDropdownFallback() {
+        val supported = listOf("es", "fr", "ja", "ar", "de")
+        assertEquals("es", resolveGrammarTargetLanguage("es-MX", supported))
+        assertEquals("ja", resolveGrammarTargetLanguage("ja-JP", supported))
+        assertEquals("ar", resolveGrammarTargetLanguage("ar-EG", supported))
+        assertEquals("es", resolveGrammarTargetLanguage("xx-ZZ", supported))
+        assertEquals("es", resolveGrammarTargetLanguage("fr", emptyList()))
+    }
+
+    @Test
+    fun inlinePackActivationStateProgressesFromIdleToDownloadingToReadyAndHandlesRetry() {
+        val spec =
+            GrammarPackSpec(
+                language = "es",
+                variety = null,
+                dbSchema = "vipi-grammar-db-2",
+                runtimeData = "spanish-grammar-v1.sqlite",
+                path = "grammar-v1/es/spanish-grammar-v1.sqlite.gz",
+                bytes = 10_000_000L,
+                sha256 = "a".repeat(64),
+                gzipBytes = 4_194_304L,
+                gzipSha256 = "b".repeat(64),
+                license = "CC BY-SA 4.0",
+                zeroGplLgplNc = true,
+                upstreams = emptyList(),
+            )
+        val activation = GrammarPackActivationState()
+        val initial = activation.promptUiState(spec, loadFailed = false)
+        assertTrue(initial is GrammarInlinePackUiState.ReadyToDownload)
+        assertEquals("4.0 MiB", (initial as GrammarInlinePackUiState.ReadyToDownload).sizeLabel)
+        assertEquals(0, activation.packVersion)
+
+        assertTrue(activation.beginDownload())
+        assertFalse(activation.beginDownload())
+        val startProgress = activation.promptUiState(spec, loadFailed = false)
+        assertEquals(GrammarInlinePackUiState.Downloading(0, determinate = false), startProgress)
+
+        activation.onProgress(done = 1_887_436L, total = 4_194_304L)
+        val midProgress = activation.promptUiState(spec, loadFailed = false)
+        assertEquals(GrammarInlinePackUiState.Downloading(44, determinate = true), midProgress)
+
+        activation.onDownloadFailed()
+        val failed = activation.promptUiState(spec, loadFailed = false)
+        assertTrue(failed is GrammarInlinePackUiState.Failed)
+        assertEquals(0, activation.packVersion)
+
+        assertTrue(activation.beginDownload())
+        activation.onDownloadCancelled()
+        assertFalse(activation.downloading)
+        assertFalse(activation.downloadError)
+
+        assertTrue(activation.beginDownload())
+        activation.onProgress(done = 4_194_304L, total = 4_194_304L)
+        activation.onDownloadSucceeded()
+        assertFalse(activation.downloading)
+        assertFalse(activation.downloadError)
+        assertEquals(1, activation.packVersion)
+    }
+
+    @Test
+    fun grammarUiRemovesDropdownAndGrammarPacksDetourAndAvoidsJargon() {
+        val mainRoot = java.io.File("src/main/java/co/fallsoft/vipi/immersion")
+        val viewSrc = java.io.File(mainRoot, "GrammarZoomView.kt").readText()
+        val paneSrc = java.io.File(mainRoot, "GrammarZoomPane.kt").readText()
+        val anatomySrc = java.io.File(mainRoot, "GrammarAnatomyComponents.kt").readText()
+        val entrySrc = java.io.File(mainRoot, "GrammarZoomEntryAndConceptViews.kt").readText()
+        val stringsXml = java.io.File("src/main/res/values/strings.xml").readText()
+
+        listOf(viewSrc, paneSrc, anatomySrc, entrySrc).forEach { src ->
+            assertFalse(src.contains("DropdownMenu"))
+            assertFalse(src.contains("GrammarLanguageSwitcherChip"))
+            assertFalse(src.contains("grammar-lang-switcher"))
+            assertFalse(src.contains("GrammarPacksStudioScreen"))
+        }
+        assertFalse(anatomySrc.contains("BorderStroke"))
+        assertFalse(anatomySrc.contains("Surface("))
+        assertFalse(entrySrc.contains("BorderStroke"))
+        assertFalse(entrySrc.contains("Surface("))
+        assertFalse(paneSrc.contains("BorderStroke"))
+        assertFalse(paneSrc.contains("Surface("))
+
+        assertFalse(stringsXml.contains("Grammar Lab"))
+        listOf(
+                "gesture_tooltip_pinch_body",
+                "grammar_packs_pinch_hint",
+                "grammar_packs_preview_1x",
+                "grammar_packs_open_2x",
+            )
+            .forEach { key ->
+                val line = stringsXml.lineSequence().first { "name=\"$key\"" in it }
+                assertFalse("$key must not expose 0×/1×/2× jargon: $line", line.contains("0×"))
+                assertFalse("$key must not expose 0×/1×/2× jargon: $line", line.contains("1×"))
+                assertFalse("$key must not expose 0×/1×/2× jargon: $line", line.contains("2×"))
+            }
+    }
 }

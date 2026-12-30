@@ -3,6 +3,7 @@ package co.fallsoft.vipi.groups
 import co.fallsoft.vipi.transport.ChatTransport
 import co.fallsoft.vipi.transport.DeviceCredential
 import java.util.UUID
+import org.json.JSONArray
 import org.json.JSONObject
 
 internal class GroupsAPI(
@@ -27,17 +28,23 @@ internal class GroupsAPI(
     suspend fun detail(group: UUID) =
         GroupSnapshot.parse(transport.request("GET", "/v1/groups/$group", device = device))
 
-    suspend fun create(id: UUID, title: String) =
+    suspend fun create(id: UUID, title: String, initialMemberIds: Collection<UUID> = emptyList()) =
         GroupSnapshot.parse(
             transport.request(
                 "POST",
                 "/v1/groups",
-                JSONObject().put("id", id).put("title", title),
+                JSONObject().put("id", id).put("title", title).also { body ->
+                    putInitialMemberIds(body, initialMemberIds)
+                },
                 device,
             )
         )
 
-    suspend fun create(id: UUID, encryptedTitle: ByteArray) =
+    suspend fun create(
+        id: UUID,
+        encryptedTitle: ByteArray,
+        initialMemberIds: Collection<UUID> = emptyList(),
+    ) =
         GroupSnapshot.parse(
             transport.request(
                 "POST",
@@ -47,10 +54,18 @@ internal class GroupsAPI(
                     .put(
                         "encrypted_title",
                         java.util.Base64.getEncoder().encodeToString(encryptedTitle),
-                    ),
+                    )
+                    .also { body -> putInitialMemberIds(body, initialMemberIds) },
                 device,
             )
         )
+
+    private fun putInitialMemberIds(body: JSONObject, initialMemberIds: Collection<UUID>) {
+        val ids = initialMemberIds.map { it.toString().lowercase() }.distinct().sorted().take(64)
+        if (ids.isNotEmpty()) {
+            body.put("initial_member_ids", JSONArray(ids))
+        }
+    }
 
     data class Changed(val snapshot: GroupSnapshot, val control: JSONObject?)
 

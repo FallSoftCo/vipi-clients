@@ -1,6 +1,7 @@
 package co.fallsoft.vipi.groups
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -24,10 +25,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.broadcasts.ParticipantChatHorizonPolicy
+import co.fallsoft.vipi.broadcasts.topEdgeVerticalFade
+import co.fallsoft.vipi.chat.BASE_TIMELINE_BOTTOM_PADDING_DP
 import co.fallsoft.vipi.chat.BottomAnchoredTimeline
 import co.fallsoft.vipi.chat.ChatProfile
 import co.fallsoft.vipi.chat.ChatSession
@@ -59,7 +65,7 @@ import co.fallsoft.vipi.immersion.ImmersionMode
 import co.fallsoft.vipi.immersion.fullMessageGestures
 import co.fallsoft.vipi.media.AttachmentRepository
 import co.fallsoft.vipi.speech.ConversationAutoplay
-import co.fallsoft.vipi.ui.ConversationWaterScene
+import co.fallsoft.vipi.ui.ConversationWallpaperBackdrop
 import co.fallsoft.vipi.ui.VipiMotion
 import co.fallsoft.vipi.ui.prefersIncreasedContrast
 import co.fallsoft.vipi.ui.rememberWaterClock
@@ -90,7 +96,6 @@ internal data class GroupTimelineState(
     val followingLatest: Boolean,
     val newMessagesBelow: Int,
     val motionEnabled: Boolean,
-    val gesturesGuideDismissed: Boolean,
     val composerFocused: Boolean,
     val deferGesturesBanner: Boolean,
     val savedMessageIds: Set<UUID> = emptySet(),
@@ -99,6 +104,8 @@ internal data class GroupTimelineState(
     val gestureCoach: GestureDiscoveryCoach? = null,
     val deepTooltipVisible: Boolean = false,
     val isActiveMember: Boolean = true,
+    val autoPlayVoiceMessageId: UUID? = null,
+    val autoPlayVoiceTrigger: Int = 0,
 )
 
 internal data class GroupTimelineHost(
@@ -118,8 +125,6 @@ internal data class GroupTimelineActions(
     val onInfo: () -> Unit,
     val onActionError: (Boolean) -> Unit,
     val onJumpToLatest: () -> Unit,
-    val onOpenGesturesGuide: () -> Unit,
-    val onDismissGesturesGuide: () -> Unit,
     val onReportMessage: (GroupMessage) -> Unit,
     val onReportPerson: (UUID, String) -> Unit,
     val onBlockSender: (UUID, String) -> Unit,
@@ -133,6 +138,8 @@ internal data class GroupTimelineQolActions(
     val onToggleSaveMessage: ((GroupMessage) -> Unit)? = null,
     val onRemindMessage: ((GroupMessage) -> Unit)? = null,
     val onJumpToMessageWithSource: (UUID, JumpBackSource) -> Unit = { _, _ -> },
+    val onVoiceAutoPlayConsumed: ((UUID) -> Unit)? = null,
+    val onWalkieRevealHeightChanged: (Dp) -> Unit = {},
 )
 
 @Composable
@@ -142,6 +149,7 @@ internal fun BoxScope.GroupConversationTimeline(
     host: GroupTimelineHost,
     actions: GroupTimelineActions,
     qolActions: GroupTimelineQolActions = GroupTimelineQolActions(),
+    bottomPadding: Dp = BASE_TIMELINE_BOTTOM_PADDING_DP.dp,
 ) {
     val session = data.session
     val groupID = data.groupID
@@ -160,7 +168,6 @@ internal fun BoxScope.GroupConversationTimeline(
     val followingLatest = state.followingLatest
     val newMessagesBelow = state.newMessagesBelow
     val motionEnabled = state.motionEnabled
-    val gesturesGuideDismissed = state.gesturesGuideDismissed
     val composerFocused = state.composerFocused
     val deferGesturesBanner = state.deferGesturesBanner
     val savedMessageIds = state.savedMessageIds
@@ -177,8 +184,6 @@ internal fun BoxScope.GroupConversationTimeline(
     val onInfo = actions.onInfo
     val onActionError = actions.onActionError
     val onJumpToLatest = actions.onJumpToLatest
-    val onOpenGesturesGuide = actions.onOpenGesturesGuide
-    val onDismissGesturesGuide = actions.onDismissGesturesGuide
     val onReportMessage = actions.onReportMessage
     val onReportPerson = actions.onReportPerson
     val onBlockSender = actions.onBlockSender
@@ -206,161 +211,258 @@ internal fun BoxScope.GroupConversationTimeline(
     val leadingItems = (if (messages.isEmpty()) 1 else 0) + heldMessages.size
     val coachTargetMessageId =
         rememberGroupCoachTargetId(messages, session.account, translation, state.isActiveMember)
-    GroupTimelineWaterBackdrop(translation.mode, motionEnabled, blur.backgroundModifier)
-    Column(Modifier.fillMaxSize()) {
-        BottomAnchoredTimeline(
+    val walkieController = remember(groupID) { GroupWalkieInlineController() }
+    val walkieExpanded = walkieController.expanded
+    val walkiePhotoRepo = host.photoRepository
+    val walkieEnabled =
+        state.isActiveMember && chat != null && walkiePhotoRepo != null && group != null
+    val walkieScrollConnection =
+        rememberGroupWalkieScrollConnection(
             list = list,
-            followingLatest = followingLatest,
-            hasMessages = messages.isNotEmpty(),
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-        ) {
-            LazyColumn(
-                Modifier.fillMaxSize().fullMessageGestures(gestures),
-                state = list,
-                contentPadding =
-                    PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 18.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+            enabled = walkieEnabled,
+            expanded = walkieExpanded,
+            isRecording = walkieController.isRecording,
+            motionEnabled = motionEnabled,
+            onExpand = { walkieController.expanded = true },
+            onCollapse = { walkieController.expanded = false },
+            controller = walkieController,
+        )
+    val entryBindings =
+        GroupTimelineEntryBindings(
+            timelineEntries = timelineEntries,
+            leadingItems = leadingItems,
+            latestReactionHintId = latestReactionHintId,
+            coachTargetMessageId = coachTargetMessageId,
+            rowBlurModifier = rowBlurModifier,
+            data = data,
+            state = state,
+            host = host,
+            actions = actions,
+            qolActions = qolActions,
+        )
+    Column(Modifier.fillMaxSize()) {
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            GroupTimelineWaterBackdrop(translation.mode, motionEnabled, blur.backgroundModifier)
+            BottomAnchoredTimeline(
+                list = list,
+                followingLatest = followingLatest,
+                hasMessages = messages.isNotEmpty(),
+                modifier = Modifier.fillMaxSize(),
             ) {
-                if (messages.isEmpty())
-                    item(key = "group-empty", contentType = "group-empty") {
-                        GroupEmptyTimelineHeader(rowBlurModifier)
-                    }
-                items(
-                    heldMessages,
-                    key = { "held:${it.routed.envelope.id}" },
-                    contentType = { "held-message" },
+                LazyColumn(
+                    Modifier.fillMaxSize()
+                        .groupWalkiePullUpHoldPointer(walkieController, walkieEnabled)
+                        .nestedScroll(walkieScrollConnection)
+                        .topEdgeVerticalFade(ParticipantChatHorizonPolicy.TIMELINE_TOP_FADE_DP.dp)
+                        .fullMessageGestures(gestures),
+                    state = list,
+                    contentPadding =
+                        PaddingValues(
+                            start = 18.dp,
+                            end = 18.dp,
+                            top = ParticipantChatHorizonPolicy.TIMELINE_OVERLAP_DP.dp + 12.dp,
+                            bottom = bottomPadding,
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    GroupHeldReviewCard(
-                        rowBlurModifier = rowBlurModifier,
-                        onInfo = onInfo,
-                        onRetry = { session.retryHeld(groupID) },
-                        modifier =
-                            Modifier.animateItem(
-                                fadeInSpec = VipiMotion.fadeSpec(motionEnabled),
-                                placementSpec = VipiMotion.smoothIntOffset(motionEnabled),
-                                fadeOutSpec = VipiMotion.fadeSpec(motionEnabled),
-                            ),
-                    )
-                }
-                itemsIndexed(
-                    timelineEntries,
-                    key = { _, e -> e.stableKey },
-                    contentType = { _, e -> e.contentType },
-                ) { idx, entry ->
-                    val itemAnimModifier =
-                        Modifier.animateItem(
-                            fadeInSpec = VipiMotion.fadeSpec(motionEnabled),
-                            placementSpec = VipiMotion.smoothIntOffset(motionEnabled),
-                            fadeOutSpec = VipiMotion.fadeSpec(motionEnabled),
-                        )
-                    when (entry) {
-                        is TimelineDayEntry.DayDivider ->
-                            TimelineDayDivider(
-                                day = entry.day,
-                                timestampMs = entry.timestampMs,
-                                modifier = itemAnimModifier.then(rowBlurModifier),
-                                targetLanguage = translation.target,
-                                showingMeaning = gestures.meaning,
-                            )
-                        is TimelineDayEntry.UnreadDigestEntry ->
-                            UnreadDigestCard(
-                                digest = entry.digest,
-                                onJumpToMessage = { targetId ->
-                                    onJumpToMessageWithSource(targetId, JumpBackSource.DIGEST)
-                                },
-                                onDismiss = onDismissUnreadDigest,
-                                modifier = itemAnimModifier.then(rowBlurModifier),
-                                motionEnabled = motionEnabled,
-                            )
-                        is TimelineDayEntry.Message -> {
-                            val message = entry.item
-                            val isSelected = gestures.actions.overlay?.id == message.id.toString()
-                            val burst = groupBurstAt(timelineEntries, idx, message, session.account)
-                            GroupMessageRow(
-                                GroupMessageRowContext(
-                                    session,
-                                    groupID,
-                                    group,
-                                    messages,
-                                    people,
-                                    revision,
-                                    ref,
-                                    translation,
-                                    gestures,
-                                    audio,
-                                    draftActions,
-                                    inputFocus,
-                                    list,
-                                    scope,
-                                    author,
-                                    chat,
-                                    plans,
-                                    GroupMessageMediaHost(host.photoRepository),
-                                ),
-                                GroupMessageRowState(
-                                    message,
-                                    highlight,
-                                    heldMessages.size,
-                                    isSelected,
-                                    message.id == latestReactionHintId,
-                                    message.id in savedMessageIds,
-                                    burst,
-                                    gestureCoach =
-                                        if (message.id == coachTargetMessageId) state.gestureCoach
-                                        else null,
-                                    deepTooltipVisible = state.deepTooltipVisible,
-                                    composing = composerFocused,
-                                    voiceActive = false,
-                                    onOpenGesturesGuide = onOpenGesturesGuide,
-                                ),
-                                GroupMessageRowActions(
-                                    onHighlight,
-                                    onCopyDraft,
-                                    onInfo,
-                                    onActionError,
-                                    {
-                                        timelineItemIndexForId(
-                                            timelineEntries,
-                                            it,
-                                            leadingItemCount = leadingItems,
-                                        )
-                                    },
-                                    onReportMessage,
-                                    onReportPerson,
-                                    onBlockSender,
-                                    onToggleSaveMessage,
-                                    onRemindMessage,
-                                    { onJumpToMessageWithSource(it, JumpBackSource.QUOTE_REPLY) },
-                                ),
-                                itemAnimModifier.then(
-                                    if (isSelected) Modifier.zIndex(1f) else rowBlurModifier
-                                ),
-                            )
+                    if (messages.isEmpty())
+                        item(key = "group-empty", contentType = "group-empty") {
+                            GroupEmptyTimelineHeader(rowBlurModifier)
                         }
+                    items(
+                        heldMessages,
+                        key = { "held:${it.routed.envelope.id}" },
+                        contentType = { "held-message" },
+                    ) {
+                        GroupHeldReviewCard(
+                            rowBlurModifier = rowBlurModifier,
+                            onInfo = onInfo,
+                            onRetry = { session.retryHeld(groupID) },
+                            modifier =
+                                Modifier.animateItem(
+                                    fadeInSpec = VipiMotion.fadeSpec(motionEnabled),
+                                    placementSpec = VipiMotion.smoothIntOffset(motionEnabled),
+                                    fadeOutSpec = VipiMotion.fadeSpec(motionEnabled),
+                                ),
+                        )
+                    }
+                    itemsIndexed(
+                        timelineEntries,
+                        key = { _, e -> e.stableKey },
+                        contentType = { _, e -> e.contentType },
+                    ) { idx, entry ->
+                        GroupTimelineEntryItem(
+                            entry = entry,
+                            idx = idx,
+                            bindings = entryBindings,
+                            modifier =
+                                Modifier.animateItem(
+                                    fadeInSpec = VipiMotion.fadeSpec(motionEnabled),
+                                    placementSpec = VipiMotion.smoothIntOffset(motionEnabled),
+                                    fadeOutSpec = VipiMotion.fadeSpec(motionEnabled),
+                                ),
+                        )
                     }
                 }
             }
+            GroupLongPressDisambiguationOverlay(state.gestureCoach, gestures, translation.source)
+            TimelineFloatingControlsBar(
+                jumpBackAnchor = jumpBackAnchor,
+                onJumpBack = onJumpBack,
+                onDismissJumpBack = onDismissJumpBack,
+                showJumpToLatest = !followingLatest && messages.isNotEmpty(),
+                newMessagesBelow = newMessagesBelow,
+                onJumpToLatest = {
+                    onJumpToLatest()
+                    scope.launch {
+                        list.animateOrJumpToItem(
+                            (list.layoutInfo.totalItemsCount - 1).coerceAtLeast(0),
+                            motionEnabled = motionEnabled,
+                        )
+                    }
+                },
+                modifier = rowBlurModifier,
+                motionEnabled = motionEnabled,
+            )
+        }
+        if (state.isActiveMember && chat != null && group != null && walkiePhotoRepo != null) {
+            GroupWalkieUnderLayerSlot(
+                host =
+                    GroupWalkieUnderLayerHost(
+                        chat = chat,
+                        session = session,
+                        group = group,
+                        repository = walkiePhotoRepo,
+                    ),
+                expanded = walkieExpanded,
+                motionEnabled = motionEnabled,
+                onExpand = { walkieController.expanded = true },
+                onRecordingChanged = { walkieController.isRecording = it },
+                onRevealHeightChanged = qolActions.onWalkieRevealHeightChanged,
+                controller = walkieController,
+                modifier = rowBlurModifier,
+            )
         }
     }
-    GroupLongPressDisambiguationOverlay(state.gestureCoach, gestures, translation.source)
-    TimelineFloatingControlsBar(
-        jumpBackAnchor = jumpBackAnchor,
-        onJumpBack = onJumpBack,
-        onDismissJumpBack = onDismissJumpBack,
-        showJumpToLatest = !followingLatest && messages.isNotEmpty(),
-        newMessagesBelow = newMessagesBelow,
-        onJumpToLatest = {
-            onJumpToLatest()
-            scope.launch {
-                list.animateOrJumpToItem(
-                    (list.layoutInfo.totalItemsCount - 1).coerceAtLeast(0),
-                    motionEnabled = motionEnabled,
-                )
-            }
-        },
-        modifier = rowBlurModifier,
-        motionEnabled = motionEnabled,
-    )
+}
+
+private data class GroupTimelineEntryBindings(
+    val timelineEntries: List<TimelineDayEntry<GroupMessage>>,
+    val leadingItems: Int,
+    val latestReactionHintId: UUID?,
+    val coachTargetMessageId: UUID?,
+    val rowBlurModifier: Modifier,
+    val data: GroupTimelineData,
+    val state: GroupTimelineState,
+    val host: GroupTimelineHost,
+    val actions: GroupTimelineActions,
+    val qolActions: GroupTimelineQolActions,
+)
+
+@Composable
+private fun GroupTimelineEntryItem(
+    entry: TimelineDayEntry<GroupMessage>,
+    idx: Int,
+    bindings: GroupTimelineEntryBindings,
+    modifier: Modifier = Modifier,
+) {
+    val data = bindings.data
+    val state = bindings.state
+    val host = bindings.host
+    val actions = bindings.actions
+    val qolActions = bindings.qolActions
+    val translation = data.translation
+    val gestures = data.gestures
+    val rowBlurModifier = bindings.rowBlurModifier
+    when (entry) {
+        is TimelineDayEntry.DayDivider ->
+            TimelineDayDivider(
+                day = entry.day,
+                timestampMs = entry.timestampMs,
+                modifier = modifier.then(rowBlurModifier),
+                targetLanguage = translation.target,
+                showingMeaning = gestures.meaning,
+            )
+        is TimelineDayEntry.UnreadDigestEntry ->
+            UnreadDigestCard(
+                digest = entry.digest,
+                onJumpToMessage = { targetId ->
+                    qolActions.onJumpToMessageWithSource(targetId, JumpBackSource.DIGEST)
+                },
+                onDismiss = qolActions.onDismissUnreadDigest,
+                modifier = modifier.then(rowBlurModifier),
+                motionEnabled = state.motionEnabled,
+            )
+        is TimelineDayEntry.Message -> {
+            val message = entry.item
+            val isSelected = gestures.actions.overlay?.id == message.id.toString()
+            val burst = groupBurstAt(bindings.timelineEntries, idx, message, data.session.account)
+            GroupMessageRow(
+                GroupMessageRowContext(
+                    data.session,
+                    data.groupID,
+                    data.group,
+                    data.messages,
+                    data.people,
+                    data.revision,
+                    data.ref,
+                    translation,
+                    gestures,
+                    data.audio,
+                    data.draftActions,
+                    host.inputFocus,
+                    host.list,
+                    host.scope,
+                    host.author,
+                    host.chat,
+                    host.plans,
+                    GroupMessageMediaHost(
+                        photoRepository = host.photoRepository,
+                        autoPlayVoiceTrigger =
+                            if (state.autoPlayVoiceMessageId == message.id)
+                                state.autoPlayVoiceTrigger
+                            else 0,
+                        onVoiceAutoPlayConsumed = qolActions.onVoiceAutoPlayConsumed,
+                    ),
+                ),
+                GroupMessageRowState(
+                    message,
+                    state.highlight,
+                    data.heldMessages.size,
+                    isSelected,
+                    message.id == bindings.latestReactionHintId,
+                    message.id in state.savedMessageIds,
+                    burst,
+                    gestureCoach =
+                        if (message.id == bindings.coachTargetMessageId) state.gestureCoach
+                        else null,
+                    deepTooltipVisible = state.deepTooltipVisible,
+                    composing = state.composerFocused,
+                    voiceActive = false,
+                ),
+                GroupMessageRowActions(
+                    actions.onHighlight,
+                    actions.onCopyDraft,
+                    actions.onInfo,
+                    actions.onActionError,
+                    {
+                        timelineItemIndexForId(
+                            bindings.timelineEntries,
+                            it,
+                            leadingItemCount = bindings.leadingItems,
+                        )
+                    },
+                    actions.onReportMessage,
+                    actions.onReportPerson,
+                    actions.onBlockSender,
+                    qolActions.onToggleSaveMessage,
+                    qolActions.onRemindMessage,
+                    { qolActions.onJumpToMessageWithSource(it, JumpBackSource.QUOTE_REPLY) },
+                ),
+                modifier.then(if (isSelected) Modifier.zIndex(1f) else rowBlurModifier),
+            )
+        }
+    }
 }
 
 @Composable
@@ -445,10 +547,13 @@ private fun BoxScope.GroupTimelineWaterBackdrop(
     motionEnabled: Boolean,
     blurModifier: Modifier,
 ) {
-    ConversationWaterScene(
+    ConversationWallpaperBackdrop(
         deep = mode == ImmersionMode.FULL_MESSAGES,
         motionEnabled = motionEnabled,
-        modifier = Modifier.matchParentSize().then(blurModifier),
+        modifier =
+            Modifier.matchParentSize()
+                .then(blurModifier)
+                .topEdgeVerticalFade(ParticipantChatHorizonPolicy.TIMELINE_OVERLAP_DP.dp),
         clock = rememberWaterClock(),
         plainBackground = prefersIncreasedContrast(),
     )

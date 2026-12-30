@@ -1,36 +1,25 @@
 package co.fallsoft.vipi.alonetime
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,23 +30,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import co.fallsoft.vipi.ui.VipiHaptics
 import kotlin.math.PI
 import kotlin.math.cos
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+import kotlin.math.sin
 
 /** Breathing phase in the calm **4s Inhale · 4s Hold · 6s Exhale** cycle. */
 enum class SanctuaryBreathPhase(val label: String, val durationMs: Long) {
@@ -108,9 +92,9 @@ internal object SanctuaryBreathEngine {
         return SanctuaryBreathFrame(
             phase = phase,
             phaseProgress = rawProgress.coerceIn(0f, 1f),
-            orbScale = 0.78f + expansion * 0.36f,
+            orbScale = 0.88f + expansion * 0.22f,
             horizonLift = expansion * 0.14f,
-            glowAlpha = 0.24f + expansion * 0.32f,
+            glowAlpha = 0.22f + expansion * 0.30f,
             secondsRemainingInPhase = ((remainingMs + 999L) / 1_000L).toInt().coerceAtLeast(1),
         )
     }
@@ -121,391 +105,282 @@ internal object SanctuaryBreathEngine {
     }
 }
 
-/** Tactile quick duration pill options for the Sanctuary (`5m · 15m · 30m · 1h`). */
+/** Calm duration pills for Alone time (`15m · 30m · 1h · 2h`). */
 internal enum class SanctuaryQuickDuration(
     val label: String,
     val minutes: Int,
     val durationMs: Long,
 ) {
-    M5("5m", 5, 5L * 60_000L),
     M15("15m", 15, 15L * 60_000L),
     M30("30m", 30, 30L * 60_000L),
     H1("1h", 60, 60L * 60_000L),
+    H2("2h", 120, 120L * 60_000L),
 }
 
-/** Full-bleed Living Breathing Horizon stage synced to the 4s-4s-6s breath wave. */
-@Composable
-internal fun SanctuaryBreathingHorizonStage(
-    breathingActive: Boolean,
-    motionEnabled: Boolean,
-    isFloorActive: Boolean,
-    displayTimeLabel: String,
-    subtitleLabel: String,
-    modifier: Modifier = Modifier,
+/** Pure-JVM atmospheric twilight color set that shifts softly with each ambient sound. */
+internal data class SanctuaryAtmospherePalette(
+    val skyTopArgb: Long,
+    val skyMidArgb: Long,
+    val skyHorizonArgb: Long,
+    val waveBackArgb: Long,
+    val waveFrontArgb: Long,
+    val haloAccentArgb: Long,
 ) {
-    val view = LocalView.current
-    var breathElapsedMs by remember { mutableLongStateOf(0L) }
-    var lastPhase by remember { mutableStateOf(SanctuaryBreathPhase.INHALE) }
-    val backHillPath = remember { Path() }
-    val frontHillPath = remember { Path() }
+    val skyTop: Color
+        get() = Color(skyTopArgb)
 
-    val animateLoop = breathingActive && motionEnabled && isFloorActive
-    LaunchedEffect(animateLoop) {
-        if (!animateLoop) return@LaunchedEffect
-        val startMs = System.currentTimeMillis() - breathElapsedMs
-        while (true) {
-            breathElapsedMs = (System.currentTimeMillis() - startMs).coerceAtLeast(0L)
-            val currentPhase = SanctuaryBreathEngine.sample(breathElapsedMs).phase
-            if (currentPhase != lastPhase) {
-                lastPhase = currentPhase
-                VipiHaptics.selectionTick(view)
-            }
-            delay(33L)
+    val skyMid: Color
+        get() = Color(skyMidArgb)
+
+    val skyHorizon: Color
+        get() = Color(skyHorizonArgb)
+
+    val waveBack: Color
+        get() = Color(waveBackArgb)
+
+    val waveFront: Color
+        get() = Color(waveFrontArgb)
+
+    val haloAccent: Color
+        get() = Color(haloAccentArgb)
+}
+
+internal object SanctuaryAtmospherePalettes {
+    private val RAIN =
+        SanctuaryAtmospherePalette(
+            skyTopArgb = 0xFF13192BL,
+            skyMidArgb = 0xFF22334EL,
+            skyHorizonArgb = 0xFF3E5974L,
+            waveBackArgb = 0xFF1E2D45L,
+            waveFrontArgb = 0xFF111928L,
+            haloAccentArgb = 0xFFCDE0EFL,
+        )
+    private val HEARTH =
+        SanctuaryAtmospherePalette(
+            skyTopArgb = 0xFF1D131FL,
+            skyMidArgb = 0xFF422533L,
+            skyHorizonArgb = 0xFF8A5045L,
+            waveBackArgb = 0xFF341C29L,
+            waveFrontArgb = 0xFF170F19L,
+            haloAccentArgb = 0xFFF7D4A8L,
+        )
+    private val BREEZE =
+        SanctuaryAtmospherePalette(
+            skyTopArgb = 0xFF111C1DL,
+            skyMidArgb = 0xFF1F3638L,
+            skyHorizonArgb = 0xFF3E635CL,
+            waveBackArgb = 0xFF182C2EL,
+            waveFrontArgb = 0xFF0E1718L,
+            haloAccentArgb = 0xFFD0E5D9L,
+        )
+    private val SILENCE =
+        SanctuaryAtmospherePalette(
+            skyTopArgb = 0xFF171327L,
+            skyMidArgb = 0xFF2E2448L,
+            skyHorizonArgb = 0xFF604870L,
+            waveBackArgb = 0xFF251B38L,
+            waveFrontArgb = 0xFF130E20L,
+            haloAccentArgb = 0xFFF3DBC4L,
+        )
+
+    fun forSoundscape(soundscape: SanctuarySoundscape): SanctuaryAtmospherePalette =
+        when (soundscape) {
+            SanctuarySoundscape.RAIN_ON_PAPER -> RAIN
+            SanctuarySoundscape.WARM_HEARTH -> HEARTH
+            SanctuarySoundscape.NIGHT_BREEZE -> BREEZE
+            SanctuarySoundscape.STILL_SILENCE -> SILENCE
         }
-    }
-
-    val frame =
-        if (breathingActive)
-            SanctuaryBreathEngine.sample(if (animateLoop) breathElapsedMs else 2_000L)
-        else SanctuaryBreathFrame(SanctuaryBreathPhase.INHALE, 0f, 0.92f, 0.04f, 0.28f, 4)
-
-    val topSky = lerp(Color(0xFF19152AL), Color(0xFF2B2246L), frame.horizonLift * 4f)
-    val midSky = lerp(Color(0xFF34274BL), Color(0xFF6B4263L), frame.horizonLift * 4.2f)
-    val horizonGlow = lerp(Color(0xFF7B4D5EL), Color(0xFFE7A27CL), frame.horizonLift * 4.5f)
-    val lunarGold = Color(0xFFF7D6A8L)
-
-    Box(
-        modifier = modifier.fillMaxWidth(),
-        contentAlignment = Alignment.Center,
-    ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            drawRect(
-                brush =
-                    Brush.verticalGradient(
-                        0.0f to topSky,
-                        0.52f to midSky,
-                        0.82f to horizonGlow,
-                        1.0f to Color(0xFF1D1629L),
-                    )
-            )
-            // Soft twilight stars
-            val stars =
-                listOf(
-                    0.14f to 0.16f,
-                    0.29f to 0.10f,
-                    0.74f to 0.13f,
-                    0.86f to 0.24f,
-                    0.62f to 0.21f,
-                    0.19f to 0.31f,
-                )
-            for ((fx, fy) in stars) {
-                drawCircle(
-                    color = lunarGold.copy(alpha = 0.28f + frame.horizonLift),
-                    radius = 1.6.dp.toPx(),
-                    center = Offset(size.width * fx, size.height * fy),
-                )
-            }
-
-            // Rising / breathing sun-moon wave behind layered hills
-            val orbCenterY = size.height * (0.50f - frame.horizonLift * 0.55f)
-            val orbCenter = Offset(size.width * 0.5f, orbCenterY)
-            val baseRadius = size.minDimension * 0.23f
-            val r = baseRadius * frame.orbScale
-
-            drawCircle(
-                brush =
-                    Brush.radialGradient(
-                        listOf(
-                            lunarGold.copy(alpha = frame.glowAlpha * 0.85f),
-                            Color(0xFFEFA886L).copy(alpha = frame.glowAlpha * 0.42f),
-                            Color.Transparent,
-                        ),
-                        center = orbCenter,
-                        radius = r * 2.15f,
-                    ),
-                radius = r * 2.15f,
-                center = orbCenter,
-            )
-            drawCircle(
-                color = lunarGold.copy(alpha = 0.16f),
-                radius = r * 1.28f,
-                center = orbCenter,
-                style = Stroke(width = 1.5.dp.toPx()),
-            )
-            drawCircle(
-                brush =
-                    Brush.radialGradient(
-                        listOf(Color(0xFFFFF4E1L), lunarGold, Color(0xFFDDA17CL)),
-                        center = Offset(orbCenter.x - r * 0.18f, orbCenter.y - r * 0.18f),
-                        radius = r * 1.2f,
-                    ),
-                radius = r,
-                center = orbCenter,
-            )
-
-            // Back rolling horizon ridge
-            backHillPath.reset()
-            backHillPath.apply {
-                moveTo(0f, size.height * 0.78f)
-                cubicTo(
-                    size.width * 0.28f,
-                    size.height * (0.64f - frame.horizonLift * 0.18f),
-                    size.width * 0.68f,
-                    size.height * (0.72f - frame.horizonLift * 0.12f),
-                    size.width,
-                    size.height * 0.66f,
-                )
-                lineTo(size.width, size.height)
-                lineTo(0f, size.height)
-                close()
-            }
-            drawPath(backHillPath, color = Color(0xFF392745L).copy(alpha = 0.88f))
-
-            // Front calm silhouette ridge
-            frontHillPath.reset()
-            frontHillPath.apply {
-                moveTo(0f, size.height * 0.84f)
-                cubicTo(
-                    size.width * 0.34f,
-                    size.height * 0.90f,
-                    size.width * 0.66f,
-                    size.height * 0.74f,
-                    size.width,
-                    size.height * 0.83f,
-                )
-                lineTo(size.width, size.height)
-                lineTo(0f, size.height)
-                close()
-            }
-            drawPath(frontHillPath, color = Color(0xFF1F182DL))
-        }
-
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.padding(horizontal = 24.dp),
-        ) {
-            Text(
-                text = displayTimeLabel,
-                color = Color(0xFFFFF6ECL),
-                fontFamily = FontFamily.Serif,
-                fontSize = 48.sp,
-                fontWeight = FontWeight.Light,
-                letterSpacing = (-1).sp,
-            )
-            Text(
-                text =
-                    if (breathingActive) {
-                        "${frame.phase.label} · ${frame.secondsRemainingInPhase}s"
-                    } else {
-                        subtitleLabel
-                    },
-                color = Color(0xFFF5E6D6L),
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Medium,
-                textAlign = TextAlign.Center,
-            )
-        }
-    }
 }
 
 /**
- * Opal-style "Hold to Enter Sanctuary" orb with animated circular progress ring + haptic commit.
+ * Full-bleed atmospheric canvas with slow-breathing organic waves and soft twilight shifts keyed to
+ * the chosen ambient sound.
  */
 @Composable
-internal fun SanctuaryHoldToEnterOrb(
-    label: String,
-    hint: String,
-    lunarGold: Color,
+internal fun SanctuaryFullBleedAtmosphereCanvas(
+    soundscape: SanctuarySoundscape,
+    breathFrame: SanctuaryBreathFrame,
     motionEnabled: Boolean,
-    onCommit: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val view = LocalView.current
-    val scope = rememberCoroutineScope()
-    val progress = remember { Animatable(0f) }
-    var holding by remember { mutableStateOf(false) }
-    val latestOnCommit by rememberUpdatedState(onCommit)
-    val latestMotionEnabled by rememberUpdatedState(motionEnabled)
+    val target = remember(soundscape) { SanctuaryAtmospherePalettes.forSoundscape(soundscape) }
+    val spec = if (motionEnabled) tween<Color>(durationMillis = 900) else snap()
+    val skyTop by animateColorAsState(target.skyTop, spec, label = "sanctuary-sky-top")
+    val skyMid by animateColorAsState(target.skyMid, spec, label = "sanctuary-sky-mid")
+    val skyHorizon by animateColorAsState(target.skyHorizon, spec, label = "sanctuary-sky-horizon")
+    val waveBack by animateColorAsState(target.waveBack, spec, label = "sanctuary-wave-back")
+    val waveFront by animateColorAsState(target.waveFront, spec, label = "sanctuary-wave-front")
+    val accent by animateColorAsState(target.haloAccent, spec, label = "sanctuary-accent")
+    val backPath = remember { Path() }
+    val frontPath = remember { Path() }
+    val starPoints = remember {
+        listOf(
+            0.14f to 0.14f,
+            0.29f to 0.09f,
+            0.73f to 0.12f,
+            0.86f to 0.21f,
+            0.61f to 0.19f,
+            0.20f to 0.26f,
+            0.48f to 0.07f,
+        )
+    }
 
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = modifier,
-    ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier =
-                Modifier.size(124.dp)
-                    .semantics {
-                        role = Role.Button
-                        contentDescription = label
-                    }
-                    .pointerInput(Unit) {
-                        detectTapGestures(
-                            onPress = {
-                                holding = true
-                                VipiHaptics.selectionTick(view)
-                                val animJob = scope.launch {
-                                    progress.snapTo(0f)
-                                    progress.animateTo(
-                                        targetValue = 1f,
-                                        animationSpec =
-                                            tween(
-                                                durationMillis =
-                                                    if (latestMotionEnabled) 900 else 250,
-                                                easing = LinearEasing,
-                                            ),
-                                    )
-                                    if (holding) {
-                                        VipiHaptics.voiceLockSnap(view)
-                                        latestOnCommit()
-                                        progress.snapTo(0f)
-                                        holding = false
-                                    }
-                                }
-                                tryAwaitRelease()
-                                holding = false
-                                if (animJob.isActive) {
-                                    animJob.cancel()
-                                    scope.launch { progress.animateTo(0f, tween(180)) }
-                                }
-                            }
-                        )
-                    },
-        ) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val stroke = 5.dp.toPx()
-                val inset = stroke * 1.2f
-                val arcSize = Size(size.width - inset * 2f, size.height - inset * 2f)
-                val topLeft = Offset(inset, inset)
-                drawCircle(
-                    brush =
-                        Brush.radialGradient(
-                            listOf(
-                                lunarGold.copy(alpha = if (holding) 0.36f else 0.20f),
-                                Color.Transparent,
-                            )
-                        )
+    Canvas(modifier = modifier.fillMaxSize()) {
+        drawRect(
+            brush =
+                Brush.verticalGradient(
+                    0.0f to skyTop,
+                    0.44f to skyMid,
+                    0.76f to skyHorizon,
+                    1.0f to waveFront,
                 )
+        )
+        for ((fx, fy) in starPoints) {
+            drawCircle(
+                color = accent.copy(alpha = 0.20f + breathFrame.horizonLift * 0.65f),
+                radius = 1.6.dp.toPx(),
+                center = Offset(size.width * fx, size.height * fy),
+            )
+        }
+        val lift = breathFrame.horizonLift
+        val drift = sin(breathFrame.phaseProgress * PI * 2.0).toFloat() * 0.018f
+        val haloCenter = Offset(size.width * 0.5f, size.height * (0.41f - lift * 0.12f))
+        drawCircle(
+            brush =
+                Brush.radialGradient(
+                    colors =
+                        listOf(
+                            accent.copy(alpha = breathFrame.glowAlpha * 0.44f),
+                            skyHorizon.copy(alpha = breathFrame.glowAlpha * 0.24f),
+                            Color.Transparent,
+                        ),
+                    center = haloCenter,
+                    radius = size.minDimension * (0.72f * breathFrame.orbScale),
+                ),
+            radius = size.minDimension * (0.72f * breathFrame.orbScale),
+            center = haloCenter,
+        )
+
+        backPath.reset()
+        backPath.apply {
+            val baseY = size.height * (0.78f - lift * 0.28f)
+            moveTo(0f, baseY)
+            cubicTo(
+                size.width * 0.28f,
+                size.height * (0.70f - lift * 0.34f + drift),
+                size.width * 0.68f,
+                size.height * (0.81f - lift * 0.20f - drift),
+                size.width,
+                size.height * (0.73f - lift * 0.26f),
+            )
+            lineTo(size.width, size.height)
+            lineTo(0f, size.height)
+            close()
+        }
+        drawPath(backPath, color = waveBack.copy(alpha = 0.80f))
+
+        frontPath.reset()
+        frontPath.apply {
+            val baseY = size.height * (0.85f - lift * 0.16f)
+            moveTo(0f, baseY)
+            cubicTo(
+                size.width * 0.35f,
+                size.height * (0.90f - lift * 0.12f - drift),
+                size.width * 0.66f,
+                size.height * (0.79f - lift * 0.20f + drift),
+                size.width,
+                size.height * (0.84f - lift * 0.16f),
+            )
+            lineTo(size.width, size.height)
+            lineTo(0f, size.height)
+            close()
+        }
+        drawPath(frontPath, color = waveFront.copy(alpha = 0.94f))
+    }
+}
+
+/** Centered breathing halo and quiet countdown ring cradling the user's resting character pose. */
+@Composable
+internal fun SanctuaryFocalHalo(
+    breathFrame: SanctuaryBreathFrame,
+    isActive: Boolean,
+    progressFraction: Float,
+    accentColor: Color,
+    avatarContent: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val clampedProgress = progressFraction.coerceIn(0f, 1f)
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier.size(236.dp),
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val center = Offset(size.width / 2f, size.height / 2f)
+            val baseHaloRadius = size.minDimension * 0.38f * breathFrame.orbScale
+            drawCircle(
+                brush =
+                    Brush.radialGradient(
+                        colors =
+                            listOf(
+                                accentColor.copy(alpha = breathFrame.glowAlpha * 0.72f),
+                                accentColor.copy(alpha = breathFrame.glowAlpha * 0.20f),
+                                Color.Transparent,
+                            ),
+                        center = center,
+                        radius = baseHaloRadius * 1.38f,
+                    ),
+                radius = baseHaloRadius * 1.38f,
+                center = center,
+            )
+            val ringStroke = if (isActive) 2.5.dp.toPx() else 1.25.dp.toPx()
+            val inset = 18.dp.toPx()
+            val arcSize = Size(size.width - inset * 2f, size.height - inset * 2f)
+            val topLeft = Offset(inset, inset)
+            drawArc(
+                color = accentColor.copy(alpha = if (isActive) 0.20f else 0.16f),
+                startAngle = -90f,
+                sweepAngle = 360f,
+                useCenter = false,
+                topLeft = topLeft,
+                size = arcSize,
+                style = Stroke(width = ringStroke, cap = StrokeCap.Round),
+            )
+            if (isActive && clampedProgress > 0.005f) {
                 drawArc(
-                    color = Color.White.copy(alpha = 0.20f),
+                    color = accentColor.copy(alpha = 0.88f),
                     startAngle = -90f,
-                    sweepAngle = 360f,
+                    sweepAngle = 360f * clampedProgress,
                     useCenter = false,
                     topLeft = topLeft,
                     size = arcSize,
-                    style = Stroke(width = stroke, cap = StrokeCap.Round),
-                )
-                if (progress.value > 0.01f) {
-                    drawArc(
-                        color = lunarGold,
-                        startAngle = -90f,
-                        sweepAngle = progress.value * 360f,
-                        useCenter = false,
-                        topLeft = topLeft,
-                        size = arcSize,
-                        style = Stroke(width = stroke + 1.5.dp.toPx(), cap = StrokeCap.Round),
-                    )
-                }
-            }
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier =
-                    Modifier.size(92.dp)
-                        .clip(CircleShape)
-                        .background(
-                            Brush.radialGradient(
-                                listOf(Color(0xFFFFF1D8L), lunarGold, Color(0xFFC98B68L))
-                            )
-                        ),
-            ) {
-                Text(
-                    text = if (holding) "Breathing…" else label,
-                    color = Color(0xFF23182EL),
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(horizontal = 8.dp),
+                    style = Stroke(width = ringStroke + 0.5.dp.toPx(), cap = StrokeCap.Round),
                 )
             }
         }
-        Text(
-            text = hint,
-            color = Color(0xFFD9CBD8L),
-            fontSize = 12.sp,
-            textAlign = TextAlign.Center,
-        )
-    }
-}
-
-/** Tactile ambient soundscape selector row backed by [SanctuaryAmbientAudioEngine]. */
-@Composable
-internal fun SanctuarySoundscapeStrip(
-    selected: SanctuarySoundscape,
-    onSelect: (SanctuarySoundscape) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val view = LocalView.current
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        for (item in SanctuarySoundscape.entries) {
-            val active = item == selected
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier =
-                    Modifier.weight(1f)
-                        .defaultMinSize(minHeight = 46.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(
-                            if (active) Color(0xFFF5D1A2L).copy(alpha = 0.24f)
-                            else Color.White.copy(alpha = 0.08f)
-                        )
-                        .border(
-                            width = 1.dp,
-                            color =
-                                if (active) Color(0xFFF5D1A2L).copy(alpha = 0.72f)
-                                else Color.White.copy(alpha = 0.14f),
-                            shape = RoundedCornerShape(16.dp),
-                        )
-                        .clickable(role = Role.Button) {
-                            VipiHaptics.selectionTick(view)
-                            onSelect(item)
-                        }
-                        .padding(horizontal = 6.dp, vertical = 8.dp),
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        text = item.glyph,
-                        color = if (active) Color(0xFFFFF6ECL) else Color(0xFFD9CBD8L),
-                        fontSize = 14.sp,
-                    )
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = item.label,
-                        color = if (active) Color(0xFFFFF6ECL) else Color(0xFFD9CBD8L),
-                        fontSize = 11.sp,
-                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
-                        maxLines = 1,
-                    )
-                }
-            }
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier =
+                Modifier.size(152.dp)
+                    .clip(CircleShape)
+                    .background(accentColor.copy(alpha = 0.12f))
+                    .border(1.dp, accentColor.copy(alpha = 0.22f), CircleShape),
+        ) {
+            avatarContent()
         }
     }
 }
 
-/** Quick tactile duration pills (`5m · 15m · 30m · 1h`). */
+/** Compact calm duration pill selector (`15m · 30m · 1h · 2h`). */
 @Composable
-internal fun SanctuaryDurationPillRow(
+internal fun SanctuaryDurationPills(
     selected: SanctuaryQuickDuration,
+    accentColor: Color,
     onSelect: (SanctuaryQuickDuration) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val view = LocalView.current
     Row(
-        modifier = modifier,
+        modifier = modifier.testTag("alone-time-duration-pills"),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -514,59 +389,81 @@ internal fun SanctuaryDurationPillRow(
             Box(
                 contentAlignment = Alignment.Center,
                 modifier =
-                    Modifier.defaultMinSize(minWidth = 56.dp, minHeight = 40.dp)
+                    Modifier.defaultMinSize(minWidth = 56.dp, minHeight = 44.dp)
                         .clip(RoundedCornerShape(999.dp))
                         .background(
-                            if (active) Color(0xFFF5D1A2L) else Color.White.copy(alpha = 0.10f)
+                            if (active) accentColor.copy(alpha = 0.24f) else Color.Transparent
                         )
                         .border(
-                            1.dp,
-                            if (active) Color(0xFFF5D1A2L) else Color.White.copy(alpha = 0.20f),
-                            RoundedCornerShape(999.dp),
+                            width = 1.dp,
+                            color =
+                                if (active) accentColor.copy(alpha = 0.72f)
+                                else Color.White.copy(alpha = 0.16f),
+                            shape = RoundedCornerShape(999.dp),
                         )
+                        .semantics { this.selected = active }
                         .clickable(role = Role.Button) {
                             VipiHaptics.selectionTick(view)
                             onSelect(option)
                         }
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
             ) {
                 Text(
                     text = option.label,
-                    color = if (active) Color(0xFF221A30L) else Color(0xFFFFF6ECL),
-                    fontSize = 13.sp,
-                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                    color =
+                        if (active) Color(0xFFFFF8EEL) else Color(0xFFFFF8EEL).copy(alpha = 0.68f),
+                    fontSize = 14.sp,
+                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
                 )
             }
         }
     }
 }
 
-/** Real interactive quiet-idea card replacing dead no-op shelf rows. */
+/** Subtle ambient sound selector (`Rain · Hearth · Breeze · Silence`) without boxy cards. */
 @Composable
-internal fun SanctuaryInteractiveIdeaCard(
-    glyph: String,
-    title: String,
-    subtitle: String,
-    accent: Color,
-    onClick: () -> Unit,
+internal fun SanctuarySoundSelector(
+    selected: SanctuarySoundscape,
+    accentColor: Color,
+    onSelect: (SanctuarySoundscape) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
+    val view = LocalView.current
     Row(
-        modifier =
-            Modifier.fillMaxWidth()
-                .defaultMinSize(minHeight = 58.dp)
-                .clip(RoundedCornerShape(18.dp))
-                .background(accent.copy(alpha = 0.10f))
-                .border(1.dp, accent.copy(alpha = 0.22f), RoundedCornerShape(18.dp))
-                .clickable(role = Role.Button, onClick = onClick)
-                .padding(horizontal = 14.dp, vertical = 11.dp),
+        modifier = modifier.testTag("alone-time-sound-selector"),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(text = glyph, color = accent, fontSize = 20.sp)
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, color = accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-            Text(text = subtitle, color = accent.copy(alpha = 0.78f), fontSize = 12.sp)
+        for (item in SanctuarySoundscape.entries) {
+            val active = item == selected
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier =
+                    Modifier.defaultMinSize(minHeight = 44.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(
+                            if (active) Color.White.copy(alpha = 0.12f) else Color.Transparent
+                        )
+                        .semantics { this.selected = active }
+                        .clickable(role = Role.Button) {
+                            VipiHaptics.selectionTick(view)
+                            onSelect(item)
+                        }
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+            ) {
+                if (active) {
+                    Box(Modifier.size(6.dp).clip(CircleShape).background(accentColor))
+                }
+                Text(
+                    text = item.label,
+                    color =
+                        if (active) Color(0xFFFFF8EEL) else Color(0xFFFFF8EEL).copy(alpha = 0.58f),
+                    fontSize = 13.5.sp,
+                    fontWeight = if (active) FontWeight.Medium else FontWeight.Normal,
+                    maxLines = 1,
+                )
+            }
         }
-        Text(text = "→", color = accent.copy(alpha = 0.8f), fontSize = 16.sp)
     }
 }

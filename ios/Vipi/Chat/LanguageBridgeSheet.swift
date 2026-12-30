@@ -182,10 +182,13 @@ struct LanguageBridgeSheet: View {
                         Text(relationHeading)
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(VipiDesign.ink)
-                        Text(explanationText)
-                            .font(.subheadline)
-                            .foregroundStyle(VipiDesign.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
+                        VipiBrandText(
+                            verbatim: explanationText,
+                            font: .subheadline,
+                            baseFontSize: 15,
+                            foregroundColor: VipiDesign.secondary
+                        )
+                        .fixedSize(horizontal: false, vertical: true)
                     }
 
                     if let matchCode = suggestedMatch {
@@ -336,9 +339,12 @@ struct ShareLearningLanguageToggle: View {
                 })
         )
         .accessibilityIdentifier(identifier)
-        Text("Encrypted end-to-end. Vipi’s servers can’t see what you’re learning.")
-            .font(.footnote)
-            .foregroundStyle(VipiDesign.secondary)
+        VipiBrandText(
+            "Encrypted end-to-end. Vipi’s servers can’t see what you’re learning.",
+            font: .footnote,
+            baseFontSize: 13,
+            foregroundColor: VipiDesign.secondary
+        )
     }
 }
 

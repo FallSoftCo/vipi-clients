@@ -271,4 +271,175 @@ class AloneTimeSanctuaryGateUnitTest {
         staleWrites.forEach(Runnable::run)
         assertFalse(File(tempDir, AloneTimeLocalStore.DIR_NAME).exists())
     }
+
+    @Test
+    fun `alone time sanctuary screen is full-screen with zero modal sheet or vip controls`() {
+        val aloneTimeDir =
+            File(System.getProperty("user.dir")!!, "src/main/java/co/fallsoft/vipi/alonetime")
+        val sheetSource = File(aloneTimeDir, "AloneTimeSanctuarySheet.kt").readText()
+        val stageSource = File(aloneTimeDir, "AloneTimeSanctuaryStage.kt").readText()
+        val combined = "$sheetSource\n$stageSource"
+
+        assertFalse(
+            "Alone time must be full-screen without ModalBottomSheet",
+            combined.contains("ModalBottomSheet"),
+        )
+        assertFalse(
+            "Alone time screen must not expose VIP peer configuration or controls",
+            combined.contains("configureVipPeers") ||
+                combined.contains("vipPeerIds") ||
+                combined.contains("trustedContacts") ||
+                combined.contains("AllowThrough") ||
+                Regex("\\bvip\\b", RegexOption.IGNORE_CASE).containsMatchIn(combined),
+        )
+        assertFalse(
+            "Alone time screen must not expose internal jargon or quiet-ideas clutter",
+            combined.contains("Sanctuary Gate") ||
+                combined.contains("Override Matrix") ||
+                combined.contains("QuietIdeas") ||
+                combined.contains("Hold to enter"),
+        )
+        assertFalse(
+            "Alone time screen must not import mirror or hardcode red_fox",
+            sheetSource.contains("co.fallsoft.vipi.mirror") || sheetSource.contains("red_fox"),
+        )
+        assertTrue(
+            "Alone time must expose restingCharacterContent slot",
+            sheetSource.contains("restingCharacterContent"),
+        )
+        val stagesSource =
+            File(
+                    System.getProperty("user.dir")!!,
+                    "src/main/java/co/fallsoft/vipi/app/SpatialShellStages.kt",
+                )
+                .readText()
+        assertTrue(
+            "SpatialShellStages must render resting MirrorAvatarCanvas with stargaze inside Alone time",
+            stagesSource.contains("MirrorAvatarCanvas") && stagesSource.contains("stargaze"),
+        )
+    }
+
+    @Test
+    fun `routine etiquette exception helper manages vip breakthrough cap and enforces gate`() {
+        var now = 5_000_000L
+        val store =
+            AloneTimeLocalStore(noBackupFilesDir = tempDir, selfPeerId = "self", clockMs = { now })
+        val trusted = setOf("maya", "alex", "sam")
+
+        // Adding trusted friends via Routine / Etiquette helper works up to max 2
+        val addMaya =
+            co.fallsoft.vipi.app.toggleQuietTimeExceptionPeer(
+                store,
+                "maya",
+                trustedPeerIds = trusted,
+            )
+        assertTrue(addMaya.rejected.isEmpty())
+        assertEquals(listOf("maya"), store.vipPeerIds)
+
+        // Untrusted contact is rejected cleanly even while a VIP slot is still open
+        val addStrangerOpenSlot =
+            co.fallsoft.vipi.app.toggleQuietTimeExceptionPeer(
+                store,
+                "stranger",
+                trustedPeerIds = trusted,
+            )
+        assertTrue(addStrangerOpenSlot.rejected.isNotEmpty())
+        assertEquals(listOf("maya"), store.vipPeerIds)
+
+        val addAlex =
+            co.fallsoft.vipi.app.toggleQuietTimeExceptionPeer(
+                store,
+                "alex",
+                trustedPeerIds = trusted,
+            )
+        assertTrue(addAlex.rejected.isEmpty())
+        assertEquals(listOf("maya", "alex"), store.vipPeerIds)
+
+        // Attempting a 3rd contact is rejected and preserves the existing 2
+        val addSam =
+            co.fallsoft.vipi.app.toggleQuietTimeExceptionPeer(
+                store,
+                "sam",
+                trustedPeerIds = trusted,
+            )
+        assertTrue(addSam.rejected.isNotEmpty())
+        assertEquals(listOf("maya", "alex"), store.vipPeerIds)
+
+        // Starting quiet time from Alone Time enforces exemptions configured in Routine settings
+        store.startSessionWithDuration(SanctuaryQuickDuration.M30.durationMs, nowMs = now)
+        assertEquals(
+            SanctuaryGateDecision.ALLOW_VIP_BREAKTHROUGH,
+            AloneTimeSanctuaryGate.evaluateIncoming(peerId = "maya", nowMs = now + 1_000L),
+        )
+        assertEquals(
+            SanctuaryGateDecision.SUPPRESS_NON_VIP,
+            AloneTimeSanctuaryGate.evaluateIncoming(peerId = "sam", nowMs = now + 1_000L),
+        )
+
+        // Removing maya in Routine settings immediately revokes exemption during active quiet time
+        val removeMaya =
+            co.fallsoft.vipi.app.toggleQuietTimeExceptionPeer(
+                store,
+                "maya",
+                trustedPeerIds = trusted,
+            )
+        assertTrue(removeMaya.rejected.isEmpty())
+        assertEquals(listOf("alex"), store.vipPeerIds)
+        assertEquals(
+            SanctuaryGateDecision.SUPPRESS_NON_VIP,
+            AloneTimeSanctuaryGate.evaluateIncoming(peerId = "maya", nowMs = now + 2_000L),
+        )
+        assertEquals(
+            SanctuaryGateDecision.ALLOW_VIP_BREAKTHROUGH,
+            AloneTimeSanctuaryGate.evaluateIncoming(peerId = "alex", nowMs = now + 2_000L),
+        )
+    }
+
+    @Test
+    fun `duration presets soundscape palettes countdown formatting and timer progress stay coherent`() {
+        assertEquals(
+            listOf("15m", "30m", "1h", "2h"),
+            SanctuaryQuickDuration.entries.map { it.label },
+        )
+        assertEquals("15:00", formatSanctuaryCountdown(15 * 60))
+        assertEquals("30:00", formatSanctuaryCountdown(30 * 60))
+        assertEquals("1:00:00", formatSanctuaryCountdown(60 * 60))
+        assertEquals("2:00:00", formatSanctuaryCountdown(120 * 60))
+        assertEquals("04:09", formatSanctuaryCountdown(4 * 60 + 9))
+
+        // Every soundscape shifts the atmospheric twilight palette distinctly
+        val palettes =
+            SanctuarySoundscape.entries.map {
+                SanctuaryAtmospherePalettes.forSoundscape(it)
+            }
+        assertEquals(SanctuarySoundscape.entries.size, palettes.toSet().size)
+
+        // Timer state transitions + remaining progress fraction
+        var now = 6_000_000L
+        val store =
+            AloneTimeLocalStore(noBackupFilesDir = tempDir, selfPeerId = "self", clockMs = { now })
+        assertEquals(1f, store.remainingSessionFraction(now), 0.001f)
+
+        store.startSessionWithDuration(SanctuaryQuickDuration.H1.durationMs, nowMs = now)
+        assertEquals(AloneTimePhase.ACTIVE, store.sessionState.phase)
+        assertEquals(1f, store.remainingSessionFraction(now), 0.001f)
+
+        now += 30L * 60_000L
+        store.advanceClock(nowMs = now)
+        assertEquals(AloneTimePhase.ACTIVE, store.sessionState.phase)
+        assertEquals(0.5f, store.remainingSessionFraction(now), 0.01f)
+        assertEquals("30:00", formatSanctuaryCountdown(store.remainingSessionSeconds(now)))
+
+        // Early exit ends quiet session cleanly into cooldown; manual restart works immediately
+        store.earlyExitOneTap(nowMs = now)
+        assertEquals(AloneTimePhase.COOLDOWN, store.sessionState.phase)
+        assertEquals(1f, store.remainingSessionFraction(now), 0.001f)
+
+        store.startSessionWithDuration(SanctuaryQuickDuration.H2.durationMs, nowMs = now + 1_000L)
+        assertEquals(AloneTimePhase.ACTIVE, store.sessionState.phase)
+        assertEquals(
+            "2:00:00",
+            formatSanctuaryCountdown(store.remainingSessionSeconds(now + 1_000L)),
+        )
+    }
 }

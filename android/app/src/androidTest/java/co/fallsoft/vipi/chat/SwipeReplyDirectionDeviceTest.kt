@@ -18,13 +18,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeLeft
@@ -34,8 +30,6 @@ import co.fallsoft.vipi.chat.BubbleFooterColumn
 import co.fallsoft.vipi.chat.ConversationMessageRow
 import co.fallsoft.vipi.chat.QuoteStrip
 import co.fallsoft.vipi.chat.messageSwipes
-import co.fallsoft.vipi.immersion.ChatGesturesFloatingBanner
-import co.fallsoft.vipi.immersion.ChatGesturesGuideDialog
 import co.fallsoft.vipi.immersion.FullMessageGestures
 import co.fallsoft.vipi.immersion.fullMessageGestures
 import co.fallsoft.vipi.immersion.registerBubblePlayback
@@ -227,9 +221,7 @@ class SwipeReplyDirectionDeviceTest {
     }
 
     @Test
-    fun quoteMatchesBubbleWidthAndInChatGestureOnboardingShowsAllFiveInteractions() {
-        var dismissed by androidx.compose.runtime.mutableStateOf(false)
-        var showGuide by androidx.compose.runtime.mutableStateOf(false)
+    fun quoteMatchesBubbleWidth() {
         var quoteWidth = 0f
         var bubbleWidth = 0f
 
@@ -261,19 +253,6 @@ class SwipeReplyDirectionDeviceTest {
                             },
                         )
                     }
-                    ChatGesturesFloatingBanner(
-                        dismissed = dismissed,
-                        composing = false,
-                        deferred = false,
-                        onOpenGuide = { showGuide = true },
-                        onDismiss = { dismissed = true },
-                        modifier = Modifier.align(androidx.compose.ui.Alignment.TopCenter),
-                    )
-                    if (showGuide)
-                        ChatGesturesGuideDialog {
-                            dismissed = true
-                            showGuide = false
-                        }
                 }
             }
         }
@@ -284,13 +263,5 @@ class SwipeReplyDirectionDeviceTest {
                 quoteWidth > bubbleWidth * 0.85f,
             )
         }
-        compose.onNodeWithTag("chat-gestures-banner").assertIsDisplayed().performClick()
-        compose.onNodeWithText("Tap a message").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Press & hold").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Double-tap").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Swipe right").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Hold top-outer corner").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Got it").performClick()
-        compose.onNodeWithTag("chat-gestures-banner").assertDoesNotExist()
     }
 }

@@ -251,6 +251,7 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
         for root in [NotificationAccess.legacyRoot, NotificationAccess.root].compactMap({ $0 }) {
             let folder = root.appendingPathComponent(record.account.uuidString.lowercased())
             if FileManager.default.fileExists(atPath: folder.path) { try FileManager.default.removeItem(at: folder) }
+            NotificationAccess.clearVoiceNoteCaptionsPreference(root: root)
         }
         try KeychainStore.deleteChecked(account: "messages-initializing-" + record.account.uuidString.lowercased())
         try KeychainStore.deleteChecked(
@@ -267,6 +268,7 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
         CustomSoundStore.wipeAllCachedSoundFiles()
         MirrorLocalVault.shared.resetForAccountDeletion()
         MeSpaceStore.wipeAllLocalData()
+        MyPhoneAiStore.wipeAllLocalData()
         AloneTimeLocalStore.wipeAllLocalData()
         BroadcastsLocalStore.wipeAllLocalData()
         _ = LegacyUpgradeCleanup.sweepRemovedDependencies()
@@ -289,6 +291,11 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
         UserDefaults.standard.removeObject(forKey: "immersionMode")
         UserDefaults.standard.removeObject(forKey: "guestMode")
         UserDefaults.standard.removeObject(forKey: "full-message-gestures-v1-seen")
+        UserDefaults.standard.removeObject(forKey: AppState.upgradeCharacterIntroSeenKey)
+        UserDefaults.standard.removeObject(forKey: AppState.developerInboxRowDismissedKey)
+        UserDefaults.standard.removeObject(forKey: AppState.profileSetupInboxRowDismissedKey)
+        NotificationPromptCoordinator.clearPersistedState(defaults: .standard)
+        await MainActor.run { NotificationPromptCoordinator.shared.reset() }
         DeepImmersionTooltipStore.reset()
         GestureDiscoveryCoachStore.reset()
         VoiceWaveformStore.clearMemoryCache()
@@ -304,6 +311,7 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
         ShareInboxStore.sweepDocumentsInbox()
         ShareDirectDonations.deleteAllDonations()
         AttachmentRepository.sweepTemporaryFiles()
+        Self.sweepTemporaryDirectory()
         UserDefaults.standard.removeObject(forKey: "notifications-enabled-" + record.account.uuidString.lowercased())
         ConversationImmersion.evictActiveMemoryCaches()
         ImmersionQuotaCoordinator.wipeAllActiveForErasure(trigger: .accountDeletion)
@@ -317,6 +325,19 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
         await CallMeSnoozeScheduler.cancelAll(forAccount: record.account, center: reminderCenter)
         await DeferredAlertScheduler.cancelAll(forAccount: record.account, center: deferredAlertCenter)
         UNUserNotificationCenter.current().removeAllDeliveredNotifications()
+    }
+    static func sweepTemporaryDirectory(_ directory: URL = FileManager.default.temporaryDirectory) {
+        let fm = FileManager.default
+        guard
+            let entries = try? fm.contentsOfDirectory(
+                at: directory,
+                includingPropertiesForKeys: nil,
+                options: []
+            )
+        else { return }
+        for entry in entries {
+            try? fm.removeItem(at: entry)
+        }
     }
     func begin(account: UUID, userID: String, closeChat: () throws -> Void) throws {
         if pendingProtectedDataReload { _ = reloadIfNeeded() }

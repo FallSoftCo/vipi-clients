@@ -371,7 +371,8 @@ func shouldShowGuestCapCard(
 }
 
 func shouldShowGuestMeterBanner(isGuest: Bool, guestCapCardActive: Bool) -> Bool {
-    isGuest && !guestCapCardActive
+    _ = (isGuest, guestCapCardActive)
+    return false
 }
 
 struct GuestClaimResult: Equatable, Sendable {

@@ -78,7 +78,7 @@ public enum MirrorLayerGraph: Sendable {
             inheritedAngleDefaultSlots: merged.inheritedAngleDefaultSlots,
             fallbacks: identity.fallbacks,
             catalog: effectiveCatalog,
-            speciesId: species.speciesId,
+            species: species,
             resolvedAngle: angleSel.resolvedAngle
         )
         if let hardErr = selection.hardError {
@@ -284,15 +284,119 @@ public enum MirrorLayerGraph: Sendable {
         return catalog.parts[requestedId + suffix].flatMap { $0.slot == slot ? $0 : nil }
     }
 
+    private static let aquaticOrWingedClasses: Set<String> = [
+        "cetacean", "cephalopod", "amphibian", "reptile", "seabird", "bird"
+    ]
+
+    private static let aquaticWaveFramePaths: [String: String] = [
+        "pose_wave_0": "M 155 170 C 175 164 191 173 191 167 C 187 185 181 199 155 190 Z",
+        "pose_wave_1": "M 155 170 C 175 164 191 173 201 151 C 197 169 181 199 155 190 Z",
+        "pose_wave_2": "M 155 170 C 175 164 191 173 192 148 C 188 166 181 199 155 190 Z",
+        "pose_wave_3": "M 155 170 C 175 164 191 173 204 153 C 200 171 181 199 155 190 Z",
+        "pose_wave_4": "M 155 170 C 175 164 191 173 195 161 C 191 179 181 199 155 190 Z"
+    ]
+
+    private static let aquaticWaveGradEndY: [String: Double] = [
+        "pose_wave_0": 175.0,
+        "pose_wave_1": 159.0,
+        "pose_wave_2": 156.0,
+        "pose_wave_3": 161.0,
+        "pose_wave_4": 169.0
+    ]
+
+    private static let tanWaveRemap: [String: String] = [
+        "#DFC49C": "fur_primary:+0.18",
+        "#C4A276": "fur_primary",
+        "#A48056": "fur_primary:-0.20",
+        "#E8A4A0": "fur_secondary"
+    ]
+
+    private static func remapTanRole(_ rawRef: String?) -> String? {
+        guard let rawRef else { return nil }
+        return tanWaveRemap[rawRef.uppercased()] ?? rawRef
+    }
+
+    private static func resolveWaveFallbackPaths(
+        candidate: MirrorPartDefinition,
+        species: MirrorSpeciesProfile
+    ) -> [MirrorVectorPrimitive]? {
+        let partId = candidate.partId
+        guard let pathD = aquaticWaveFramePaths[partId] else { return nil }
+        let isAquaticOrWinged =
+            species.family == .seaCreature
+            || species.family == .bird
+            || aquaticOrWingedClasses.contains(species.speciesClass)
+        if isAquaticOrWinged {
+            let endX: Double
+            switch partId {
+            case "pose_wave_1": endX = 195.0
+            case "pose_wave_2": endX = 186.0
+            case "pose_wave_3": endX = 198.0
+            case "pose_wave_4": endX = 189.0
+            default: endX = 185.0
+            }
+            let endY = aquaticWaveGradEndY[partId] ?? 175.0
+            return [
+                MirrorVectorPrimitive(
+                    d: pathD,
+                    fillGradient: MirrorGradientSpec(
+                        kind: .linear,
+                        x0: 157.0,
+                        y0: 174.0,
+                        x1: endX,
+                        y1: endY,
+                        stops: [
+                            MirrorGradientStop(offset: 0.0, colorRef: "fur_primary:+0.18"),
+                            MirrorGradientStop(offset: 0.5, colorRef: "fur_primary"),
+                            MirrorGradientStop(offset: 1.0, colorRef: "fur_primary:-0.20")
+                        ]
+                    )
+                )
+            ]
+        }
+        return candidate.paths.map { prim in
+            let remappedGradient = prim.fillGradient.map { grad in
+                MirrorGradientSpec(
+                    kind: grad.kind,
+                    x0: grad.x0,
+                    y0: grad.y0,
+                    x1: grad.x1,
+                    y1: grad.y1,
+                    radius: grad.radius,
+                    stops: grad.stops.map { stop in
+                        MirrorGradientStop(
+                            offset: stop.offset,
+                            colorRef: remapTanRole(stop.colorRef) ?? stop.colorRef,
+                            opacity: stop.opacity
+                        )
+                    }
+                )
+            }
+            return MirrorVectorPrimitive(
+                d: prim.d,
+                fillRole: remapTanRole(prim.fillRole),
+                strokeRole: remapTanRole(prim.strokeRole),
+                strokeWidth: prim.strokeWidth,
+                fillRule: prim.fillRule,
+                lineCap: prim.lineCap,
+                opacity: prim.opacity,
+                fillGradient: remappedGradient,
+                shadow: prim.shadow,
+                boneId: prim.boneId
+            )
+        }
+    }
+
     private static func resolvePartsForSlots(
         mergedSlots: [String: String],
         angleBaseSlots: [String: String],
         inheritedAngleDefaultSlots: Set<String>,
         fallbacks: [String: String],
         catalog: MirrorCatalog,
-        speciesId: String,
+        species: MirrorSpeciesProfile,
         resolvedAngle: MirrorViewAngle = .front
     ) -> SlotPartSelection {
+        let speciesId = species.speciesId
         var equipped: [ResolvedPartEntry] = []
         var parsedByPart: [String: [[MirrorPathCommand]]] = [:]
         var degraded: [String] = []
@@ -334,7 +438,9 @@ public enum MirrorLayerGraph: Sendable {
                 appliedFits[slot] = speciesId
                 if fit.hidden { continue }
             }
-            let effPaths = fit?.paths ?? resolvedPart.paths
+            let waveFallback =
+                fit == nil ? resolveWaveFallbackPaths(candidate: resolvedPart, species: species) : nil
+            let effPaths = fit?.paths ?? waveFallback ?? resolvedPart.paths
             if isEmptyAngleDefaultPlaceholder(
                 resolvedAngle: resolvedAngle,
                 effectivePaths: effPaths,
@@ -349,7 +455,7 @@ public enum MirrorLayerGraph: Sendable {
             let effZ = resolvedPart.effectiveZ(zOffsetOverride: fit?.zOffset)
             let effMasks = fit?.clipMaskIds ?? resolvedPart.clipMaskIds
             let effPart =
-                fit == nil
+                (fit == nil && waveFallback == nil)
                 ? resolvedPart
                 : MirrorPartDefinition(
                     partId: resolvedPart.partId,

@@ -35,6 +35,7 @@ struct ImmersionBubble: View {
     @State private var playbackAlignment: [FullSentenceReadings.Alignment] = []
     @State private var textViewAnchor = ImmersionTextViewAnchor()
     @State private var activePhraseHighlight: (anchorWordID: Int, wordIDs: Set<Int>, spokenText: String)?
+    @State private var didAutoRetryReading = false
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.vipiOutgoingMessage) private var outgoingMessage
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -300,34 +301,26 @@ struct ImmersionBubble: View {
         return view
     }
     @ViewBuilder private var bodyContent: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            native
-            if readingUnavailable {
-                let retryable = readingCanRetry && onReadingRetry != nil
-                let notice =
-                    String(localized: "Reading guide unavailable.")
-                    + (retryable ? " " + String(localized: "Try again") : "")
-                InertTextReservation(text: notice, minimumHeight: retryable ? 44 : 0)
-                    .overlay(alignment: .topLeading) {
-                        if !controls.showingMeaning && !controls.nativeScript {
-                            Group {
-                                if retryable, let onReadingRetry {
-                                    Button(action: onReadingRetry) {
-                                        (Text("Reading guide unavailable.") + Text(" ") + Text("Try again"))
-                                            .frame(minHeight: 44, alignment: .leading).contentShape(Rectangle())
-                                    }.buttonStyle(.plain).disabled(readingRetryPending)
-                                } else {
-                                    Text("Reading guide unavailable.")
-                                }
-                            }
-                            .font(.subheadline).foregroundStyle(VipiDesign.messageSecondary(outgoingMessage))
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .accessibilityIdentifier("message-reading-unavailable")
-                        }
-                    }
+        // Recoverable reading hiccups quietly auto-retry without dumping inline error text inside bubbles.
+        native
+            .task(id: "\(messageID)-\(readingUnavailable)-\(readingCanRetry)-\(readingRetryPending)") {
+                guard
+                    ImmersionAutoRetryPolicy.shouldAutoRetryReading(
+                        unavailable: readingUnavailable,
+                        canRetry: readingCanRetry,
+                        retryPending: readingRetryPending,
+                        didAutoAttempt: didAutoRetryReading
+                    ), let onReadingRetry
+                else { return }
+                do {
+                    try await Task.sleep(for: .milliseconds(ImmersionAutoRetryPolicy.readingRetryDelayMilliseconds))
+                } catch {
+                    return
+                }
+                guard !Task.isCancelled else { return }
+                didAutoRetryReading = true
+                onReadingRetry()
             }
-        }
     }
 
     @ViewBuilder private var columnContainer: some View {

@@ -13,25 +13,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,20 +32,16 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import co.fallsoft.vipi.R
-import co.fallsoft.vipi.ui.VipiHaptics
 import co.fallsoft.vipi.ui.vipiPalette
 import java.util.Locale
 
@@ -606,136 +590,6 @@ private fun RitualGreetingMemberRow(
                 color = palette.secondary,
                 fontSize = 11.sp,
             )
-        }
-    }
-}
-
-/**
- * Interactive Daily Ritual bottom sheet opened directly when tapping the luminous Sun or Moon on
- * the Living Horizon (Home, Full Horizon, DM Chat, Group Chat, Broadcasts) or from Place & Rituals
- * Studio.
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun DailyRitualModalSheet(
-    ritualKind: GreetingRitualKind,
-    initialSceneId: String? = null,
-    onSendRitual: (GreetingRitualKind, String, String?) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val palette = vipiPalette()
-    val view = LocalView.current
-    val scenes = remember(ritualKind) { DailyRitualProceduralCatalog.scenesForKind(ritualKind) }
-    var selectedSceneId by
-        remember(ritualKind, initialSceneId) {
-            mutableStateOf(
-                DailyRitualProceduralCatalog.resolve(
-                        initialSceneId ?: ritualKind.defaultSceneId,
-                        ritualKind,
-                    )
-                    .sceneId
-            )
-        }
-    var noteDraft by remember(ritualKind) { mutableStateOf("") }
-    val activeSpec =
-        remember(selectedSceneId, ritualKind) {
-            DailyRitualProceduralCatalog.resolve(selectedSceneId, ritualKind)
-        }
-    val headingRes =
-        if (ritualKind == GreetingRitualKind.MORNING) R.string.ritual_strip_morning_prompt
-        else R.string.ritual_strip_night_prompt
-    val sendRes =
-        if (ritualKind == GreetingRitualKind.MORNING) R.string.ritual_strip_morning_cta
-        else R.string.ritual_strip_night_cta
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        containerColor = palette.surface,
-        contentColor = palette.ink,
-    ) {
-        Column(
-            modifier =
-                Modifier.fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 8.dp)
-                    .testTag("daily-ritual-modal-sheet"),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Text(
-                text = stringResource(headingRes),
-                color = palette.ink,
-                fontFamily = FontFamily.Serif,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.SemiBold,
-            )
-            DailyRitualCanvas(
-                spec = activeSpec,
-                modifier = Modifier.fillMaxWidth().height(184.dp),
-            )
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(scenes, key = { it.sceneId }) { candidate ->
-                    val selected = candidate.sceneId == selectedSceneId
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = if (selected) palette.practiceFill else palette.subdued,
-                        border =
-                            BorderStroke(
-                                if (selected) 1.5.dp else 1.dp,
-                                if (selected) palette.action else palette.separator,
-                            ),
-                        modifier =
-                            Modifier.heightIn(min = 44.dp)
-                                .clip(RoundedCornerShape(14.dp))
-                                .clickable {
-                                    VipiHaptics.selectionTick(view)
-                                    selectedSceneId = candidate.sceneId
-                                },
-                    ) {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                        ) {
-                            Text(
-                                text = stringResource(candidate.titleRes),
-                                color = if (selected) palette.practiceInk else palette.ink,
-                                fontSize = 13.sp,
-                                fontWeight =
-                                    if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                            )
-                        }
-                    }
-                }
-            }
-            OutlinedTextField(
-                value = noteDraft,
-                onValueChange = { noteDraft = it.take(120) },
-                singleLine = true,
-                label = { Text(stringResource(R.string.broadcasts_toolbar_placeholder)) },
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Button(
-                onClick = {
-                    VipiHaptics.sendCommit(view)
-                    onSendRitual(
-                        ritualKind,
-                        selectedSceneId,
-                        noteDraft.trim().takeIf { it.isNotEmpty() },
-                    )
-                    onDismiss()
-                },
-                shape = RoundedCornerShape(16.dp),
-                colors =
-                    ButtonDefaults.buttonColors(
-                        containerColor = palette.action,
-                        contentColor = palette.surface,
-                    ),
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .heightIn(min = 50.dp)
-                        .testTag("daily-ritual-modal-send"),
-            ) {
-                Text(text = stringResource(sendRes), fontWeight = FontWeight.SemiBold)
-            }
-            Spacer(Modifier.height(12.dp))
         }
     }
 }

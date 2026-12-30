@@ -46,11 +46,12 @@ struct PaymentProfileSettingsView: View {
     var body: some View {
         Form {
             Section {
-                Text(
-                    "Your payment handles stay encrypted on this device and are shared end-to-end encrypted only according to your visibility setting. Vipi servers never see or index them."
+                VipiBrandText(
+                    "Your payment handles stay encrypted on this device and are shared end-to-end encrypted only according to your visibility setting. Vipi servers never see or index them.",
+                    font: .footnote,
+                    baseFontSize: 13,
+                    foregroundColor: VipiDesign.secondary
                 )
-                .font(.footnote)
-                .foregroundStyle(VipiDesign.secondary)
             }
 
             Section("Visibility") {
@@ -273,11 +274,22 @@ private struct AddPaymentRailSheet: View {
                         )
                         .foregroundStyle(VipiDesign.destructive)
                     } else if kind.isCopyOnly {
-                        Text(
-                            "Copy-only handle: recipients tap to copy your handle inside splits. Vipi never generates external links for \(kind.displayName)."
+                        VipiBrandText(
+                            verbatim: String(
+                                localized:
+                                    "Copy-only handle: recipients tap to copy your handle inside splits. Vipi never generates external links for \(kind.displayName)."
+                            ),
+                            font: .footnote,
+                            baseFontSize: 13,
+                            foregroundColor: VipiDesign.secondary
                         )
                     } else {
-                        Text("Vipi validates your handle locally and never transmits raw payment URLs.")
+                        VipiBrandText(
+                            "Vipi validates your handle locally and never transmits raw payment URLs.",
+                            font: .footnote,
+                            baseFontSize: 13,
+                            foregroundColor: VipiDesign.secondary
+                        )
                     }
                 }
 

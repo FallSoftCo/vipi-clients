@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -57,6 +59,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.broadcasts.ParticipantChatHorizonPolicy
+import co.fallsoft.vipi.broadcasts.topEdgeVerticalFade
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.ConversationTranslation
 import co.fallsoft.vipi.immersion.FullMessageGestures
@@ -65,7 +69,7 @@ import co.fallsoft.vipi.immersion.PracticeLanguageSwitcher
 import co.fallsoft.vipi.immersion.fullMessageGestures
 import co.fallsoft.vipi.media.AttachmentRepository
 import co.fallsoft.vipi.speech.ConversationAutoplay
-import co.fallsoft.vipi.ui.ConversationWaterScene
+import co.fallsoft.vipi.ui.ConversationWallpaperBackdrop
 import co.fallsoft.vipi.ui.VipiMotion
 import co.fallsoft.vipi.ui.WaterClock
 import co.fallsoft.vipi.ui.prefersIncreasedContrast
@@ -223,6 +227,9 @@ internal data class FriendTopBarState(
     val isMessageRequest: Boolean = false,
     val compact: Boolean,
     val compactBarHeight: Dp,
+    val horizonCollapseTrigger: Int = 0,
+    val inChatCall: InChatCallHorizonState? = null,
+    val deepImmersionTooltip: DeepImmersionHeaderTooltipState? = null,
 )
 
 @androidx.compose.runtime.Immutable
@@ -230,7 +237,6 @@ internal data class FriendTopBarMenuActions(
     val onOpenOptions: () -> Unit,
     val onDismissOptions: () -> Unit,
     val onCopyOriginal: () -> Unit,
-    val onOpenGesturesGuide: () -> Unit,
     val onOpenReport: () -> Unit,
     val onOpenSecurityNumber: () -> Unit,
     val onOpenBlockConfirm: () -> Unit,
@@ -273,12 +279,21 @@ internal fun FriendConversationTopBar(
         plans,
         scope) =
         topBarContext
-    val (blocked, blockBusy, options, isMessageRequest, compact, compactBarHeight) = state
+    val (
+        blocked,
+        blockBusy,
+        options,
+        isMessageRequest,
+        compact,
+        compactBarHeight,
+        horizonCollapseTrigger,
+        inChatCall,
+        deepImmersionTooltip) =
+        state
     val (
         onOpenOptions,
         onDismissOptions,
         onCopyOriginal,
-        onOpenGesturesGuide,
         onOpenReport,
         onOpenSecurityNumber,
         onOpenBlockConfirm,
@@ -324,123 +339,109 @@ internal fun FriendConversationTopBar(
                 scope = voiceScope,
             )
         co.fallsoft.vipi.broadcasts.ParticipantChatHorizonHeader(
-            selfUserId = selfMeta.first,
-            selfDisplayName = selfMeta.second,
-            selfPlaceId = selfScene.first?.let { selfMeta.third } ?: selfMeta.third,
-            selfActiveBuildingId = selfScene.first,
-            selfMirrorIdentity = selfScene.second,
+            self =
+                co.fallsoft.vipi.broadcasts.ParticipantHorizonSelfInfo(
+                    userId = selfMeta.first,
+                    displayName = selfMeta.second,
+                    placeId = selfScene.first?.let { selfMeta.third } ?: selfMeta.third,
+                    activeBuildingId = selfScene.first,
+                    mirrorIdentity = selfScene.second,
+                ),
             participants = participants,
             broadcastHooks = broadcastHooks,
-            backControl = { HorizonBackPillButton(onBack) },
-            identityControl = {
-                HorizonIdentityPillContent(
-                    name = chat.name(peer),
-                    peerId = peer,
-                    subtitle = if (isMessageRequest) requestHandle else null,
-                    onClick = onOpenLanguageBridge,
-                    clickLabel =
-                        if (onOpenLanguageBridge != null)
-                            stringResource(R.string.contact_profile_open_desc)
-                        else null,
-                )
-            },
-            trailingControls = {
-                HorizonCompactThreadControls(
-                    languageSource = source,
-                    languageTarget = target,
-                    languageDefaultTarget = chat.defaultTargetLanguage(),
-                    languageUsesDefault = targetUsesDefault,
-                    onLanguage =
-                        onConversationLanguage?.let { select ->
-                            { selected ->
-                                switcher.switchLanguage(selected, messages.map { it.text }) {
-                                    select(selected)
-                                }
-                            }
-                        },
-                    onUseDefaultLanguage =
-                        onUseDefaultConversationLanguage?.let { reset ->
+            minContentHeightPt =
+                if (inChatCall != null) {
+                    ParticipantChatHorizonPolicy.CALL_RESTING_CONTENT_HEIGHT_PT
+                } else {
+                    ParticipantChatHorizonPolicy.HEADER_CONTENT_HEIGHT_PT
+                },
+            collapseTrigger = horizonCollapseTrigger,
+            slots =
+                co.fallsoft.vipi.broadcasts.ParticipantHorizonHeaderSlots(
+                    overlayContent =
+                        inChatCall?.let { activeCall ->
                             {
-                                switcher.switchLanguage(
-                                    chat.defaultTargetLanguage(),
-                                    messages.map { it.text },
-                                    reset,
+                                InChatCallHorizonOverlay(
+                                    callState = activeCall,
+                                    modifier =
+                                        Modifier.align(Alignment.BottomCenter)
+                                            .padding(bottom = 18.dp, start = 12.dp, end = 12.dp),
                                 )
                             }
                         },
-                    mode = mode,
-                    onMode =
-                        onImmersionMode?.let { change ->
-                            {
-                                audio?.stopPlayback()
-                                change(
-                                    if (mode == ImmersionMode.FULL_MESSAGES) ImmersionMode.NEW_WORD
-                                    else ImmersionMode.FULL_MESSAGES
-                                )
-                            }
-                        },
-                    autoplay = audio?.enabled == true,
-                    audioAvailable = audio != null,
-                    onAutoplay = {
-                        val enable = audio?.enabled != true
-                        audio?.setAutoplayEnabled(enable)
-                        if (enable && audio?.enabled == true)
-                            Toast.makeText(context, R.string.autoplay_on_notice, Toast.LENGTH_SHORT)
-                                .show()
+                    backControl = { HorizonBackPillButton(onBack) },
+                    identityControl = {
+                        HorizonIdentityPillContent(
+                            name = chat.name(peer),
+                            peerId = peer,
+                            subtitle = if (isMessageRequest) requestHandle else null,
+                            onClick = onOpenLanguageBridge,
+                            clickLabel =
+                                if (onOpenLanguageBridge != null)
+                                    stringResource(R.string.contact_profile_open_desc)
+                                else null,
+                        )
                     },
-                )
-                if (!isMessageRequest && !blocked) {
-                    HorizonCompactActionIconSlot {
-                        DirectCallHeaderButton(chat, peer, onOpenCallMe, onError, compact = true)
-                    }
-                }
-                Box {
-                    IconButton(
-                        onClick = onOpenOptions,
-                        enabled = !blockBusy,
-                        modifier = Modifier.size(32.dp).testTag("conversation-options"),
-                    ) {
-                        if (blockBusy)
-                            CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                        else
-                            Icon(
-                                Icons.Outlined.MoreVert,
-                                stringResource(R.string.chat_options_content_desc),
-                                modifier = Modifier.size(18.dp),
+                    trailingControls = {
+                        FriendHorizonTrailingControls(
+                            FriendHorizonTrailingState(
+                                source = source,
+                                target = target,
+                                chat = chat,
+                                targetUsesDefault = targetUsesDefault,
+                                switcher = switcher,
+                                messages = messages,
+                                onConversationLanguage = onConversationLanguage,
+                                onUseDefaultConversationLanguage = onUseDefaultConversationLanguage,
+                                mode = mode,
+                                audio = audio,
+                                onImmersionMode = onImmersionMode,
+                                deepImmersionTooltip = deepImmersionTooltip,
                             )
-                    }
-                    FriendConversationOptionsMenu(
-                        chat = chat,
-                        peer = peer,
-                        messages = messages,
-                        blocked = blocked,
-                        isMessageRequest = isMessageRequest,
-                        options = options,
-                        menuActions = menuActions,
-                    )
-                }
-            },
+                        )
+                        if (!isMessageRequest && !blocked) {
+                            HorizonCompactActionIconSlot {
+                                DirectCallHeaderButton(
+                                    chat,
+                                    peer,
+                                    onOpenCallMe,
+                                    onError,
+                                    compact = true,
+                                )
+                            }
+                        }
+                        Box {
+                            IconButton(
+                                onClick = onOpenOptions,
+                                enabled = !blockBusy,
+                                modifier = Modifier.size(32.dp).testTag("conversation-options"),
+                            ) {
+                                if (blockBusy)
+                                    CircularProgressIndicator(
+                                        Modifier.size(16.dp),
+                                        strokeWidth = 2.dp,
+                                    )
+                                else
+                                    Icon(
+                                        Icons.Outlined.MoreVert,
+                                        stringResource(R.string.chat_options_content_desc),
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                            }
+                            FriendConversationOptionsMenu(
+                                chat = chat,
+                                peer = peer,
+                                messages = messages,
+                                blocked = blocked,
+                                isMessageRequest = isMessageRequest,
+                                options = options,
+                                menuActions = menuActions,
+                            )
+                        }
+                    },
+                ),
         )
         CallMeBanner(chat, peer, blocked, isMessageRequest, scope, onError)
-        val (deepTooltipDismissed, dismissDeepTooltip) = rememberDeepImmersionTooltipDismissed()
-        val showDeepTooltip =
-            shouldShowDirectDeepImmersionTooltip(
-                deepModeActive = mode == ImmersionMode.FULL_MESSAGES,
-                dismissed = deepTooltipDismissed,
-                blocked = blocked,
-                isMessageRequest = isMessageRequest,
-                compact = compact,
-                hasImmersionModeAction = onImmersionMode != null,
-            )
-        DeepImmersionTooltipCard(
-            visible = showDeepTooltip,
-            onSwitchToShallow = {
-                dismissDeepTooltip()
-                audio?.stopPlayback()
-                onImmersionMode?.invoke(ImmersionMode.NEW_WORD)
-            },
-            onKeepDeep = dismissDeepTooltip,
-        )
         UpcomingDecisionStrip(
             vault = chat.streakVault,
             ref = remember(peer) { ConversationRef.Direct(peer) },
@@ -451,6 +452,76 @@ internal fun FriendConversationTopBar(
             onDismissDecision = { plans?.dismissDecisionBanner(it) },
         )
     }
+}
+
+private data class FriendHorizonTrailingState(
+    val source: String,
+    val target: String,
+    val chat: ChatSession,
+    val targetUsesDefault: Boolean,
+    val switcher: PracticeLanguageSwitcher,
+    val messages: List<ChatItem>,
+    val onConversationLanguage: ((String) -> Unit)?,
+    val onUseDefaultConversationLanguage: (() -> Unit)?,
+    val mode: ImmersionMode,
+    val audio: ConversationAutoplay?,
+    val onImmersionMode: ((ImmersionMode) -> Unit)?,
+    val deepImmersionTooltip: DeepImmersionHeaderTooltipState?,
+)
+
+@Composable
+private fun RowScope.FriendHorizonTrailingControls(state: FriendHorizonTrailingState) {
+    val context = LocalContext.current
+    HorizonCompactThreadControls(
+        language =
+            HorizonLanguageControlsState(
+                source = state.source,
+                target = state.target,
+                defaultTarget = state.chat.defaultTargetLanguage(),
+                usesDefault = state.targetUsesDefault,
+                onLanguage =
+                    state.onConversationLanguage?.let { select ->
+                        { selected ->
+                            state.switcher.switchLanguage(
+                                selected,
+                                state.messages.map { it.text },
+                            ) {
+                                select(selected)
+                            }
+                        }
+                    },
+                onUseDefaultLanguage =
+                    state.onUseDefaultConversationLanguage?.let { reset ->
+                        {
+                            state.switcher.switchLanguage(
+                                state.chat.defaultTargetLanguage(),
+                                state.messages.map { it.text },
+                                reset,
+                            )
+                        }
+                    },
+            ),
+        mode = state.mode,
+        onMode =
+            state.onImmersionMode?.let { change ->
+                {
+                    state.audio?.stopPlayback()
+                    change(
+                        if (state.mode == ImmersionMode.FULL_MESSAGES) ImmersionMode.NEW_WORD
+                        else ImmersionMode.FULL_MESSAGES
+                    )
+                }
+            },
+        autoplay = state.audio?.enabled == true,
+        audioAvailable = state.audio != null,
+        onAutoplay = {
+            val enable = state.audio?.enabled != true
+            state.audio?.setAutoplayEnabled(enable)
+            if (enable && state.audio?.enabled == true)
+                Toast.makeText(context, R.string.autoplay_on_notice, Toast.LENGTH_SHORT).show()
+        },
+        deepImmersionTooltip = state.deepImmersionTooltip,
+    )
 }
 
 @Composable
@@ -497,11 +568,6 @@ private fun FriendConversationOptionsMenu(
             enabled = messages.isNotEmpty(),
             modifier = Modifier.testTag("conversation-copy"),
             onClick = menuActions.onCopyOriginal,
-        )
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.chat_gestures_banner_short)) },
-            modifier = Modifier.testTag("conversation-gestures-guide"),
-            onClick = menuActions.onOpenGesturesGuide,
         )
         DropdownMenuItem(
             text = { Text(stringResource(R.string.report_message)) },
@@ -559,7 +625,6 @@ internal data class FriendTimelineState(
     val isMessageRequest: Boolean = false,
     val highlight: UUID?,
     val animateBackground: Boolean,
-    val gesturesGuideDismissed: Boolean,
     val composing: Boolean,
     val deferGesturesBanner: Boolean,
     val savedMessageIds: Set<UUID> = emptySet(),
@@ -584,8 +649,6 @@ internal data class FriendTimelineActions(
     val onReportMessage: (ChatItem) -> Unit,
     val onJumpToQuote: (ChatItem) -> Unit,
     val onError: (String) -> Unit,
-    val onOpenGesturesGuide: () -> Unit,
-    val onDismissGesturesGuide: () -> Unit,
     val onOpenSecurityNumber: () -> Unit = {},
     val onSplitReceipt: ((ParsedReceipt) -> Unit)? = null,
 )
@@ -596,6 +659,7 @@ internal fun BoxScope.FriendConversationTimeline(
     state: FriendTimelineState,
     host: FriendTimelineHost,
     actions: FriendTimelineActions,
+    bottomPadding: androidx.compose.ui.unit.Dp = BASE_TIMELINE_BOTTOM_PADDING_DP.dp,
 ) {
     val (
         chat,
@@ -619,7 +683,6 @@ internal fun BoxScope.FriendConversationTimeline(
         isMessageRequest,
         highlight,
         animateBackground,
-        gesturesGuideDismissed,
         composing,
         deferGesturesBanner,
         savedMessageIds,
@@ -633,8 +696,6 @@ internal fun BoxScope.FriendConversationTimeline(
         onReportMessage,
         onJumpToQuote,
         onError,
-        onOpenGesturesGuide,
-        onDismissGesturesGuide,
         onOpenSecurityNumber,
         onSplitReceipt,
     ) = actions
@@ -675,10 +736,12 @@ internal fun BoxScope.FriendConversationTimeline(
         }
     val typingVisibleState = remember { MutableTransitionState(false) }
     typingVisibleState.targetState = peerTyping
-    ConversationWaterScene(
+    ConversationWallpaperBackdrop(
         deep = (translation?.mode ?: ImmersionMode.NEW_WORD) == ImmersionMode.FULL_MESSAGES,
         animateBackground,
-        Modifier.matchParentSize().then(backgroundBlurModifier),
+        Modifier.matchParentSize()
+            .then(backgroundBlurModifier)
+            .topEdgeVerticalFade(ParticipantChatHorizonPolicy.TIMELINE_OVERLAP_DP.dp),
         waterClock,
         plainBackground = prefersIncreasedContrast(),
     )
@@ -691,6 +754,7 @@ internal fun BoxScope.FriendConversationTimeline(
             modifier =
                 Modifier.weight(1f)
                     .fillMaxWidth()
+                    .topEdgeVerticalFade(ParticipantChatHorizonPolicy.TIMELINE_TOP_FADE_DP.dp)
                     .fullMessageGestures(gestures)
                     .testTag("conversation-timeline")
                     .semantics {
@@ -709,7 +773,13 @@ internal fun BoxScope.FriendConversationTimeline(
                             }
                         }
                     },
-            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 18.dp),
+            contentPadding =
+                PaddingValues(
+                    start = 18.dp,
+                    end = 18.dp,
+                    top = ParticipantChatHorizonPolicy.TIMELINE_OVERLAP_DP.dp + 12.dp,
+                    bottom = bottomPadding,
+                ),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             item(key = "history-header", contentType = "history-header") {
@@ -801,6 +871,7 @@ internal fun BoxScope.FriendConversationTimeline(
                                 qolActions?.toggleSave,
                                 qolActions?.remind,
                                 { qolActions?.onVoiceCompleted?.invoke(it) },
+                                { qol.consumeAutoPlay(it) },
                                 onReportMessage,
                                 onJumpToQuote,
                                 onOpenSecurityNumber,

@@ -616,6 +616,60 @@ extension ChatSession {
             image, account: account, attachmentID: manifest.id, epoch: thumbEpoch)
         return image
     }
+    func loadVideoThumbnail(_ manifest: AttachmentManifest, peer: UUID) async -> CGImage? {
+        guard manifest.kind == .video, manifest.thumbnail != nil, canViewPhoto(peer: peer),
+            let account = profile?.id
+        else { return nil }
+        let thumbEpoch = ChatMediaDrawerThumbnailCache.currentPurgeEpoch()
+        if let cached = await ChatMediaDrawerThumbnailCache.shared.image(account: account, attachmentID: manifest.id) {
+            return cached
+        }
+        guard let repository = try? AttachmentRepository(account: account) else { return nil }
+        if let local = await repository.cachedThumbnailImage(manifest, maxPixelSize: 512) {
+            await ChatMediaDrawerThumbnailCache.shared.store(
+                local, account: account, attachmentID: manifest.id, epoch: thumbEpoch)
+            return local
+        }
+        guard let device = core?.device, let bytes = mediaTransport else { return nil }
+        guard
+            let image = try? await repository.loadThumbnailImage(
+                manifest, bytes: bytes, device: device, maxPixelSize: 512),
+            !Task.isCancelled,
+            canViewPhoto(peer: peer),
+            profile?.id == account,
+            core?.device.id == device.id
+        else { return nil }
+        await ChatMediaDrawerThumbnailCache.shared.store(
+            image, account: account, attachmentID: manifest.id, epoch: thumbEpoch)
+        return image
+    }
+    func loadGroupVideoThumbnail(_ manifest: AttachmentManifest, groupID: UUID) async -> CGImage? {
+        guard manifest.kind == .video, manifest.thumbnail != nil, canOpenGroupMedia(groupID: groupID),
+            let account = profile?.id
+        else { return nil }
+        let thumbEpoch = ChatMediaDrawerThumbnailCache.currentPurgeEpoch()
+        if let cached = await ChatMediaDrawerThumbnailCache.shared.image(account: account, attachmentID: manifest.id) {
+            return cached
+        }
+        guard let repository = try? AttachmentRepository(account: account) else { return nil }
+        if let local = await repository.cachedThumbnailImage(manifest, maxPixelSize: 512) {
+            await ChatMediaDrawerThumbnailCache.shared.store(
+                local, account: account, attachmentID: manifest.id, epoch: thumbEpoch)
+            return local
+        }
+        guard let device = core?.device, let bytes = mediaTransport else { return nil }
+        guard
+            let image = try? await repository.loadThumbnailImage(
+                manifest, bytes: bytes, device: device, maxPixelSize: 512),
+            !Task.isCancelled,
+            canOpenGroupMedia(groupID: groupID),
+            profile?.id == account,
+            core?.device.id == device.id
+        else { return nil }
+        await ChatMediaDrawerThumbnailCache.shared.store(
+            image, account: account, attachmentID: manifest.id, epoch: thumbEpoch)
+        return image
+    }
     func enqueue(
         _ text: String, peer: UUID, attachments: [AttachmentManifest], consumeVoice: String? = nil,
         features: ChatFeatures? = nil, silent: Bool = false, etiquette: EtiquettePayload? = nil,

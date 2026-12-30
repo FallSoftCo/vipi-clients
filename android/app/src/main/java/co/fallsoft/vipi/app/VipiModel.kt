@@ -28,6 +28,7 @@ import co.fallsoft.vipi.auth.SessionKeepAliveWorker
 import co.fallsoft.vipi.backup.HistoryTransferFiles
 import co.fallsoft.vipi.chat.ChatSession
 import co.fallsoft.vipi.chat.VoiceCallController
+import co.fallsoft.vipi.chat.refreshHomeCellAffinityBestEffort
 import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.crypto.PrivateRecords
 import co.fallsoft.vipi.immersion.ConversationRef
@@ -94,6 +95,15 @@ internal constructor(
     },
     private val deferInitialDiskRead: Boolean = false,
 ) : AndroidViewModel(application) {
+    internal val myPhoneTranslator: LanguageTranslation
+        get() = translator
+
+    private val myPhoneAiLazy = lazy {
+        co.fallsoft.vipi.mebot.MyPhoneAiStore.fromContext(application)
+    }
+
+    internal val myPhoneAi: co.fallsoft.vipi.mebot.MyPhoneAiStore by myPhoneAiLazy
+
     constructor(
         application: Application,
         savedStateHandle: SavedStateHandle,
@@ -286,6 +296,7 @@ internal constructor(
 
     internal var pendingDeveloperChat by mutableStateOf(false)
     internal var showGuestClaimSheet by mutableStateOf(false)
+    internal var guestClaimInitialStep by mutableStateOf(MagicAuthStep.CHOOSER)
     internal var guestStarting by mutableStateOf(false)
     internal var guestAwaitingInviter by mutableStateOf(false)
     internal var guestInviteUnavailableCode by mutableStateOf<String?>(null)
@@ -295,6 +306,50 @@ internal constructor(
     internal var promptAddDeveloperAfterClaim by mutableStateOf(false)
     internal var pendingGuestInitialPeer: UUID? = null
     internal var pendingClaimPreservePeer: UUID? = null
+    private var hasSeenUpgradeCharacterIntro by
+        mutableStateOf(prefs.getBoolean(PREF_HAS_SEEN_UPGRADE_CHARACTER_INTRO, false))
+    private var completedFreshV113Onboarding by
+        mutableStateOf(prefs.getBoolean(PREF_COMPLETED_FRESH_V113_ONBOARDING, false))
+    private var isPreV113Upgrade by
+        mutableStateOf(prefs.getBoolean(PREF_HAD_PRE_V113_INSTALL, false))
+
+    internal fun markFreshV113OnboardingSeen() {
+        completedFreshV113Onboarding = true
+        hasSeenUpgradeCharacterIntro = true
+        isPreV113Upgrade = false
+        if (
+            !prefs.getBoolean(PREF_COMPLETED_FRESH_V113_ONBOARDING, false) ||
+                !prefs.getBoolean(PREF_HAS_SEEN_UPGRADE_CHARACTER_INTRO, false)
+        ) {
+            markFreshV113OnboardingCompleted(prefs)
+        }
+    }
+
+    internal fun upgradeCharacterIntroState(): Triple<Boolean, Boolean, Boolean> =
+        Triple(
+            hasSeenUpgradeCharacterIntro,
+            completedFreshV113Onboarding,
+            isPreV113Upgrade,
+        )
+
+    internal fun dismissUpgradeCharacterIntro() {
+        if (hasSeenUpgradeCharacterIntro) return
+        hasSeenUpgradeCharacterIntro = true
+        persistUpgradeCharacterIntroSeen(prefs)
+    }
+
+    internal fun shouldShowUpgradeCharacterIntroNow(isHomeVisible: Boolean): Boolean =
+        shouldShowUpgradeCharacterIntro(
+            isAuthenticated = authentication.userID != null,
+            isGuest = authentication.isGuest || chat?.isGuest == true,
+            isHomeVisible = isHomeVisible,
+            isDeletionActive = deletion.active,
+            hasCompletedProfile =
+                chat?.let { it.ready && !it.needsProfile && !it.needsIdentitySetup } == true,
+            hasSeenIntro = hasSeenUpgradeCharacterIntro,
+            completedFreshV113Onboarding = completedFreshV113Onboarding,
+            isPreV113Upgrade = isPreV113Upgrade,
+        )
 
     internal val accountTier: co.fallsoft.vipi.auth.AccountTier
         get() =
@@ -427,6 +482,13 @@ internal constructor(
             if (stepToPersist != null) {
                 prefs.edit().putString("onboardingStep", stepToPersist).apply()
             }
+            isPreV113Upgrade =
+                detectAndPersistPreV113Upgrade(
+                    prefs = prefs,
+                    isAuthenticated = effectiveUser != null,
+                    isGuest = authentication.isGuest,
+                    storedScreenIsFirstRun = storedScreen in firstRunScreens,
+                )
         } finally {
             initialStateReady = true
             _initialStateReadyFlow.value = true
@@ -488,9 +550,26 @@ internal constructor(
         } else if (authentication.userID != null && storedScreen in firstRunScreens) {
             prefs.edit().putString("onboardingStep", Screen.HOME.name).apply()
         }
+        if (!deferInitialDiskRead) {
+            isPreV113Upgrade =
+                detectAndPersistPreV113Upgrade(
+                    prefs = prefs,
+                    isAuthenticated = authentication.userID != null,
+                    isGuest = authentication.isGuest,
+                    storedScreenIsFirstRun = storedScreen in firstRunScreens,
+                )
+        }
         viewModelScope.launch(Dispatchers.IO) {
             HistoryTransferFiles.sweepStranded(application.applicationContext)
             LegacyUpgradeCleanup.sweepOrphanedEspeakData(application.applicationContext)
+            if (workflow == null) {
+                runCatching {
+                    co.fallsoft.vipi.mirror.MirrorLocalVault.instance(
+                            application.applicationContext
+                        )
+                        .loadOrDefaultIdentity()
+                }
+            }
         }
     }
 
@@ -810,6 +889,12 @@ internal constructor(
 
     internal fun openConversation(peer: UUID) = openDirectConversation(peer)
 
+    internal fun openMyPhoneConversation() {
+        pendingDeveloperChat = false
+        myPhoneAi.refreshAvailability()
+        navigateToScreen(Screen.MY_PHONE)
+    }
+
     internal fun openNotification(
         peer: String?,
         account: String? = null,
@@ -1010,6 +1095,9 @@ internal constructor(
                 onGroupInvitationsChanged = current::groupInvitationsChangedEvent,
                 onHello = current::wsHelloEvent,
                 onDeliveryStatus = current::deliveryStatusEvent,
+                onRefreshHomeCell = {
+                    refreshHomeCellAffinityBestEffort(current, ignoreCooldown = true)
+                },
             )
 
     var signingOut by mutableStateOf(false)
@@ -1035,6 +1123,7 @@ internal constructor(
         clearPendingNotificationPreviews()
         pendingDeveloperChat = false
         showGuestClaimSheet = false
+        guestClaimInitialStep = MagicAuthStep.CHOOSER
         guestStarting = false
         guestAwaitingInviter = false
         guestInviteUnavailableCode = null
@@ -1043,6 +1132,10 @@ internal constructor(
         promptAddDeveloperAfterClaim = false
         pendingGuestInitialPeer = null
         pendingClaimPreservePeer = null
+        hasSeenUpgradeCharacterIntro = false
+        completedFreshV113Onboarding = false
+        isPreV113Upgrade = false
+        clearUpgradeCharacterIntroPrefs(prefs)
         cancelInFlightPushRegistration()
         lastPushAttemptKey = null
         lastPushAttemptMonoMs = 0L
@@ -1077,6 +1170,7 @@ internal constructor(
         mediaComposerHost.discardAndClose()
         shareHost.clearOnAccountSignOut()
         val appCtx = getApplication<Application>().applicationContext
+        co.fallsoft.vipi.chat.WalkieVideoCirclePipeline.cleanupTempFiles(appCtx)
         val activeShell = spatialShellInstance
         if (activeShell != null) {
             activeShell.resetForSignOutOrErasure(context = appCtx)
@@ -1332,6 +1426,7 @@ internal constructor(
         shareHost.clearTransientState()
         if (languageDownloadsSetup.isInitialized()) languageDownloads.close()
         if (tourSetup.isInitialized()) tourDownloads.close()
+        if (myPhoneAiLazy.isInitialized()) myPhoneAi.close()
         translator.close()
         chat?.onPushRegistrationRetired = null
         chat?.onDeviceReady = null

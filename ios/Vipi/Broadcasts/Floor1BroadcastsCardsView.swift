@@ -249,12 +249,6 @@ public enum BroadcastComposerTab: String, CaseIterable, Sendable {
     case voicePostcard
 }
 
-private let alabasterCardColor = Color(red: 1.0, green: 0.988, blue: 0.973)
-private let espressoInkColor = Color(red: 0.133, green: 0.082, blue: 0.118)
-private let warmPlumSubColor = Color(red: 0.365, green: 0.275, blue: 0.322)
-private let warmPlumPlaceholderColor = espressoInkColor.opacity(0.65)
-private let terracottaActionColor = Color(red: 0.769, green: 0.333, blue: 0.247)
-
 private func formatRemainingExpiry(expiresAtMs: Int64, nowMs: Int64) -> String {
     let remainingMs = max(60_000, expiresAtMs - nowMs)
     let hours = remainingMs / 3_600_000
@@ -263,14 +257,6 @@ private func formatRemainingExpiry(expiresAtMs: Int64, nowMs: Int64) -> String {
     }
     let minutes = max(1, remainingMs / 60_000)
     return String(format: String(localized: "%1$lldm left"), minutes)
-}
-
-private func solarHeaderTint(minuteOfDay: Int) -> Color {
-    let mod = ((minuteOfDay % 1440) + 1440) % 1440
-    if (300..<660).contains(mod) { return Color(red: 0.988, green: 0.910, blue: 0.835) }
-    if (990..<1185).contains(mod) { return Color(red: 0.980, green: 0.843, blue: 0.765) }
-    if mod >= 1185 || mod < 300 { return Color(red: 0.961, green: 0.871, blue: 0.769) }
-    return Color(red: 0.969, green: 0.937, blue: 0.886)
 }
 
 struct Floor1TetheredDeckCardView: View {
@@ -325,157 +311,169 @@ struct Floor1TetheredDeckCardView: View {
     }
 }
 
-private struct AtmosphericPostcardShellView<Content: View>: View {
-    let minuteOfDay: Int
+/// Authentic sharp-cornered (`2pt` max) physical vintage postcard shell with airmail perimeter
+/// stripes, organic tilt, cotton fibers, vertical center divider, scalloped stamp, and ink postmark.
+private struct SkeuomorphicPostcardShellView<Content: View>: View {
+    let seedKey: String
+    var showCorrespondenceLines: Bool = true
+    var showCenterDivider: Bool = true
+    var stampAvatarSlot: Int? = nil
+    var placeClockSubtitle: String = ""
     @ViewBuilder let content: () -> Content
 
     var body: some View {
-        let tint = solarHeaderTint(minuteOfDay: minuteOfDay)
-        VStack(alignment: .leading, spacing: 14) {
-            content()
+        ZStack(alignment: .topTrailing) {
+            VStack(alignment: .leading, spacing: 12) {
+                content()
+            }
+            .padding(.horizontal, 22)
+            .padding(.top, 20)
+            .padding(.bottom, 18)
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            if let stampAvatarSlot {
+                PostcardStampAndPostmarkView(
+                    avatarSlot: stampAvatarSlot,
+                    placeClockSubtitle: placeClockSubtitle,
+                    seedKey: seedKey
+                )
+                .padding(.top, 18)
+                .padding(.trailing, 18)
+            }
         }
-        .padding(20)
-        .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            LinearGradient(
-                stops: [
-                    .init(color: tint.opacity(0.75), location: 0.0),
-                    .init(color: alabasterCardColor, location: 0.36),
-                    .init(color: alabasterCardColor, location: 1.0)
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            ),
-            in: RoundedRectangle(cornerRadius: 26, style: .continuous)
+            PostcardCottonPaperView(
+                seedKey: seedKey,
+                showCorrespondenceLines: showCorrespondenceLines,
+                showAirmailBorder: true,
+                showCenterDivider: showCenterDivider
+            )
         )
-        .overlay(
-            RoundedRectangle(cornerRadius: 26, style: .continuous)
-                .strokeBorder(terracottaActionColor.opacity(0.24), lineWidth: 1)
-        )
+        .rotationEffect(.degrees(PostcardGeometry.cardTiltDegrees(seedText: seedKey)))
     }
 }
 
-/// Contact-anchored header: 44pt live Mirror portrait + bold contact name + neighborhood & clock.
+/// Vintage printed `"POST CARD"` small-caps serif header beside the right-hand stamp & postmark.
 private struct BroadcastPostcardHeaderView: View {
     let record: DecryptedBroadcastRecord
     let nowMs: Int64
-    let avatarSlot: Int
     let placeClockSubtitle: String
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        let ensemble = HorizonFlattenedWorldPainter.promenadeEnsemble(forSlot: avatarSlot)
-        let identity = MirrorIdentityDescriptor(
-            revision: 1, speciesId: ensemble.speciesId, parts: ensemble.parts
-        )
+        let isDark = colorScheme == .dark
         let expiry = formatRemainingExpiry(expiresAtMs: record.envelope.expiresAtMs, nowMs: nowMs)
+        let city = PostcardGeometry.parseCityAndTime(from: placeClockSubtitle).city.capitalized
 
-        HStack(spacing: 11) {
-            MirrorAvatarCanvas(
-                identity: identity,
-                catalog: MirrorV3CatalogCodec.corePackV3,
-                surface: .mirrorStudio,
-                activeClips: [],
-                explicitReduceMotion: true,
-                showHybridCornerBadge: false,
-                borderless: true,
-                framing: .portrait
-            )
-            .frame(width: 44, height: 44)
-            .clipShape(Circle())
-            .overlay(Circle().strokeBorder(terracottaActionColor.opacity(0.72), lineWidth: 2))
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(record.senderDisplayName)
-                    .font(.system(size: 16, weight: .bold, design: .rounded))
-                    .foregroundStyle(espressoInkColor)
-                    .lineLimit(1)
-                Text(verbatim: "\(placeClockSubtitle) · \(expiry)")
-                    .font(.system(size: 12))
-                    .foregroundStyle(warmPlumSubColor)
-                    .lineLimit(1)
-            }
-            Spacer(minLength: 0)
+        VStack(alignment: .leading, spacing: 3) {
+            Text(verbatim: "POST CARD")
+                .font(.system(size: 10, weight: .bold, design: .serif))
+                .tracking(2.4)
+                .foregroundStyle(PostcardStationeryPalette.secondaryInk(isDark: isDark))
+            Text(record.senderDisplayName)
+                .font(.system(size: 19, weight: .semibold, design: .serif))
+                .foregroundStyle(PostcardStationeryPalette.ink(isDark: isDark))
+                .lineLimit(1)
+            Text(verbatim: "\(city) · \(expiry)")
+                .font(.system(size: 10.5, design: .monospaced))
+                .foregroundStyle(PostcardStationeryPalette.secondaryInk(isDark: isDark))
+                .lineLimit(1)
         }
+        .padding(.trailing, 134)
+        .padding(.bottom, 8)
     }
 }
 
-/// Playful 1-tap reaction pills + Locket-style private 1:1 DM reply capsule (`> 12:1` contrast).
+/// Strictly private 1-to-1 ink-stamped reaction marks (zero grey SaaS circles, zero public counts)
+/// paired with a classic ruled stationery ink reply baseline (zero rounded pill textbox).
 private struct BroadcastPrivateDmReplyLineView: View {
     let broadcastId: String
     let peerFirstName: String
     let isSelfCard: Bool
     let onSendPrivateReply: (String, String) -> Void
 
+    @Environment(\.colorScheme) private var colorScheme
     @State private var draft: String = ""
-    @State private var activeReaction: String?
+    @State private var selectedByBroadcastId: [String: String] = [:]
 
     var body: some View {
         if !isSelfCard {
-            HStack(spacing: 8) {
-                HStack(spacing: 4) {
-                    ForEach(["♥", "☕", "🏮"], id: \.self) { glyph in
+            let isDark = colorScheme == .dark
+            let ink = PostcardStationeryPalette.ink(isDark: isDark)
+            let secondary = PostcardStationeryPalette.secondaryInk(isDark: isDark)
+            let accent = PostcardStationeryPalette.terracotta(isDark: isDark)
+            let rule = PostcardStationeryPalette.borderRule(isDark: isDark)
+            let activeReaction = selectedByBroadcastId[broadcastId]
+
+            HStack(alignment: .bottom, spacing: 10) {
+                HStack(spacing: 0) {
+                    ForEach(PostcardPrivateReactionPolicy.glyphs, id: \.self) { glyph in
                         let selected = activeReaction == glyph
                         Button {
                             VipiHaptics.selectionChanged()
-                            activeReaction = glyph
+                            selectedByBroadcastId[broadcastId] = glyph
                             onSendPrivateReply(broadcastId, glyph)
                         } label: {
-                            Text(verbatim: glyph)
-                                .font(.system(size: 15))
-                                .foregroundStyle(espressoInkColor)
+                            Text(verbatim: PostcardPrivateReactionPolicy.displayLabel(for: glyph))
+                                .font(.system(size: 16))
+                                .foregroundStyle(selected ? accent : ink.opacity(0.76))
                                 .frame(width: 44, height: 44)
-                                .background(
-                                    selected
-                                        ? Color(red: 0.980, green: 0.843, blue: 0.765)
-                                        : Color(red: 0.957, green: 0.929, blue: 0.894),
-                                    in: Circle()
-                                )
-                                .overlay(
-                                    Circle().strokeBorder(
-                                        selected ? terracottaActionColor : espressoInkColor.opacity(0.10),
-                                        lineWidth: 1
-                                    )
-                                )
+                                .background {
+                                    if selected {
+                                        Circle()
+                                            .strokeBorder(accent.opacity(0.72), lineWidth: 1.2)
+                                            .padding(6)
+                                    }
+                                }
+                                .contentShape(Rectangle())
                         }
                         .buttonStyle(VipiPressStyle())
-                    }
-                }
-
-                HStack(spacing: 8) {
-                    TextField(
-                        "",
-                        text: $draft,
-                        prompt: Text(
-                            String(format: String(localized: "Reply privately to %1$@…"), peerFirstName)
+                        .accessibilityLabel(
+                            PostcardPrivateReactionPolicy.accessibilityDescription(
+                                for: glyph,
+                                peerFirstName: peerFirstName,
+                                isSelected: selected
+                            )
                         )
-                        .foregroundStyle(warmPlumPlaceholderColor)
-                    )
-                    .font(.system(size: 13))
-                    .foregroundStyle(espressoInkColor)
-                    .tint(terracottaActionColor)
-
-                    let clean = BroadcastGraphemes.sanitizeSingleLine(draft)
-                    Button {
-                        VipiHaptics.selectionChanged()
-                        let textToSend = clean.isEmpty ? String(localized: "Thinking of you") : clean
-                        onSendPrivateReply(broadcastId, textToSend)
-                        draft = ""
-                    } label: {
-                        Image(systemName: "arrow.up")
-                            .font(.system(size: 13, weight: .bold))
-                            .foregroundStyle(Color(red: 1.0, green: 0.988, blue: 0.969))
-                            .frame(width: 36, height: 36)
-                            .background(terracottaActionColor, in: Circle())
+                        .accessibilityIdentifier("postcard-private-reaction-\(glyph)")
                     }
-                    .buttonStyle(VipiPressStyle())
-                    .accessibilityLabel(Text(String(localized: "Reply 1:1")))
                 }
-                .padding(.leading, 14)
-                .padding(.trailing, 4)
-                .padding(.vertical, 4)
-                .frame(minHeight: 44)
-                .background(Color(red: 0.961, green: 0.933, blue: 0.898), in: Capsule())
-                .overlay(Capsule().strokeBorder(espressoInkColor.opacity(0.12), lineWidth: 1))
+
+                VStack(spacing: 2) {
+                    HStack(spacing: 6) {
+                        TextField(
+                            "",
+                            text: $draft,
+                            prompt: Text(String(localized: "Reply privately…"))
+                                .font(.system(size: 13.5, design: .serif).italic())
+                                .foregroundStyle(secondary.opacity(0.85))
+                        )
+                        .font(.system(size: 14, design: .serif))
+                        .foregroundStyle(ink)
+                        .tint(accent)
+                        .frame(minHeight: 34)
+
+                        let clean = BroadcastGraphemes.sanitizeSingleLine(draft)
+                        Button {
+                            VipiHaptics.selectionChanged()
+                            let textToSend = clean.isEmpty ? String(localized: "Thinking of you") : clean
+                            onSendPrivateReply(broadcastId, textToSend)
+                            draft = ""
+                        } label: {
+                            Image(systemName: "arrow.up.right")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(accent)
+                                .frame(width: 44, height: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(VipiPressStyle())
+                        .accessibilityLabel(Text(String(localized: "Reply 1:1")))
+                    }
+                    Rectangle()
+                        .fill(rule.opacity(0.95))
+                        .frame(height: 0.9)
+                }
+                .accessibilityIdentifier("postcard-ruled-reply-line")
             }
         }
     }
@@ -490,30 +488,40 @@ struct CircleMomentEditorialCardView: View {
     var avatarSlot: Int = 0
     var placeClockSubtitle: String = "Williamsburg · 17:30"
     let onSendPrivateReply: (String, String) -> Void
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        AtmosphericPostcardShellView(minuteOfDay: minuteOfDay) {
+        let isDark = colorScheme == .dark
+        SkeuomorphicPostcardShellView(
+            seedKey: record.envelope.broadcastId,
+            stampAvatarSlot: avatarSlot,
+            placeClockSubtitle: placeClockSubtitle
+        ) {
             BroadcastPostcardHeaderView(
-                record: record, nowMs: nowMs, avatarSlot: avatarSlot, placeClockSubtitle: placeClockSubtitle
+                record: record, nowMs: nowMs, placeClockSubtitle: placeClockSubtitle
             )
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
+            RoundedRectangle(cornerRadius: PostcardGeometry.cardCornerRadiusPt, style: .continuous)
                 .fill(
                     LinearGradient(
                         colors: [
-                            Color(red: 0.980, green: 0.847, blue: 0.761),
-                            Color(red: 0.937, green: 0.682, blue: 0.627),
-                            Color(red: 0.851, green: 0.545, blue: 0.486)
+                            Color(red: 0.96, green: 0.82, blue: 0.72),
+                            Color(red: 0.91, green: 0.65, blue: 0.57),
+                            Color(red: 0.79, green: 0.49, blue: 0.43)
                         ],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )
                 )
-                .frame(height: 164)
+                .frame(height: 156)
+                .overlay(
+                    RoundedRectangle(cornerRadius: PostcardGeometry.cardCornerRadiusPt, style: .continuous)
+                        .strokeBorder(PostcardStationeryPalette.borderRule(isDark: isDark), lineWidth: 0.9)
+                )
 
             if let caption = moment.caption, !caption.isEmpty {
                 Text(caption)
                     .font(.system(size: 18, design: .serif))
-                    .foregroundStyle(espressoInkColor)
+                    .foregroundStyle(PostcardStationeryPalette.ink(isDark: isDark))
             }
 
             BroadcastPrivateDmReplyLineView(
@@ -538,24 +546,39 @@ struct VoicePostcardEditorialCardView: View {
     var placeClockSubtitle: String = "Kyoto · 22:15"
     let onTogglePlayback: (String) -> Void
     let onSendPrivateReply: (String, String) -> Void
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
+        let isDark = colorScheme == .dark
+        let accent = PostcardStationeryPalette.terracotta(isDark: isDark)
         let durationSec = max(1, (postcard.durationMs + 500) / 1_000)
-        AtmosphericPostcardShellView(minuteOfDay: minuteOfDay) {
+
+        SkeuomorphicPostcardShellView(
+            seedKey: record.envelope.broadcastId,
+            stampAvatarSlot: avatarSlot,
+            placeClockSubtitle: placeClockSubtitle
+        ) {
             BroadcastPostcardHeaderView(
-                record: record, nowMs: nowMs, avatarSlot: avatarSlot, placeClockSubtitle: placeClockSubtitle
+                record: record, nowMs: nowMs, placeClockSubtitle: placeClockSubtitle
             )
 
+            // Printed seamlessly onto the cotton stationery (zero nested white card box)
             HStack(spacing: 14) {
                 Button {
                     onTogglePlayback(record.envelope.broadcastId)
                 } label: {
                     Circle()
-                        .fill(terracottaActionColor)
-                        .frame(width: 46, height: 46)
+                        .fill(accent)
+                        .frame(width: 44, height: 44)
                         .overlay(
                             Image(systemName: isPlaying ? "pause.fill" : "play.fill")
-                                .foregroundStyle(Color(red: 1.0, green: 0.988, blue: 0.969))
+                                .font(.system(size: 15, weight: .semibold))
+                                .foregroundStyle(isDark ? Color(red: 0.16, green: 0.12, blue: 0.13) : Color.white)
+                        )
+                        .overlay(
+                            Circle().strokeBorder(
+                                PostcardStationeryPalette.borderRule(isDark: isDark), lineWidth: 1.0
+                            )
                         )
                 }
                 .accessibilityLabel(
@@ -567,17 +590,18 @@ struct VoicePostcardEditorialCardView: View {
                     samples: postcard.waveformSamples,
                     activeFraction: isPlaying ? 0.58 : 0.35
                 )
-                .frame(height: 38)
+                .frame(height: 36)
 
                 Text(String(format: "0:%02lld", durationSec))
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(warmPlumSubColor)
+                    .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                    .foregroundStyle(PostcardStationeryPalette.secondaryInk(isDark: isDark))
             }
+            .padding(.vertical, 6)
 
             if let transcript = postcard.transcriptHint, !transcript.isEmpty {
                 Text("“\(transcript)”")
                     .font(.system(size: 17, design: .serif).italic())
-                    .foregroundStyle(espressoInkColor)
+                    .foregroundStyle(PostcardStationeryPalette.ink(isDark: isDark))
             }
 
             BroadcastPrivateDmReplyLineView(
@@ -594,13 +618,17 @@ struct VoicePostcardEditorialCardView: View {
 struct VoiceWaveformCanvasView: View {
     let samples: [Int]
     let activeFraction: Double
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
+        let isDark = colorScheme == .dark
+        let activeColor = PostcardStationeryPalette.terracotta(isDark: isDark)
+        let inactiveColor = PostcardStationeryPalette.waveformInactive(isDark: isDark)
         Canvas { context, size in
             guard !samples.isEmpty else { return }
             let count = min(samples.count, BroadcastsPolicy.maxVoiceWaveformSamples)
             let step = size.width / CGFloat(count)
-            let barW = max(3.0, step * 0.58)
+            let barW = max(2.6, step * 0.56)
             for idx in 0..<count {
                 let norm = CGFloat(min(max(samples[idx], 10), 100)) / 100.0
                 let barH = max(5, size.height * norm)
@@ -608,7 +636,7 @@ struct VoiceWaveformCanvasView: View {
                 let rect = CGRect(x: CGFloat(idx) * step, y: (size.height - barH) * 0.5, width: barW, height: barH)
                 context.fill(
                     Path(roundedRect: rect, cornerRadius: barW * 0.5),
-                    with: .color(filled ? terracottaActionColor : Color(red: 0.847, green: 0.773, blue: 0.741))
+                    with: .color(filled ? activeColor : inactiveColor)
                 )
             }
         }
@@ -624,25 +652,31 @@ struct StatusNoteEditorialCardView: View {
     var avatarSlot: Int = 2
     var placeClockSubtitle: String = "Park Slope · 18:10"
     let onSendPrivateReply: (String, String) -> Void
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        AtmosphericPostcardShellView(minuteOfDay: minuteOfDay) {
+        let isDark = colorScheme == .dark
+        SkeuomorphicPostcardShellView(
+            seedKey: record.envelope.broadcastId,
+            stampAvatarSlot: avatarSlot,
+            placeClockSubtitle: placeClockSubtitle
+        ) {
             BroadcastPostcardHeaderView(
-                record: record, nowMs: nowMs, avatarSlot: avatarSlot, placeClockSubtitle: placeClockSubtitle
+                record: record, nowMs: nowMs, placeClockSubtitle: placeClockSubtitle
             )
 
-            HStack(alignment: .top, spacing: 12) {
+            HStack(alignment: .top, spacing: 10) {
                 if let emoji = statusNote.moodEmoji, !emoji.isEmpty {
                     Text(emoji)
-                        .font(.system(size: 19))
-                        .frame(width: 38, height: 38)
-                        .background(Color(red: 0.980, green: 0.843, blue: 0.765).opacity(0.65), in: Circle())
+                        .font(.system(size: 20))
+                        .padding(.top, 2)
                 }
                 Text(statusNote.text)
-                    .font(.system(size: 22, design: .serif))
-                    .foregroundStyle(espressoInkColor)
+                    .font(.system(size: 21, design: .serif))
+                    .foregroundStyle(PostcardStationeryPalette.ink(isDark: isDark))
                     .fixedSize(horizontal: false, vertical: true)
             }
+            .padding(.vertical, 6)
 
             BroadcastPrivateDmReplyLineView(
                 broadcastId: record.envelope.broadcastId,
@@ -657,21 +691,26 @@ struct StatusNoteEditorialCardView: View {
 
 struct SundayDigestEditorialCardView: View {
     let digest: SundayDigestPayload
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        AtmosphericPostcardShellView(minuteOfDay: 540) {
+        let isDark = colorScheme == .dark
+        SkeuomorphicPostcardShellView(
+            seedKey: digest.weekStartIsoDate,
+            showCorrespondenceLines: true
+        ) {
             Text(String(format: String(localized: "Week of %1$@"), digest.weekStartIsoDate))
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(warmPlumSubColor)
+                .font(.system(size: 11.5, weight: .semibold, design: .monospaced))
+                .foregroundStyle(PostcardStationeryPalette.secondaryInk(isDark: isDark))
 
             Text(digest.summaryLine)
                 .font(.system(size: 20, design: .serif))
-                .foregroundStyle(espressoInkColor)
+                .foregroundStyle(PostcardStationeryPalette.ink(isDark: isDark))
 
             if !digest.friendDisplayNames.isEmpty {
                 Text(digest.friendDisplayNames.joined(separator: " · "))
-                    .font(.system(size: 13))
-                    .foregroundStyle(warmPlumSubColor)
+                    .font(.system(size: 13, design: .serif))
+                    .foregroundStyle(PostcardStationeryPalette.secondaryInk(isDark: isDark))
             }
         }
     }
@@ -683,6 +722,7 @@ struct BroadcastComposerCardView: View {
     var onPublishVoicePostcardMedia: ((URL, Int64, [Int]) -> Void)? = nil
     let onDismiss: () -> Void
 
+    @Environment(\.colorScheme) private var colorScheme
     @State private var selectedTab: BroadcastComposerTab = .statusNote
     @State private var noteDraft: String = ""
     @State private var selectedEmoji: String? = "☕"
@@ -695,7 +735,8 @@ struct BroadcastComposerCardView: View {
     @State private var meterTask: Task<Void, Never>?
 
     var body: some View {
-        AtmosphericPostcardShellView(minuteOfDay: 1050) {
+        let isDark = colorScheme == .dark
+        SkeuomorphicPostcardShellView(seedKey: "composer", showCorrespondenceLines: false, showCenterDivider: false) {
             HStack(spacing: 8) {
                 tabPill(.statusNote, label: String(localized: "Postcard Note"))
                 tabPill(.voicePostcard, label: String(localized: "Voice Postcard"))
@@ -706,7 +747,7 @@ struct BroadcastComposerCardView: View {
                 } label: {
                     Image(systemName: "xmark")
                         .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(warmPlumSubColor)
+                        .foregroundStyle(PostcardStationeryPalette.secondaryInk(isDark: isDark))
                         .frame(width: 44, height: 44)
                         .contentShape(Circle())
                 }
@@ -725,30 +766,35 @@ struct BroadcastComposerCardView: View {
     }
 
     private func tabPill(_ tab: BroadcastComposerTab, label: String) -> some View {
+        let isDark = colorScheme == .dark
         let active = selectedTab == tab
+        let accent = PostcardStationeryPalette.terracotta(isDark: isDark)
         return Button {
             selectedTab = tab
         } label: {
-            Text(label)
-                .font(.system(size: 13, weight: active ? .bold : .medium, design: .rounded))
-                .foregroundStyle(active ? espressoInkColor : warmPlumSubColor)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 8)
-                .frame(minWidth: 44, minHeight: 44)
-                .background(
-                    active
-                        ? Color(red: 0.984, green: 0.890, blue: 0.831)
-                        : Color(red: 0.957, green: 0.925, blue: 0.886),
-                    in: Capsule()
-                )
-                .overlay(
-                    Capsule().strokeBorder(active ? terracottaActionColor.opacity(0.65) : Color.clear, lineWidth: 1)
-                )
+            VStack(spacing: 4) {
+                Text(label)
+                    .font(.system(size: 12.5, weight: active ? .bold : .medium, design: .serif))
+                    .foregroundStyle(
+                        active
+                            ? PostcardStationeryPalette.ink(isDark: isDark)
+                            : PostcardStationeryPalette.secondaryInk(isDark: isDark)
+                    )
+                Rectangle()
+                    .fill(active ? accent : Color.clear)
+                    .frame(height: 1.4)
+            }
+            .fixedSize(horizontal: true, vertical: false)
+            .padding(.horizontal, 8)
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
         }
         .buttonStyle(VipiPressStyle())
     }
 
     private var statusComposerBody: some View {
+        let isDark = colorScheme == .dark
+        let accent = PostcardStationeryPalette.terracotta(isDark: isDark)
         let count = BroadcastGraphemes.count(noteDraft)
         let isValid: Bool = {
             if case .ok = BroadcastsInnerCodec.validateStatusNote(noteDraft, moodEmoji: selectedEmoji) {
@@ -767,18 +813,12 @@ struct BroadcastComposerCardView: View {
                         Text(emoji)
                             .font(.system(size: 18))
                             .frame(width: 44, height: 44)
-                            .background(
-                                active
-                                    ? Color(red: 0.980, green: 0.843, blue: 0.765)
-                                    : Color(red: 0.957, green: 0.929, blue: 0.894),
-                                in: Circle()
-                            )
-                            .overlay(
-                                Circle().strokeBorder(
-                                    active ? terracottaActionColor : espressoInkColor.opacity(0.10),
-                                    lineWidth: 1
-                                )
-                            )
+                            .background {
+                                if active {
+                                    Circle().strokeBorder(accent.opacity(0.75), lineWidth: 1.2).padding(6)
+                                }
+                            }
+                            .contentShape(Rectangle())
                     }
                 }
             }
@@ -787,20 +827,20 @@ struct BroadcastComposerCardView: View {
                 "",
                 text: $noteDraft,
                 prompt: Text(String(localized: "Write a calm 24-hour note (up to 60 characters)…"))
-                    .foregroundStyle(warmPlumPlaceholderColor)
+                    .foregroundStyle(PostcardStationeryPalette.secondaryInk(isDark: isDark).opacity(0.8))
             )
             .onChange(of: noteDraft) { _, raw in
                 let truncated = BroadcastsInnerCodec.truncateStatusNoteDraft(raw)
                 if truncated != raw { noteDraft = truncated }
             }
             .font(.system(size: 18, design: .serif))
-            .foregroundStyle(espressoInkColor)
-            .tint(terracottaActionColor)
+            .foregroundStyle(PostcardStationeryPalette.ink(isDark: isDark))
+            .tint(accent)
 
             HStack {
                 Text("\(count) / \(BroadcastsPolicy.maxStatusNoteGraphemes)")
-                    .font(.caption)
-                    .foregroundStyle(warmPlumSubColor)
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(PostcardStationeryPalette.secondaryInk(isDark: isDark))
                 Spacer()
                 Button {
                     let cleanNote = BroadcastsInnerCodec.truncateStatusNote(noteDraft)
@@ -809,13 +849,13 @@ struct BroadcastComposerCardView: View {
                 } label: {
                     Text(String(localized: "Share 24h Note"))
                         .font(.system(size: 13, weight: .bold, design: .rounded))
-                        .foregroundStyle(Color(red: 1.0, green: 0.988, blue: 0.969))
+                        .foregroundStyle(isDark ? Color(red: 0.16, green: 0.12, blue: 0.13) : Color.white)
                         .padding(.horizontal, 18)
                         .padding(.vertical, 10)
                         .frame(minWidth: 44, minHeight: 44)
                         .background(
-                            isValid ? terracottaActionColor : terracottaActionColor.opacity(0.36),
-                            in: Capsule()
+                            isValid ? accent : accent.opacity(0.36),
+                            in: RoundedRectangle(cornerRadius: PostcardGeometry.cardCornerRadiusPt, style: .continuous)
                         )
                 }
                 .disabled(!isValid)
@@ -825,6 +865,8 @@ struct BroadcastComposerCardView: View {
     }
 
     private var voiceComposerBody: some View {
+        let isDark = colorScheme == .dark
+        let accent = PostcardStationeryPalette.terracotta(isDark: isDark)
         let isRecording = recorder.phase == .recording
         let ready = !isRecording && recordedMedia != nil && recordedDurationMs >= 400
         let displaySamples = liveWaveform.isEmpty ? Array(repeating: 14, count: 24) : liveWaveform
@@ -842,13 +884,15 @@ struct BroadcastComposerCardView: View {
 
                 Text(verbatim: secondsLabel)
                     .font(.caption.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(isRecording ? terracottaActionColor : warmPlumSubColor)
+                    .foregroundStyle(
+                        isRecording ? accent : PostcardStationeryPalette.secondaryInk(isDark: isDark)
+                    )
             }
 
             if let voiceError, !voiceError.isEmpty {
                 Text(voiceError)
                     .font(.caption)
-                    .foregroundStyle(terracottaActionColor)
+                    .foregroundStyle(accent)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
 
@@ -870,11 +914,14 @@ struct BroadcastComposerCardView: View {
                         )
                     }
                     .font(.system(size: 13, weight: .semibold, design: .rounded))
-                    .foregroundStyle(espressoInkColor)
+                    .foregroundStyle(PostcardStationeryPalette.ink(isDark: isDark))
                     .padding(.horizontal, 16)
                     .padding(.vertical, 10)
                     .frame(minWidth: 44, minHeight: 44)
-                    .background(Color(red: 0.957, green: 0.929, blue: 0.894), in: Capsule())
+                    .overlay(
+                        RoundedRectangle(cornerRadius: PostcardGeometry.cardCornerRadiusPt, style: .continuous)
+                            .strokeBorder(PostcardStationeryPalette.borderRule(isDark: isDark), lineWidth: 0.9)
+                    )
                 }
 
                 Spacer()
@@ -884,13 +931,13 @@ struct BroadcastComposerCardView: View {
                 } label: {
                     Text(String(localized: "Share Voice Postcard"))
                         .font(.system(size: 13, weight: .bold, design: .rounded))
-                        .foregroundStyle(Color(red: 1.0, green: 0.988, blue: 0.969))
+                        .foregroundStyle(isDark ? Color(red: 0.16, green: 0.12, blue: 0.13) : Color.white)
                         .padding(.horizontal, 18)
                         .padding(.vertical, 10)
                         .frame(minWidth: 44, minHeight: 44)
                         .background(
-                            ready ? terracottaActionColor : terracottaActionColor.opacity(0.36),
-                            in: Capsule()
+                            ready ? accent : accent.opacity(0.36),
+                            in: RoundedRectangle(cornerRadius: PostcardGeometry.cardCornerRadiusPt, style: .continuous)
                         )
                 }
                 .disabled(!ready)

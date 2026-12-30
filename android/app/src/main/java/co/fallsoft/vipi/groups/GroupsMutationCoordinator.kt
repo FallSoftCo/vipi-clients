@@ -28,7 +28,8 @@ internal suspend fun GroupsSession.createGroupMutation(
                 }
         }
     val encryptedTitle = GroupTitleCrypto.encrypt(name, titleKey)
-    api.create(id, encryptedTitle).let { snapshot ->
+    val initialMembers = invites.orEmpty() - account
+    api.create(id, encryptedTitle, initialMembers).let { snapshot ->
         membership.createdLocally(snapshot, id)
         put(snapshot)
         store.vault.transaction {

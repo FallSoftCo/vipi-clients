@@ -23,6 +23,19 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 internal const val CONTACT_FETCHED_AT_BUCKET = "contact-fetched-at"
+internal const val GUEST_PEER_REFRESH_TTL_MS = 60_000L
+
+internal fun isPeerContactStaleForRefresh(
+    contact: ChatProfile?,
+    lastFetchedAtMs: Long?,
+    nowMs: Long,
+    guestTtlMs: Long = GUEST_PEER_REFRESH_TTL_MS,
+): Boolean =
+    if (contact?.isGuest == true) {
+        IdentityOnboardingPolicy.isPeerContactStale(lastFetchedAtMs, nowMs, guestTtlMs)
+    } else {
+        IdentityOnboardingPolicy.isPeerContactStale(lastFetchedAtMs, nowMs)
+    }
 
 internal fun persistContactFetchedAtInTransaction(
     store: co.fallsoft.vipi.crypto.VaultStore,
@@ -75,7 +88,7 @@ internal suspend fun refreshPeerProfileById(
     if (
         !force &&
             session.contacts[peer] != null &&
-            !IdentityOnboardingPolicy.isPeerContactStale(lastFetched, nowMs)
+            !isPeerContactStaleForRefresh(session.contacts[peer], lastFetched, nowMs)
     ) {
         return session.contacts[peer]
     }

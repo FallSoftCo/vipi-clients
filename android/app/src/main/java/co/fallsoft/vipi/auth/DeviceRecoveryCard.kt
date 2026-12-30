@@ -34,7 +34,11 @@ internal fun DeviceRecoveryCard(chat: ChatSession, signIn: () -> Unit) {
     if (confirm)
         AlertDialog(
             onDismissRequest = { confirm = false },
-            title = { Text(stringResource(R.string.device_recovery_confirm_title)) },
+            title = {
+                co.fallsoft.vipi.ui.VipiBrandText(
+                    stringResource(R.string.device_recovery_confirm_title)
+                )
+            },
             text = {
                 Text(
                     stringResource(R.string.device_recovery_confirm_detail),

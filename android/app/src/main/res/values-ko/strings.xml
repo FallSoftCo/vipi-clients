@@ -722,8 +722,7 @@
     <string name="group_report_person_explanation" formatted="false">검토를 위해 이 사람의 계정 식별자와 신고 사유를 Fallible Software, Co. (FallSoft)로 전송합니다. 메시지는 공유되지 않습니다. 신고 내역은 최대 30일간 보관됩니다.</string>
     <string name="group_report_received" formatted="false">신고가 접수되었습니다. 그룹 정보에서 이 사람을 차단할 수도 있습니다.</string>
     <string name="group_member_fallback" formatted="false">그룹 멤버</string>
-    <string name="group_message_gestures" formatted="false">메시지 제스처</string>
-    <string name="group_encryption_details" formatted="false">암호화 정보</string>
+<string name="group_encryption_details" formatted="false">암호화 정보</string>
     <string name="settings_privacy" formatted="false">개인정보 보호</string>
     <string name="settings_share_learning_language" formatted="false">친구와 내 연습 언어 공유</string>
     <string name="settings_share_learning_language_detail" formatted="false">종단간 암호화됩니다. Vipi 서버에서는 내가 무엇을 학습하는지 볼 수 없습니다.</string>
@@ -1094,9 +1093,7 @@
     <string name="group_members_show_all">전체 %1$d명 보기</string>
     <string name="group_members_show_fewer" formatted="false">멤버 접기</string>
     <string name="group_member_needs_approval_badge" formatted="false">암호화 확인 대기</string>
-    <string name="chat_gestures_banner_short" formatted="false">탭 · 길게 누르기 · 두 번 탭 · 스와이프 · 반응</string>
-    <string name="chat_gestures_banner_guide" formatted="false">안내</string>
-    <string name="chat_gestures_tap_title" formatted="false">메시지 탭하기</string>
+<string name="chat_gestures_tap_title" formatted="false">메시지 탭하기</string>
     <string name="chat_gestures_tap_detail" formatted="false">소리 내어 읽어 줍니다. 인용 카드를 제외한 아무 곳이나 한 번 탭하면 재생됩니다.</string>
     <string name="chat_gestures_hold_title" formatted="false">길게 누르기</string>
     <string name="chat_gestures_hold_detail" formatted="false">화면의 아무 곳이나 길게 누르고 있으면 원래 의미를 볼 수 있습니다.</string>
@@ -1163,7 +1160,7 @@
     <string name="tab_split_total_label">합계 (%1$s)</string>
     <string name="tab_split_split_between" formatted="false">정산 대상</string>
     <string name="tab_split_exact_amounts" formatted="false">직접 입력</string>
-    <string name="tab_split_shares_label" formatted="false">비율 (1×, 2×)</string>
+    <string name="tab_split_shares_label" formatted="false">비율</string>
     <string name="tab_split_person_shares_hint">%1$s님의 비율 (예: 1 또는 2)</string>
     <string name="tab_split_item_numbered">항목 %1$d</string>
     <string name="tab_split_add_item_label" formatted="false">항목 추가</string>
@@ -1425,13 +1422,13 @@
     <string name="group_invite_link_body_instant">이 링크가 있는 누구나 바로 참여할 수 있습니다(최대 %1$d명). 이전 메시지는 비공개로 유지됩니다.</string>
     <string name="mic_permission_settings_title" formatted="false">마이크 접근이 꺼져 있습니다</string>
     <string name="voice_playback_scrub_label" formatted="false">음성 메시지 재생 위치</string>
-    <string name="developer_contact_title" formatted="false">@rjuniyer(개발자)와 채팅하기</string>
+    <string name="developer_contact_title" formatted="false">개발자와 채팅하기</string>
     <string name="developer_contact_subtitle" formatted="false">인사를 건네거나 질문하거나 종단간 암호화 채팅을 테스트해 보세요. 보내기를 탭하기 전에는 아무것도 전송되지 않습니다.</string>
     <string name="developer_contact_start" formatted="false">채팅 시작</string>
     <string name="developer_contact_not_found" formatted="false">지금은 개발자 계정을 찾을 수 없습니다. 나중에 다시 시도해 주세요.</string>
     <string name="developer_contact_own_account" formatted="false">본인의 계정입니다.</string>
-    <string name="developer_contact_blocked" formatted="false">채팅을 시작하려면 설정에서 @rjuniyer 차단을 해제하세요.</string>
-    <string name="developer_contact_offline" formatted="false">오프라인 상태인 것 같습니다. 연결을 확인한 뒤 다시 시도해 @rjuniyer 에게 연락해 보세요.</string>
+    <string name="developer_contact_blocked" formatted="false">채팅을 시작하려면 설정에서 개발자 차단을 해제하세요.</string>
+    <string name="developer_contact_offline" formatted="false">오프라인 상태인 것 같습니다. 연결을 확인한 뒤 다시 시도해 개발자에게 연락해 보세요.</string>
     <string name="empty_inbox_your_username" formatted="false">내 사용자 이름</string>
     <string name="empty_inbox_copy" formatted="false">복사</string>
     <string name="empty_inbox_copied" formatted="false">복사됨</string>
@@ -1455,8 +1452,8 @@
     <string name="guest_awaiting_inviter_title" formatted="false">친구를 기다리는 중</string>
     <string name="guest_awaiting_inviter_body" formatted="false">친구의 초대가 아직 준비되지 않았습니다. 잠시 기다리거나 다시 시도해 주세요.</string>
     <string name="guest_invite_unavailable_title" formatted="false">초대를 사용할 수 없음</string>
-    <string name="guest_invite_unavailable_body" formatted="false">이 초대 링크가 만료되었거나 사용할 수 없습니다. @rjuniyer(개발자)와 체험하거나 로그인할 수 있습니다.</string>
-    <string name="guest_try_with_developer" formatted="false">@rjuniyer 와 체험하기</string>
+    <string name="guest_invite_unavailable_body" formatted="false">이 초대 링크가 만료되었거나 사용할 수 없습니다. 개발자와 체험하거나 로그인할 수 있습니다.</string>
+    <string name="guest_try_with_developer" formatted="false">개발자와 체험하기</string>
     <string name="guest_group_invite_sign_in_notice" formatted="false">그룹 채팅에 참여하려면 로그인하세요.</string>
     <string name="guest_collision_title" formatted="false">계정이 이미 존재합니다</string>
     <string name="guest_collision_body" formatted="false">이 이메일로 등록된 Vipi 계정이 이미 있습니다. 기존 계정으로 로그인(이 게스트 채팅은 삭제됨)하거나 다른 이메일을 선택해 대화를 유지하세요.</string>
@@ -1465,8 +1462,8 @@
     <string name="guest_expired_title" formatted="false">세션 만료됨</string>
     <string name="guest_expired_body" formatted="false">이 임시 세션이 만료되었습니다. 새 채팅을 시작하거나 로그인해 계속하세요.</string>
     <string name="guest_start_fresh" formatted="false">새로 시작</string>
-    <string name="guest_add_developer_title" formatted="false">연습용으로 @rjuniyer(개발자)를 추가할까요?</string>
-    <string name="guest_add_developer_body" formatted="false">여기서 친구와 계속 대화하거나 언제든 @rjuniyer 를 추가해 언어를 연습할 수 있습니다.</string>
+    <string name="guest_add_developer_title" formatted="false">연습용으로 개발자를 추가할까요?</string>
+    <string name="guest_add_developer_body" formatted="false">여기서 친구와 계속 대화하거나 언제든 개발자를 추가해 언어를 연습할 수 있습니다.</string>
     <string name="guest_add_developer_action" formatted="false">추가</string>
     <string name="guest_add_developer_skip" formatted="false">건너뛰기</string>
     <string name="guest_text_only_notice" formatted="false">사진, 음성 메시지, 통화, 그룹을 사용하려면 계정을 저장하세요.</string>
@@ -1566,7 +1563,7 @@
     <string name="grammar_offline_badge">오프라인</string>
 
     <string name="media_file" formatted="false">파일</string>
-    <string name="share_target_me" formatted="false">나</string>
+    <string name="share_target_me" formatted="false">내 메모</string>
     <string name="share_sheet_title" formatted="false">Vipi로 공유</string>
     <string name="share_preparing" formatted="false">준비 중…</string>
     <string name="share_stage_failed" formatted="false">공유된 항목을 읽을 수 없습니다. 다시 시도하세요.</string>
@@ -1711,7 +1708,7 @@
 
     <string name="mirror_studio_title">나의 모습</string>
     <string name="mirror_studio_subtitle">나만의 캐릭터를 꾸미거나 친구에게 줄 선물을 포장해 보세요</string>
-    <string name="mirror_studio_back_action">나로 돌아가기</string>
+    <string name="mirror_studio_back_action">뒤로</string>
     <string name="mirror_studio_stage_description">무대 위의 %1$s 아바타, %2$s 포즈. 탭하면 통통 튐.</string>
     <string name="mirror_mode_section_title">친구에게 보이는 모습</string>
     <string name="mirror_mode_avatar">아바타</string>
@@ -1795,7 +1792,7 @@
 
     <!-- Floor -1: Me, Alone Time & Universal Omnibar -->
     <string name="me_space_title">나</string>
-    <string name="me_space_subtitle">오프라인 개인 노트, 리듬 및 설정</string>
+    <string name="me_space_subtitle">개인 메모, 체크리스트 및 설정</string>
     <string name="me_space_step_mirror">나의 모습</string>
     <string name="me_space_step_alone_time">나만의 시간</string>
     <string name="me_space_more_directory">더 많은 옵션</string>
@@ -1815,16 +1812,16 @@
     <string name="me_confirm_action">확인</string>
     <string name="me_keep_as_note_action">노트로 유지</string>
     <string name="me_receipt_theme_switched">✓ 테마가 %1$s(으)로 설정됨</string>
-    <string name="me_receipt_action_applied">✓ 나에서 업데이트됨 · %1$s</string>
+    <string name="me_receipt_action_applied">✓ 업데이트됨 · %1$s</string>
     <string name="me_receipt_undone">↩ 마지막 변경을 취소했습니다</string>
     <string name="me_empty_welcome" formatted="false">개인 메모 작성, 체크리스트 추가, 휴식 시간 설정까지 이 기기에서 100% 오프라인으로 작동합니다.</string>
-    <string name="me_directory_title">나 디렉터리</string>
+    <string name="me_directory_title">도구 및 설정</string>
     <string name="me_directory_routine">루틴 및 조용한 시간</string>
     <string name="me_directory_sounds">맞춤 알림음</string>
     <string name="me_directory_backup">암호화된 대화 백업</string>
     <string name="me_directory_memory">학습된 표현</string>
     <string name="me_directory_delete_account">계정 삭제</string>
-    <string name="alone_time_back_to_me">나로 돌아가기</string>
+    <string name="alone_time_back_to_me">뒤로</string>
     <string name="alone_time_sanctuary_subtitle">스크롤에서 벗어나 고요한 휴식으로 들어가세요. 급하지 않은 메시지는 돌아올 때까지 조용히 기다립니다.</string>
     <string name="alone_time_preset_25m">25분</string>
     <string name="alone_time_preset_45m">45분</string>
@@ -1846,22 +1843,14 @@
     <string name="alone_time_moments_offramps_count">쉼표 활동 %1$d회</string>
     <string name="alone_time_moments_notes_count">마무리 메모 %1$d개</string>
     <string name="alone_time_breath_guide">4초 들이마시고 · 6초 부드럽게 내쉬기</string>
-    <string name="alone_time_unwind_placeholder">나에 남길 선택형 10초 마무리 메모…</string>
+    <string name="alone_time_unwind_placeholder">나를 위한 선택형 10초 메모…</string>
     <string name="alone_time_unwind_done_cta">저장 및 마무리</string>
-    <string name="omnibar_placeholder">사람, 메시지 검색 또는 나에게 입력…</string>
-    <string name="omnibar_open_atlas_a11y">기능 아틀라스 열기</string>
-    <string name="omnibar_jump_to_me_a11y">나 공간으로 이동</string>
+    <string name="omnibar_placeholder">검색 또는 %1$s에게 묻기</string>
+    <string name="omnibar_jump_to_me_a11y">%1$s(으)로 이동</string>
     <string name="omnibar_route_peer">채팅 열기 · %1$s</string>
-    <string name="omnibar_route_me_command">나에서 실행</string>
-    <string name="omnibar_route_save_to_me">나에 저장</string>
+    <string name="omnibar_route_me_command">설정 변경</string>
+    <string name="omnibar_route_save_to_me">메모로 저장</string>
     <string name="omnibar_route_wayfinder_honesty">웨이파인더 · 로컬 서비스 · 종단간 암호화 아님</string>
-    <string name="atlas_sheet_title">기능 아틀라스</string>
-    <string name="atlas_sheet_subtitle">한 번의 탭으로 Vipi 어디든 이동하세요 — 모든 기능이 모두에게 무료입니다.</string>
-    <string name="atlas_dest_grammar">문법</string>
-    <string name="atlas_dest_etiquette">에티켓</string>
-    <string name="atlas_dest_share_target">장소 및 리추얼</string>
-    <string name="atlas_parcels_title">보관된 소포</string>
-    <string name="atlas_parcels_subtitle">매월 첫째 금요일에 도착한 새 기능 꾸러미를 언제든 다시 열어볼 수 있습니다.</string>
 
     <!-- Floor +0.5: Living Horizon & Parcel Unwrap -->
     <string name="horizon_canvas_calm_a11y">살아있는 수평선, 고요한 하늘</string>
@@ -2088,14 +2077,15 @@
     <string name="broadcasts_toolbar_new">올리기</string>
     <string name="broadcasts_toolbar_placeholder" formatted="false">순간을 공유해 보세요…</string>
     <string name="broadcasts_reply_to_peer">%1$s님에게 1:1 답장…</string>
+    <string name="broadcasts_reply_privately_short">비공개로 답장…</string>
     <string name="broadcasts_postcard_note_tab">엽서 메모</string>
     <string name="me_wizard_directory_item">초기 설정 및 호라이즌 리듬</string>
     <string name="me_wizard_skip_for_now">지금은 건너뛰기</string>
     <string name="me_wizard_continue">계속</string>
     <string name="me_wizard_back">뒤로</string>
-    <string name="me_wizard_open_me">Me 열기</string>
-    <string name="me_wizard_step1_title">오직 나만의 공간</string>
-    <string name="me_wizard_step1_body">Me는 오프라인으로 보관되는 나만의 노트이자 조용한 설정 공간입니다. 공개 프로필도 피드도 아니며 아무도 볼 수 없습니다.</string>
+    <string name="me_wizard_open_me">%1$s 열기</string>
+    <string name="me_wizard_step1_title">개인 메모 및 설정</string>
+    <string name="me_wizard_step1_body">개인 메모와 체크리스트, Vipi 설정을 한곳에 모았습니다. 모든 내용은 이 기기에 오프라인으로만 보관되며 공개 프로필이나 피드가 되지 않습니다.</string>
     <string name="me_wizard_step1_pill_offline">이 기기에만 보관</string>
     <string name="me_wizard_step1_pill_no_profile">공개 프로필 아님</string>
     <string name="me_wizard_step1_pill_zero_feed">팔로워나 피드 없음</string>
@@ -2129,7 +2119,7 @@
     <string name="me_wizard_day_wfh">재택근무</string>
     <string name="me_wizard_day_office">사무실</string>
     <string name="me_wizard_day_school">학교 / 캠퍼스</string>
-    <string name="me_wizard_day_studio">스튜디오 / 공방</string>
+    <string name="me_wizard_day_studio">스튜디오</string>
     <string name="me_wizard_day_cafe">카페</string>
     <string name="me_wizard_day_clinic">병원 / 교대근무</string>
     <string name="me_wizard_day_outdoors">야외</string>
@@ -2139,13 +2129,13 @@
     <string name="me_wizard_eve_dinner">요리 / 저녁 식사</string>
     <string name="me_wizard_eve_park">공원 산책</string>
     <string name="me_wizard_eve_reading">독서 / 휴식</string>
-    <string name="me_wizard_eve_studio">야간 작업실</string>
+    <string name="me_wizard_eve_studio">저녁 작업</string>
     <string name="me_wizard_weekend_slower">여유로운 주말 · 늦은 아침, 공원과 카페</string>
     <string name="me_wizard_sleep_quiet_label">조용한 수면 시간과 은은한 등불</string>
     <string name="me_wizard_step5_title">나만의 분위기</string>
     <string name="me_wizard_step5_body">호라이즌 하늘과 어울리는 종이 색감과 부드러운 알림음을 골라 보세요.</string>
     <string name="me_wizard_gentle_sounds">부드러운 친구 알림음</string>
-    <string name="me_wizard_immersion_comfort">Me 어디서든 길게 누르면 모국어로 확인할 수 있어요</string>
+    <string name="me_wizard_immersion_comfort">메모를 길게 누르면 모국어로 확인할 수 있어요</string>
     <string name="me_horizon_chip_format">%1$s · %2$s</string>
     <string name="me_receipt_horizon_override">✓ 호라이즌 업데이트됨 · %1$s</string>
     <string name="floor0_video_circle_recipient_badge">→ %1$s</string>
@@ -2196,10 +2186,7 @@
     <string name="reaction_label_hundred">백점</string>
     <string name="guest_join_to_chat" formatted="false">참여해서 채팅하기</string>
     <string name="guest_join_to_chat_with_friend">%1$s님과 채팅 시작</string>
-    <string name="deep_immersion_tooltip_title" formatted="false">깊은 몰입이 켜져 있어요</string>
-    <string name="deep_immersion_tooltip_body" formatted="false">메시지가 먼저 상대 언어로 표시돼요. 길게 눌러 내 언어로 확인하거나, 가볍게 모드로 나란히 볼 수 있어요.</string>
     <string name="deep_immersion_tooltip_switch_shallow" formatted="false">가볍게 모드</string>
-    <string name="deep_immersion_tooltip_keep_deep" formatted="false">깊게 유지</string>
     <string name="horizon_sun_ritual_a11y">아침 리추얼이 빛나요, %1$s. 탭하여 열거나 드래그해 시간을 조절하세요.</string>
     <string name="horizon_moon_ritual_a11y">저녁 등불이 빛나요, %1$s. 탭하여 열거나 드래그해 시간을 조절하세요.</string>
     <string name="horizon_lamp_action_open_ritual" formatted="false">리추얼 열기</string>
@@ -2221,13 +2208,95 @@
     <string name="gesture_tooltip_hold_headline">아무 곳이나 길게 눌러 %1$s로 미리보기</string>
     <string name="gesture_tooltip_hold_body" formatted="false">정확히 누르지 않아도 화면 어디서나 길게 누르면 돼요.</string>
     <string name="gesture_tooltip_pinch_headline" formatted="false">두 손가락으로 벌려 문법 보기</string>
-    <string name="gesture_tooltip_pinch_body" formatted="false">단어별 문법 노트를 확대하세요 (0× → 1× → 2×).</string>
+    <string name="gesture_tooltip_pinch_body" formatted="false">단어별 문법 노트를 확대해 보세요.</string>
     <string name="gesture_tooltip_your_language" formatted="false">내 언어</string>
-    <string name="gesture_tooltip_all_gestures" formatted="false">모든 제스처</string>
     <string name="gesture_disambiguation_headline">%1$s 미리보기 중 — 떼면 돌아갑니다</string>
     <string name="gesture_legend_tap_hear" formatted="false">탭 → 듣기</string>
     <string name="gesture_legend_tap_react" formatted="false">탭 + → 반응</string>
     <string name="gesture_legend_pinch_grammar" formatted="false">핀치 → 문법</string>
+    <string name="grammar_packs_title" formatted="false">문법 팩</string>
+    <string name="grammar_packs_try_pinch_title" formatted="false">핀치해 보기</string>
+    <string name="grammar_packs_pinch_hint" formatted="false">두 손가락으로 핀치하거나 탭해 단어 분석</string>
+    <string name="grammar_packs_preview_1x" formatted="false">간단 분석</string>
+    <string name="grammar_packs_open_2x" formatted="false">전체 분석</string>
+    <string name="grammar_packs_custom_sentence" formatted="false">직접 문장 테스트</string>
+    <string name="grammar_packs_custom_placeholder" formatted="false">분석할 문장을 입력하거나 붙여넣기…</string>
+    <string name="grammar_packs_section_title" formatted="false">오프라인 문법 팩</string>
+    <string name="grammar_packs_all_count">전체 %1$d개</string>
+    <string name="grammar_packs_installed_size">설치됨 · %1$s</string>
+    <string name="grammar_packs_ready_offline" formatted="false">오프라인 준비됨</string>
+    <string name="grammar_packs_download_size">다운로드 · %1$s</string>
+    <string name="grammar_packs_download_short" formatted="false">다운로드</string>
+    <string name="grammar_packs_remove_title" formatted="false">오프라인 문법 팩을 삭제할까요?</string>
+    <string name="grammar_packs_remove_action">%1$s 팩 삭제</string>
+    <string name="grammar_packs_remove_confirm" formatted="false">삭제</string>
+    <string name="grammar_packs_cancel" formatted="false">취소</string>
+    <string name="grammar_packs_pinch_a11y" formatted="false">핀치하거나 탭하여 문법 분석 확대</string>
+    <string name="mambo_notifications_status_on_title" formatted="false">알림이 켜져 있습니다</string>
+    <string name="mambo_notifications_status_off_title" formatted="false">알림이 꺼져 있습니다</string>
+    <string name="mambo_notifications_status_on_detail" formatted="false">답장이 바로 도착합니다.</string>
+    <string name="mambo_notifications_status_off_detail" formatted="false">알림을 켜세요.</string>
+    <string name="mambo_notifications_status_on_badge" formatted="false">켜짐</string>
+    <string name="mambo_notifications_status_off_badge" formatted="false">꺼짐</string>
+    <string name="mambo_welcome_subtitle" formatted="false">친구와 자연스럽게 유창해지기.</string>
+    <string name="mambo_welcome_invite_friend">%1$s님이 Vipi 채팅에 초대했습니다.</string>
+    <string name="mambo_welcome_invite_generic" formatted="false">친구가 Vipi 채팅에 초대했습니다.</string>
+    <string name="mambo_demo_heading" formatted="false">어떤 언어로든 대화하세요</string>
+    <string name="mambo_demo_cue" formatted="false">길게 눌러 미리보기 · 탭해서 듣기</string>
+    <string name="upgrade_character_intro_title">%1$s 만나보기</string>
+    <string name="upgrade_character_intro_body">언제든 %1$s(으)로 스크롤해 모습을 꾸미거나 다른 캐릭터를 선택할 수 있어요.</string>
+    <string name="upgrade_character_intro_looks_good" formatted="false">좋아요</string>
+    <string name="upgrade_character_intro_customize">%1$s 열기</string>
+    <string name="inbox_row_find_friend_title" formatted="false">친구 찾기 또는 초대</string>
+    <string name="inbox_row_find_friend_subtitle" formatted="false">사용자 이름으로 검색하거나 링크 보내기</string>
+    <string name="inbox_row_setup_profile_title" formatted="false">프로필 설정</string>
+    <string name="inbox_row_setup_profile_subtitle" formatted="false">스타일과 캐릭터를 고르세요</string>
+    <string name="inbox_row_notifications_subtitle" formatted="false">친구가 답장하면 알림 받기</string>
+    <string name="inbox_row_notifications_settings_subtitle" formatted="false">설정에서 알림을 켜세요</string>
+    <string name="theme_picker_subtitle">채팅 색상과 배경화면이 함께 바뀝니다</string>
+    <string name="wallpaper_picker_title">배경화면</string>
+    <string name="wallpaper_picker_subtitle">채팅 배경을 따로 꾸며보세요</string>
+    <string name="theme_customize_wallpaper">배경화면 꾸미기</string>
+    <string name="me_theme_studio_linen">스튜디오</string>
+    <string name="me_theme_botanical_matcha">보태니컬</string>
+    <string name="wallpaper_mambo">맘보</string>
+    <string name="wallpaper_studio_linen">스튜디오</string>
+    <string name="wallpaper_terracotta">테라코타</string>
+    <string name="wallpaper_botanical_matcha">보태니컬</string>
+    <string name="wallpaper_starlight">별빛</string>
+    <string name="wallpaper_coastal">코스탈</string>
+    <string name="wallpaper_plain">기본</string>
+    <string name="routine_wizard_title">루틴 설정</string>
+    <string name="underground_floor2_title">루틴 및 사운드</string>
+    <string name="underground_floor2_subtitle">하루 리듬, 맞춤 알림음, 호라이즌 장소, 알림 및 테마.</string>
+    <string name="underground_floor2_short">루틴</string>
+    <string name="underground_floor3_title">개인정보 및 계정</string>
+    <string name="underground_floor3_subtitle">신원, 암호화, 백업, 차단한 사람 및 계정.</string>
+    <string name="underground_floor3_short">개인정보 보호</string>
+    <string name="underground_scroll_to_privacy">위로 당겨 개인정보 및 계정 보기</string>
+    <string name="custom_sound_vignette_idle">차임을 탭해 내 사운드를 들어보세요</string>
+    <string name="custom_sound_vignette_recording">녹음을 듣고 있어요…</string>
+    <string name="horizon_lantern_unlit_a11y" formatted="false">종이 등불. 탭하여 저녁 체크인 등불을 켭니다.</string>
+    <string name="horizon_lantern_lit_a11y" formatted="false">불이 켜진 종이 등불. 탭하여 저녁 체크인 불빛을 줄입니다.</string>
+    <string name="horizon_kettle_unlit_a11y" formatted="false">아침 주전자. 탭하여 아침 체크인을 따뜻하게 시작합니다.</string>
+    <string name="horizon_kettle_lit_a11y" formatted="false">김이 나는 아침 주전자. 탭하여 아침 체크인을 차분하게 마무리합니다.</string>
+    <string name="horizon_kite_unlit_a11y" formatted="false">풍경 연. 탭하여 잔잔한 낮 인사를 보냅니다.</string>
+    <string name="horizon_kite_lit_a11y" formatted="false">빛나는 풍경 연. 탭하여 낮 인사를 잠시 쉬게 합니다.</string>
+    <string name="group_message_gestures" formatted="false">메시지 제스처</string>
+    <string name="chat_gestures_banner_short" formatted="false">탭 · 길게 누르기 · 두 번 탭 · 스와이프 · 반응</string>
+    <string name="chat_gestures_banner_guide" formatted="false">안내</string>
+    <string name="omnibar_open_atlas_a11y">기능 아틀라스 열기</string>
+    <string name="atlas_sheet_title">기능 아틀라스</string>
+    <string name="atlas_sheet_subtitle">한 번의 탭으로 Vipi 어디든 이동하세요 — 모든 기능이 모두에게 무료입니다.</string>
+    <string name="atlas_dest_grammar">문법</string>
+    <string name="atlas_dest_etiquette">에티켓</string>
+    <string name="atlas_dest_share_target">장소 및 리추얼</string>
+    <string name="atlas_parcels_title">보관된 소포</string>
+    <string name="atlas_parcels_subtitle">매월 첫째 금요일에 도착한 새 기능 꾸러미를 언제든 다시 열어볼 수 있습니다.</string>
+    <string name="deep_immersion_tooltip_title" formatted="false">깊은 몰입이 켜져 있어요</string>
+    <string name="deep_immersion_tooltip_body" formatted="false">메시지가 먼저 상대 언어로 표시돼요. 길게 눌러 내 언어로 확인하거나, 가볍게 모드로 나란히 볼 수 있어요.</string>
+    <string name="deep_immersion_tooltip_keep_deep" formatted="false">깊게 유지</string>
+    <string name="gesture_tooltip_all_gestures" formatted="false">모든 제스처</string>
     <string name="gesture_guide_title" formatted="false">메시지 제스처</string>
     <string name="gesture_guide_tile_tap_gesture" formatted="false">탭</string>
     <string name="gesture_guide_tile_tap_outcome" formatted="false">듣기</string>
@@ -2242,24 +2311,6 @@
     <string name="gesture_guide_tile_react_outcome" formatted="false">반응</string>
     <string name="gesture_guide_tile_react_detail_ltr" formatted="false">+를 탭해 반응 · 오른쪽으로 밀어 답장.</string>
     <string name="gesture_guide_tile_react_detail_rtl" formatted="false">+를 탭해 반응 · 왼쪽으로 밀어 답장.</string>
-    <string name="grammar_packs_title" formatted="false">문법 팩</string>
-    <string name="grammar_packs_try_pinch_title" formatted="false">핀치해 보기</string>
-    <string name="grammar_packs_pinch_hint" formatted="false">두 손가락으로 핀치하거나 탭해 1× → 2× 체험</string>
-    <string name="grammar_packs_preview_1x" formatted="false">1× 미리보기</string>
-    <string name="grammar_packs_open_2x" formatted="false">2× 열기</string>
-    <string name="grammar_packs_custom_sentence" formatted="false">직접 문장 테스트</string>
-    <string name="grammar_packs_custom_placeholder" formatted="false">분석할 문장을 입력하거나 붙여넣기…</string>
-    <string name="grammar_packs_section_title" formatted="false">오프라인 문법 팩</string>
-    <string name="grammar_packs_all_count">전체 %1$d개</string>
-    <string name="grammar_packs_installed_size">설치됨 · %1$s</string>
-    <string name="grammar_packs_ready_offline" formatted="false">오프라인 준비됨</string>
-    <string name="grammar_packs_download_size">다운로드 · %1$s</string>
-    <string name="grammar_packs_download_short" formatted="false">다운로드</string>
-    <string name="grammar_packs_remove_title" formatted="false">오프라인 문법 팩을 삭제할까요?</string>
-    <string name="grammar_packs_remove_action">%1$s 팩 삭제</string>
-    <string name="grammar_packs_remove_confirm" formatted="false">삭제</string>
-    <string name="grammar_packs_cancel" formatted="false">취소</string>
-    <string name="grammar_packs_pinch_a11y" formatted="false">핀치하거나 탭하여 문법 분석 확대</string>
     <string name="composer_lens_say_it" formatted="false">음성 메시지로 소리 내어 읽기</string>
     <string name="composer_lens_meaning_check" formatted="false">의미 확인</string>
     <string name="voice_teleprompter_label" formatted="false">소리 내어 읽기</string>

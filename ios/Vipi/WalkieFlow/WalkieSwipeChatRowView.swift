@@ -161,12 +161,15 @@ public struct WalkieSwipeChatRowView<RowContent: View>: View {
     @Binding public var openRowId: String?
     public var reduceMotionOverride: Bool?
     public var cameraPreviewContent: AnyView?
+    public var hostsOverlayExternally: Bool
+    public var onVideoCircleOverlayChanged:
+        ((WalkieMorphingCircleVisualState?, ExpressCaptureCountdown?, ChatRowSwipePhase) -> Void)?
     private let rowContent: () -> RowContent
 
     @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @State private var lastPanEndUptime: TimeInterval = 0
-    @State private var notifiedCaptureId: String? = nil
+    @State private var notifiedCaptureKey: String? = nil
 
     public init(
         state: WalkieSwipeRowUiState,
@@ -175,6 +178,9 @@ public struct WalkieSwipeChatRowView<RowContent: View>: View {
         openRowId: Binding<String?> = .constant(nil),
         reduceMotionOverride: Bool? = nil,
         cameraPreviewContent: AnyView? = nil,
+        hostsOverlayExternally: Bool = false,
+        onVideoCircleOverlayChanged:
+            ((WalkieMorphingCircleVisualState?, ExpressCaptureCountdown?, ChatRowSwipePhase) -> Void)? = nil,
         @ViewBuilder rowContent: @escaping () -> RowContent
     ) {
         self.state = state
@@ -183,6 +189,8 @@ public struct WalkieSwipeChatRowView<RowContent: View>: View {
         self._openRowId = openRowId
         self.reduceMotionOverride = reduceMotionOverride
         self.cameraPreviewContent = cameraPreviewContent
+        self.hostsOverlayExternally = hostsOverlayExternally
+        self.onVideoCircleOverlayChanged = onVideoCircleOverlayChanged
         self.rowContent = rowContent
     }
 
@@ -278,10 +286,12 @@ public struct WalkieSwipeChatRowView<RowContent: View>: View {
                 }
             }
             .clipped()
-            .overlay(alignment: .leading) {
-                // Only mount Video Circle overlay when a real camera preview surface is supplied
-                // (never display a fake viewfinder-only stub).
-                if cameraPreviewContent != nil, morphVisual.showMorphingVideoCircle, let countdown {
+            .overlay {
+                // Only mount row-local Video Circle overlay when not hosted in a full-screen
+                // centered overlay above the list.
+                if !hostsOverlayExternally, cameraPreviewContent != nil,
+                    morphVisual.showMorphingVideoCircle, let countdown
+                {
                     WalkieMorphingVideoCircleOverlayView(
                         visualState: morphVisual,
                         countdown: countdown,
@@ -290,7 +300,22 @@ public struct WalkieSwipeChatRowView<RowContent: View>: View {
                     )
                 }
             }
-            .zIndex((cameraPreviewContent != nil && morphVisual.showMorphingVideoCircle) ? 20 : 0)
+            .zIndex(
+                (!hostsOverlayExternally && cameraPreviewContent != nil && morphVisual.showMorphingVideoCircle)
+                    ? 20 : 0
+            )
+            .onChange(
+                of: hostsOverlayExternally
+                    ? "\(controller.gestureState.phase.rawValue)|\(logicalDp)|\(morphVisual.showMorphingVideoCircle)"
+                    : ""
+            ) { _, _ in
+                guard hostsOverlayExternally else { return }
+                if morphVisual.showMorphingVideoCircle, let countdown {
+                    onVideoCircleOverlayChanged?(morphVisual, countdown, controller.gestureState.phase)
+                } else {
+                    onVideoCircleOverlayChanged?(nil, nil, controller.gestureState.phase)
+                }
+            }
             .gesture(
                 WalkieRowSwipePanGesture(
                     enabled: !state.selectionMode,
@@ -365,7 +390,7 @@ public struct WalkieSwipeChatRowView<RowContent: View>: View {
     }
 
     private func handlePanBegan(startXDp: Int, widthDp: Int) {
-        notifiedCaptureId = nil
+        notifiedCaptureKey = nil
         _ = controller.onDragBegan(
             config: swipeConfig,
             startXInRowDp: startXDp,
@@ -383,9 +408,12 @@ public struct WalkieSwipeChatRowView<RowContent: View>: View {
             nowMs: Self.currentWallMs()
         )
         emitHaptic(cue)
-        if let active = controller.activeCaptureFor(state.threadId), notifiedCaptureId != active.captureId {
-            notifiedCaptureId = active.captureId
-            actions.onExpressStarted(active.mode)
+        if let active = controller.activeCaptureFor(state.threadId) {
+            let key = "\(active.captureId)-\(active.mode.rawValue)"
+            if notifiedCaptureKey != key {
+                notifiedCaptureKey = key
+                actions.onExpressStarted(active.mode)
+            }
         }
         let lock = controller.gestureState.directionLock
         if lock == .express || lock == .triage {
@@ -395,8 +423,8 @@ public struct WalkieSwipeChatRowView<RowContent: View>: View {
 
     private func handlePanEnded() {
         lastPanEndUptime = ProcessInfo.processInfo.systemUptime
-        let hadStartedCapture = (notifiedCaptureId != nil)
-        notifiedCaptureId = nil
+        let hadStartedCapture = (notifiedCaptureKey != nil)
+        notifiedCaptureKey = nil
         let outcome = controller.onDragEnded(config: swipeConfig, nowMs: Self.currentWallMs())
         switch outcome.kind {
         case .committedWalkiePtt, .committedVideoCircle:
@@ -420,7 +448,7 @@ public struct WalkieSwipeChatRowView<RowContent: View>: View {
 
     private func handlePanCancelled() {
         lastPanEndUptime = ProcessInfo.processInfo.systemUptime
-        notifiedCaptureId = nil
+        notifiedCaptureKey = nil
         controller.onDragCancelled(threadId: state.threadId)
         actions.onExpressCancelled()
     }
@@ -476,7 +504,7 @@ private struct WalkieExpressLeadingBackdropView: View {
     let reduceMotion: Bool
 
     private var isCancel: Bool { phase == .expressCancelZone }
-    private var isVideo: Bool { false }
+    private var isVideo: Bool { phase == .expressVideoCircle }
 
     private var containerColor: Color {
         if isCancel { return VipiDesign.destructive.opacity(0.16) }

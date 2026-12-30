@@ -36,6 +36,7 @@ internal class ForegroundInboxEvents(
     private val onGroupInvitationsChanged: (Long) -> Unit = {},
     private val onHello: (Long?) -> Unit = {},
     private val onDeliveryStatus: (java.util.UUID, String, Long?) -> Unit = { _, _, _ -> },
+    private val onRefreshHomeCell: (suspend () -> Unit)? = null,
 ) : AutoCloseable {
     private val bootstrapEndpointUrl: String = endpoint
     private val useDynamicHomeCell: Boolean = endpoint == CellRoutingStore.ACTIVE_BOOTSTRAP_BASE_URL
@@ -57,6 +58,7 @@ internal class ForegroundInboxEvents(
     @Volatile private var started = false
     @Volatile private var generation = 0L
     @Volatile private var connectedBaseUrl: HttpUrl? = null
+    @Volatile private var lastCellRefreshMs: Long? = null
     private var removeCellListener: (() -> Unit)? = null
 
     private fun activeBaseUrl(): HttpUrl =
@@ -123,6 +125,32 @@ internal class ForegroundInboxEvents(
             throw error
         }
 
+    private suspend fun maybeRefreshHomeCell(
+        code: Int,
+        openedForMs: Long,
+        wasPinned: Boolean,
+    ): Boolean {
+        val refresher = onRefreshHomeCell ?: return false
+        if (!useDynamicHomeCell || !shouldRefreshHomeCell(code, openedForMs, wasPinned)) {
+            return false
+        }
+        val now = clockMs()
+        val previous = lastCellRefreshMs
+        if (previous != null && now >= previous && now - previous < CELL_REFRESH_THROTTLE_MS) {
+            return false
+        }
+        lastCellRefreshMs = now
+        return try {
+            refresher()
+            true
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // Best-effort refresh; normal reconnect backoff handles transient failures.
+            false
+        }
+    }
+
     internal fun recordConnectedBase(thisGen: Long): HttpUrl? =
         synchronized(lifecycleLock) {
             if (!isGenerationActive(thisGen)) return@synchronized null
@@ -153,6 +181,10 @@ internal class ForegroundInboxEvents(
                     if (!isActive || !isGenerationActive(thisGen)) break
                     rejected = null
                     val currentBase = recordConnectedBase(thisGen) ?: break
+                    val wasPinned =
+                        useDynamicHomeCell &&
+                            (currentBase != base ||
+                                CellRoutingStore.getActivePinnedUrl(bootstrapEndpointUrl) != null)
                     val ended =
                         connection(
                             buildEventsRequest(currentBase, token, currentDevice),
@@ -160,6 +192,12 @@ internal class ForegroundInboxEvents(
                             thisGen,
                         )
                     if (!isActive || !isGenerationActive(thisGen)) break
+                    maybeRefreshHomeCell(ended.code, ended.openedForMs, wasPinned)
+                    if (!isActive || !isGenerationActive(thisGen)) break
+                    if (useDynamicHomeCell && activeBaseUrl() != currentBase) {
+                        failures = 0
+                        continue
+                    }
                     val closeAction = classifyCloseCode(ended.code)
                     if (closeAction == CloseAction.VERIFY_DEVICE_REVOKED) {
                         if (resolveDeviceRevoked()) {
@@ -429,6 +467,17 @@ internal class ForegroundInboxEvents(
         internal const val HEALTHY_SPREAD_MAX_MS = 15_000L
         internal const val MAX_BACKOFF_MS = 60_000L
         internal const val MAX_EVENT_TEXT_LENGTH = 131_072
+        internal const val CELL_REFRESH_THROTTLE_MS = 30_000L
+
+        internal fun shouldRefreshHomeCell(
+            code: Int,
+            openedForMs: Long,
+            wasPinned: Boolean,
+        ): Boolean {
+            if (code == 4421) return true
+            if (openedForMs > 0L) return false
+            return code == 421 || (wasPinned && (code == 401 || code == 404))
+        }
 
         internal fun buildEventsRequest(
             base: HttpUrl,

@@ -1455,6 +1455,65 @@ class GroupsV2UnitTest {
     }
 
     @Test
+    fun createSerializesInitialMemberIdsDeterministicallyAndOmitsWhenEmpty() = runBlocking {
+        val groupId = UUID.randomUUID()
+        val device = testDevice()
+        val memberA = UUID.fromString("00000000-0000-4000-8000-0000000000aa")
+        val memberB = UUID.fromString("00000000-0000-4000-8000-0000000000bb")
+        val owner = member(role = GroupRole.OWNER)
+        val transport = RecordingTransport {
+            JSONObject()
+                .put("id", groupId.toString())
+                .put("title", "Tri-Continent")
+                .put("epoch", 1)
+                .put("state", "active")
+                .put("protocol_version", 2)
+                .put("invitations", JSONArray())
+                .put(
+                    "members",
+                    JSONArray()
+                        .put(
+                            JSONObject()
+                                .put("user_id", owner.id.toString())
+                                .put("display_name", owner.name)
+                                .put("username", owner.username)
+                                .put("role", "owner")
+                                .put("joined_epoch", 1)
+                        ),
+                )
+        }
+        val api = GroupsAPI(transport, device)
+
+        // Plaintext create with unsorted duplicate member IDs serializes sorted unique lowercase.
+        api.create(groupId, "Tri-Continent", listOf(memberB, memberA, memberB))
+        val plaintextBody = transport.calls.last().body!!
+        assertEquals("POST", transport.calls.last().method)
+        assertEquals("/v1/groups", transport.calls.last().path)
+        val plaintextIds = plaintextBody.getJSONArray("initial_member_ids")
+        assertEquals(2, plaintextIds.length())
+        assertEquals(memberA.toString().lowercase(Locale.US), plaintextIds.getString(0))
+        assertEquals(memberB.toString().lowercase(Locale.US), plaintextIds.getString(1))
+
+        // Encrypted title create also serializes initial_member_ids.
+        api.create(groupId, ByteArray(40) { 0x42 }, listOf(memberB, memberA))
+        val encryptedBody = transport.calls.last().body!!
+        assertTrue(encryptedBody.has("encrypted_title"))
+        val encryptedIds = encryptedBody.getJSONArray("initial_member_ids")
+        assertEquals(2, encryptedIds.length())
+        assertEquals(memberA.toString().lowercase(Locale.US), encryptedIds.getString(0))
+        assertEquals(memberB.toString().lowercase(Locale.US), encryptedIds.getString(1))
+
+        // Empty initialMemberIds omits the key completely.
+        api.create(groupId, ByteArray(40) { 0x42 })
+        assertFalse(transport.calls.last().body!!.has("initial_member_ids"))
+
+        // More than 64 IDs caps cleanly at backend max_length=64.
+        val many = (1..70).map { UUID.fromString("00000000-0000-4000-8000-%012x".format(it)) }
+        api.create(groupId, "Huge", many)
+        assertEquals(64, transport.calls.last().body!!.getJSONArray("initial_member_ids").length())
+    }
+
+    @Test
     fun collabStore501stVoterCapsCleanlyAt500WithoutWipingPoll() {
         val localAccount = UUID.randomUUID()
         val vault = TestVaultStore(account = localAccount)

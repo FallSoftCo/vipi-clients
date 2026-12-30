@@ -75,6 +75,11 @@ enum SpatialShellProjection {
             ? (coordinator.mirrorVault.state.activeIdentity
                 ?? coordinator.mirrorVault.loadOrDefaultIdentity())
             : nil
+        let ritualWindowKey = DiegeticRitualTimeWindow.windowKey(
+            nowMs: nowMs,
+            timeZone: .current,
+            minuteOfDayOverride: minuteOfDay
+        )
         return LivingHorizonUiState(
             expandFraction: expandOverride ?? coordinator.horizonExpandFraction,
             fullFillHeightPt: fullFillHeightPt,
@@ -90,7 +95,9 @@ enum SpatialShellProjection {
             selfActiveBuildingId: showSelfOnHorizon ? selfRoutine.buildingId : nil,
             selfMirrorIdentity: selfIdentity,
             panOffsetPt: coordinator.horizonPanOffsetPt,
-            sessionSeed: daySeed
+            sessionSeed: daySeed,
+            diegeticRitualLit: coordinator.broadcastsStore.isDiegeticRitualLit(windowKey: ritualWindowKey),
+            showDiegeticRitualObject: true
         )
     }
 
@@ -99,7 +106,8 @@ enum SpatialShellProjection {
         chat: ChatSession?,
         reduceMotion: Bool,
         callbacks: SpatialShellHostCallbacks,
-        onLampTapped: (() -> Void)? = nil
+        onLampTapped: (() -> Void)? = nil,
+        onDiegeticRitualTapped: (() -> Void)? = nil
     ) -> LivingHorizonActions {
         LivingHorizonActions(
             onPeerOrbTapped: { rawPeer in
@@ -126,6 +134,7 @@ enum SpatialShellProjection {
                 }
             },
             onLampTapped: onLampTapped,
+            onDiegeticRitualTapped: onDiegeticRitualTapped,
             onPanOffsetChanged: { coordinator.updateHorizonPanOffset($0) },
             parcelActions: HorizonParcelActions(
                 onUnwrap: { coordinator.unwrapParcel(reduceMotion: reduceMotion) },
@@ -163,59 +172,38 @@ enum SpatialShellProjection {
         }
     }
 
-    static func evaluateFloorZeroRitualMoment(
+    @discardableResult
+    static func toggleDiegeticRitualMoment(
         coordinator: SpatialShellCoordinator,
-        uiState: LivingHorizonUiState
-    ) -> DailyRitualContextualMoment? {
-        guard coordinator.authTier == .fullAccount,
-            coordinator.horizonExpandFraction < 0.15,
-            coordinator.inboxSearchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        else { return nil }
-        let nowMs = Int64(Date().timeIntervalSince1970 * 1_000)
-        return DailyRitualMomentPolicy.evaluate(
-            nowMs: nowMs,
-            localZoneId: TimeZone.current.identifier,
-            deck: coordinator.broadcastsStore.currentDeck(nowMs: nowMs),
-            hasActiveTransitSignal: uiState.commuteDelayMinutes >= 6,
-            aloneTimeActive: uiState.aloneTimeActive,
-            riverScrollOffsetPt: coordinator.horizonSnapshot.riverScrollOffsetPt,
-            dismissedMomentKeys: coordinator.dismissedRitualMomentKeys,
-            completedMomentKeys: coordinator.completedRitualMomentKeys
-        )
-    }
-
-    static func sendFloorZeroRitualMoment(
-        _ moment: DailyRitualContextualMoment,
-        coordinator: SpatialShellCoordinator,
-        chat: ChatSession?
-    ) {
+        chat: ChatSession?,
+        minuteOfDay: Int,
+        nowMs: Int64 = Int64(Date().timeIntervalSince1970 * 1_000),
+        timeZone: TimeZone = .current
+    ) -> (isNowLit: Bool, shouldBroadcastE2ee: Bool) {
         let store = coordinator.broadcastsStore
+        let windowKey = DiegeticRitualTimeWindow.windowKey(
+            nowMs: nowMs,
+            timeZone: timeZone,
+            minuteOfDayOverride: minuteOfDay
+        )
+        let outcome = store.toggleDiegeticRitual(windowKey: windowKey)
+        if outcome.isNowLit {
+            coordinator.completeContextualRitualMoment(windowKey)
+        }
+        guard outcome.shouldBroadcastE2ee else { return outcome }
+        let kind = HorizonDiegeticObjectKind.forMinuteOfDay(minuteOfDay)
+        let content = kind.makeBroadcastContent()
         let selfId = chat?.profile?.id.uuidString.lowercased() ?? store.selfUserId
         let selfName = chat?.profile?.display_name ?? store.selfDisplayName
-        let content: BroadcastInnerContent =
-            if let kind = moment.ritualKind {
-                .greetingRitual(
-                    GreetingRitualPayload(
-                        ritualKind: kind,
-                        sceneId: moment.sceneId,
-                        inReplyToBroadcastId: moment.leadReplyToBroadcastId
-                    )
-                )
-            } else {
-                .statusNote(
-                    StatusNotePayload(
-                        text: moment.defaultStatusNote ?? "On my way",
-                        moodEmoji: "🚶"
-                    )
-                )
-            }
         Task { @MainActor in
             let published = await CircleBroadcastPublisher.publish(
-                content: content, chat: chat, store: store, selfId: selfId, selfName: selfName)
-            if published {
-                coordinator.completeContextualRitualMoment(moment.momentKey)
+                content: content, chat: chat, store: store, selfId: selfId, selfName: selfName
+            )
+            if !published {
+                store.rollbackDiegeticRitualBroadcastGate(windowKey: windowKey)
             }
         }
+        return outcome
     }
 
     static func ingestLocalBroadcast(

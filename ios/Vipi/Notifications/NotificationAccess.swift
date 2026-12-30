@@ -26,6 +26,54 @@ enum NotificationAccess {
 
     static let group = "group.co.fallsoft.vipi.notifications"
     static let nseCommittedDarwinNotification = "co.fallsoft.vipi.nse.committed"
+    static let voiceNoteCaptionsFileName = "voice-note-captions-enabled.json"
+    private static let maxVoiceNoteCaptionsBytes = 256
+
+    private struct VoiceNoteCaptionsSnapshot: Codable, Sendable {
+        let enabled: Bool
+    }
+
+    static func isVoiceNoteCaptionsAllowed(root: URL? = NotificationAccess.root) -> Bool {
+        guard let root else { return true }
+        let fileURL = root.appendingPathComponent(voiceNoteCaptionsFileName, isDirectory: false)
+        guard
+            let values = try? fileURL.resourceValues(forKeys: [.isSymbolicLinkKey, .isRegularFileKey, .fileSizeKey]),
+            values.isSymbolicLink != true,
+            values.isRegularFile == true,
+            let fileSize = values.fileSize,
+            fileSize > 0,
+            fileSize <= maxVoiceNoteCaptionsBytes,
+            let data = try? Data(contentsOf: fileURL),
+            data.count <= maxVoiceNoteCaptionsBytes,
+            let snapshot = try? JSONDecoder().decode(VoiceNoteCaptionsSnapshot.self, from: data)
+        else { return true }
+        return snapshot.enabled
+    }
+
+    static func setVoiceNoteCaptionsAllowed(_ enabled: Bool, root: URL? = NotificationAccess.root) {
+        guard let root else { return }
+        let fm = FileManager.default
+        try? fm.createDirectory(
+            at: root,
+            withIntermediateDirectories: true,
+            attributes: [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication]
+        )
+        let fileURL = root.appendingPathComponent(voiceNoteCaptionsFileName, isDirectory: false)
+        guard let data = try? JSONEncoder().encode(VoiceNoteCaptionsSnapshot(enabled: enabled)) else { return }
+        try? data.write(to: fileURL, options: .atomic)
+        try? fm.setAttributes(
+            [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
+            ofItemAtPath: fileURL.path
+        )
+    }
+
+    static func clearVoiceNoteCaptionsPreference(root: URL? = NotificationAccess.root) {
+        guard let root else { return }
+        let fileURL = root.appendingPathComponent(voiceNoteCaptionsFileName, isDirectory: false)
+        if FileManager.default.fileExists(atPath: fileURL.path) {
+            try? FileManager.default.removeItem(at: fileURL)
+        }
+    }
 
     static func postNSECommittedNotification() {
         let center = CFNotificationCenterGetDarwinNotifyCenter()

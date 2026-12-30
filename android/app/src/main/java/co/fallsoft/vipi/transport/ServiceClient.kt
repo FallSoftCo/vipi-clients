@@ -290,10 +290,17 @@ internal class ServiceClient(
         return http.newBuilder().callTimeout(timeoutMs, TimeUnit.MILLISECONDS).build()
     }
 
+    private data class ExchangeResponse(
+        val code: Int,
+        val json: JSONObject,
+        val retryAfterMs: Long?,
+        val relocatedHomeCellHeader: String?,
+    )
+
     private suspend fun executeCancellable(
         client: OkHttpClient,
         request: Request,
-    ): Triple<Int, JSONObject, Long?> {
+    ): ExchangeResponse {
         val call = client.newCall(request)
         val handle =
             currentCoroutineContext()[Job]?.invokeOnCompletion { cause ->
@@ -325,7 +332,13 @@ internal class ServiceClient(
                         response.header("Retry-After"),
                         nowMs = clockMs(),
                     )
-                Triple(response.code, json, retryAfter)
+                ExchangeResponse(
+                    code = response.code,
+                    json = json,
+                    retryAfterMs = retryAfter,
+                    relocatedHomeCellHeader =
+                        response.header(CellRoutingStore.HEADER_HOME_CELL_URL),
+                )
             }
         } finally {
             handle?.dispose()
@@ -361,6 +374,104 @@ internal class ServiceClient(
         )
     }
 
+    private fun buildRequest(
+        method: String,
+        path: String,
+        body: JSONObject?,
+        device: DeviceCredential?,
+        query: Map<String, String>,
+        groupProtocolVersion: Int?,
+        token: String?,
+    ): Request {
+        val content =
+            body?.toString()?.toRequestBody("application/json".toMediaType())
+                ?: if (method in setOf("POST", "PUT")) ByteArray(0).toRequestBody(null) else null
+        val url =
+            activeBaseUrl()
+                .newBuilder()
+                .encodedPath(path)
+                .apply { query.forEach { (key, value) -> addQueryParameter(key, value) } }
+                .build()
+        val builder =
+            Request.Builder().url(url).method(method, content).header("Accept", "application/json")
+        token?.let { builder.header("Authorization", "Bearer $it") }
+        if (method == "GET" && path == "/v1/messages/pending" && device != null)
+            builder.header("X-Vipi-Chat-Features", "1")
+        groupProtocolVersion?.let { builder.header("X-Vipi-Group-Protocol", it.toString()) }
+        device?.let {
+            builder
+                .header("X-Vipi-Device-ID", it.id.toString().lowercase(Locale.ROOT))
+                .header("X-Vipi-Device-Secret", it.secret)
+        }
+        return builder.build()
+    }
+
+    private fun tryRelocateHomeCell(
+        authenticated: Boolean,
+        cellRelocations: Int,
+        startRevision: Int,
+        startUser: String?,
+        result: ExchangeResponse,
+        error: String,
+    ): Boolean {
+        if (
+            !authenticated ||
+                !useDynamicHomeCell ||
+                cellRelocations >= MAX_CELL_RELOCATIONS ||
+                result.code != 421
+        ) {
+            return false
+        }
+        val candidate =
+            CellRoutingStore.extractRelocatedHomeCellCandidate(
+                headerValue = result.relocatedHomeCellHeader,
+                json = result.json,
+                error = error,
+            ) ?: return false
+        val outcome =
+            CellRoutingStore.commitValidatedPin(
+                candidate = candidate,
+                records = authentication.records,
+                bootstrapBaseUrl = bootstrapEndpointUrl,
+                updateActive = true,
+                runIfSessionUnchanged = { block ->
+                    authentication.runIfSessionUnchanged(startRevision, startUser, block)
+                },
+            )
+        return outcome is CellAffinityOutcome.Pinned || outcome is CellAffinityOutcome.Unchanged
+    }
+
+    private fun throwIfLegacyNotFound(method: String, path: String, result: ExchangeResponse) {
+        if (method != "POST" || result.code != 404 || result.json.has("error")) return
+        if (result.json.opt("detail") != "Not Found") return
+        // An older FastAPI deployment has no invitation or magic-auth route. A structured 404
+        // (for example profile_required) retains its account semantics.
+        if (path in setOf("/v1/invitations", "/v1/invitations/draft"))
+            throw ServiceFailure(404, "invitation_endpoint_missing")
+        if (path in setOf("/v1/auth/magic/start", "/v1/auth/magic/verify"))
+            throw ServiceFailure(404, "magic_auth_unavailable")
+    }
+
+    private fun buildServiceFailure(result: ExchangeResponse, error: String): ServiceFailure {
+        val nextChangeAt =
+            (if (!result.json.has("next_change_at") || result.json.isNull("next_change_at")) null
+                else result.json.opt("next_change_at") as? String)
+                ?.ifBlank { null }
+        val homePublicUrl =
+            CellRoutingStore.parseHomePublicUrlFromCellObject(result.json, bootstrapEndpointUrl)
+                ?: CellRoutingPolicy.resolvePinnedHomeCellUrl(
+                    result.relocatedHomeCellHeader,
+                    bootstrapEndpointUrl,
+                )
+        return ServiceFailure(
+            result.code,
+            error,
+            nextChangeAt,
+            result.retryAfterMs,
+            homePublicUrl,
+        )
+    }
+
     private suspend fun exchange(
         method: String,
         path: String,
@@ -377,6 +488,8 @@ internal class ServiceClient(
                 !path.contains('#')
         )
         val budget = currentCoroutineContext()[BackgroundPushBudget]
+        val startRevision = authentication.signInRevision
+        val startUser = authentication.userID
         var canReconnect = canReconnectOnSocketFailure(method, path, body, device)
         var token = if (authenticated) resolveAccessToken(budget = budget) else null
         val scope = cooldownScope(path)
@@ -388,39 +501,14 @@ internal class ServiceClient(
             currentCoroutineContext().ensureActive()
             retryPause(waitMs)
         }
-        for (attempt in 0..1) {
-            val requestBaseUrl = activeBaseUrl()
+        var tokenRefreshed = false
+        var cellRelocations = 0
+        val maxAttempts = 1 + MAX_TOKEN_REFRESHES + MAX_CELL_RELOCATIONS
+        for (attempt in 0 until maxAttempts) {
             val result =
                 withContext(Dispatchers.IO) {
-                    val content =
-                        body?.toString()?.toRequestBody("application/json".toMediaType())
-                            ?: if (method in setOf("POST", "PUT")) ByteArray(0).toRequestBody(null)
-                            else null
-                    val url =
-                        requestBaseUrl
-                            .newBuilder()
-                            .encodedPath(path)
-                            .apply {
-                                query.forEach { (key, value) -> addQueryParameter(key, value) }
-                            }
-                            .build()
-                    val builder =
-                        Request.Builder()
-                            .url(url)
-                            .method(method, content)
-                            .header("Accept", "application/json")
-                    token?.let { builder.header("Authorization", "Bearer $it") }
-                    if (method == "GET" && path == "/v1/messages/pending" && device != null)
-                        builder.header("X-Vipi-Chat-Features", "1")
-                    groupProtocolVersion?.let {
-                        builder.header("X-Vipi-Group-Protocol", it.toString())
-                    }
-                    device?.let {
-                        builder
-                            .header("X-Vipi-Device-ID", it.id.toString().lowercase(Locale.ROOT))
-                            .header("X-Vipi-Device-Secret", it.secret)
-                    }
-                    val request = builder.build()
+                    val request =
+                        buildRequest(method, path, body, device, query, groupProtocolVersion, token)
                     try {
                         executeCancellable(clientForExchange(budget, fresh = false), request)
                     } catch (failure: IOException) {
@@ -430,49 +518,36 @@ internal class ServiceClient(
                         executeCancellable(clientForExchange(budget, fresh = true), request)
                     }
                 }
-            if (result.first in 200..299) return result.second
-            val retryAfterMs = result.third
+            if (result.code in 200..299) return result.json
             val error =
-                (if (!result.second.has("error") || result.second.isNull("error")) null
-                else result.second.opt("error") as? String) ?: "service_unavailable"
-            recordCooldownIfNeeded(scope, result.first, error, retryAfterMs)
-            // An older FastAPI deployment has no invitation route. A structured 404 from the
-            // invitation handler (for example profile_required) retains its account semantics.
+                (if (!result.json.has("error") || result.json.isNull("error")) null
+                else result.json.opt("error") as? String) ?: "service_unavailable"
+            recordCooldownIfNeeded(scope, result.code, error, result.retryAfterMs)
             if (
-                method == "POST" &&
-                    path in setOf("/v1/invitations", "/v1/invitations/draft") &&
-                    result.first == 404 &&
-                    !result.second.has("error") &&
-                    result.second.opt("detail") == "Not Found"
-            )
-                throw ServiceFailure(404, "invitation_endpoint_missing")
-            if (
-                method == "POST" &&
-                    path in setOf("/v1/auth/magic/start", "/v1/auth/magic/verify") &&
-                    result.first == 404 &&
-                    !result.second.has("error") &&
-                    result.second.opt("detail") == "Not Found"
-            )
-                throw ServiceFailure(404, "magic_auth_unavailable")
-            val nextChangeAt =
-                (if (!result.second.has("next_change_at") || result.second.isNull("next_change_at"))
-                        null
-                    else result.second.opt("next_change_at") as? String)
-                    ?.ifBlank { null }
-            val homePublicUrl =
-                CellRoutingStore.parseHomePublicUrlFromCellObject(
-                    result.second,
-                    bootstrapEndpointUrl,
+                tryRelocateHomeCell(
+                    authenticated = authenticated,
+                    cellRelocations = cellRelocations,
+                    startRevision = startRevision,
+                    startUser = startUser,
+                    result = result,
+                    error = error,
                 )
+            ) {
+                cellRelocations++
+                continue
+            }
+            throwIfLegacyNotFound(method, path, result)
             if (
                 authenticated &&
-                    attempt == 0 &&
-                    result.first == 401 &&
+                    !tokenRefreshed &&
+                    result.code == 401 &&
                     error !in NON_REFRESHABLE_401_ERRORS
-            )
+            ) {
+                tokenRefreshed = true
                 token = resolveAccessToken(rejected = token, budget = budget)
-            else
-                throw ServiceFailure(result.first, error, nextChangeAt, retryAfterMs, homePublicUrl)
+            } else {
+                throw buildServiceFailure(result, error)
+            }
         }
         throw Authentication.SignInRequired()
     }
@@ -511,6 +586,8 @@ internal class ServiceClient(
 
     internal companion object {
         private const val MAX_COOLDOWN_WAIT_MS = 30_000L
+        private const val MAX_TOKEN_REFRESHES = 1
+        internal const val MAX_CELL_RELOCATIONS = 1
         private val NON_REFRESHABLE_401_ERRORS =
             setOf("device_revoked", "recent_sign_in_required", "guest_expired")
         private val QUOTA_CAP_429_ERRORS =

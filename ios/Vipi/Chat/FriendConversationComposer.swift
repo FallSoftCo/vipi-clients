@@ -49,6 +49,7 @@ extension FriendConversationView {
                 }
             }
             ui.composerLens.didSend()
+            ui.deepStuckTracker.recordReplySent()
             withVipiAnimation(VipiMotion.snappy, reduceMotion: reduceMotion) {
                 ui.text = ""
                 ui.actionDraft.reset()
@@ -76,104 +77,15 @@ extension FriendConversationView {
             ui.error = ChatSession.explanation(error)
         }
     }
-    @ViewBuilder private func composerErrorBanner(_ error: String) -> some View {
-        HStack(alignment: .center, spacing: 10) {
-            Text(error)
-                .font(.subheadline)
-                .foregroundStyle(VipiDesign.destructiveText)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityIdentifier("composer-send-error")
-            if !ui.loaded {
-                Button("Try again") {
-                    Task { await retryDirectRefreshAfterError() }
-                }
-                .font(.subheadline.weight(.semibold))
-                .frame(minHeight: 44)
-                .accessibilityIdentifier("composer-retry-load")
-            }
-        }
-        .padding(.horizontal, 14)
-    }
-
-    private var isCompactScreenHeight: Bool {
-        ComposerLayoutPolicy.isCompactHeight(ComposerLayoutPolicy.currentWindowHeight())
-    }
-    private var shouldShowComposerNotificationPrompt: Bool {
+    var shouldShowComposerNotificationPrompt: Bool {
         Self.shouldShowComposerNotificationPrompt(
             blocked: blocked,
             isMessageRequest: isMessageRequest,
             isGuestAccount: chat.isGuestAccount,
             hasPrompt: ui.notificationPrompt != nil,
             canShowAlerts: PushNotifications.shared.canShowAlerts,
-            suppressForCompactKeyboard: ui.composing && (typeSize.isAccessibilitySize || isCompactScreenHeight)
+            suppressForCompactKeyboard: ui.composing || ui.keyboardObserver.isVisible
         )
-    }
-    private var hasComposerNotices: Bool {
-        (!blocked && chat.changedIdentities.contains(peer))
-            || (!blocked && !(ui.error ?? "").isEmpty)
-            || shouldShowComposerNotificationPrompt
-            || ui.rejectedDraftEdit || messageTooLong
-            || ui.autoplay.voiceNotice != nil
-    }
-    @ViewBuilder private var composerNoticeStack: some View {
-        if hasComposerNotices {
-            ScrollView(.vertical, showsIndicators: true) {
-                VStack(spacing: 9) {
-                    if !blocked && chat.changedIdentities.contains(peer) {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("Review this friend’s changed encryption keys before sending another message.")
-                                .font(.subheadline)
-                                .foregroundStyle(VipiDesign.ink)
-                                .fixedSize(horizontal: false, vertical: true)
-                            Button {
-                                ui.showSecurityNumber = true
-                            } label: {
-                                Label("Review changed keys", systemImage: "lock.trianglebadge.exclamationmark")
-                                    .frame(minHeight: 44)
-                            }
-                            .buttonStyle(.borderedProminent)
-                            .foregroundStyle(VipiDesign.onHighlight)
-                            .accessibilityIdentifier("composer-peer-identity-review")
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(12)
-                        .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 16))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 16).strokeBorder(VipiDesign.bubbleBorder, lineWidth: 0.75)
-                        )
-                        .padding(.horizontal, 14)
-                    } else if !blocked, let error = ui.error, !error.isEmpty {
-                        composerErrorBanner(error)
-                    }
-                    // A large optional card must not consume the transcript while
-                    // an accessibility-size or compact 375x667 keyboard is open.
-                    if shouldShowComposerNotificationPrompt, let prompt = ui.notificationPrompt {
-                        ReplyNotificationInvitation(
-                            previews: chat.previewsOutsideApp,
-                            denied: PushNotifications.shared.authorization == .denied,
-                            busy: PushNotifications.shared.busy, prompt: prompt,
-                            notify: enableReplyNotifications, dismiss: dismissReplyNotifications)
-                    }
-                    VipiComposerLengthNotice(
-                        rejectedDraftEdit: ui.rejectedDraftEdit,
-                        messageTooLong: messageTooLong)
-                    if let notice = ui.autoplay.voiceNotice {
-                        HStack(alignment: .top) {
-                            Text(notice).font(.subheadline).foregroundStyle(VipiDesign.secondary).fixedSize(
-                                horizontal: false, vertical: true)
-                            Button("Retry voices") { retryVoices() }.frame(minHeight: 44)
-                        }.padding(.horizontal, 14).accessibilityIdentifier("chat-voice-recovery")
-                    }
-                }
-            }
-            .scrollBounceBehavior(.basedOnSize)
-            .frame(
-                maxHeight: ComposerLayoutPolicy.maxNoticeStackHeight(
-                    containerHeight: ComposerLayoutPolicy.currentWindowHeight())
-            )
-            .fixedSize(horizontal: false, vertical: true)
-        }
     }
 
     private var guestCapCardActive: Bool {
@@ -189,20 +101,14 @@ extension FriendConversationView {
     }
 
     var composer: some View {
-        VStack(spacing: 9) {
-            if shouldShowGuestMeterBanner(isGuest: chat.isGuestAccount, guestCapCardActive: guestCapCardActive) {
-                GuestOutboundMeterBanner(
-                    outboundCount: effectiveGuestOutboundCount(
-                        serverCount: chat.guestOutboundCount,
-                        localNonFailedOutgoingCount: ui.messages.filter {
-                            $0.outgoing && !["failed", "expired", "cancelled"].contains($0.state)
-                        }.count,
-                        cap: chat.guestOutboundCap
-                    ),
-                    outboundCap: chat.guestOutboundCap,
-                    onSaveAccount: { ui.openGuestClaimSheet() }
-                )
-            }
+        let isCallActiveHere = InChatCallPolicy.isCallActiveInChat(controller: chat.voiceCalls, peer: peer)
+        let isCallCompactForKeyboard =
+            isCallActiveHere
+            && InChatCallPolicy.shouldCollapseDockForKeyboard(
+                keyboardVisible: ui.keyboardObserver.isVisible,
+                composerFocused: ui.composing
+            )
+        return VStack(spacing: isCallCompactForKeyboard ? 6 : 9) {
             if !blocked && !isMessageRequest && !ui.voice.active, ui.actionDraft.hasContext(for: ui.text) {
                 MessageComposerContext(
                     draft: ui.actionDraft, text: ui.text, name: authorName, vault: chat.feedbackVault,
@@ -211,7 +117,11 @@ extension FriendConversationView {
                 )
                 .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             }
-            composerNoticeStack
+            // Keep only hard draft-length validation inline; all manual-action alerts render
+            // as compact floating trailing FABs above the composer when the keyboard is closed.
+            VipiComposerLengthNotice(
+                rejectedDraftEdit: ui.rejectedDraftEdit,
+                messageTooLong: messageTooLong)
             if blocked {
                 HStack {
                     Text("You blocked this person.").font(.subheadline)
@@ -237,8 +147,16 @@ extension FriendConversationView {
                         ui.speech.stop()
                         ui.voice.begin(lock: true)
                     })
-                if !ui.voice.active {
-                    etiquetteComposerWhisperRow
+                if let callController = chat.voiceCalls,
+                    let activeCall = callController.activeCall,
+                    isCallActiveHere
+                {
+                    InChatCallDockView(
+                        controller: callController,
+                        call: activeCall,
+                        isCompactForKeyboard: isCallCompactForKeyboard
+                    )
+                    .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
                 }
                 directFooterModeBar
                 VipiConversationComposerDock(
@@ -346,7 +264,7 @@ extension FriendConversationView {
                 }
             }
         }
-        .padding(.top, 9)
+        .padding(.top, isCallCompactForKeyboard ? 4 : 9)
         .frame(maxWidth: VipiDesign.conversationWidth)
         .frame(maxWidth: .infinity)
         .background(VipiDesign.canvas)

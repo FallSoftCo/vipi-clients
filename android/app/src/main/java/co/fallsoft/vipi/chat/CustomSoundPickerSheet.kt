@@ -13,30 +13,37 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RangeSlider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -53,14 +60,23 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.mebot.MeSpaceAppTheme
+import co.fallsoft.vipi.mebot.MeSpaceStore
 import co.fallsoft.vipi.media.CustomSoundAudioEngine
 import co.fallsoft.vipi.media.CustomSoundPreset
 import co.fallsoft.vipi.media.CustomSoundRecorder
+import co.fallsoft.vipi.mirror.MirrorIdentityMode
+import co.fallsoft.vipi.mirror.MirrorLocalVault
 import co.fallsoft.vipi.notifications.CustomSoundStore
 import co.fallsoft.vipi.notifications.StoredSoundDescriptor
 import co.fallsoft.vipi.sounds.CustomSoundGlobalPolicy
@@ -227,7 +243,11 @@ private fun GlobalSoundPolicyDialog(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Full-screen open-canvas Custom Sounds studio (`#36`) featuring the user's live animated character
+ * chime vignette at top/center and comfortable thumb-zone controls below (zero `ModalBottomSheet`
+ * drawer wrapper).
+ */
 @Composable
 internal fun CustomSoundPickerSheet(
     chat: ChatSession,
@@ -239,6 +259,21 @@ internal fun CustomSoundPickerSheet(
     val uiScope = rememberCoroutineScope()
     val recorder = remember(context) { CustomSoundRecorder(context) }
     DisposableEffect(recorder) { onDispose { recorder.release() } }
+    val mirrorVault = remember(context) { MirrorLocalVault.instance(context) }
+    val mirrorState by mirrorVault.stateFlow.collectAsState()
+    LaunchedEffect(mirrorVault) {
+        if (mirrorState.activeIdentity == null) {
+            withContext(Dispatchers.IO) { mirrorVault.loadOrDefaultIdentity() }
+        }
+    }
+    val characterIdentity =
+        remember(mirrorState.activeIdentity) {
+            mirrorState.activeIdentity?.copy(mode = MirrorIdentityMode.AVATAR)
+        }
+    val characterCatalog = remember(mirrorState.installedPackIds) { mirrorVault.currentCatalog() }
+    val activeTheme =
+        MeSpaceStore.activeInstanceOrNull()?.activeTheme ?: MeSpaceAppTheme.GUAVA_CREAM
+    val themeColors = remember(activeTheme) { activeTheme.resolveColors(false) }
 
     var activeSlot by
         remember(sheetScope) {
@@ -263,6 +298,7 @@ internal fun CustomSoundPickerSheet(
         remember(activeSlot, groupId) { mutableStateOf<StoredSoundDescriptor?>(null) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var pulseState by remember { mutableStateOf(CustomSoundPreviewPulseState()) }
 
     LaunchedEffect(vault, activeSlot, groupId, overrideKey, chat.revision) {
         val loaded =
@@ -282,139 +318,283 @@ internal fun CustomSoundPickerSheet(
         ownDescriptor = loaded.second
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(
-            Modifier.fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties =
+            DialogProperties(
+                usePlatformDefaultWidth = false,
+                decorFitsSystemWindows = false,
+            ),
+    ) {
+        co.fallsoft.vipi.ui.StatusBarHeaderAppearanceEffect(isDarkHeader = themeColors.isDark)
+        Surface(
+            color = themeColors.canvas,
+            contentColor = themeColors.ink,
+            modifier = Modifier.fillMaxSize().testTag("custom-sound-fullscreen"),
+        ) {
+            CustomSoundDialogBody(
+                state =
+                    CustomSoundDialogState(
+                        sheetScope = sheetScope,
+                        themeColors = themeColors,
+                        characterIdentity = characterIdentity,
+                        characterCatalog = characterCatalog,
+                        pulseState = pulseState,
+                        overrideKey = overrideKey,
+                        entityOverride = entityOverride,
+                        activeSlot = activeSlot,
+                        ownDescriptor = ownDescriptor,
+                        busy = busy,
+                        statusMessage = statusMessage,
+                        recorder = recorder,
+                    ),
+                callbacks =
+                    CustomSoundDialogCallbacks(
+                        onDismiss = onDismiss,
+                        onSelectOverride = { next ->
+                            entityOverride = next
+                            val key = overrideKey ?: return@CustomSoundDialogCallbacks
+                            uiScope.launch {
+                                withContext(Dispatchers.IO) {
+                                    suspendRunCatching {
+                                        CustomSoundStore.setEntityOverride(vault, key, next)
+                                    }
+                                }
+                                chat.bumpRevision()
+                            }
+                        },
+                        onSelectSlot = { activeSlot = it },
+                        onPreviewPreset = { preset ->
+                            val label = context.getString(presetLabelRes(preset))
+                            pulseState = pulseState.triggerPreview(preset.id, label)
+                            val normalized = CustomSoundAudioEngine.renderNormalizedPreset(preset)
+                            if (normalized.accepted) {
+                                recorder.playNormalizedPreview(normalized) {
+                                    pulseState = pulseState.completePreview()
+                                }
+                            } else {
+                                pulseState = pulseState.completePreview()
+                            }
+                        },
+                        onSelectPreset = { preset ->
+                            val label = context.getString(presetLabelRes(preset))
+                            if (preset == CustomSoundPreset.DEFAULT) {
+                                pulseState = pulseState.triggerPreview(preset.id, label)
+                            }
+                            busy = true
+                            statusMessage = null
+                            uiScope.launch {
+                                ownDescriptor =
+                                    CustomSoundSyncCoordinator.saveOwnPreset(
+                                        context = context,
+                                        vault = vault,
+                                        slot = activeSlot,
+                                        preset = preset,
+                                        groupId = groupId,
+                                    )
+                                statusMessage =
+                                    context.getString(
+                                        if (preset == CustomSoundPreset.DEFAULT) {
+                                            R.string.custom_sound_reverted_notice
+                                        } else {
+                                            R.string.custom_sound_saved_notice
+                                        }
+                                    )
+                                chat.bumpRevision()
+                                busy = false
+                            }
+                        },
+                        onRecordingChanged = { active ->
+                            pulseState = pulseState.withRecording(active)
+                        },
+                        onPreviewPulse = {
+                            pulseState =
+                                pulseState.triggerPreview(
+                                    "recording",
+                                    context.getString(R.string.custom_sound_preview_action),
+                                )
+                        },
+                        onPreviewCompleted = { pulseState = pulseState.completePreview() },
+                        onSaveNormalized = { normalized ->
+                            busy = true
+                            statusMessage = null
+                            uiScope.launch {
+                                val saved =
+                                    CustomSoundSyncCoordinator.saveAndUploadOwnRecording(
+                                        chat = chat,
+                                        vault = vault,
+                                        slot = activeSlot,
+                                        normalized = normalized,
+                                        groupId = groupId,
+                                    )
+                                ownDescriptor = saved ?: ownDescriptor
+                                statusMessage =
+                                    context.getString(
+                                        if (saved != null) R.string.custom_sound_saved_notice
+                                        else R.string.custom_sound_save_failed
+                                    )
+                                chat.bumpRevision()
+                                busy = false
+                            }
+                        },
+                        onStatusMessage = { statusMessage = it },
+                        onRevertDefault = {
+                            busy = true
+                            uiScope.launch {
+                                ownDescriptor =
+                                    CustomSoundSyncCoordinator.saveOwnPreset(
+                                        context = context,
+                                        vault = vault,
+                                        slot = activeSlot,
+                                        preset = CustomSoundPreset.DEFAULT,
+                                        groupId = groupId,
+                                    )
+                                statusMessage =
+                                    context.getString(R.string.custom_sound_reverted_notice)
+                                chat.bumpRevision()
+                                busy = false
+                            }
+                        },
+                    ),
+            )
+        }
+    }
+}
+
+private data class CustomSoundDialogState(
+    val sheetScope: CustomSoundSheetScope,
+    val themeColors: co.fallsoft.vipi.mebot.MeThemeResolvedColors,
+    val characterIdentity: co.fallsoft.vipi.mirror.MirrorIdentityDescriptor?,
+    val characterCatalog: co.fallsoft.vipi.mirror.MirrorCatalog,
+    val pulseState: CustomSoundPreviewPulseState,
+    val overrideKey: String?,
+    val entityOverride: CustomSoundPeerOverride,
+    val activeSlot: CustomSoundSlot,
+    val ownDescriptor: StoredSoundDescriptor?,
+    val busy: Boolean,
+    val statusMessage: String?,
+    val recorder: CustomSoundRecorder,
+)
+
+private data class CustomSoundDialogCallbacks(
+    val onDismiss: () -> Unit,
+    val onSelectOverride: (CustomSoundPeerOverride) -> Unit,
+    val onSelectSlot: (CustomSoundSlot) -> Unit,
+    val onPreviewPreset: (CustomSoundPreset) -> Unit,
+    val onSelectPreset: (CustomSoundPreset) -> Unit,
+    val onRecordingChanged: (Boolean) -> Unit,
+    val onPreviewPulse: () -> Unit,
+    val onPreviewCompleted: () -> Unit,
+    val onSaveNormalized: (co.fallsoft.vipi.sounds.CustomSoundNormalizedAudio) -> Unit,
+    val onStatusMessage: (String) -> Unit,
+    val onRevertDefault: () -> Unit,
+)
+
+@Composable
+private fun CustomSoundDialogBody(
+    state: CustomSoundDialogState,
+    callbacks: CustomSoundDialogCallbacks,
+) {
+    val themeColors = state.themeColors
+    Column(
+        Modifier.fillMaxSize()
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(horizontal = 20.dp, vertical = 10.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = sheetTitle(sheetScope),
-                style = MaterialTheme.typography.titleLarge,
+                text = sheetTitle(state.sheetScope),
+                fontFamily = FontFamily.Serif,
+                fontSize = 26.sp,
+                fontWeight = FontWeight.Bold,
+                color = themeColors.ink,
             )
-            if (overrideKey != null) {
+            IconButton(onClick = callbacks.onDismiss) {
+                Icon(
+                    Icons.Outlined.Close,
+                    contentDescription = stringResource(R.string.inbox_select_done),
+                    tint = themeColors.ink,
+                )
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Column(
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            if (state.characterIdentity != null) {
+                CustomSoundCharacterVignette(
+                    identity = state.characterIdentity,
+                    catalog = state.characterCatalog,
+                    colors = themeColors,
+                    pulseState = state.pulseState,
+                    idleCaption = stringResource(R.string.custom_sound_vignette_idle),
+                    recordingCaption = stringResource(R.string.custom_sound_vignette_recording),
+                )
+            }
+            if (state.overrideKey != null) {
                 EntityOverrideSection(
-                    current = entityOverride,
-                    onSelect = { next ->
-                        entityOverride = next
-                        uiScope.launch {
-                            withContext(Dispatchers.IO) {
-                                suspendRunCatching {
-                                    CustomSoundStore.setEntityOverride(vault, overrideKey, next)
-                                }
-                            }
-                            chat.bumpRevision()
-                        }
-                    },
+                    current = state.entityOverride,
+                    onSelect = callbacks.onSelectOverride,
                 )
                 HorizontalDivider()
             }
-            if (sheetScope !is CustomSoundSheetScope.Group) {
-                SlotSelectorRow(activeSlot = activeSlot, onSelect = { activeSlot = it })
+            if (state.sheetScope !is CustomSoundSheetScope.Group) {
+                SlotSelectorRow(activeSlot = state.activeSlot, onSelect = callbacks.onSelectSlot)
             }
             PresetToneGrid(
                 selectedPresetId =
                     when {
-                        ownDescriptor == null || ownDescriptor?.manifest?.removed == true ->
+                        state.ownDescriptor == null || state.ownDescriptor.manifest.removed ->
                             CustomSoundPreset.DEFAULT.id
-                        else -> ownDescriptor?.presetId
+                        else -> state.ownDescriptor.presetId
                     },
-                busy = busy,
-                onPreviewPreset = { preset ->
-                    val normalized = CustomSoundAudioEngine.renderNormalizedPreset(preset)
-                    if (normalized.accepted) recorder.playNormalizedPreview(normalized)
-                },
-                onSelectPreset = { preset ->
-                    busy = true
-                    statusMessage = null
-                    uiScope.launch {
-                        val saved =
-                            CustomSoundSyncCoordinator.saveOwnPreset(
-                                context = context,
-                                vault = vault,
-                                slot = activeSlot,
-                                preset = preset,
-                                groupId = groupId,
-                            )
-                        ownDescriptor = saved
-                        statusMessage =
-                            context.getString(
-                                if (preset == CustomSoundPreset.DEFAULT) {
-                                    R.string.custom_sound_reverted_notice
-                                } else {
-                                    R.string.custom_sound_saved_notice
-                                }
-                            )
-                        chat.bumpRevision()
-                        busy = false
-                    }
-                },
+                busy = state.busy,
+                onPreviewPreset = callbacks.onPreviewPreset,
+                onSelectPreset = callbacks.onSelectPreset,
             )
             HorizontalDivider()
             CustomSoundRecorderPanel(
-                recorder = recorder,
-                busy = busy,
-                onSaveNormalized = { normalized ->
-                    busy = true
-                    statusMessage = null
-                    uiScope.launch {
-                        val saved =
-                            CustomSoundSyncCoordinator.saveAndUploadOwnRecording(
-                                chat = chat,
-                                vault = vault,
-                                slot = activeSlot,
-                                normalized = normalized,
-                                groupId = groupId,
-                            )
-                        ownDescriptor = saved ?: ownDescriptor
-                        statusMessage =
-                            context.getString(
-                                if (saved != null) R.string.custom_sound_saved_notice
-                                else R.string.custom_sound_save_failed
-                            )
-                        chat.bumpRevision()
-                        busy = false
-                    }
-                },
-                onStatusMessage = { statusMessage = it },
+                recorder = state.recorder,
+                busy = state.busy,
+                hintColor = themeColors.secondaryInk,
+                headingColor = themeColors.ink,
+                onRecordingChanged = callbacks.onRecordingChanged,
+                onPreviewPulse = callbacks.onPreviewPulse,
+                onPreviewCompleted = callbacks.onPreviewCompleted,
+                onSaveNormalized = callbacks.onSaveNormalized,
+                onStatusMessage = callbacks.onStatusMessage,
             )
-            statusMessage?.let { msg ->
+            state.statusMessage?.let { msg ->
                 Text(
                     msg,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = themeColors.accentSwatch,
                 )
             }
-            Row(
-                Modifier.fillMaxWidth().padding(bottom = 16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 6.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TextButton(
+                onClick = callbacks.onRevertDefault,
+                enabled = !state.busy,
+                modifier = Modifier.testTag("custom-sound-revert-default"),
             ) {
-                TextButton(
-                    onClick = {
-                        busy = true
-                        uiScope.launch {
-                            ownDescriptor =
-                                CustomSoundSyncCoordinator.saveOwnPreset(
-                                    context = context,
-                                    vault = vault,
-                                    slot = activeSlot,
-                                    preset = CustomSoundPreset.DEFAULT,
-                                    groupId = groupId,
-                                )
-                            statusMessage = context.getString(R.string.custom_sound_reverted_notice)
-                            chat.bumpRevision()
-                            busy = false
-                        }
-                    },
-                    enabled = !busy,
-                    modifier = Modifier.testTag("custom-sound-revert-default"),
-                ) {
-                    Text(stringResource(R.string.custom_sound_revert_action))
-                }
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.inbox_select_done))
-                }
+                Text(
+                    stringResource(R.string.custom_sound_revert_action),
+                    color = themeColors.accentSwatch,
+                )
+            }
+            Button(onClick = callbacks.onDismiss, shape = RoundedCornerShape(999.dp)) {
+                Text(stringResource(R.string.inbox_select_done))
             }
         }
     }
@@ -505,6 +685,11 @@ private fun PresetToneGrid(
 private fun CustomSoundRecorderPanel(
     recorder: CustomSoundRecorder,
     busy: Boolean,
+    hintColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    headingColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface,
+    onRecordingChanged: (Boolean) -> Unit = {},
+    onPreviewPulse: () -> Unit = {},
+    onPreviewCompleted: () -> Unit = {},
     onSaveNormalized: (co.fallsoft.vipi.sounds.CustomSoundNormalizedAudio) -> Unit,
     onStatusMessage: (String) -> Unit,
 ) {
@@ -524,11 +709,12 @@ private fun CustomSoundRecorderPanel(
         Text(
             stringResource(R.string.custom_sound_record_heading),
             style = MaterialTheme.typography.titleMedium,
+            color = headingColor,
         )
         Text(
             stringResource(R.string.custom_sound_record_hint),
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = hintColor,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Button(
@@ -536,6 +722,7 @@ private fun CustomSoundRecorderPanel(
                     if (recording) {
                         val captured = recorder.stopRecording()
                         recording = false
+                        onRecordingChanged(false)
                         rawSamples = captured.takeIf { it.isNotEmpty() }
                         trimRange = 0f..1f
                     } else {
@@ -554,17 +741,20 @@ private fun CustomSoundRecorderPanel(
                                 onProgress = { ms, _ -> elapsedMs = ms },
                                 onAutoStopped = { samples ->
                                     recording = false
+                                    onRecordingChanged(false)
                                     rawSamples = samples.takeIf { it.isNotEmpty() }
                                     trimRange = 0f..1f
                                 },
                                 onError = {
                                     recording = false
+                                    onRecordingChanged(false)
                                     onStatusMessage(
                                         context.getString(R.string.custom_sound_record_failed)
                                     )
                                 },
                             )
                         recording = started
+                        onRecordingChanged(started)
                     }
                 },
                 enabled = !busy,
@@ -606,7 +796,8 @@ private fun CustomSoundRecorderPanel(
                                 endFraction = trimRange.endInclusive,
                             )
                         if (normalized.accepted) {
-                            recorder.playNormalizedPreview(normalized)
+                            onPreviewPulse()
+                            recorder.playNormalizedPreview(normalized) { onPreviewCompleted() }
                         } else {
                             onStatusMessage(context.getString(R.string.custom_sound_too_quiet))
                         }

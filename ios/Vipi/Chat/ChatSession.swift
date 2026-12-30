@@ -339,6 +339,7 @@ struct AuthenticatedChatProfile: Decodable {
     var blockVersions: [UUID: Int] = [:]
     var changingBlocks = Set<UUID>()
     var nameLookupAfter: [UUID: Date] = [:]
+    @ObservationIgnored var guestProfileRefreshAfter: [UUID: Date] = [:]
     var cacheKey: String { "profile-" + userID }
     convenience init(authentication: AuthenticationManager, userID: String, startInBackground: Bool = false) throws {
         try self.init(
@@ -366,6 +367,12 @@ struct AuthenticatedChatProfile: Decodable {
         self.isInBackground = startInBackground
         self.backgroundGate.isInBackground = startInBackground
         mediaOverride = media
+        if let client = api as? ServiceClient {
+            client.onHomeCellRelocated = { [weak self, weak client] relocatedURL in
+                guard let self, let client else { return }
+                self.restartEventsStreamIfPinned(.pinned(relocatedURL), client: client)
+            }
+        }
         if let data = try KeychainStore.read(account: cacheKey) {
             let value = try JSONDecoder().decode(ChatProfile.self, from: data)
             try open(value)

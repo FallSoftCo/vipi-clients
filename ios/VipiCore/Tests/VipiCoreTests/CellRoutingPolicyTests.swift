@@ -129,4 +129,64 @@ final class CellRoutingPolicyTests: XCTestCase {
             )
         )
     }
+
+    func testResolveCellMovedURLValidatesHeaderAndBodyAndFailsClosed() {
+        XCTAssertEqual(CellRoutingPolicy.headerHomeCellURL, "X-Vipi-Home-Cell-Url")
+        XCTAssertEqual(CellRoutingPolicy.errorCodeCellMoved, "cell_moved")
+
+        // Header preferred and normalized
+        XCTAssertEqual(
+            CellRoutingPolicy.resolveCellMovedURL(
+                headerValue: "  HTTPS://EU.API.MAMBOVIPI.APP:443/  ",
+                errorCode: nil,
+                bodyHomePublicURL: "https://ap.api.mambovipi.app"
+            ),
+            "https://eu.api.mambovipi.app"
+        )
+        // Untrusted header fails closed even when body has a trusted URL
+        XCTAssertNil(
+            CellRoutingPolicy.resolveCellMovedURL(
+                headerValue: "https://evil.example.com",
+                errorCode: "cell_moved",
+                bodyHomePublicURL: "https://eu.api.mambovipi.app"
+            )
+        )
+        // Empty/blank header falls back to body only when error == cell_moved
+        XCTAssertEqual(
+            CellRoutingPolicy.resolveCellMovedURL(
+                headerValue: "   ",
+                errorCode: "cell_moved",
+                bodyHomePublicURL: "https://ap.api.mambovipi.app/"
+            ),
+            "https://ap.api.mambovipi.app"
+        )
+        XCTAssertNil(
+            CellRoutingPolicy.resolveCellMovedURL(
+                headerValue: nil,
+                errorCode: "other_error",
+                bodyHomePublicURL: "https://eu.api.mambovipi.app"
+            )
+        )
+        XCTAssertNil(
+            CellRoutingPolicy.resolveCellMovedURL(
+                headerValue: nil,
+                errorCode: "cell_moved",
+                bodyHomePublicURL: "https://evil.example.com"
+            )
+        )
+        XCTAssertNil(
+            CellRoutingPolicy.resolveCellMovedURL(
+                headerValue: nil,
+                errorCode: "cell_moved",
+                bodyHomePublicURL: "http://eu.api.mambovipi.app"
+            )
+        )
+        XCTAssertNil(
+            CellRoutingPolicy.resolveCellMovedURL(
+                headerValue: nil,
+                errorCode: "cell_moved",
+                bodyHomePublicURL: "https://sandbox.api.mambovipi.app"
+            )
+        )
+    }
 }

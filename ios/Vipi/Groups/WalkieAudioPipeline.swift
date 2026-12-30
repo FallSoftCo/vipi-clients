@@ -22,6 +22,7 @@ enum WalkiePipelinePhase: String, Equatable, Sendable {
 enum WalkieAudioRules: Sendable {
     static let minCommitDurationMs: Int64 = 350
     static let maxDurationMs: Int64 = 30_000
+    static let maxLevelHistorySamples: Int = 96
 
     static func shouldCommit(durationMs: Int64) -> Bool {
         durationMs >= minCommitDurationMs
@@ -58,6 +59,7 @@ final class WalkieAudioPipeline {
     private(set) var activeTarget: WalkieDispatchTarget?
     private(set) var activeThreadKey: String?
     private(set) var liveLevel: Double = 0
+    private(set) var levelHistory: [Double] = []
     private(set) var elapsedSeconds: Double = 0
     private(set) var lastError: String?
 
@@ -126,6 +128,7 @@ final class WalkieAudioPipeline {
         activeThreadKey = threadKey
         lastError = nil
         liveLevel = 0
+        levelHistory.removeAll(keepingCapacity: true)
         elapsedSeconds = 0
         phase = .recording
 
@@ -163,6 +166,7 @@ final class WalkieAudioPipeline {
         activeTarget = nil
         activeThreadKey = nil
         liveLevel = 0
+        levelHistory.removeAll(keepingCapacity: true)
         elapsedSeconds = 0
         phase = .idle
     }
@@ -178,6 +182,7 @@ final class WalkieAudioPipeline {
         meterTask?.cancel()
         meterTask = nil
         liveLevel = 0
+        levelHistory.removeAll(keepingCapacity: true)
 
         guard let target = resolvedTarget else {
             cancel()
@@ -354,7 +359,14 @@ final class WalkieAudioPipeline {
                     return
                 }
                 let rawLevel = self.recorder.level
-                self.liveLevel = WalkieAudioRules.clampMeterLevel(rawLevel)
+                let clamped = WalkieAudioRules.clampMeterLevel(rawLevel)
+                self.liveLevel = clamped
+                self.levelHistory.append(clamped)
+                if self.levelHistory.count > WalkieAudioRules.maxLevelHistorySamples {
+                    self.levelHistory.removeFirst(
+                        self.levelHistory.count - WalkieAudioRules.maxLevelHistorySamples
+                    )
+                }
                 self.elapsedSeconds = max(0, self.recorder.currentTime)
                 try? await Task.sleep(for: .milliseconds(50))
             }
@@ -368,6 +380,7 @@ final class WalkieAudioPipeline {
         recordTask = nil
         recorder.cancel()
         liveLevel = 0
+        levelHistory.removeAll(keepingCapacity: true)
         elapsedSeconds = 0
         activeTarget = nil
         activeThreadKey = nil

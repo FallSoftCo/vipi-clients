@@ -274,24 +274,57 @@ internal fun SettingsView(model: VipiModel) {
         ) {
             appearancePicker = false
         }
-    SettingsStudioModals(
+    SettingsViewModals(
         model = model,
         chat = chat,
         showEtiquetteWizard = showEtiquetteWizard,
         showPlaceStudio = showPlaceStudio,
         showSoundPicker = showSoundPicker,
         showNotificationsSheet = showNotificationsSheet,
-        onDismissEtiquette = { showEtiquetteWizard = false },
-        onDismissPlace = { showPlaceStudio = false },
-        onOpenEtiquetteFromPlace = {
-            showPlaceStudio = false
-            if (chat?.streakVault != null) showEtiquetteWizard = true
-        },
-        onDismissSounds = { showSoundPicker = false },
-        onDismissNotifications = {
+        onEtiquetteChange = { showEtiquetteWizard = it },
+        onPlaceChange = { showPlaceStudio = it },
+        onSoundChange = { showSoundPicker = it },
+        onNotificationsDismiss = {
             showNotificationsSheet = false
             notificationsAllowed = PushDelivery.allowed(context)
         },
+    )
+}
+
+@Composable
+private fun SettingsViewModals(
+    model: VipiModel,
+    chat: ChatSession?,
+    showEtiquetteWizard: Boolean,
+    showPlaceStudio: Boolean,
+    showSoundPicker: Boolean,
+    showNotificationsSheet: Boolean,
+    onEtiquetteChange: (Boolean) -> Unit,
+    onPlaceChange: (Boolean) -> Unit,
+    onSoundChange: (Boolean) -> Unit,
+    onNotificationsDismiss: () -> Unit,
+) {
+    SettingsStudioModals(
+        model = model,
+        chat = chat,
+        modalState =
+            SettingsStudioModalState(
+                showEtiquetteWizard = showEtiquetteWizard,
+                showPlaceStudio = showPlaceStudio,
+                showSoundPicker = showSoundPicker,
+                showNotificationsSheet = showNotificationsSheet,
+            ),
+        callbacks =
+            SettingsStudioModalCallbacks(
+                onDismissEtiquette = { onEtiquetteChange(false) },
+                onDismissPlace = { onPlaceChange(false) },
+                onOpenEtiquetteFromPlace = {
+                    onPlaceChange(false)
+                    if (chat?.streakVault != null) onEtiquetteChange(true)
+                },
+                onDismissSounds = { onSoundChange(false) },
+                onDismissNotifications = onNotificationsDismiss,
+            ),
     )
 }
 
@@ -497,7 +530,7 @@ private fun SettingsAccountSection(
                 ) {
                     model.beginFallsoftLink(context)
                 }
-                Text(
+                co.fallsoft.vipi.ui.VipiBrandText(
                     stringResource(R.string.fallsoft_link_detail),
                     style = MaterialTheme.typography.bodySmall,
                     color = palette.secondary,
@@ -631,7 +664,7 @@ private fun SettingsStudioCard(title: String, rows: @Composable ColumnScope.() -
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Text(
+            co.fallsoft.vipi.ui.VipiBrandText(
                 title,
                 style = MaterialTheme.typography.labelLarge,
                 color = palette.secondary,
@@ -663,7 +696,12 @@ internal fun SettingsAction(
     ) {
         if (value != null && androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.3f) {
             Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.bodyLarge, color = color)
+                co.fallsoft.vipi.ui.VipiBrandText(
+                    title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = color,
+                    useBrandTint = !destructive,
+                )
                 Text(
                     value,
                     style = MaterialTheme.typography.bodyMedium,
@@ -671,11 +709,12 @@ internal fun SettingsAction(
                 )
             }
         } else {
-            Text(
+            co.fallsoft.vipi.ui.VipiBrandText(
                 title,
                 Modifier.weight(1f),
                 style = MaterialTheme.typography.bodyLarge,
                 color = color.copy(alpha = if (enabled) 1f else .55f),
+                useBrandTint = !destructive && enabled,
             )
             value?.let {
                 Text(

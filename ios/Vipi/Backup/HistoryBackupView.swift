@@ -111,17 +111,23 @@ struct HistoryBackupView: View {
                             .vipiValidationErrorFeedback(trigger: confirmationError) { $0 != nil }
                     }
                 } footer: {
-                    Text("Use at least 12 characters. Keep this password safe. Vipi can’t recover it.").font(.body)
-                        .foregroundStyle(VipiDesign.secondary)
+                    VipiBrandText(
+                        "Use at least 12 characters. Keep this password safe. Vipi can’t recover it.",
+                        font: .body,
+                        baseFontSize: 17,
+                        foregroundColor: VipiDesign.secondary
+                    )
                 }
                 if let verified, restoring {
                     Section("Ready to restore") {
                         LabeledContent("Messages", value: verified.messages.formatted())
                         LabeledContent("Conversations", value: verified.peers.formatted())
-                        Text(
-                            "History will be merged with this Vipi account. Matching messages won’t be duplicated. Restored history does not verify anyone’s messaging identity."
+                        VipiBrandText(
+                            "History will be merged with this Vipi account. Matching messages won’t be duplicated. Restored history does not verify anyone’s messaging identity.",
+                            font: .body,
+                            baseFontSize: 17,
+                            foregroundColor: VipiDesign.secondary
                         )
-                        .font(.body).foregroundStyle(VipiDesign.secondary)
                         Button("Restore history", action: restore).disabled(busy).accessibilityIdentifier(
                             "history-confirm-restore")
                         Button("Choose again") {

@@ -47,6 +47,10 @@ internal data class VipiPalette(
     val incomingOutline: Color = separator,
     val outgoingOutline: Color = separator,
     val bubbleShadow: Color = Color.Transparent,
+    val waveformPlayed: Color = action,
+    val waveformUnplayed: Color = ink.copy(alpha = 0.24f),
+    val outgoingWaveformPlayed: Color = outgoingFocus,
+    val outgoingWaveformUnplayed: Color = outgoingInk.copy(alpha = 0.24f),
 )
 
 internal val LocalVipiPalette = staticCompositionLocalOf<VipiPalette?> { null }
@@ -206,4 +210,6 @@ internal fun VipiPalette.onOutgoing() =
         focus = outgoingFocus,
         action = outgoingFocus,
         onAction = spokenInk,
+        waveformPlayed = outgoingWaveformPlayed,
+        waveformUnplayed = outgoingWaveformUnplayed,
     )

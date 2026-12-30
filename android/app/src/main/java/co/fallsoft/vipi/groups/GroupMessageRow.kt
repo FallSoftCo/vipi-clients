@@ -1,15 +1,19 @@
 package co.fallsoft.vipi.groups
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -17,6 +21,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalConfiguration
@@ -39,6 +44,7 @@ import co.fallsoft.vipi.chat.CollabPlanSheetState
 import co.fallsoft.vipi.chat.ConversationMessageRow
 import co.fallsoft.vipi.chat.ConversationReactions
 import co.fallsoft.vipi.chat.ConversationTranscriptItem
+import co.fallsoft.vipi.chat.FailedSendStatusIndicator
 import co.fallsoft.vipi.chat.GestureDiscoveryCoach
 import co.fallsoft.vipi.chat.GroupBurstFlags
 import co.fallsoft.vipi.chat.MessageActionDraft
@@ -65,13 +71,17 @@ import co.fallsoft.vipi.chat.registerInteractiveCornerBadge
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.ConversationTranslation
 import co.fallsoft.vipi.immersion.FullMessageGestures
+import co.fallsoft.vipi.immersion.GrammarInlineBubbleStyle
 import co.fallsoft.vipi.immersion.GrammarZoomInlineSection
+import co.fallsoft.vipi.immersion.LocalGrammarInlineBubbleStyle
+import co.fallsoft.vipi.immersion.grammarBubbleMorphTransition
+import co.fallsoft.vipi.immersion.grammarBubbleSizeSpring
 import co.fallsoft.vipi.immersion.registerBubblePlayback
-import co.fallsoft.vipi.media.AttachmentKind
 import co.fallsoft.vipi.media.AttachmentRepository
 import co.fallsoft.vipi.media.mediaLabel
 import co.fallsoft.vipi.speech.ConversationAutoplay
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
+import co.fallsoft.vipi.ui.vipiPalette
 import java.util.Locale
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
@@ -97,6 +107,7 @@ internal data class GroupMessageMediaHost(
     val photoRepository: AttachmentRepository? = null,
     val autoPlayVoiceTrigger: Int = 0,
     val onVoiceNoteCompleted: ((UUID) -> Unit)? = null,
+    val onVoiceAutoPlayConsumed: ((UUID) -> Unit)? = null,
     val onSplitReceipt: ((ParsedReceipt) -> Unit)? = null,
 )
 
@@ -133,7 +144,6 @@ internal data class GroupMessageRowState(
     val deepTooltipVisible: Boolean = false,
     val composing: Boolean = false,
     val voiceActive: Boolean = false,
-    val onOpenGesturesGuide: () -> Unit = {},
 )
 
 internal data class GroupMessageRowActions(
@@ -198,6 +208,16 @@ internal fun GroupMessageRow(
             ctx.session.isActive(ctx.groupID)
     var menu by remember(message.id) { mutableStateOf(false) }
     var voiceElapsedMs by remember(message.id) { mutableLongStateOf(0L) }
+    var voiceCaptionText by remember(message.id) { mutableStateOf<String?>(null) }
+    var voiceCaptionRenderId by remember(message.id) { mutableStateOf<String?>(null) }
+    val effectiveGrammarText =
+        if (message.hasMediaOnlyPlaceholder && !voiceCaptionText.isNullOrBlank()) {
+            voiceCaptionText.orEmpty()
+        } else message.text
+    val effectiveGrammarRenderId =
+        if (message.hasMediaOnlyPlaceholder && !voiceCaptionRenderId.isNullOrBlank()) {
+            voiceCaptionRenderId.orEmpty()
+        } else message.renderID
     var reactions by
         remember(ctx.session.store.vault, ctx.ref, message.id, message.sender) {
             mutableStateOf<Map<UUID, String>>(emptyMap())
@@ -248,7 +268,13 @@ internal fun GroupMessageRow(
         runCatching { ctx.inputFocus.requestFocus() }
         Unit
     }
-    registerGroupGrammar(ctx.gestures, message, ctx.translation)
+    registerGroupGrammar(
+        ctx.gestures,
+        message,
+        ctx.translation,
+        effectiveGrammarText,
+        effectiveGrammarRenderId,
+    )
     registerGroupModerationMenu(
         ctx = ctx,
         message = message,
@@ -265,7 +291,24 @@ internal fun GroupMessageRow(
             menu = menu,
             onMenuChange = { menu = it },
             quote = quote,
-            onVoiceElapsedChanged = { voiceElapsedMs = it },
+            media =
+                GroupBubbleSlotMediaState(
+                    voiceElapsedMs = voiceElapsedMs,
+                    grammarText = effectiveGrammarText,
+                    grammarRenderId = effectiveGrammarRenderId,
+                    onVoiceElapsedChanged = { voiceElapsedMs = it },
+                    onVoiceCaptionResolved = { text, renderId ->
+                        if (text != null) {
+                            voiceCaptionText = text
+                            voiceCaptionRenderId = renderId
+                        } else if (
+                            ctx.gestures.actions.inlineGrammarMessageId != message.id.toString()
+                        ) {
+                            voiceCaptionText = null
+                            voiceCaptionRenderId = null
+                        }
+                    },
+                ),
         )
     }
     ConversationTranscriptItem(rowModifier) {
@@ -280,27 +323,6 @@ internal fun GroupMessageRow(
                     bubble = bubbleContent,
                 )
             }
-            val voiceRepo = ctx.mediaHost.photoRepository
-            val activeVoice =
-                if (voiceRepo != null && mediaEnabled) {
-                    message.attachments.firstOrNull { it.kind == AttachmentKind.VOICE }
-                } else null
-            if (activeVoice != null && voiceRepo != null && ctx.chat != null) {
-                VipiVoiceNoteCaptionHost(
-                    cacheOwnerKey = Triple(ctx.session, ctx.groupID, message.sender),
-                    attachment = activeVoice,
-                    vault = ctx.session.store.vault,
-                    outgoing = outgoing,
-                    elapsedMs = voiceElapsedMs,
-                    practiceLanguage = ctx.translation.target,
-                    nativeLanguage = ctx.translation.source,
-                    translation = ctx.translation,
-                    globalShowingMeaning = ctx.gestures.meaning,
-                    isTrusted = { ctx.session.isActive(ctx.groupID) },
-                ) {
-                    ctx.chat.openGroupMedia(ctx.groupID, message.sender, activeVoice, voiceRepo)
-                }
-            }
             state.gestureCoach?.let { coach ->
                 AnchoredGestureTooltip(
                     coach = coach,
@@ -309,13 +331,20 @@ internal fun GroupMessageRow(
                     deepTooltipVisible = state.deepTooltipVisible,
                     composing = state.composing,
                     voiceActive = state.voiceActive,
-                    onOpenGuide = state.onOpenGesturesGuide,
                     outgoing = outgoing,
                 )
             }
         }
     }
 }
+
+private data class GroupBubbleSlotMediaState(
+    val voiceElapsedMs: Long,
+    val grammarText: String,
+    val grammarRenderId: String,
+    val onVoiceElapsedChanged: (Long) -> Unit,
+    val onVoiceCaptionResolved: (String?, String?) -> Unit,
+)
 
 @Composable
 private fun GroupMessageBubbleSlot(
@@ -326,13 +355,18 @@ private fun GroupMessageBubbleSlot(
     menu: Boolean,
     onMenuChange: (Boolean) -> Unit,
     quote: () -> Unit,
-    onVoiceElapsedChanged: (Long) -> Unit,
+    media: GroupBubbleSlotMediaState,
 ) {
+    val voiceElapsedMs = media.voiceElapsedMs
+    val grammarText = media.grammarText
+    val grammarRenderId = media.grammarRenderId
+    val onVoiceElapsedChanged = media.onVoiceElapsedChanged
+    val onVoiceCaptionResolved = media.onVoiceCaptionResolved
     val motionEnabled = rememberVipiMotionEnabled()
     val message = state.message
     val msgId = message.id.toString()
     val withheld = message.delivery == GroupDelivery.WITHHELD
-    val grammarEnabled = !withheld && message.text.isNotBlank()
+    val grammarEnabled = !withheld && grammarText.isNotBlank()
     val inlineGrammarOpen = grammarEnabled && ctx.gestures.actions.inlineGrammarMessageId == msgId
     val grammarA11yLabel = stringResource(R.string.grammar_menu_action)
     val grammarCustomAction: (() -> Unit)? =
@@ -346,6 +380,39 @@ private fun GroupMessageBubbleSlot(
         if (!meta.outgoing && state.burst.showSenderName) {
             if (state.showReactionCornerHint) 8.dp else 2.dp
         } else 10.dp
+    var showUnsentRecoveryDialog by remember(message.id) { mutableStateOf(false) }
+    val isMembershipOrIdentityBlocked =
+        meta.outgoing &&
+            message.delivery in
+                setOf(GroupDelivery.MEMBERSHIP_CHANGED, GroupDelivery.IDENTITY_CHANGED)
+    val showSideError = meta.outgoing && meta.metaState in setOf("failed", "expired", "cancelled")
+    if (showUnsentRecoveryDialog) {
+        AlertDialog(
+            onDismissRequest = { showUnsentRecoveryDialog = false },
+            title = { Text(stringResource(R.string.group_delivery_failed)) },
+            text = { Text(stringResource(R.string.group_unsent_copy_detail)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showUnsentRecoveryDialog = false
+                        actions.onCopyDraft(message.text)
+                    }
+                ) {
+                    Text(stringResource(R.string.group_copy_to_draft))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showUnsentRecoveryDialog = false
+                        actions.onInfo()
+                    }
+                ) {
+                    Text(stringResource(R.string.group_field_info))
+                }
+            },
+        )
+    }
     ConversationMessageRow(
         outgoing = meta.outgoing,
         bubbleModifier =
@@ -365,9 +432,13 @@ private fun GroupMessageBubbleSlot(
                         }
                 )
                 .testTag("message-row-${message.id}"),
-        bubblePinchModifier = Modifier,
-        highlighted = state.highlight == message.id,
-        spotlight = state.spotlight,
+        bubblePinchModifier =
+            Modifier.animateContentSize(animationSpec = grammarBubbleSizeSpring(motionEnabled)),
+        flags =
+            co.fallsoft.vipi.chat.MessageRowFlags(
+                highlighted = state.highlight == message.id,
+                spotlight = state.spotlight,
+            ),
         cornerOverlayModifier =
             if (withheld) Modifier
             else
@@ -407,6 +478,25 @@ private fun GroupMessageBubbleSlot(
                     )
                 }
             } else null,
+        sideErrorIndicator =
+            if (showSideError) {
+                {
+                    FailedSendStatusIndicator(
+                        state = meta.metaState,
+                        identifier = "message-meta-${message.id}",
+                        onRetry =
+                            when {
+                                isMembershipOrIdentityBlocked -> {
+                                    { showUnsentRecoveryDialog = true }
+                                }
+                                message.delivery == GroupDelivery.FAILED -> {
+                                    { ctx.scope.launch { ctx.session.retry(message) } }
+                                }
+                                else -> null
+                            },
+                    )
+                }
+            } else null,
     ) {
         if (withheld) {
             Column(
@@ -426,7 +516,20 @@ private fun GroupMessageBubbleSlot(
                     message.features.reply?.let { q ->
                         { GroupMessageQuoteSlot(ctx, state, actions, q, motionEnabled) }
                     },
-                body = { GroupMessageBodySlot(ctx, message, meta, actions, onVoiceElapsedChanged) },
+                body = {
+                    GroupMessageBodySlot(
+                        ctx,
+                        message,
+                        meta,
+                        actions,
+                        voiceElapsedMs,
+                        grammarText,
+                        grammarRenderId,
+                        onVoiceElapsedChanged,
+                        onVoiceCaptionResolved,
+                        inlineGrammarOpen,
+                    )
+                },
                 footer = {
                     GroupMessageFooterSlot(
                         ctx = ctx,
@@ -490,8 +593,16 @@ private fun GroupMessageBodySlot(
     message: GroupMessage,
     meta: GroupMessageMetaInfo,
     actions: GroupMessageRowActions,
+    voiceElapsedMs: Long,
+    grammarText: String,
+    grammarRenderId: String,
     onVoiceElapsedChanged: (Long) -> Unit,
+    onVoiceCaptionResolved: (String?, String?) -> Unit,
+    inlineGrammarOpen: Boolean,
 ) {
+    val motionEnabled = rememberVipiMotionEnabled()
+    val palette = vipiPalette()
+    val bubbleBackdrop = if (meta.outgoing) palette.outgoing else palette.incoming
     message.features.preview?.let {
         SnapshotCard(
             value = it,
@@ -530,115 +641,163 @@ private fun GroupMessageBodySlot(
         )
     }
     val resolvedRepo = ctx.mediaHost.photoRepository
-    VipiMessageMediaBody(
-        data =
-            VipiMediaBodyData(
-                messageId = message.id,
-                renderId = message.renderID,
-                text = message.text,
-                hasMediaOnlyPlaceholder = message.hasMediaOnlyPlaceholder,
-                hasPhotoOnlyPlaceholder = message.hasPhotoOnlyPlaceholder,
-                attachments = message.attachments,
-                senderName = meta.name,
-                timestampLabel = meta.exactTime,
-                accessibleContext = "${meta.name}. ${meta.exactTime} · ${meta.status}",
-                hasReply = message.features.reply != null,
-                mediaEnabled = meta.mediaEnabled,
-                autoPlayVoiceTrigger = ctx.mediaHost.autoPlayVoiceTrigger,
-                targetLanguage = ctx.translation.target,
-                knownLanguage = ctx.translation.source,
-            ),
-        vault = ctx.session.store.vault,
-        cacheOwnerKey = Triple(ctx.session, ctx.groupID, message.sender),
-        photoRepository = resolvedRepo,
-        translation = ctx.translation,
-        gestures = ctx.gestures,
-        audio = ctx.audio,
-        handlers =
-            VipiMediaBodyHandlers(
-                loadThumbnail = { attachment ->
-                    requireNotNull(ctx.chat)
-                        .loadGroupPhotoThumbnail(
-                            ctx.groupID,
-                            message.sender,
-                            attachment,
-                            requireNotNull(resolvedRepo),
-                        )
-                },
-                openPhoto = { attachment ->
-                    requireNotNull(ctx.chat)
-                        .viewGroupPhoto(
-                            ctx.groupID,
-                            message.sender,
-                            attachment,
-                            requireNotNull(resolvedRepo),
-                        )
-                },
-                openMedia = { attachment ->
-                    requireNotNull(ctx.chat)
-                        .openGroupMedia(
-                            ctx.groupID,
-                            message.sender,
-                            attachment,
-                            requireNotNull(resolvedRepo),
-                        )
-                },
-                onVoiceNoteCompleted = ctx.mediaHost.onVoiceNoteCompleted,
-                onPlaybackPositionChanged = onVoiceElapsedChanged,
-                onSplitReceipt = ctx.mediaHost.onSplitReceipt,
-                onError = { actions.onActionError(true) },
-            ),
-    )
+    val hasAttachments = resolvedRepo != null && message.attachments.isNotEmpty()
     val msgId = message.id.toString()
-    if (
-        message.delivery != GroupDelivery.WITHHELD &&
-            message.text.isNotBlank() &&
-            ctx.gestures.actions.inlineGrammarMessageId == msgId
-    ) {
+    val renderMediaBody: @Composable () -> Unit = {
+        VipiMessageMediaBody(
+            data =
+                VipiMediaBodyData(
+                    messageId = message.id,
+                    renderId = message.renderID,
+                    text = message.text,
+                    hasMediaOnlyPlaceholder = message.hasMediaOnlyPlaceholder,
+                    hasPhotoOnlyPlaceholder = message.hasPhotoOnlyPlaceholder,
+                    attachments = message.attachments,
+                    senderName = meta.name,
+                    timestampLabel = meta.exactTime,
+                    accessibleContext = "${meta.name}. ${meta.exactTime} · ${meta.status}",
+                    hasReply = message.features.reply != null,
+                    mediaEnabled = meta.mediaEnabled,
+                    autoPlayVoiceTrigger = ctx.mediaHost.autoPlayVoiceTrigger,
+                    targetLanguage = ctx.translation.target,
+                    knownLanguage = ctx.translation.source,
+                    suppressTextBody = inlineGrammarOpen && !message.hasMediaOnlyPlaceholder,
+                ),
+            vault = ctx.session.store.vault,
+            cacheOwnerKey = Triple(ctx.session, ctx.groupID, message.sender),
+            photoRepository = resolvedRepo,
+            translation = ctx.translation,
+            gestures = ctx.gestures,
+            audio = ctx.audio,
+            handlers =
+                VipiMediaBodyHandlers(
+                    loadThumbnail = { attachment ->
+                        requireNotNull(ctx.chat)
+                            .loadGroupPhotoThumbnail(
+                                ctx.groupID,
+                                message.sender,
+                                attachment,
+                                requireNotNull(resolvedRepo),
+                            )
+                    },
+                    openPhoto = { attachment ->
+                        requireNotNull(ctx.chat)
+                            .viewGroupPhoto(
+                                ctx.groupID,
+                                message.sender,
+                                attachment,
+                                requireNotNull(resolvedRepo),
+                            )
+                    },
+                    openMedia = { attachment ->
+                        requireNotNull(ctx.chat)
+                            .openGroupMedia(
+                                ctx.groupID,
+                                message.sender,
+                                attachment,
+                                requireNotNull(resolvedRepo),
+                            )
+                    },
+                    onVoiceNoteCompleted = ctx.mediaHost.onVoiceNoteCompleted,
+                    onVoiceAutoPlayConsumed = ctx.mediaHost.onVoiceAutoPlayConsumed,
+                    onPlaybackPositionChanged = onVoiceElapsedChanged,
+                    onSplitReceipt = ctx.mediaHost.onSplitReceipt,
+                    onError = { actions.onActionError(true) },
+                ),
+            voiceCaptionContent =
+                if (
+                    resolvedRepo != null &&
+                        meta.mediaEnabled &&
+                        ctx.chat != null &&
+                        !inlineGrammarOpen
+                ) {
+                    { voiceAttachment ->
+                        VipiVoiceNoteCaptionHost(
+                            spec =
+                                co.fallsoft.vipi.chat.VoiceCaptionHostSpec(
+                                    cacheOwnerKey =
+                                        Triple(ctx.session, ctx.groupID, message.sender),
+                                    attachment = voiceAttachment,
+                                    vault = ctx.session.store.vault,
+                                    outgoing = meta.outgoing,
+                                    elapsedMs = voiceElapsedMs,
+                                    practiceLanguage = ctx.translation.target,
+                                    nativeLanguage = ctx.translation.source,
+                                    translation = ctx.translation,
+                                    globalShowingMeaning = ctx.gestures.meaning,
+                                    isTrusted = { ctx.session.isActive(ctx.groupID) },
+                                    gestures = ctx.gestures,
+                                    audio = ctx.audio,
+                                    accessibilityContext =
+                                        "${meta.name}. ${meta.exactTime} · ${meta.status}",
+                                ),
+                            onCaptionResolved = onVoiceCaptionResolved,
+                        ) {
+                            ctx.chat.openGroupMedia(
+                                ctx.groupID,
+                                message.sender,
+                                voiceAttachment,
+                                resolvedRepo,
+                            )
+                        }
+                    }
+                } else null,
+        )
+    }
+    val renderInlineGrammar: @Composable (Boolean) -> Unit = { topDivider ->
         val inlineTarget =
             buildGrammarSheetTarget(
                 messageId = msgId,
-                text = message.text,
+                text = grammarText,
                 translationState = ctx.translation,
-                renderId = message.renderID,
+                renderId = grammarRenderId,
                 fallbackLanguage = ctx.translation.target,
             )
-        GrammarZoomInlineSection(
-            target = inlineTarget,
-            onExpandFull = { tokIdx ->
-                ctx.gestures.actions.promoteToFullGrammar(
-                    msgId,
-                    tokIdx,
-                    explicitTarget = inlineTarget,
-                )
-            },
-            onCollapse = { ctx.gestures.actions.collapseInlineGrammar(msgId) },
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-            conversationSpeech = ctx.audio.speech,
-            conversationTarget = ctx.translation.target,
-            onBeforeSpeak = {
-                if (ctx.audio.enabled || ctx.audio.manualMessage != null) {
-                    ctx.audio.stopPlayback()
-                }
-            },
-            onInlineBoundsChanged = { bounds ->
-                ctx.gestures.registerInlineGrammarBounds(msgId, bounds)
-            },
-        )
-    }
-    if (
-        message.delivery in setOf(GroupDelivery.MEMBERSHIP_CHANGED, GroupDelivery.IDENTITY_CHANGED)
-    ) {
-        Text(
-            stringResource(R.string.group_unsent_copy_detail),
-            style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp),
-        )
-        TextButton(
-            onClick = { actions.onCopyDraft(message.text) },
-            modifier = Modifier.padding(horizontal = 4.dp),
+        CompositionLocalProvider(
+            LocalGrammarInlineBubbleStyle provides
+                GrammarInlineBubbleStyle(backdrop = bubbleBackdrop, showTopDivider = topDivider)
         ) {
-            Text(stringResource(R.string.group_copy_to_draft))
+            GrammarZoomInlineSection(
+                target = inlineTarget,
+                onExpandFull = { tokIdx ->
+                    ctx.gestures.actions.promoteToFullGrammar(
+                        msgId,
+                        tokIdx,
+                        explicitTarget = inlineTarget,
+                    )
+                },
+                onCollapse = { ctx.gestures.actions.collapseInlineGrammar(msgId) },
+                conversationSpeech = ctx.audio.speech,
+                conversationTarget = ctx.translation.target,
+                onBeforeSpeak = {
+                    if (ctx.audio.enabled || ctx.audio.manualMessage != null) {
+                        ctx.audio.stopPlayback()
+                    }
+                },
+                onInlineBoundsChanged = { bounds ->
+                    ctx.gestures.registerInlineGrammarBounds(msgId, bounds)
+                },
+            )
+        }
+    }
+    if (hasAttachments) {
+        renderMediaBody()
+        AnimatedContent(
+            targetState = inlineGrammarOpen,
+            transitionSpec = { grammarBubbleMorphTransition(motionEnabled) },
+            contentAlignment = Alignment.TopStart,
+            label = "group-media-grammar-morph",
+        ) { showGrammar ->
+            if (showGrammar) renderInlineGrammar(true)
+        }
+    } else {
+        AnimatedContent(
+            targetState = inlineGrammarOpen,
+            transitionSpec = { grammarBubbleMorphTransition(motionEnabled) },
+            contentAlignment = Alignment.TopStart,
+            label = "group-bubble-grammar-morph",
+        ) { showGrammar ->
+            if (showGrammar) renderInlineGrammar(false) else renderMediaBody()
         }
     }
 }
@@ -706,6 +865,7 @@ private fun GroupMessageFooterSlot(
                 identifier = "message-meta-${message.id}",
                 silent = message.silent,
                 saved = state.saved,
+                hasSideErrorIndicator = true,
                 onRetry =
                     if (
                         meta.outgoing &&
@@ -800,12 +960,14 @@ private fun registerGroupGrammar(
     gestures: FullMessageGestures,
     message: GroupMessage,
     translation: ConversationTranslation,
+    grammarText: String,
+    grammarRenderId: String,
 ): (() -> Unit)? =
     gestures.actions.RegisterGrammarTarget(
         message.id.toString(),
-        message.delivery != GroupDelivery.WITHHELD,
-        message.text,
+        message.delivery != GroupDelivery.WITHHELD && grammarText.isNotBlank(),
+        grammarText,
         translation,
-        message.renderID,
+        grammarRenderId,
         fallbackLanguage = translation.target,
     )

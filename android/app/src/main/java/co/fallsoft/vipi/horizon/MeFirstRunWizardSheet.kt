@@ -45,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -54,10 +55,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.mebot.MeDaytimeAnchor
-import co.fallsoft.vipi.mebot.MeSpaceAppTheme
 import co.fallsoft.vipi.mebot.MeSpaceStore
 import co.fallsoft.vipi.mebot.MeThemeResolvedColors
 import co.fallsoft.vipi.mebot.MeWizardStep
+import co.fallsoft.vipi.mebot.resolvePersonalFloorLabel
 import co.fallsoft.vipi.mirror.MirrorAvatarCanvas
 import co.fallsoft.vipi.mirror.MirrorAvatarStageOptions
 import co.fallsoft.vipi.mirror.MirrorFraming
@@ -67,18 +68,21 @@ import co.fallsoft.vipi.mirror.MirrorLocalVault
 import co.fallsoft.vipi.mirror.MirrorRenderSurface
 import co.fallsoft.vipi.mirror.MirrorStudioCatalog
 import co.fallsoft.vipi.mirror.MirrorV3CatalogCodec
+import co.fallsoft.vipi.ui.ThemeMiniPreviewGrid
 import co.fallsoft.vipi.ui.VipiHaptics
+import co.fallsoft.vipi.ui.VipiThemePalettes
+import co.fallsoft.vipi.ui.vipiPalette
 import java.time.LocalDate
 import java.time.LocalTime
 
 /**
- * Interactive 5-beat First-Run Setup Wizard on Floor `-1` `"Me"` (grounded in stoic., Rise,
- * Joi/WHOOP, Headspace, and Duolingo calm tactile onboarding):
- * 1. `Just yours` (Private offline clarity — never a public profile or feed)
+ * Interactive 5-beat First-Run Setup Wizard on the personal notes & settings floor (grounded in
+ * stoic., Rise, Joi/WHOOP, Headspace, and Duolingo calm tactile onboarding):
+ * 1. `Private notes & settings` (Offline clarity — never a public profile or feed)
  * 2. `Your look on friends' Horizons` (Live interactive Mirror stage + quick look spin)
  * 3. `Place your Horizon` (Zero-GPS offline visual neighborhood picker + live `v6.2` streetscape)
  * 4. `Your Rhythm` (Live `08:00 -> 23:00` day-scrub Horizon + `54+` building-backed routine)
- * 5. `Your Feel` (Live 4-theme paper/sky swatches + gentle sound & immersion comfort -> `Open Me`)
+ * 5. `Your theme` (Live 4-theme paper/sky swatches + gentle sound & immersion comfort)
  */
 @Composable
 fun MeFirstRunWizardSurface(
@@ -87,9 +91,11 @@ fun MeFirstRunWizardSurface(
     mirrorVault: MirrorLocalVault?,
     onOpenYourLook: () -> Unit,
     modifier: Modifier = Modifier,
+    personalLabel: String = "You",
 ) {
     val view = LocalView.current
     val step = store.wizardStep
+    val resolvedPersonalLabel = remember(personalLabel) { resolvePersonalFloorLabel(personalLabel) }
     val catalog =
         if (mirrorVault != null) {
             val vaultState by mirrorVault.stateFlow.collectAsState()
@@ -147,7 +153,12 @@ fun MeFirstRunWizardSurface(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             when (step) {
-                MeWizardStep.JUST_YOURS -> MeWizardStep1JustYours(colors = colors)
+                MeWizardStep.JUST_YOURS ->
+                    MeWizardStep1JustYours(
+                        colors = colors,
+                        identity = activeIdentity,
+                        catalog = catalog,
+                    )
                 MeWizardStep.YOUR_LOOK ->
                     MeWizardStep2YourLook(
                         colors = colors,
@@ -180,6 +191,7 @@ fun MeFirstRunWizardSurface(
                     MeWizardStep5YourFeel(
                         store = store,
                         colors = colors,
+                        identity = activeIdentity,
                     )
             }
         }
@@ -187,6 +199,7 @@ fun MeFirstRunWizardSurface(
         MeWizardBottomActionBar(
             step = step,
             colors = colors,
+            personalLabel = resolvedPersonalLabel,
             onPrimary = {
                 VipiHaptics.sendCommit(view)
                 store.advanceWizardStep()
@@ -268,10 +281,12 @@ private fun MeWizardTopChrome(
 private fun MeWizardBottomActionBar(
     step: MeWizardStep,
     colors: MeThemeResolvedColors,
+    personalLabel: String,
     onPrimary: () -> Unit,
 ) {
     val ctaLabel =
-        if (step == MeWizardStep.YOUR_FEEL) stringResource(R.string.me_wizard_open_me)
+        if (step == MeWizardStep.YOUR_FEEL)
+            stringResource(R.string.me_wizard_open_me, personalLabel)
         else stringResource(R.string.me_wizard_continue)
 
     Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {
@@ -299,22 +314,59 @@ private fun MeWizardBottomActionBar(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun MeWizardStep1JustYours(colors: MeThemeResolvedColors) {
-    Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
-        Surface(
-            color = colors.noteBubbleFill.copy(alpha = 0.65f),
-            shape = CircleShape,
-            modifier = Modifier.size(64.dp),
+private fun MeWizardStep1JustYours(
+    colors: MeThemeResolvedColors,
+    identity: MirrorIdentityDescriptor,
+    catalog: co.fallsoft.vipi.mirror.MirrorCatalog,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier =
+                Modifier.fillMaxWidth()
+                    .height(244.dp)
+                    .clip(RoundedCornerShape(28.dp))
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                colors.horizonSky.skyTop,
+                                colors.horizonSky.skyMid,
+                                colors.horizonSky.skyHorizon,
+                            )
+                        )
+                    )
+                    .border(1.dp, colors.separator, RoundedCornerShape(28.dp)),
         ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = Icons.Outlined.Lock,
-                    contentDescription = null,
-                    tint = colors.accentSwatch,
-                    modifier = Modifier.size(28.dp),
-                )
+            MirrorAvatarCanvas(
+                identity = identity,
+                catalog = catalog,
+                surface = MirrorRenderSurface.MIRROR_STUDIO,
+                reduceMotion = true,
+                stageOptions =
+                    MirrorAvatarStageOptions(
+                        borderless = true,
+                        framing = MirrorFraming.FULL_BODY,
+                    ),
+                modifier = Modifier.size(214.dp),
+            )
+            Surface(
+                color = colors.surface.copy(alpha = 0.90f),
+                shape = CircleShape,
+                border = BorderStroke(1.dp, colors.separator),
+                modifier = Modifier.align(Alignment.TopEnd).padding(14.dp).size(42.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Outlined.Lock,
+                        contentDescription = null,
+                        tint = colors.accentSwatch,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
             }
         }
+
+        Spacer(Modifier.height(4.dp))
 
         Text(
             text = stringResource(R.string.me_wizard_step1_title),
@@ -327,9 +379,9 @@ private fun MeWizardStep1JustYours(colors: MeThemeResolvedColors) {
         Text(
             text = stringResource(R.string.me_wizard_step1_body),
             color = colors.secondaryInk,
-            fontSize = 17.sp,
+            fontSize = 16.5.sp,
             fontFamily = FontFamily.Serif,
-            lineHeight = 26.sp,
+            lineHeight = 25.sp,
         )
 
         FlowRow(
@@ -397,8 +449,8 @@ private fun MeWizardStep2YourLook(
             contentAlignment = Alignment.Center,
             modifier =
                 Modifier.fillMaxWidth()
-                    .height(228.dp)
-                    .clip(RoundedCornerShape(26.dp))
+                    .height(256.dp)
+                    .clip(RoundedCornerShape(28.dp))
                     .background(
                         Brush.verticalGradient(
                             listOf(
@@ -408,7 +460,7 @@ private fun MeWizardStep2YourLook(
                             )
                         )
                     )
-                    .border(1.dp, colors.separator, RoundedCornerShape(26.dp)),
+                    .border(1.dp, colors.separator, RoundedCornerShape(28.dp)),
         ) {
             MirrorAvatarCanvas(
                 identity = shownIdentity,
@@ -420,7 +472,7 @@ private fun MeWizardStep2YourLook(
                         borderless = true,
                         framing = MirrorFraming.FULL_BODY,
                     ),
-                modifier = Modifier.size(188.dp),
+                modifier = Modifier.size(226.dp),
             )
         }
 
@@ -500,9 +552,37 @@ private fun MeWizardStep2YourLook(
 private fun MeWizardStep5YourFeel(
     store: MeSpaceStore,
     colors: MeThemeResolvedColors,
+    identity: MirrorIdentityDescriptor,
 ) {
     val view = LocalView.current
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Box(
+            modifier =
+                Modifier.fillMaxWidth()
+                    .height(224.dp)
+                    .clip(RoundedCornerShape(26.dp))
+                    .border(1.dp, colors.separator, RoundedCornerShape(26.dp))
+        ) {
+            LivingHorizonCanvas(
+                state =
+                    LivingHorizonUiState(
+                        expandFraction = 0.78f,
+                        fullFillHeightDp = 224f,
+                        fixedHeightPt = 224f,
+                        localMinuteOfDay = 1020,
+                        showInSpaceBroadcastStrip = false,
+                        placeId =
+                            store.horizonRhythm.primaryPlaceId
+                                ?: MeRoutinePlacementResolver.DEFAULT_PREVIEW_PLACE_ID,
+                        selfMirrorIdentity = identity,
+                        forceStudioPlaceScene = true,
+                    ),
+                actions = LivingHorizonActions(),
+                reduceMotionOverride = true,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+
         Text(
             text = stringResource(R.string.me_wizard_step5_title),
             color = colors.ink,
@@ -512,73 +592,26 @@ private fun MeWizardStep5YourFeel(
         )
 
         Text(
-            text = stringResource(R.string.me_wizard_step5_body),
+            text = stringResource(R.string.theme_picker_subtitle),
             color = colors.secondaryInk,
             fontSize = 15.5.sp,
             lineHeight = 23.sp,
         )
 
-        for (theme in MeSpaceAppTheme.entries) {
-            val preview = theme.resolveColors(sanctuaryDesaturated = false)
-            val isSelected = theme == store.activeTheme
-            Surface(
-                color = preview.canvas,
-                shape = RoundedCornerShape(18.dp),
-                border =
-                    BorderStroke(
-                        width = if (isSelected) 2.dp else 1.dp,
-                        color = if (isSelected) preview.accentSwatch else preview.separator,
-                    ),
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .defaultMinSize(minHeight = 60.dp)
-                        .clip(RoundedCornerShape(18.dp))
-                        .clickable {
-                            VipiHaptics.selectionTick(view)
-                            store.selectTheme(theme, appendReceipt = false)
-                        },
-            ) {
-                Row(
-                    modifier =
-                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(
-                        text = stringResource(theme.titleRes),
-                        color = preview.ink,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Box(
-                            modifier =
-                                Modifier.size(width = 68.dp, height = 24.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(
-                                        Brush.horizontalGradient(
-                                            listOf(
-                                                preview.horizonSky.skyTop,
-                                                preview.horizonSky.skyMid,
-                                                preview.horizonSky.skyHorizon,
-                                            )
-                                        )
-                                    )
-                                    .border(1.dp, preview.separator, RoundedCornerShape(12.dp))
-                        )
-                        Box(
-                            modifier =
-                                Modifier.size(20.dp)
-                                    .clip(CircleShape)
-                                    .background(preview.accentSwatch)
-                        )
-                    }
-                }
+        val dark = vipiPalette().canvas.luminance() < 0.5f
+        val hostPalette =
+            remember(store.activeTheme, dark) {
+                VipiThemePalettes.resolve(store.activeTheme.themeId, dark)
             }
-        }
+        ThemeMiniPreviewGrid(
+            activeThemeId = store.activeTheme.themeId,
+            dark = dark,
+            hostPalette = hostPalette,
+            onSelectTheme = { chosen ->
+                VipiHaptics.selectionTick(view)
+                store.selectThemeId(chosen, appendReceipt = false)
+            },
+        )
 
         Row(
             modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp),

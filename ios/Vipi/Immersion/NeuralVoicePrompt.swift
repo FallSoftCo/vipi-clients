@@ -51,6 +51,148 @@ extension View {
     }
 }
 
+/// Pure visibility policy ensuring the floating voice action FAB never cramps
+/// the bottom composer toolbar or collides with keyboard, voice recorder, or active call dock.
+enum NeuralVoiceFloatingPillPolicy: Sendable {
+    static func shouldShow(
+        hasSpec: Bool,
+        state: NeuralVoiceState,
+        needsBetterVoice: Bool,
+        isDismissed: Bool,
+        keyboardVisible: Bool,
+        composerFocused: Bool,
+        voiceRecorderActive: Bool,
+        activeCallDockOpen: Bool,
+        isSuppressedConversation: Bool,
+        manualActionRequired: Bool = true
+    ) -> Bool {
+        guard hasSpec, !isDismissed, !isSuppressedConversation, manualActionRequired else { return false }
+        guard !keyboardVisible, !composerFocused, !voiceRecorderActive, !activeCallDockOpen else { return false }
+        switch state {
+        case .downloading:
+            return true
+        case .failed, .idle:
+            return needsBetterVoice
+        case .installed:
+            return false
+        }
+    }
+}
+
+/// Compact, dismissible icon-first floating pill rendered at the trailing edge above the composer
+/// (auto-hidden whenever the keyboard, voice recorder, or active call dock is open).
+struct ConversationNeuralVoiceFloatingPill: View {
+    let target: String
+    let speech: SpeechPlayback
+    let isDismissed: Bool
+    let keyboardVisible: Bool
+    let composerFocused: Bool
+    let voiceRecorderActive: Bool
+    let activeCallDockOpen: Bool
+    var isSuppressedConversation: Bool = false
+    var manualActionRequired: Bool = true
+    var store: NeuralVoiceStore = .shared
+    let onDismiss: () -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let _ = store.revision
+        let spec = NeuralVoiceCatalog.forLanguage(target)
+        let state = store.state(for: target)
+        let visible = NeuralVoiceFloatingPillPolicy.shouldShow(
+            hasSpec: spec != nil,
+            state: state,
+            needsBetterVoice: speech.needsBetterVoice,
+            isDismissed: isDismissed,
+            keyboardVisible: keyboardVisible,
+            composerFocused: composerFocused,
+            voiceRecorderActive: voiceRecorderActive,
+            activeCallDockOpen: activeCallDockOpen,
+            isSuppressedConversation: isSuppressedConversation,
+            manualActionRequired: manualActionRequired
+        )
+        if visible, spec != nil {
+            let name = VipiLanguage.named(LocalLanguageCatalog.canonicalCode(target)).localizedName
+            HStack(spacing: 4) {
+                switch state {
+                case .downloading(let progress):
+                    let pct = min(max(Int((progress * 100).rounded()), 0), 100)
+                    HStack(spacing: 6) {
+                        ProgressView().controlSize(.small)
+                        Text(verbatim: "\(pct)%")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(VipiDesign.ink)
+                            .monospacedDigit()
+                            .lineLimit(1)
+                    }
+                    .padding(.leading, 12)
+                    .padding(.trailing, 4)
+                    .frame(minHeight: 44)
+                    .accessibilityLabel("Downloading \(name) voice, \(pct) percent")
+                    .accessibilityIdentifier("voice-upgrade-downloading")
+                case .failed:
+                    Button {
+                        store.startDownload(language: target, allowCellular: true)
+                    } label: {
+                        Label("Retry", systemImage: "arrow.clockwise")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(VipiDesign.highlight)
+                            .lineLimit(1)
+                            .padding(.leading, 12)
+                            .padding(.trailing, 4)
+                            .frame(minHeight: 44)
+                    }
+                    .buttonStyle(VipiPressStyle(scale: 0.97))
+                    .accessibilityLabel("Retry natural \(name) voice")
+                    .accessibilityIdentifier("voice-upgrade-retry")
+                case .idle:
+                    Button {
+                        store.startDownload(language: target, allowCellular: true)
+                    } label: {
+                        Label("Voice", systemImage: "waveform.badge.plus")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(VipiDesign.highlight)
+                            .lineLimit(1)
+                            .padding(.leading, 12)
+                            .padding(.trailing, 4)
+                            .frame(minHeight: 44)
+                    }
+                    .buttonStyle(VipiPressStyle(scale: 0.97))
+                    .accessibilityLabel("Install natural \(name) voice")
+                    .accessibilityIdentifier("voice-upgrade-download")
+                case .installed:
+                    EmptyView()
+                }
+
+                Button {
+                    VipiHaptics.selectionChanged()
+                    onDismiss()
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(VipiDesign.secondary)
+                        .frame(width: 24, height: 24)
+                        .background(VipiDesign.subdued, in: Circle())
+                        .frame(width: 32, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .padding(.trailing, 4)
+                .accessibilityLabel("Dismiss")
+                .accessibilityIdentifier("neural-voice-floating-dismiss")
+            }
+            .background(.ultraThinMaterial, in: Capsule())
+            .background(VipiDesign.surface.opacity(0.92), in: Capsule())
+            .overlay(Capsule().strokeBorder(VipiDesign.outline.opacity(0.65), lineWidth: 0.75))
+            .shadow(color: Color.black.opacity(0.10), radius: 8, y: 3)
+            .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("neural-voice-floating-pill")
+        }
+    }
+}
+
 /// Lightweight conversation banner shown only when a neural voice is actively downloading or when
 /// the active language lacks a system voice and has a verified neural voice available.
 struct ConversationNeuralVoiceBanner: View {

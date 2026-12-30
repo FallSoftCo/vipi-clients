@@ -47,6 +47,23 @@ import org.signal.libsignal.protocol.message.SignalMessage
  * Security/failure invariants: Validates sender certificates against VipiTrustRoot, fails closed
  * on peer identity mismatch (PeerIdentityChanged) or retired peer devices (RetiredPeerMessage).
  */
+internal fun isGuestContactInTransaction(vault: VaultStore, peer: UUID): Boolean {
+    val raw = vault.get("contact", peer.toString()) ?: return false
+    return try {
+        JSONObject(raw.toString(Charsets.UTF_8)).optBoolean("is_guest", false)
+    } catch (_: org.json.JSONException) {
+        false
+    }
+}
+
+internal data class DirectQueueOptions(
+    val silent: Boolean = false,
+    val urgency: String? = null,
+    val certNow: Long? = null,
+    val isGuestAccount: Boolean = false,
+    val bypassSealedSender: Boolean = false,
+)
+
 internal class PeerIdentityChanged(val peer: UUID) : Exception("Peer encryption identity changed")
 
 internal class RetiredPeerMessage : Exception("Message belongs to a retired peer device")
@@ -178,7 +195,39 @@ internal class MessagingCore(
         urgency: String? = null,
         certNow: Long? = null,
         isGuestAccount: Boolean = false,
+    ): RoutedMessage =
+        queueWithOptions(
+            id = id,
+            peer = peer,
+            text = text,
+            createdAt = createdAt,
+            now = now,
+            attachments = attachments,
+            features = features,
+            options =
+                DirectQueueOptions(
+                    silent = silent,
+                    urgency = urgency,
+                    certNow = certNow,
+                    isGuestAccount = isGuestAccount,
+                ),
+        )
+
+    internal fun queueWithOptions(
+        id: UUID,
+        peer: UUID,
+        text: String,
+        createdAt: Long,
+        now: Long,
+        attachments: List<AttachmentManifest> = emptyList(),
+        features: ChatFeatures = ChatFeatures.EMPTY,
+        options: DirectQueueOptions = DirectQueueOptions(),
     ): RoutedMessage {
+        val silent = options.silent
+        val urgency = options.urgency
+        val certNow = options.certNow
+        val isGuestAccount = options.isGuestAccount
+        val bypassSealedSender = options.bypassSealedSender
         val effectiveCertNow = certNow ?: now
         val envelope =
             journal.queue(
@@ -200,7 +249,13 @@ internal class MessagingCore(
                 val address = SignalProtocolAddress(peer.toString(), 1)
                 val cipher = SessionCipher(store, local, address).encrypt(clear)
                 vault.put("outgoing-route", id.toString(), target)
-                val cert = keys.cachedSenderCertificateInTransaction(effectiveCertNow)
+                // Guests enforce sender_id == guest_allowed_peer_id; backend silently drops
+                // SealedSender (cipher_type = 4) envelopes addressed to guest peers.
+                val skipSealedSender =
+                    bypassSealedSender || isGuestContactInTransaction(vault, peer)
+                val cert =
+                    if (skipSealedSender) null
+                    else keys.cachedSenderCertificateInTransaction(effectiveCertNow)
                 if (cert != null) {
                     val hint =
                         if (features.isNonTimelineEvent)
@@ -307,6 +362,7 @@ internal class MessagingCore(
         certNow: Long? = null,
     ): PreparedSealedReceipt? {
         if (ids.isEmpty() || kind !in setOf("delivery", "read")) return null
+        if (isGuestContactInTransaction(vault, peer)) return null
         val effectiveCertNow = certNow ?: now
         val address = SignalProtocolAddress(peer.toString(), 1)
         val cert = keys.cachedSenderCertificateInTransaction(effectiveCertNow) ?: return null
@@ -694,7 +750,10 @@ internal class MessagingCore(
                 ) { _, _ ->
                     clear
                 }
-            if (!saved.features.isNonTimelineEvent) {
+            if (
+                !saved.features.isNonTimelineEvent &&
+                    !isGuestContactInTransaction(vault, senderUUID)
+            ) {
                 journal.queueSealedDeliveryReceiptInTransaction(msgId, senderUUID)
             }
             ReceivedOutcome(

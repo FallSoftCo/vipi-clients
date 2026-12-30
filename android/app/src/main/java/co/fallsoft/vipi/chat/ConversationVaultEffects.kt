@@ -9,7 +9,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import co.fallsoft.vipi.crypto.VaultStore
-import co.fallsoft.vipi.immersion.ChatGesturesGuideStore
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.FullMessageGestures
 import co.fallsoft.vipi.immersion.ImmersionMode
@@ -59,20 +58,6 @@ internal fun rememberAutoLinksEnabled(vault: VaultStore?, revision: Int): Boolea
         enabled = if (vault == null) false else withContext(Dispatchers.IO) { vault.autoLinks() }
     }
     return enabled
-}
-
-@Composable
-internal fun rememberGesturesGuideDismissed(
-    vault: VaultStore?
-): androidx.compose.runtime.MutableState<Boolean> {
-    val state = remember(vault) { mutableStateOf(true) }
-    LaunchedEffect(vault) {
-        state.value =
-            withContext(Dispatchers.IO) {
-                if (vault == null) false else ChatGesturesGuideStore.isDismissed(vault)
-            }
-    }
-    return state
 }
 
 @Composable

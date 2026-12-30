@@ -32,7 +32,20 @@ struct OnboardingAccountSheet: View {
     @State private var forceClearLoginHint = false
     @State private var registeredSheetPresentation = false
 
+    static func shouldMoveToEmailOnCollision(currentStepRawValue: Int) -> Bool {
+        currentStepRawValue != Step.email.rawValue
+    }
+
     private var effectiveClearLoginHint: Bool { clearLoginHint || forceClearLoginHint }
+    private var hasInlineError: Bool {
+        authentication.pendingGuestClaimCollision != nil || authentication.errorMessage != nil
+    }
+    private var inlineErrorTrigger: String? {
+        if let id = authentication.pendingGuestClaimCollision?.id {
+            return "collision-\(id.uuidString)"
+        }
+        return authentication.errorMessage
+    }
 
     var body: some View {
         NavigationStack {
@@ -40,15 +53,23 @@ struct OnboardingAccountSheet: View {
                 VStack(alignment: .leading, spacing: 18) {
                     VipiMark(size: 52, accessibleName: "Vipi")
                         .padding(.top, 8)
-                    Text(claimingGuest ? "Save your account" : "Create an account to chat with friends.")
+                    Text(claimingGuest ? "Create your account" : "Create an account to chat with friends.")
                         .font(.title.bold()).fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
-                    Text(
-                        claimingGuest
-                            ? "Keep this conversation and unlock photos, voice notes, calls, and groups."
-                            : "Messaging on Vipi is free. Sign in or create an account to invite friends and chat securely."
+                    VipiBrandText(
+                        verbatim: claimingGuest
+                            ? String(
+                                localized:
+                                    "Keep this conversation and unlock photos, voice notes, calls, and groups."
+                            )
+                            : String(
+                                localized:
+                                    "Messaging on Vipi is free. Sign in or create an account to invite friends and chat securely."
+                            ),
+                        font: .body,
+                        baseFontSize: 17,
+                        foregroundColor: VipiDesign.secondary
                     )
-                    .font(.body).foregroundStyle(VipiDesign.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                     Label(
                         "End-to-end encrypted with Signal Protocol. We can’t read your chats.",
@@ -91,7 +112,28 @@ struct OnboardingAccountSheet: View {
                     }
                     legalLinks
 
-                    if let error = authentication.errorMessage {
+                    if let collision = authentication.pendingGuestClaimCollision {
+                        GuestClaimCollisionInlineCard(
+                            busy: authentication.busy,
+                            onSignInExisting: {
+                                let switched = await authentication.resolveCollisionSignInToExisting(
+                                    collision: collision
+                                )
+                                if switched { dismiss() }
+                                return switched
+                            },
+                            onUseAnotherEmail: {
+                                forceClearLoginHint = true
+                                authentication.resolveCollisionUseAnotherEmail(provider: .email, launchBrowser: false)
+                                email = ""
+                                code = ""
+                                moveToStep(.email)
+                                return true
+                            }
+                        )
+                        .id(collision.id)
+                        .vipiValidationErrorTransition()
+                    } else if let error = authentication.errorMessage {
                         Text(error)
                             .font(.subheadline)
                             .foregroundStyle(VipiDesign.destructive)
@@ -117,6 +159,7 @@ struct OnboardingAccountSheet: View {
                     .clipped()
 
                     Button("Not now") {
+                        authentication.setPendingGuestClaimCollision(nil)
                         dismiss()
                         continueWithoutAccount?()
                     }
@@ -125,10 +168,8 @@ struct OnboardingAccountSheet: View {
                     .accessibilityIdentifier("mambo-not-now")
                 }
                 .padding(26).frame(maxWidth: 560).frame(maxWidth: .infinity)
-                .vipiValidationErrorAnimation(
-                    hasError: authentication.errorMessage != nil, value: authentication.errorMessage
-                )
-                .vipiValidationErrorFeedback(trigger: authentication.errorMessage) { $0 != nil }
+                .vipiValidationErrorAnimation(hasError: hasInlineError, value: inlineErrorTrigger)
+                .vipiValidationErrorFeedback(trigger: inlineErrorTrigger) { $0 != nil }
             }
             .scrollDismissesKeyboard(.interactively)
             .contentMargins(.top, 12, for: .scrollContent)
@@ -136,36 +177,31 @@ struct OnboardingAccountSheet: View {
             .navigationTitle("Account").navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(.visible, for: .navigationBar)
             .toolbarBackground(VipiDesign.canvas, for: .navigationBar)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Close") {
+                        authentication.setPendingGuestClaimCollision(nil)
+                        dismiss()
+                    }
+                }
+            }
         }
         .presentationDetents([.large])
         .onChange(of: acceptedTerms) { _, accepted in if accepted { termsPromptVisible = false } }
         .onChange(of: authentication.session?.userID) { _, user in
             if let user, !(claimingGuest && GuestProtocol.isGuestUserID(user)) { dismiss() }
         }
-        .sheet(
-            item: Binding(
-                get: { authentication.pendingGuestClaimCollision },
-                set: { if $0 == nil { authentication.setPendingGuestClaimCollision(nil) } }
-            )
-        ) { collision in
-            GuestClaimCollisionSheet(
-                busy: authentication.busy,
-                onSignInExisting: {
-                    let captured = collision
-                    Task {
-                        let switched = await authentication.resolveCollisionSignInToExisting(collision: captured)
-                        if switched { dismiss() }
-                    }
-                },
-                onUseAnotherEmail: {
-                    forceClearLoginHint = true
-                    authentication.resolveCollisionUseAnotherEmail(provider: .email, launchBrowser: false)
-                    email = ""
-                    code = ""
-                    moveToStep(.email)
-                }
-            )
+        .onChange(of: authentication.pendingGuestClaimCollision?.id, initial: true) { _, collisionID in
+            guard collisionID != nil else { return }
+            forceClearLoginHint = true
+            code = ""
+            resendCooldownTask?.cancel()
+            resendCooldownTask = nil
+            resendCooldownSeconds = 0
+            resendConfirmationVisible = false
+            if Self.shouldMoveToEmailOnCollision(currentStepRawValue: step.rawValue) {
+                moveToStep(.email)
+            }
         }
         .onAppear {
             if claimingGuest && !registeredSheetPresentation {
@@ -275,7 +311,13 @@ struct OnboardingAccountSheet: View {
             .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(VipiDesign.outline, lineWidth: 1))
             .disabled(authentication.busy)
             .accessibilityIdentifier("mambo-magic-email")
-            .onChange(of: email) { _, _ in authentication.errorMessage = nil }
+            .onChange(of: email) { oldValue, newValue in
+                guard oldValue != newValue else { return }
+                authentication.errorMessage = nil
+                if authentication.pendingGuestClaimCollision != nil {
+                    authentication.setPendingGuestClaimCollision(nil)
+                }
+            }
 
             PrimaryButton(title: "Send 6-digit code", busy: authentication.busy) {
                 magicAuthTask?.cancel()

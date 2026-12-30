@@ -21,8 +21,6 @@ struct HomeView: View {
     @State private var joiningGroupByLink = false
     @State private var showingSettings = false
     @State private var showingInvite = false
-    @State private var showingFriendInvite = false
-    @State private var showingGroupCreate = false
     @State private var showingMessageRequests = false
     @State private var showingAccount = false
     @State private var developerLookupBusy = false
@@ -52,6 +50,7 @@ struct HomeView: View {
     @State private var bannerBridge = ForegroundBannerBridge()
     @State private var inboxProjectionCache = HomeInboxProjectionCache()
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.vipiThemeId) private var themeId
 
     private var groupSession: GroupsSession? { chat?.groupComposeSession }
     private var canPromptForNotifications: Bool {
@@ -123,35 +122,15 @@ struct HomeView: View {
         ChatFeedback.surveyEnabled && chat?.showingFundingSurvey == true && chat?.feedbackVault != nil
     }
     @ViewBuilder private var guestOrPostClaimBanner: some View {
-        if let chat, chat.isGuestAccount {
-            GuestInboxBanner(
-                outboundCount: chat.guestOutboundCount,
-                outboundCap: chat.guestOutboundCap,
-                onSaveAccount: { showingAccount = true }
-            )
-            .vipiBannerTransition()
-        } else if authentication.postClaimPromptAddDeveloper,
-            let chat, chat.ready, !chat.isGuestAccount,
-            DeveloperContactPolicy.shouldShow(for: chat)
-        {
-            GuestPostClaimDeveloperCard(
-                busy: developerLookupBusy,
-                errorMessage: developerLookupError,
-                onAdd: {
-                    authentication.dismissPostClaimDeveloperPrompt()
-                    startDeveloperChatLookup()
-                },
-                onSkip: { authentication.dismissPostClaimDeveloperPrompt() }
-            )
-            .vipiBannerTransition()
-        } else if let chat, chat.showingImmersionTrendCard, !showsFundingBanner {
-            ImmersionTrendPromptCard(
-                activeDays14d: chat.immersionTrendActiveDays14d
-            ) { response in
-                chat.respondToImmersionTrendPrompt(response)
-            }
-            .vipiBannerTransition()
-        }
+        HomeGuestOrPostClaimBannerView(
+            chat: chat,
+            authentication: authentication,
+            showsFundingBanner: showsFundingBanner,
+            developerLookupBusy: developerLookupBusy,
+            developerLookupError: developerLookupError,
+            onSaveAccount: { showingAccount = true },
+            onStartDeveloperLookup: startDeveloperChatLookup
+        )
     }
 
     private func openPendingGuestOrClaimedPeer() -> Bool {
@@ -167,14 +146,6 @@ struct HomeView: View {
         if chat == nil || chat?.isGuestAccount == true { showingAccount = true } else { showingInvite = true }
     }
 
-    private func openFriendInviteOrUpgrade() {
-        if chat?.isGuestAccount == true { showingAccount = true } else { showingFriendInvite = true }
-    }
-
-    private func openGroupCreateOrUpgrade() {
-        if chat?.isGuestAccount == true { showingAccount = true } else { showingGroupCreate = true }
-    }
-
     private var guestPeerTaskKey: String {
         "\(chat?.ready == true)-\(authentication.pendingGuestOpenPeerID?.uuidString ?? "")-\(authentication.postClaimOpenPeerID?.uuidString ?? "")"
     }
@@ -183,39 +154,9 @@ struct HomeView: View {
         showsPausedBannerInRoot ? nil : chat?.notice
     }
     private func resolveInboxSnapshot() -> HomeInboxSnapshot {
-        let groups = groupSession
-        let contactStamps: [UUID: HomeInboxProjectionKey.ContactStamp] =
-            chat?.contacts.mapValues {
-                .init(displayName: $0.display_name, isGuestPeer: $0.isGuestPeer)
-            } ?? [:]
-        let groupSummaryStamps: [UUID: HomeInboxProjectionKey.GroupSummaryStamp] =
-            groups?.inboxSummaries.mapValues {
-                .init(
-                    latestID: $0.latest?.id, latestTimestamp: $0.latest?.timestamp,
-                    latestLine: $0.latest?.line, unread: $0.unread)
-            } ?? [:]
-        let key = HomeInboxProjectionKey(
-            chatIdentity: chat.map(ObjectIdentifier.init),
-            chatRevision: chat?.revision ?? -1,
-            isGuestAccount: chat?.isGuestAccount == true,
-            threadStamps: (chat?.threads ?? []).map {
-                .init(
-                    peer: $0.peer, latestID: $0.latest?.id, latestCreatedAt: $0.latest?.createdAt,
-                    latestServerAcceptedAtMs: $0.latest?.serverAcceptedAtMs,
-                    latestState: $0.latest?.state, unread: $0.unread)
-            },
-            blockedPeers: chat?.blockedPeers ?? [],
-            acceptedPeers: chat?.acceptedPeers ?? [],
-            pendingRequestPeers: chat?.pendingRequestPeers ?? [],
-            directListPrefs: chat?.directListPrefs ?? [:],
-            contactStamps: contactStamps,
-            groupIdentity: groups.map(ObjectIdentifier.init),
-            groupRevision: groups?.revision ?? -1,
-            groupCount: groups?.groups.count ?? 0,
-            groupSummaryStamps: groupSummaryStamps,
-            filter: filter,
-            searchQuery: searchQuery,
-            searchMatched: searchState.matched
+        let key = HomeInboxProjectionSupport.resolveKey(
+            chat: chat, groups: groupSession, filter: filter,
+            searchQuery: searchQuery, searchMatched: searchState.matched
         )
         return inboxProjectionCache.resolve(key: key) {
             let partitioned = partitionedThreads()
@@ -250,7 +191,7 @@ struct HomeView: View {
         let selectedRows = selectedIDs.isEmpty ? [] : conversations.filter { selectedIDs.contains($0.id) }
         NavigationStack(path: $path) {
             ZStack {
-                ConversationWaterScene(
+                ConversationWallpaperBackdropView(
                     mode: state.immersionMode, motionEnabled: state.animateConversationBackground, listSurface: true
                 )
                 .ignoresSafeArea()
@@ -271,7 +212,8 @@ struct HomeView: View {
                             isGuest: chat?.isGuestAccount == true
                         )
                         let showsPopulatedNotification =
-                            chat != nil && !baseInbox.isEmpty && !searching && !showsFunding && requests.isEmpty
+                            chat != nil && !baseInbox.isEmpty && !searching && !selectionMode
+                            && filter == .standard(.all) && !showsFunding && requests.isEmpty
                             && NotificationPromptCoordinator.shared.shouldShowPopulatedInbox(
                                 signedInReady: canPromptForNotifications, hasConversations: true,
                                 notifications: PushNotifications.shared)
@@ -290,22 +232,22 @@ struct HomeView: View {
                             }
                             guestOrPostClaimBanner
                             if let notice = state.invitations.notice {
-                                VStack(alignment: .leading, spacing: 8) {
-                                    Text(notice)
-                                    if state.invitations.pending != nil {
-                                        Button("Try again") { invitationAttempt += 1 }
-                                        Button("Dismiss invitation") { state.invitations.cancel() }
-                                    } else {
-                                        Button("Dismiss") { state.invitations.notice = nil }
-                                    }
-                                }
-                                .vipiBannerTransition()
+                                HomeInvitationNoticeBannerView(
+                                    notice: notice,
+                                    hasPending: state.invitations.pending != nil,
+                                    onTryAgain: { invitationAttempt += 1 },
+                                    onCancelPending: { state.invitations.cancel() },
+                                    onDismiss: { state.invitations.notice = nil }
+                                )
                             }
                             if let notice = visibleChatNotice {
                                 Text(notice).font(.body).foregroundStyle(VipiDesign.secondary)
                                     .vipiBannerTransition()
                             }
-                            if let walkieError = walkieStore.audioPipeline.lastError, !walkieError.isEmpty {
+                            if let walkieError = walkieStore.videoCirclePipeline.lastError
+                                ?? walkieStore.audioPipeline.lastError,
+                                !walkieError.isEmpty
+                            {
                                 Text(walkieError).font(.footnote.weight(.medium))
                                     .foregroundStyle(VipiDesign.destructiveText)
                                     .accessibilityIdentifier("home-walkie-error-banner")
@@ -328,10 +270,14 @@ struct HomeView: View {
                             inboxListHeader(
                                 chat: chat, baseInbox: baseInbox, searching: searching,
                                 hasNoAccountChats: hasNoAccount, visibleIDs: visibleIDs)
+                            myPhoneAiInboxRowIfVisible(searching: searching)
                             if let chat, !conversations.isEmpty {
                                 if showsPopulatedNotification {
-                                    PopulatedInboxNotificationBanner(coordinator: NotificationPromptCoordinator.shared)
-                                        .vipiBannerTransition()
+                                    NotificationInboxRow(
+                                        coordinator: NotificationPromptCoordinator.shared,
+                                        surface: .populatedInbox
+                                    )
+                                    .vipiBannerTransition()
                                 }
                                 LazyVStack(spacing: 0) {
                                     ForEach(conversations) { conversation in
@@ -340,9 +286,7 @@ struct HomeView: View {
                                 }
                                 .vipiInboxReorderAnimation(ids: visibleIDs)
                                 inboxArchivedRow(chat: chat, searching: searching, archivedCount: archivedCount)
-                                if chat.ready, chat.profile != nil, !searching, !selectionMode, !chat.isGuestAccount {
-                                    HomeInviteCard { showingFriendInvite = true }
-                                }
+                                inboxPromptRows(chat: chat, allInbox: allInbox, searching: searching, showNotif: false)
                             } else if hasInboxEmptyFallback(
                                 chat: chat, allInbox: allInbox, baseInbox: baseInbox, searching: searching,
                                 archivedCount: archivedCount)
@@ -352,52 +296,28 @@ struct HomeView: View {
                                     archivedCount: archivedCount)
                                 inboxArchivedRow(chat: chat, searching: searching, archivedCount: archivedCount)
                             } else if chat == nil && state.guestMode {
-                                VStack(alignment: .center, spacing: 20) {
-                                    Image(systemName: "lock.shield").font(.system(size: 40)).foregroundStyle(
-                                        VipiDesign.highlight
-                                    ).accessibilityHidden(true)
-                                    VStack(alignment: .center, spacing: 10) {
-                                        Group {
-                                            if let username = state.invitationUsername {
-                                                PendingFriendInvitation(username: username)
-                                            } else if state.invitations.pending != nil {
-                                                Text("Sign in to open your invitation.")
-                                            } else {
-                                                Text("Sign in to start chatting with friends.")
-                                            }
-                                        }.font(.title2.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
-                                        Text("Friend and group chats are end-to-end encrypted with Signal Protocol.")
-                                            .font(
-                                                .body
-                                            ).foregroundStyle(VipiDesign.secondary).fixedSize(
-                                                horizontal: false, vertical: true)
-                                    }
-                                    Button {
-                                        showingAccount = true
-                                    } label: {
-                                        Text("Sign in").frame(minHeight: 44)
-                                    }
-                                    .buttonStyle(VipiProminentButtonStyle(cornerRadius: 12, verticalPadding: 2))
-                                    .accessibilityIdentifier("guest-sign-in")
-                                }.multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.vertical, 60)
+                                HomeSignedOutGuestPromptView(
+                                    invitationUsername: state.invitationUsername,
+                                    hasPendingInvitation: state.invitations.pending != nil,
+                                    onSignIn: { showingAccount = true }
+                                )
                             } else if let chat, !requests.isEmpty {
-                                if chat.ready, chat.profile != nil {
-                                    HomeInviteCard { showingFriendInvite = true }
-                                }
-                            } else {
-                                let showEmptyNotificationCard = NotificationPromptCoordinator.shared
+                                inboxPromptRows(chat: chat, allInbox: allInbox, searching: searching, showNotif: false)
+                            } else if let chat {
+                                let showEmptyNotificationRow = NotificationPromptCoordinator.shared
                                     .shouldShowEmptyInbox(
                                         signedInReady: canPromptForNotifications, isEmpty: true,
                                         notifications: PushNotifications.shared)
-                                EmptyInboxContentView(
-                                    chat: chat,
-                                    showNotificationCard: showEmptyNotificationCard,
-                                    developerBusy: developerLookupBusy,
-                                    developerError: developerLookupError,
-                                    onStartDeveloperChat: startDeveloperChatLookup,
-                                    onInviteFriend: openFriendInviteOrUpgrade,
-                                    onFindUsername: openComposeOrUpgrade,
-                                    onCreateGroup: openGroupCreateOrUpgrade
+                                inboxPromptRows(
+                                    chat: chat, allInbox: allInbox, searching: searching,
+                                    showNotif: showEmptyNotificationRow)
+                            } else {
+                                HomeInboxActionRow(
+                                    systemImage: "person.badge.plus",
+                                    title: HomeInboxPromptPolicy.findFriendTitle,
+                                    subtitle: HomeInboxPromptPolicy.findFriendSubtitle,
+                                    rowIdentifier: "inbox-find-friend-row",
+                                    action: openComposeOrUpgrade
                                 )
                             }
 
@@ -422,13 +342,16 @@ struct HomeView: View {
             }
             .onGeometryChange(for: CGFloat.self) {
                 $0.safeAreaInsets.top
-            } action: { _ in
-                topSafeAreaInset = HomeHorizonHeaderView.activeWindowTopSafeAreaInset()
+            } action: { inset in
+                let resolved = inset > 0 ? inset : HomeHorizonHeaderView.activeWindowTopSafeAreaInset()
+                if topSafeAreaInset != resolved { topSafeAreaInset = resolved }
             }
             .onGeometryChange(for: CGSize.self) {
                 $0.size
             } action: { _ in
-                topSafeAreaInset = HomeHorizonHeaderView.activeWindowTopSafeAreaInset()
+                if topSafeAreaInset == nil {
+                    topSafeAreaInset = HomeHorizonHeaderView.activeWindowTopSafeAreaInset()
+                }
             }
             .navigationTitle("Chats").navigationBarTitleDisplayMode(.inline)
             .contentMargins(.bottom, 16, for: .scrollContent)
@@ -460,7 +383,11 @@ struct HomeView: View {
                             }
                             .accessibilityIdentifier("home-compose")
                             Button {
-                                showingSettings = true
+                                if chat != nil && state.spatialShell.authTier != .signedOut {
+                                    state.spatialShell.jumpToRoutineAndSounds()
+                                } else {
+                                    showingSettings = true
+                                }
                             } label: {
                                 Image(systemName: "person.crop.circle")
                                     .frame(minWidth: 44, minHeight: 44)
@@ -476,7 +403,10 @@ struct HomeView: View {
                 }
             }
             .navigationDestination(isPresented: $showingSettings) {
-                SettingsView(chat: chat)
+                SpatialUndergroundRoutineFloorView(
+                    coordinator: state.spatialShell,
+                    chat: chat
+                )
             }
             .onScrollPhaseChange { _, phase in if phase.isScrolling { openWalkieRowID = nil } }
             .sheet(item: $callMeTarget) { HomeCallMeSheetHostView(chat: chat, peer: $0.id) { bulkError = $0 } }
@@ -500,27 +430,9 @@ struct HomeView: View {
                     path.append(.friend(peer))
                 }
             }
-            .sheet(isPresented: $showingFriendInvite) {
-                if let chat, let profile = chat.profile {
-                    FriendInviteView(chat: chat, username: profile.username).id(profile.id)
-                }
-            }
-            .sheet(isPresented: $showingGroupCreate) {
-                if let chat, let drafts = chat.groupDraftStore {
-                    NavigationStack {
-                        GroupCreateView(
-                            groups: chat.groupComposeSession, drafts: drafts, people: chat.groupCandidates,
-                            onCreated: { id in
-                                showingGroupCreate = false
-                                path.append(.group(id))
-                            })
-                    }
-                }
-            }
             .alert(
                 developerLookupError ?? "",
-                isPresented: nonEmptyDeveloperErrorPresented(
-                    allInboxIsEmpty: allInbox.isEmpty, requestsIsEmpty: requests.isEmpty, searching: searching)
+                isPresented: nonEmptyDeveloperErrorPresented(searching: searching)
             ) {
                 Button("OK", role: .cancel) { developerLookupError = nil }
             }
@@ -553,21 +465,7 @@ struct HomeView: View {
                     try? state.invitations.discard(pending.invite)
                 }
             } message: { pending in
-                let preview = pending.preview
-                let header = String(
-                    localized:
-                        "Invited by \(preview.inviter.display_name) (@\(preview.inviter.username)) · \(preview.member_count) of \(preview.max_members) people"
-                )
-                let detail =
-                    preview.member_count >= preview.max_members
-                    ? String(localized: "This group is full.")
-                    : preview.instant_join == true
-                        ? String(localized: "Messages are end-to-end encrypted. You’ll join right away.")
-                        : String(
-                            localized:
-                                "Messages are end-to-end encrypted. A group admin will approve your request before you join."
-                        )
-                Text("\(header)\n\n\(detail)")
+                HomeGroupJoinMessageView(pending: pending)
             }
             .onChange(of: groupSession?.account) { _, _ in
                 if let index = path.firstIndex(where: { if case .group = $0 { true } else { false } }) {
@@ -608,10 +506,23 @@ struct HomeView: View {
             }
         }
         .modifier(ShareHostHomeModifier(chat: chat, groupSession: groupSession, path: $path))
+        .modifier(
+            ActiveCallHomeRoutingModifier(
+                chat: chat,
+                spatialShell: state.spatialShell,
+                path: $path,
+                showingSettings: $showingSettings,
+                showingInvite: $showingInvite,
+                showingMessageRequests: $showingMessageRequests,
+                showingAccount: $showingAccount
+            )
+        )
         .environment(bannerBridge)
         .overlay(alignment: .top) { foregroundBannerOverlay }
+        .overlay { HomeCenteredVideoCircleOverlayHost(walkieStore: walkieStore) }
         .onChange(of: visibleForegroundPreview?.id, initial: true) { _, _ in syncBannerBridge() }
         .onChange(of: chat?.revision) { _, _ in syncBannerBridge() }
+        .onChange(of: scenePhase) { _, phase in refreshMyPhoneIfActive(phase) }
         .onChange(of: path) { old, new in
             if !new.isEmpty { chat?.dismissFundingCard() }
             returnedToChats = !old.isEmpty && new.isEmpty
@@ -623,7 +534,7 @@ struct HomeView: View {
             }
             breakAfterConversation = UUID()
         }
-        .onChange(of: showingInvite || showingSettings || showingGroupCreate) { _, covering in
+        .onChange(of: showingInvite || showingSettings) { _, covering in
             if covering { chat?.dismissFundingCard() }
         }
         .task(id: developerChatTrigger) { consumePendingDeveloperChatIfReady() }
@@ -695,15 +606,13 @@ struct HomeView: View {
         }
     }
     private var isOnSecondaryScreen: Bool {
-        !path.isEmpty || showingSettings || showingInvite || showingFriendInvite || showingGroupCreate
+        !path.isEmpty || showingSettings || showingInvite
             || showingMessageRequests || bannerBridge.isModalOverlayOpen
     }
     private func openPreviewDestination(_ preview: ChatSession.IncomingPreview, chat: ChatSession) {
         chat.clearPreview()
         showingSettings = false
         showingInvite = false
-        showingFriendInvite = false
-        showingGroupCreate = false
         showingMessageRequests = false
         bannerBridge.activeBanner = nil
         bannerBridge.dismissOverlayRequestID = UUID()
@@ -790,10 +699,8 @@ struct HomeView: View {
                     try state.invitations.discard(invite)
                     dismissOverlaysAndOpen(.group(preview.group_id))
                 } else {
-                    let hadActiveSheet =
-                        showingInvite || showingFriendInvite
-                        || showingMessageRequests || showingAccount
-                    (showingSettings, showingInvite, showingFriendInvite) = (false, false, false)
+                    let hadActiveSheet = showingInvite || showingMessageRequests || showingAccount
+                    (showingSettings, showingInvite) = (false, false)
                     (showingMessageRequests, showingAccount) = (false, false)
                     if hadActiveSheet { try? await Task.sleep(for: .milliseconds(350)) }
                     guard current() else { return }
@@ -852,7 +759,7 @@ struct HomeView: View {
     }
     private var idleInChats: Bool {
         returnedToChats && path.isEmpty && scenePhase == .active && !showingSettings && !showingInvite
-            && !showingGroupCreate && !showingMessageRequests
+            && !showingMessageRequests
             && !authenticationBusy && chat?.busy == false && chat?.notice == nil
             && chat?.incomingPreview == nil
             && state.invitationUsername == nil && state.invitations.pending == nil
@@ -861,27 +768,56 @@ struct HomeView: View {
     }
     private func dismissOverlaysAndOpen(_ destination: HomeDestination) {
         showingInvite = false
-        showingGroupCreate = false
         showingSettings = false
         showingAccount = false
         path = [destination]
     }
-    private func showsEmptyDeveloperCard(
-        allInboxIsEmpty: Bool, requestsIsEmpty: Bool, searching: Bool
-    ) -> Bool {
-        guard chat?.ready == true, chat?.profile != nil, !searching,
-            DeveloperContactPolicy.shouldShow(for: chat)
-        else { return false }
-        return allInboxIsEmpty && requestsIsEmpty
+    private func isShowingDeveloperRow(searching: Bool) -> Bool {
+        HomeInboxPromptPolicy.shouldShowDeveloperRow(
+            canShowDeveloperPolicy: DeveloperContactPolicy.shouldShow(for: chat),
+            isDismissed: state.developerInboxRowDismissed,
+            showingPostClaimPrompt: authentication.postClaimPromptAddDeveloper,
+            isReady: chat?.ready == true,
+            hasProfile: chat?.profile != nil,
+            isGuestAccount: chat?.isGuestAccount == true,
+            searching: searching,
+            selectionMode: selectionMode,
+            isAllFilter: filter == .standard(.all)
+        )
     }
-    private func nonEmptyDeveloperErrorPresented(
-        allInboxIsEmpty: Bool, requestsIsEmpty: Bool, searching: Bool
-    ) -> Binding<Bool> {
-        let isEmptyCard = showsEmptyDeveloperCard(
-            allInboxIsEmpty: allInboxIsEmpty, requestsIsEmpty: requestsIsEmpty, searching: searching)
+    private func nonEmptyDeveloperErrorPresented(searching: Bool) -> Binding<Bool> {
+        let rowVisible = isShowingDeveloperRow(searching: searching)
         return Binding(
-            get: { developerLookupError != nil && !isEmptyCard },
+            get: { developerLookupError != nil && !rowVisible },
             set: { if !$0 { developerLookupError = nil } }
+        )
+    }
+    private func inboxPromptRows(
+        chat: ChatSession, allInbox: [InboxConversation], searching: Bool, showNotif: Bool
+    ) -> some View {
+        let hasFriendChats = allInbox.contains { !$0.isGroup }
+        let isAll = filter == .standard(.all)
+        let profileAvatar = chat.profile.flatMap { chat.cachedAvatar($0.id) }
+        return HomeInboxPromptRowsView(
+            showFindFriend: HomeInboxPromptPolicy.shouldShowFindFriendRow(
+                isReady: chat.ready, hasProfile: chat.profile != nil, isGuestAccount: chat.isGuestAccount,
+                hasFriendChats: hasFriendChats, searching: searching, selectionMode: selectionMode, isAllFilter: isAll),
+            showDeveloper: isShowingDeveloperRow(searching: searching),
+            showProfileSetup: HomeInboxPromptPolicy.shouldShowProfileSetupRow(
+                isReady: chat.ready, hasProfile: chat.profile != nil, isGuestAccount: chat.isGuestAccount,
+                isDismissed: state.profileSetupInboxRowDismissed,
+                activeIdentity: state.spatialShell.mirrorVault.state.activeIdentity,
+                hasCompletedMeWizard: state.spatialShell.meStore.hasCompletedFirstRunWizard,
+                hasProfileAvatar: profileAvatar != nil,
+                searching: searching, selectionMode: selectionMode, isAllFilter: isAll),
+            showNotifications: showNotif,
+            developerBusy: developerLookupBusy,
+            developerError: developerLookupError,
+            onFindFriend: openComposeOrUpgrade,
+            onStartDeveloperChat: startDeveloperChatLookup,
+            onDismissDeveloper: { state.developerInboxRowDismissed = true },
+            onOpenProfileSetup: { state.spatialShell.jumpToMe(sideRoom: .centerMe) },
+            onDismissProfileSetup: { state.profileSetupInboxRowDismissed = true }
         )
     }
     private var developerChatTrigger: String {
@@ -968,34 +904,13 @@ struct HomeView: View {
         chat: ChatSession?, baseInbox: [InboxConversation], searching: Bool,
         hasNoAccountChats: Bool, visibleIDs: [HomeDestination]
     ) -> some View {
-        if let chat, !chat.isGuestAccount, !searching {
-            if !baseInbox.isEmpty {
-                HomeInboxFilterBar(
-                    filter: $filter,
-                    selectionMode: $selectionMode,
-                    hasNoAccountChats: hasNoAccountChats,
-                    allVisibleSelected: BulkSelectionHelper.allSelected(visible: visibleIDs, selected: selectedIDs),
-                    hasVisibleRows: !visibleIDs.isEmpty,
-                    onSelectAllToggle: {
-                        selectedIDs = BulkSelectionHelper.toggledSelection(
-                            visible: visibleIDs, selected: selectedIDs)
-                    },
-                    onClearSelection: { selectedIDs.removeAll() }
-                )
-            }
-            if bulkBusy || bulkError != nil || skippedOwnerNotice != nil {
-                BulkOperationBanner(
-                    busy: bulkBusy,
-                    errorMessage: bulkError,
-                    skippedNotice: skippedOwnerNotice,
-                    onDismissError: { bulkError = nil },
-                    onDismissSkipped: { skippedOwnerNotice = nil }
-                )
-            }
-            if showPinLimitNotice {
-                PinLimitNoticeBanner { showPinLimitNotice = false }.vipiBannerTransition()
-            }
-        }
+        HomeInboxListHeaderView(
+            chat: chat, baseInboxIsEmpty: baseInbox.isEmpty, searching: searching,
+            filter: $filter, selectionMode: $selectionMode, hasNoAccountChats: hasNoAccountChats,
+            visibleIDs: visibleIDs, selectedIDs: $selectedIDs, bulkBusy: bulkBusy,
+            bulkError: $bulkError, skippedOwnerNotice: $skippedOwnerNotice,
+            showPinLimitNotice: $showPinLimitNotice
+        )
     }
     @ViewBuilder private func inboxArchivedRow(
         chat: ChatSession?, searching: Bool, archivedCount: Int
@@ -1020,35 +935,30 @@ struct HomeView: View {
         chat: ChatSession?, allInbox: [InboxConversation], baseInbox: [InboxConversation], searching: Bool,
         archivedCount: Int
     ) -> some View {
-        if chat != nil, !allInbox.isEmpty, searching {
-            ContentUnavailableView.search(text: searchQuery)
-                .frame(maxWidth: .infinity).padding(.vertical, 32)
-                .accessibilityIdentifier("inbox-search-empty")
-        } else if chat != nil, !baseInbox.isEmpty, !searching {
-            let emptyKey: LocalizedStringKey =
-                switch filter {
-                case .standard(.unread): "No unread chats"
-                case .standard(.groups): "No group chats"
-                case .noAccount: "No chats without an account"
-                case .standard(.all): "No chats yet"
-                }
-            let emptyIcon: String =
-                switch filter {
-                case .standard(.unread): "tray"
-                case .standard(.groups): "person.3"
-                case .noAccount: "person.crop.circle.dashed"
-                case .standard(.all): "bubble.left.and.bubble.right"
-                }
-            ContentUnavailableView {
-                Label(emptyKey, systemImage: emptyIcon)
+        HomeEmptyInboxFallbackView(
+            hasChat: chat != nil,
+            hasAllInbox: !allInbox.isEmpty,
+            hasBaseInbox: !baseInbox.isEmpty,
+            searching: searching,
+            archivedCount: archivedCount,
+            searchQuery: searchQuery,
+            filter: filter
+        )
+    }
+    @ViewBuilder private func myPhoneAiInboxRowIfVisible(searching: Bool) -> some View {
+        if state.myPhoneAi.availability.showsInInbox, !selectionMode,
+            !searching
+                || MyPhoneAiPromptPolicy.matchesSearchQuery(
+                    query: searchQuery, messages: state.myPhoneAi.messages)
+        {
+            MyPhoneAiInboxRow(store: state.myPhoneAi) {
+                path.append(.myPhone)
             }
-            .frame(maxWidth: .infinity).padding(.vertical, 32)
-            .accessibilityIdentifier("inbox-filter-empty")
-        } else if chat != nil, archivedCount > 0, !searching {
-            ContentUnavailableView {
-                Label("All chats are archived", systemImage: "archivebox")
-            }
-            .frame(maxWidth: .infinity).padding(.vertical, 32)
+        }
+    }
+    private func refreshMyPhoneIfActive(_ phase: ScenePhase) {
+        if phase == .active {
+            state.myPhoneAi.refreshAvailability()
         }
     }
     @ViewBuilder private func homeDestinationView(_ destination: HomeDestination) -> some View {
@@ -1065,6 +975,8 @@ struct HomeView: View {
             if let chat {
                 ArchivedChatsView(chat: chat) { dest in path.append(dest) }
             }
+        case .myPhone:
+            MyPhoneAiConversationView(store: state.myPhoneAi)
         }
     }
     private func inboxSwipeRow(_ conversation: InboxConversation, chat: ChatSession) -> some View {
@@ -1144,7 +1056,13 @@ struct HomeView: View {
                 state.spatialShell.returnToChatsForNavigation()
                 path = [.friend(peer)]
             },
-            onOpenSettings: { showingSettings = true },
+            onOpenSettings: {
+                if chat != nil && state.spatialShell.authTier != .signedOut {
+                    state.spatialShell.jumpToRoutineAndSounds()
+                } else {
+                    showingSettings = true
+                }
+            },
             onOpenCompose: { openComposeOrUpgrade() },
             onOpenGuestAccount: { showingAccount = true },
             onTriggerQuietSync: {

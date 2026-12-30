@@ -14,7 +14,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -45,7 +44,6 @@ import co.fallsoft.vipi.groups.GroupsAPI
 import co.fallsoft.vipi.groups.GroupsCrypto
 import co.fallsoft.vipi.groups.GroupsSession
 import co.fallsoft.vipi.groups.GroupsStore
-import co.fallsoft.vipi.immersion.ChatGesturesFloatingBanner
 import co.fallsoft.vipi.immersion.ConversationTranslation
 import co.fallsoft.vipi.immersion.FullMessageGestures
 import co.fallsoft.vipi.immersion.FullMessageTranslationStore
@@ -171,13 +169,6 @@ class UxAuditHardwareRegressionDeviceTest {
             VipiTheme(Appearance.LIGHT) {
                 Surface(Modifier.fillMaxSize()) {
                     androidx.compose.foundation.layout.Column(Modifier.fillMaxSize()) {
-                        ChatGesturesFloatingBanner(
-                            dismissed = false,
-                            composing = false,
-                            deferred = false,
-                            onOpenGuide = {},
-                            onDismiss = {},
-                        )
                         ChatArtifactModeStrip(
                             currentPage = 0,
                             counts = ChatArtifactCounts(plansCount = 4, mediaCount = 4),
@@ -188,11 +179,6 @@ class UxAuditHardwareRegressionDeviceTest {
             }
         }
         compose.waitForIdle()
-        compose
-            .onNodeWithTag("chat-gestures-dismiss")
-            .assertIsDisplayed()
-            .assertWidthIsAtLeast(48.dp)
-            .assertHeightIsAtLeast(48.dp)
         for (tag in listOf("chat-mode-tab-chat", "chat-mode-tab-plans", "chat-mode-tab-media")) {
             compose.onNodeWithTag(tag).assertIsDisplayed().assertHeightIsAtLeast(48.dp)
         }

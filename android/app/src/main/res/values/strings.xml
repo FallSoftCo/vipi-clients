@@ -47,14 +47,29 @@
     <string name="mambo_downloading_wifi">Waiting for Wi-Fi…</string>
     <string name="mambo_encryption">Every chat is end-to-end encrypted with Signal Protocol. We can’t read them, and we don’t sell your data.</string>
     <string name="mambo_notifications_heading" formatted="false">Know when friends reply</string>
-    <string name="mambo_notifications_detail" formatted="false">Turn on notifications so new messages reach you even when Vipi is closed.</string>
+    <string name="mambo_notifications_detail" formatted="false">Private alerts, even when Vipi is closed.</string>
     <string name="mambo_notifications_turn_on" formatted="false">Turn on notifications</string>
     <string name="mambo_notifications_enabled" formatted="false">Notifications are on</string>
     <string name="mambo_notifications_denied" formatted="false">Notifications are off. You can turn them on anytime in Settings.</string>
     <string name="mambo_notifications_preview_now" formatted="false">now</string>
-    <string name="mambo_notifications_previews_on_detail" formatted="false">Shows who wrote and a message preview on alerts.</string>
-    <string name="mambo_notifications_previews_off_detail" formatted="false">Hides sender and message text for private alerts.</string>
-    <string name="mambo_notifications_privacy_note" formatted="false">Change this anytime in Settings.</string>
+    <string name="mambo_notifications_previews_on_detail" formatted="false">Shows sender and message preview.</string>
+    <string name="mambo_notifications_previews_off_detail" formatted="false">Hides sender and message text.</string>
+    <string name="mambo_notifications_privacy_note" formatted="false">Change anytime in Settings.</string>
+    <string name="mambo_notifications_status_on_title" formatted="false">Notifications are on</string>
+    <string name="mambo_notifications_status_off_title" formatted="false">Notifications are off</string>
+    <string name="mambo_notifications_status_on_detail" formatted="false">Replies arrive right away.</string>
+    <string name="mambo_notifications_status_off_detail" formatted="false">Turn on alerts.</string>
+    <string name="mambo_notifications_status_on_badge" formatted="false">On</string>
+    <string name="mambo_notifications_status_off_badge" formatted="false">Off</string>
+    <string name="mambo_welcome_subtitle" formatted="false">Fluency with friends.</string>
+    <string name="mambo_welcome_invite_friend">%1$s invited you to chat on Vipi.</string>
+    <string name="mambo_welcome_invite_generic" formatted="false">A friend invited you to chat on Vipi.</string>
+    <string name="mambo_demo_heading" formatted="false">Chat in any language</string>
+    <string name="mambo_demo_cue" formatted="false">Hold anywhere to peek · Tap to hear</string>
+    <string name="upgrade_character_intro_title">Meet %1$s</string>
+    <string name="upgrade_character_intro_body">Scroll down to %1$s anytime to customize your look or pick a different character.</string>
+    <string name="upgrade_character_intro_looks_good" formatted="false">Looks good</string>
+    <string name="upgrade_character_intro_customize">Open %1$s</string>
     <string name="inbox_invite_subtitle" formatted="false">Share your personal link—friends can text in their own language while Vipi translates on your phone.</string>
     <string name="mambo_heading" translatable="false">Mambo Vipi</string>
     <string name="mambo_i_speak">I speak</string>
@@ -65,7 +80,7 @@
     <string name="mambo_languages_heading">Your languages</string>
     <string name="mambo_listen_detail">Tap the message to hear it in %1$s.</string>
     <string name="mambo_listen_heading">Hear it</string>
-    <string name="mambo_meaning">A Swahili greeting meaning “What’s up?” It’s where our name comes from.</string>
+    <string name="mambo_meaning" formatted="false">Swahili for “What’s up?”</string>
     <string name="mambo_not_now">Not now</string>
     <string name="mambo_pack_title">Chat languages · %1$s → %2$s</string>
     <string name="mambo_privacy_heading">Private by default</string>
@@ -440,21 +455,6 @@
 
     <!-- Immersion, Translation & Languages -->
     <string name="composer_lens_speak" formatted="false">Hear preview</string>
-    <string name="composer_lens_say_it" formatted="false">Read aloud as voice note</string>
-    <string name="composer_lens_meaning_check" formatted="false">Meaning check</string>
-    <string name="voice_teleprompter_label" formatted="false">Read aloud</string>
-    <string name="voice_teleprompter_dismiss" formatted="false">Hide read-aloud prompt</string>
-    <string name="prosody_shadow_action" formatted="false">Shadow</string>
-    <string name="prosody_mirror_title" formatted="false">Practice pronunciation</string>
-    <string name="prosody_mirror_record" formatted="false">Hold or tap to try</string>
-    <string name="prosody_mirror_stop" formatted="false">Stop recording</string>
-    <string name="prosody_mirror_listen_step" formatted="false">Listen %1$s</string>
-    <string name="prosody_mirror_solo_step" formatted="false">Try solo</string>
-    <string name="prosody_mirror_creak_hint" formatted="false">Glottal / creaky tone detected</string>
-    <string name="prosody_mirror_rhythm_label" formatted="false">Rhythm match</string>
-    <string name="prosody_mirror_pitch_label" formatted="false">Pitch match</string>
-    <string name="prosody_mirror_mic_denied" formatted="false">Allow microphone access to compare your voice on device.</string>
-    <string name="prosody_mirror_ram_privacy" formatted="false">Analyzed only in memory · never saved or sent</string>
     <string name="conversation_language">Practice language</string>
     <string name="conversation_language_change">Change the practice language for this conversation</string>
     <string name="conversation_language_use_default">Use account default (%1$s)</string>
@@ -781,7 +781,6 @@
     <string name="group_report_person_explanation" formatted="false">Send this person’s account identifier and your reason to Fallible Software, Co. (FallSoft) for review. No messages are shared. Reports are kept for up to 30 days.</string>
     <string name="group_report_received" formatted="false">Report received. You can also block this person from Group info.</string>
     <string name="group_member_fallback" formatted="false">Group member</string>
-    <string name="group_message_gestures" formatted="false">Message gestures</string>
     <string name="group_encryption_details" formatted="false">Encryption details</string>
 
     <!-- Peer Learning Context & Language Bridge -->
@@ -1190,8 +1189,6 @@
     <string name="group_members_show_all">Show all %1$d members</string>
     <string name="group_members_show_fewer" formatted="false">Show fewer members</string>
     <string name="group_member_needs_approval_badge" formatted="false">Encryption pending</string>
-    <string name="chat_gestures_banner_short" formatted="false">Tap · Hold · Double-tap · Swipe · React</string>
-    <string name="chat_gestures_banner_guide" formatted="false">Guide</string>
     <string name="chat_gestures_tap_title" formatted="false">Tap a message</string>
     <string name="chat_gestures_tap_detail" formatted="false">Hear it spoken aloud. Single taps anywhere except the quoted card trigger playback.</string>
     <string name="chat_gestures_hold_title" formatted="false">Press &amp; hold</string>
@@ -1267,7 +1264,7 @@
     <string name="tab_split_total_label">Total (%1$s)</string>
     <string name="tab_split_split_between" formatted="false">Split between</string>
     <string name="tab_split_exact_amounts" formatted="false">Exact amounts</string>
-    <string name="tab_split_shares_label" formatted="false">Shares (1×, 2×)</string>
+    <string name="tab_split_shares_label" formatted="false">Shares</string>
     <string name="tab_split_person_shares_hint">%1$s shares (e.g. 1 or 2)</string>
     <string name="tab_split_item_numbered">Item %1$d</string>
     <string name="tab_split_add_item_label" formatted="false">Add item</string>
@@ -1532,13 +1529,19 @@
     <string name="group_invite_link_body_instant">Anyone with this link can join right away (up to %1$d people). Earlier messages stay private.</string>
     <string name="mic_permission_settings_title" formatted="false">Microphone access is off</string>
     <string name="voice_playback_scrub_label" formatted="false">Voice note progress</string>
-    <string name="developer_contact_title" formatted="false">Chat with @rjuniyer (developer)</string>
-    <string name="developer_contact_subtitle" formatted="false">Say hi, ask a question, or test end-to-end encrypted chat. Nothing is sent until you tap Send.</string>
+    <string name="developer_contact_title" formatted="false">Message the developer</string>
+    <string name="developer_contact_subtitle" formatted="false">Share feedback or say hi</string>
     <string name="developer_contact_start" formatted="false">Start chat</string>
+    <string name="inbox_row_find_friend_title" formatted="false">Find or invite a friend</string>
+    <string name="inbox_row_find_friend_subtitle" formatted="false">Search by username or send a link</string>
+    <string name="inbox_row_setup_profile_title" formatted="false">Set up your profile</string>
+    <string name="inbox_row_setup_profile_subtitle" formatted="false">Choose your look and character</string>
+    <string name="inbox_row_notifications_subtitle" formatted="false">Get alerts when a friend replies</string>
+    <string name="inbox_row_notifications_settings_subtitle" formatted="false">Open settings to turn on alerts</string>
     <string name="developer_contact_not_found" formatted="false">Couldn’t find the developer account right now. You can try again later.</string>
     <string name="developer_contact_own_account" formatted="false">That’s your own account.</string>
-    <string name="developer_contact_blocked" formatted="false">Unblock @rjuniyer in Settings to start a chat.</string>
-    <string name="developer_contact_offline" formatted="false">You appear to be offline. Check your connection and try again to reach @rjuniyer.</string>
+    <string name="developer_contact_blocked" formatted="false">Unblock the developer in Settings to start a chat.</string>
+    <string name="developer_contact_offline" formatted="false">You appear to be offline. Check your connection and try again to reach the developer.</string>
     <string name="empty_inbox_your_username" formatted="false">Your username</string>
     <string name="empty_inbox_copy" formatted="false">Copy</string>
     <string name="empty_inbox_copied" formatted="false">Copied</string>
@@ -1553,17 +1556,17 @@
     <string name="battery_guidance_dismiss" formatted="false">Dismiss</string>
     <string name="guest_try_it_now" formatted="false">Start chatting</string>
     <string name="guest_start_chatting" formatted="false">Start chatting</string>
-    <string name="guest_save_account" formatted="false">Save your account</string>
-    <string name="guest_save_account_short" formatted="false">Save account</string>
+    <string name="guest_save_account" formatted="false">Create your account</string>
+    <string name="guest_save_account_short" formatted="false">Sign up</string>
     <string name="guest_save_account_detail" formatted="false">Sign up to keep this chat, send photos and voice notes, make calls, and add friends. Your messages stay encrypted on this device.</string>
     <string name="guest_message_meter">%1$d of %2$d</string>
     <string name="guest_cap_reached_title">You’ve sent your %1$d free messages</string>
-    <string name="guest_cap_reached_body" formatted="false">Save your account to keep replying. You can still read incoming messages here.</string>
+    <string name="guest_cap_reached_body" formatted="false">Create an account to keep chatting. You can still read incoming messages here.</string>
     <string name="guest_awaiting_inviter_title" formatted="false">Waiting for your friend</string>
     <string name="guest_awaiting_inviter_body" formatted="false">Your friend’s invite isn’t ready yet. Stay here and we’ll check again, or retry now.</string>
     <string name="guest_invite_unavailable_title" formatted="false">Invite unavailable</string>
-    <string name="guest_invite_unavailable_body" formatted="false">This invite link has expired or can’t be used. You can try Vipi with @rjuniyer (developer) or sign in.</string>
-    <string name="guest_try_with_developer" formatted="false">Try with @rjuniyer</string>
+    <string name="guest_invite_unavailable_body" formatted="false">This invite link has expired or can’t be used. You can try Vipi with the developer or sign in.</string>
+    <string name="guest_try_with_developer" formatted="false">Try with the developer</string>
     <string name="guest_group_invite_sign_in_notice" formatted="false">Sign in to join a group chat.</string>
     <string name="guest_collision_title" formatted="false">Account already exists</string>
     <string name="guest_collision_body" formatted="false">That email already has a Vipi account. Sign in to that account (this guest chat will be discarded), or choose another email to keep this chat.</string>
@@ -1572,19 +1575,19 @@
     <string name="guest_expired_title" formatted="false">Session expired</string>
     <string name="guest_expired_body" formatted="false">This temporary session expired. Start a new chat or sign in to continue.</string>
     <string name="guest_start_fresh" formatted="false">Start fresh</string>
-    <string name="guest_add_developer_title" formatted="false">Add @rjuniyer (developer) to practice?</string>
-    <string name="guest_add_developer_body" formatted="false">Keep chatting with your friend here, or add @rjuniyer anytime to practice languages.</string>
+    <string name="guest_add_developer_title" formatted="false">Add the developer to practice?</string>
+    <string name="guest_add_developer_body" formatted="false">Keep chatting with your friend here, or add the developer anytime to practice languages.</string>
     <string name="guest_add_developer_action" formatted="false">Add</string>
     <string name="guest_add_developer_skip" formatted="false">Skip</string>
-    <string name="guest_text_only_notice" formatted="false">Save your account to send photos, voice notes, calls, or start groups.</string>
-    <string name="guest_settings_section_note" formatted="false">You’re chatting in a temporary guest session. Save your account anytime to keep this chat and keys.</string>
+    <string name="guest_text_only_notice" formatted="false">Create an account to message more friends, send photos and voice notes, make calls, or start groups.</string>
+    <string name="guest_settings_section_note" formatted="false">You’re chatting in a temporary guest session. Create an account anytime to keep this chat and keys.</string>
     <string name="guest_delete_screen_note" formatted="false">This deletes your temporary guest account immediately without requiring another sign-in.</string>
-    <string name="guest_error_cap_reached" formatted="false">You’ve sent all your guest messages. Save your account to keep chatting.</string>
+    <string name="guest_error_cap_reached" formatted="false">You’ve sent all your guest messages. Create an account to keep chatting.</string>
     <string name="guest_error_expired" formatted="false">Your temporary guest session expired. Start a new chat or sign in.</string>
-    <string name="guest_error_text_only" formatted="false">Guest chats support text only. Save your account for photos and voice notes.</string>
-    <string name="guest_error_calls_disabled" formatted="false">Voice calls require a full account. Save your account to call.</string>
-    <string name="guest_error_peer_not_allowed" formatted="false">Guest chats are limited to this conversation. Save your account to message others.</string>
-    <string name="guest_error_full_account_required" formatted="false">Save your account to use this feature.</string>
+    <string name="guest_error_text_only" formatted="false">Guest chats support text only. Create an account for photos and voice notes.</string>
+    <string name="guest_error_calls_disabled" formatted="false">Voice calls require a full account. Create an account to call.</string>
+    <string name="guest_error_peer_not_allowed" formatted="false">Guest chats are limited to this conversation. Create an account to message others.</string>
+    <string name="guest_error_full_account_required" formatted="false">Create an account to use this feature.</string>
     <string name="guest_error_account_required" formatted="false">This action is only available for temporary guest sessions.</string>
     <string name="guest_error_unavailable" formatted="false">Guest chat isn’t available right now. Sign in to continue.</string>
     <string name="guest_error_account_already_exists" formatted="false">An account with that sign-in already exists.</string>
@@ -1675,12 +1678,12 @@
     <string name="grammar_offline_badge">Offline</string>
 
     <string name="media_file" formatted="false">File</string>
-    <string name="share_target_me" formatted="false">Me</string>
+    <string name="share_target_me" formatted="false">My notes</string>
     <string name="share_sheet_title" formatted="false">Share to Vipi</string>
     <string name="share_preparing" formatted="false">Preparing…</string>
     <string name="share_stage_failed" formatted="false">Couldn’t read the shared item. Try again.</string>
     <string name="share_signed_out_prompt" formatted="false">Sign in to Vipi to share items.</string>
-    <string name="share_guest_media_blocked" formatted="false">Save your account to share files or media.</string>
+    <string name="share_guest_media_blocked" formatted="false">Create an account to share files or media.</string>
     <string name="share_file_too_large" formatted="false">Files must be 32 MB or smaller.</string>
     <string name="share_unsupported_file" formatted="false">This file type can’t be shared to Vipi.</string>
     <string name="share_items_capped_notice">Only the first 10 items were included (%1$d omitted).</string>
@@ -1753,7 +1756,7 @@
     <string name="etiquette_block_time_to">to</string>
     <string name="etiquette_time_picker_done">Done</string>
     <string name="etiquette_settings_urgent_knock">Allow urgent knocks from VIPs</string>
-    <string name="etiquette_settings_urgent_knock_detail">Off by default. Lets contacts you mark as VIP ring through quiet hours with a cooldown.</string>
+    <string name="etiquette_settings_urgent_knock_detail">Off by default. Lets close contacts you pick ring through quiet hours with a cooldown.</string>
     <string name="custom_sound_channel_peer" formatted="false">Friend alert</string>
     <string name="custom_sound_channel_call_me" formatted="false">Call Me alerts</string>
     <string name="custom_sound_channel_call_me_desc" formatted="false">Callback knocks from trusted friends.</string>
@@ -1799,13 +1802,13 @@
 
     <!-- Phase 0 Rolling Immersion Quota & Annual Unlimited -->
     <string name="quota_checkout_title">Unlimited immersion</string>
-    <string name="quota_checkout_subtitle">Keep translating new messages, photo text, and web pages seamlessly whenever you want.</string>
+    <string name="quota_checkout_subtitle">Keep translating new messages, photo text, and web pages whenever you want.</string>
     <string name="quota_checkout_annual_price_line">%1$s / year</string>
     <string name="quota_checkout_monthly_equiv_line">About %1$s / month</string>
     <string name="quota_checkout_billed_annually_note">Billed once a year through Google Play. Cancel anytime.</string>
     <string name="quota_checkout_price_unavailable_title">Annual unlimited immersion</string>
     <string name="quota_checkout_price_unavailable_detail">Store pricing couldn’t be loaded right now. Check your Google Play connection and try again.</string>
-    <string name="quota_checkout_free_features_note">All chats, voice calls, etiquette, grammar explanations, custom sounds, and backups stay free forever.</string>
+    <string name="quota_checkout_free_features_note">All chats, voice calls, quiet hours, grammar explanations, custom sounds, and backups stay free forever.</string>
     <string name="quota_checkout_cta_with_price">Continue · %1$s / year</string>
     <string name="quota_checkout_cta_fallback">Try loading price again</string>
     <string name="quota_checkout_restore">Restore</string>
@@ -1824,7 +1827,7 @@
     <!-- Floor -1 Your Look & Vector Avatar Renderer -->
     <string name="mirror_studio_title">Your Look</string>
     <string name="mirror_studio_subtitle">Craft your character or wrap a gift for a friend</string>
-    <string name="mirror_studio_back_action">Back to Me</string>
+    <string name="mirror_studio_back_action">Back</string>
     <string name="mirror_studio_stage_description">%1$s avatar on stage, %2$s pose. Tap to bounce.</string>
     <string name="mirror_mode_section_title">How friends see you</string>
     <string name="mirror_mode_avatar">Avatar</string>
@@ -1907,19 +1910,32 @@
     <string name="mirror_gift_invalid_notice">This avatar gift pack couldn’t be verified.</string>
 
     <!-- Floor -1: Me, Alone Time & Universal Omnibar -->
-    <string name="me_space_title">Me</string>
-    <string name="me_space_subtitle">Private offline journal, rhythm &amp; settings</string>
+    <string name="me_space_title">You</string>
+    <string name="me_space_subtitle">Private notes, checklists &amp; settings</string>
     <string name="me_space_step_mirror">Your Look</string>
     <string name="me_space_step_alone_time">Alone Time</string>
     <string name="me_space_more_directory">More options</string>
     <string name="me_space_hold_to_reveal">Hold to reveal</string>
     <string name="me_space_undo_count">Undo (%1$d)</string>
-    <string name="me_space_themes_title">App Themes</string>
-    <string name="me_space_themes_subtitle">Free for everyone · Paired with Horizon watercolor sky</string>
-    <string name="me_theme_guava_cream">Guava Cream</string>
-    <string name="me_theme_warm_espresso">Warm Espresso</string>
-    <string name="me_theme_cedar_dusk">Cedar Dusk</string>
-    <string name="me_theme_mist_paper">Mist Paper</string>
+    <string name="me_space_themes_title">Your theme</string>
+    <string name="me_space_themes_subtitle">Chat colors and wallpaper update together</string>
+    <string name="theme_picker_subtitle">Chat colors and wallpaper update together</string>
+    <string name="wallpaper_picker_title">Wallpaper</string>
+    <string name="wallpaper_picker_subtitle">Customize your chat background separately</string>
+    <string name="theme_customize_wallpaper">Customize wallpaper</string>
+    <string name="me_theme_guava_cream">Mambo</string>
+    <string name="me_theme_studio_linen">Studio</string>
+    <string name="me_theme_warm_espresso">Terracotta</string>
+    <string name="me_theme_botanical_matcha">Botanical</string>
+    <string name="me_theme_cedar_dusk">Starlight</string>
+    <string name="me_theme_mist_paper">Coastal</string>
+    <string name="wallpaper_mambo">Mambo</string>
+    <string name="wallpaper_studio_linen">Studio</string>
+    <string name="wallpaper_terracotta">Terracotta</string>
+    <string name="wallpaper_botanical_matcha">Botanical</string>
+    <string name="wallpaper_starlight">Starlight</string>
+    <string name="wallpaper_coastal">Coastal</string>
+    <string name="wallpaper_plain">Plain</string>
     <string name="me_composer_mode_note">Note</string>
     <string name="me_composer_mode_checklist">Checklist</string>
     <string name="me_composer_add_item">Add checklist item…</string>
@@ -1928,16 +1944,16 @@
     <string name="me_confirm_action">Confirm</string>
     <string name="me_keep_as_note_action">Keep as note</string>
     <string name="me_receipt_theme_switched">✓ Theme set to %1$s</string>
-    <string name="me_receipt_action_applied">✓ Updated in Me · %1$s</string>
+    <string name="me_receipt_action_applied">✓ Updated · %1$s</string>
     <string name="me_receipt_undone">↩ Undid last change</string>
     <string name="me_empty_welcome" formatted="false">Jot a private thought, make a checklist, or adjust quiet hours—100% offline on this device.</string>
-    <string name="me_directory_title">Me Directory</string>
+    <string name="me_directory_title">Tools &amp; settings</string>
     <string name="me_directory_routine">Routine &amp; Quiet Hours</string>
     <string name="me_directory_sounds">Custom Sounds</string>
     <string name="me_directory_backup">Encrypted History Backup</string>
     <string name="me_directory_memory">Learned Phrases</string>
     <string name="me_directory_delete_account">Delete Account</string>
-    <string name="alone_time_back_to_me">Back to Me</string>
+    <string name="alone_time_back_to_me">Back</string>
     <string name="alone_time_sanctuary_subtitle">Step off the scroll into quiet stillness. Non-urgent messages wait gently until you return.</string>
     <string name="alone_time_preset_25m">25m</string>
     <string name="alone_time_preset_45m">45m</string>
@@ -1946,9 +1962,9 @@
     <string name="alone_time_begin_cta">Begin Alone Time</string>
     <string name="alone_time_leave_cta">Leave Alone Time</string>
     <string name="alone_time_quick_check_cta">Quick check (5 min)</string>
-    <string name="alone_time_sanctuary_active_badge">Sanctuary active · %1$d min remaining</string>
+    <string name="alone_time_sanctuary_active_badge">Alone Time active · %1$d min remaining</string>
     <string name="alone_time_cooldown_badge">Gentle pause · auto-hold resumes in %1$d min</string>
-    <string name="alone_time_vip_title">VIP Breakthrough (up to 2)</string>
+    <string name="alone_time_vip_title">Priority contacts (up to 2)</string>
     <string name="alone_time_vip_subtitle">Trusted friends selected here still ring right through during Alone Time.</string>
     <string name="alone_time_shelf_title">Restorative Off-Ramps</string>
     <string name="alone_time_shelf_media">Queued music &amp; audio</string>
@@ -1959,30 +1975,22 @@
     <string name="alone_time_moments_offramps_count">%1$d off-ramps enjoyed</string>
     <string name="alone_time_moments_notes_count">%1$d unwind notes</string>
     <string name="alone_time_breath_guide">Breathe in 4s · exhale gently 6s</string>
-    <string name="alone_time_unwind_placeholder">Optional 10-second unwind note for Me…</string>
+    <string name="alone_time_unwind_placeholder">Optional 10-second note for yourself…</string>
     <string name="alone_time_unwind_done_cta">Save &amp; finish window</string>
-    <string name="omnibar_placeholder">Search people, messages, or tell Me…</string>
-    <string name="omnibar_open_atlas_a11y">Open Capability Atlas</string>
-    <string name="omnibar_jump_to_me_a11y">Jump to Me space</string>
+    <string name="omnibar_placeholder">Search or ask %1$s</string>
+    <string name="omnibar_jump_to_me_a11y">Jump to %1$s</string>
     <string name="omnibar_route_peer">Open chat · %1$s</string>
-    <string name="omnibar_route_me_command">Run in Me</string>
-    <string name="omnibar_route_save_to_me">Save to Me</string>
+    <string name="omnibar_route_me_command">Update setting</string>
+    <string name="omnibar_route_save_to_me">Save as note</string>
     <string name="omnibar_route_wayfinder_honesty">Wayfinder · Local Service · Not E2EE</string>
-    <string name="atlas_sheet_title">Capability Atlas</string>
-    <string name="atlas_sheet_subtitle">Jump anywhere in Vipi in one tap—every feature free for everyone.</string>
-    <string name="atlas_dest_grammar">Grammar</string>
-    <string name="atlas_dest_etiquette">Etiquette</string>
-    <string name="atlas_dest_share_target">Place &amp; Rituals</string>
-    <string name="atlas_parcels_title">Archived Parcels</string>
-    <string name="atlas_parcels_subtitle">First-Friday monthly feature releases you can revisit anytime.</string>
 
     <!-- Floor +0.5: Living Horizon & Parcel Unwrap -->
-    <string name="horizon_canvas_calm_a11y">Living Horizon, quiet sky</string>
+    <string name="horizon_canvas_calm_a11y">Horizon, quiet sky</string>
     <plurals name="horizon_canvas_live_a11y">
-        <item quantity="one">Living Horizon, %1$d friend around</item>
-        <item quantity="other">Living Horizon, %1$d friends around</item>
+        <item quantity="one">Horizon, %1$d friend around</item>
+        <item quantity="other">Horizon, %1$d friends around</item>
     </plurals>
-    <string name="horizon_sanctuary_a11y">Alone Time sanctuary sky</string>
+    <string name="horizon_sanctuary_a11y">Alone Time quiet sky</string>
     <string name="horizon_sun_lamp_a11y">Sun lamp, routine at %1$s. Drag or adjust to shift your routine.</string>
     <string name="horizon_moon_lamp_a11y">Moon lamp, quiet routine at %1$s. Drag or adjust to shift your routine.</string>
     <string name="horizon_lamp_action_earlier">Shift routine 30 minutes earlier</string>
@@ -2012,7 +2020,7 @@
     <string name="horizon_parcel_dismiss_later">Archive for later</string>
     <string name="horizon_parcel_next_card">Next card</string>
     <string name="horizon_parcel_done_action">Done</string>
-    <string name="horizon_parcel_archived_note">Archived quietly in Me and Atlas</string>
+    <string name="horizon_parcel_archived_note">Archived in your notes</string>
     <string name="group_etiquette_title">Alert pacing</string>
     <string name="group_etiquette_mode_default">Default</string>
     <string name="group_etiquette_mode_next_open">Next open</string>
@@ -2040,8 +2048,8 @@
     <string name="broadcasts_kind_moment">Circle Moment</string>
     <string name="broadcasts_kind_voice">Voice Postcard</string>
     <string name="broadcasts_kind_status">Status Note</string>
-    <string name="broadcasts_kind_ritual_morning">Good Morning Ritual</string>
-    <string name="broadcasts_kind_ritual_night">Goodnight Ritual</string>
+    <string name="broadcasts_kind_ritual_morning">Good morning</string>
+    <string name="broadcasts_kind_ritual_night">Goodnight</string>
     <string name="broadcasts_kind_sunday_digest">Sunday Digest</string>
     <string name="broadcasts_reply_placeholder">Reply privately in 1:1 chat…</string>
     <string name="broadcasts_reply_send_cta">Reply 1:1</string>
@@ -2203,14 +2211,15 @@
     <string name="broadcasts_toolbar_new">Post</string>
     <string name="broadcasts_toolbar_placeholder" formatted="false">Share a moment…</string>
     <string name="broadcasts_reply_to_peer">Reply privately to %1$s…</string>
+    <string name="broadcasts_reply_privately_short">Reply privately…</string>
     <string name="broadcasts_postcard_note_tab">Postcard Note</string>
     <string name="me_wizard_directory_item">Setup &amp; Horizon Rhythm</string>
     <string name="me_wizard_skip_for_now">Skip for now</string>
     <string name="me_wizard_continue">Continue</string>
     <string name="me_wizard_back">Back</string>
-    <string name="me_wizard_open_me">Open Me</string>
-    <string name="me_wizard_step1_title">Just yours</string>
-    <string name="me_wizard_step1_body">Me is your private offline notebook and quiet control room. Never a public profile, never a feed, never seen by anyone.</string>
+    <string name="me_wizard_open_me">Open %1$s</string>
+    <string name="me_wizard_step1_title">Private notes &amp; settings</string>
+    <string name="me_wizard_step1_body">Jot private notes, keep a checklist, and adjust your Vipi settings in one place. Everything here stays offline on this phone — never a public profile or feed.</string>
     <string name="me_wizard_step1_pill_offline">Stays on this device</string>
     <string name="me_wizard_step1_pill_no_profile">Never a public profile</string>
     <string name="me_wizard_step1_pill_zero_feed">No followers or feed</string>
@@ -2244,7 +2253,7 @@
     <string name="me_wizard_day_wfh">Work from Home</string>
     <string name="me_wizard_day_office">Office</string>
     <string name="me_wizard_day_school">School / Campus</string>
-    <string name="me_wizard_day_studio">Studio / Workshop</string>
+    <string name="me_wizard_day_studio">Studio</string>
     <string name="me_wizard_day_cafe">Cafe</string>
     <string name="me_wizard_day_clinic">Clinic / Shift</string>
     <string name="me_wizard_day_outdoors">Outdoors</string>
@@ -2254,13 +2263,23 @@
     <string name="me_wizard_eve_dinner">Cooking / Dinner</string>
     <string name="me_wizard_eve_park">Park Walk</string>
     <string name="me_wizard_eve_reading">Reading / Wind-Down</string>
-    <string name="me_wizard_eve_studio">Late Studio</string>
+    <string name="me_wizard_eve_studio">Evening work</string>
     <string name="me_wizard_weekend_slower">Slower weekends · later mornings, parks &amp; cafes</string>
-    <string name="me_wizard_sleep_quiet_label">Quiet sanctuary &amp; dimmed lantern</string>
-    <string name="me_wizard_step5_title">Your Feel</string>
+    <string name="me_wizard_sleep_quiet_label">Quiet hours &amp; dimmed screen</string>
+    <string name="me_wizard_step5_title">Your theme</string>
     <string name="me_wizard_step5_body">Choose a paper palette paired with your Horizon sky, and set gentle sound defaults.</string>
+    <string name="routine_wizard_title">Set your routine</string>
+    <string name="underground_floor2_title">Routine &amp; Sounds</string>
+    <string name="underground_floor2_subtitle">Daily rhythm, custom chimes, horizon place, alerts &amp; theme.</string>
+    <string name="underground_floor2_short">Routine</string>
+    <string name="underground_floor3_title">Privacy &amp; Account</string>
+    <string name="underground_floor3_subtitle">Identity, encryption, backup, blocked people &amp; account.</string>
+    <string name="underground_floor3_short">Privacy</string>
+    <string name="underground_scroll_to_privacy">Pull up for Privacy &amp; Account</string>
+    <string name="custom_sound_vignette_idle">Tap any chime to hear your sound</string>
+    <string name="custom_sound_vignette_recording">Listening to your recording…</string>
     <string name="me_wizard_gentle_sounds">Gentle friend chimes</string>
-    <string name="me_wizard_immersion_comfort">Hold anywhere in Me to reveal your home language</string>
+    <string name="me_wizard_immersion_comfort">Hold any note to reveal your home language</string>
     <string name="me_horizon_chip_format">%1$s · %2$s</string>
     <string name="me_receipt_horizon_override">✓ Horizon updated · %1$s</string>
     <string name="floor0_video_circle_recipient_badge">→ %1$s</string>
@@ -2309,38 +2328,88 @@
     <string name="reaction_label_hundred">One hundred</string>
     <string name="guest_join_to_chat" formatted="false">Join to chat</string>
     <string name="guest_join_to_chat_with_friend">Join to chat with %1$s</string>
-    <string name="deep_immersion_tooltip_title" formatted="false">Deep Immersion is on</string>
-    <string name="deep_immersion_tooltip_body" formatted="false">Messages appear in your friend\'s language first. Hold anywhere to peek in your language — or switch to Shallow for side-by-side translation.</string>
     <string name="deep_immersion_tooltip_switch_shallow" formatted="false">Switch to Shallow</string>
-    <string name="deep_immersion_tooltip_keep_deep" formatted="false">Keep Deep</string>
-    <string name="horizon_sun_ritual_a11y">Sunrise ritual glowing, %1$s. Tap to open morning ritual or drag to adjust time.</string>
-    <string name="horizon_moon_ritual_a11y">Goodnight lantern glowing, %1$s. Tap to open evening ritual or drag to adjust time.</string>
-    <string name="horizon_lamp_action_open_ritual" formatted="false">Open ritual</string>
-    <string name="home_place_pill_a11y">%1$s. Open Place and Rituals Studio. %2$s</string>
-    <string name="place_studio_title" formatted="false">Place &amp; Rituals</string>
+    <string name="horizon_sun_ritual_a11y">Morning time, %1$s. Tap to open morning check-in or drag to adjust.</string>
+    <string name="horizon_moon_ritual_a11y">Evening time, %1$s. Tap to open evening check-in or drag to adjust.</string>
+    <string name="horizon_lamp_action_open_ritual" formatted="false">Open check-in</string>
+    <string name="home_place_pill_a11y">%1$s. Open place and schedule. %2$s</string>
+    <string name="place_studio_title" formatted="false">Place &amp; Routine</string>
     <string name="place_studio_vibe_section" formatted="false">Current vibe</string>
     <string name="place_vibe_home" formatted="false">Home</string>
     <string name="place_vibe_cafe" formatted="false">Cafe</string>
     <string name="place_vibe_walking" formatted="false">Walking</string>
     <string name="place_vibe_studio" formatted="false">Studio</string>
     <string name="place_vibe_traveling" formatted="false">Traveling</string>
-    <string name="place_studio_ritual_arc_title" formatted="false">Sun &amp; Moon Ritual Arc</string>
+    <string name="place_studio_ritual_arc_title" formatted="false">Daily schedule</string>
     <string name="place_studio_dawn_label" formatted="false">Dawn Sun</string>
     <string name="place_studio_moon_label" formatted="false">Evening Moon</string>
-    <string name="place_studio_open_sun_ritual" formatted="false">Open Sunrise Ritual</string>
-    <string name="place_studio_open_moon_ritual" formatted="false">Open Goodnight Ritual</string>
+    <string name="place_studio_open_sun_ritual" formatted="false">Morning check-in</string>
+    <string name="place_studio_open_moon_ritual" formatted="false">Evening check-in</string>
     <string name="gesture_tooltip_tap_headline" formatted="false">Tap to hear aloud</string>
     <string name="gesture_tooltip_tap_body" formatted="false">Tap a bubble to listen to natural pronunciation.</string>
     <string name="gesture_tooltip_hold_headline">Hold anywhere to peek in %1$s</string>
     <string name="gesture_tooltip_hold_body" formatted="false">Press and hold anywhere on screen — no need to aim.</string>
     <string name="gesture_tooltip_pinch_headline" formatted="false">Pinch with 2 fingers for grammar</string>
-    <string name="gesture_tooltip_pinch_body" formatted="false">Zoom into word-by-word grammar notes (0× → 1× → 2×).</string>
+    <string name="gesture_tooltip_pinch_body" formatted="false">Zoom into word-by-word grammar notes.</string>
     <string name="gesture_tooltip_your_language" formatted="false">your language</string>
-    <string name="gesture_tooltip_all_gestures" formatted="false">All gestures</string>
     <string name="gesture_disambiguation_headline">Peeking in %1$s — release when done</string>
     <string name="gesture_legend_tap_hear" formatted="false">Tap → Hear</string>
     <string name="gesture_legend_tap_react" formatted="false">Tap + → React</string>
     <string name="gesture_legend_pinch_grammar" formatted="false">Pinch → Grammar</string>
+    <string name="grammar_packs_title" formatted="false">Grammar Packs</string>
+    <string name="grammar_packs_try_pinch_title" formatted="false">Try a Pinch</string>
+    <string name="grammar_packs_pinch_hint" formatted="false">Pinch with 2 fingers or tap to break down words</string>
+    <string name="grammar_packs_preview_1x" formatted="false">Quick breakdown</string>
+    <string name="grammar_packs_open_2x" formatted="false">Full breakdown</string>
+    <string name="grammar_packs_custom_sentence" formatted="false">Test a custom sentence</string>
+    <string name="grammar_packs_custom_placeholder" formatted="false">Type or paste a sentence to analyze…</string>
+    <string name="grammar_packs_section_title" formatted="false">Offline Grammar Packs</string>
+    <string name="grammar_packs_all_count">All %1$d</string>
+    <string name="grammar_packs_installed_size">Installed · %1$s</string>
+    <string name="grammar_packs_ready_offline" formatted="false">Ready offline</string>
+    <string name="grammar_packs_download_size">Download · %1$s</string>
+    <string name="grammar_packs_download_short" formatted="false">Download</string>
+    <string name="grammar_packs_remove_title" formatted="false">Remove offline grammar pack?</string>
+    <string name="grammar_packs_remove_action">Remove %1$s pack</string>
+    <string name="grammar_packs_remove_confirm" formatted="false">Remove</string>
+    <string name="grammar_packs_cancel" formatted="false">Cancel</string>
+    <string name="grammar_packs_pinch_a11y" formatted="false">Pinch or tap to zoom grammar breakdown</string>
+    <string name="horizon_lantern_unlit_a11y" formatted="false">Paper lantern. Tap to light for your evening check-in.</string>
+    <string name="horizon_lantern_lit_a11y" formatted="false">Lit paper lantern. Tap to dim evening check-in.</string>
+    <string name="horizon_kettle_unlit_a11y" formatted="false">Morning kettle. Tap to warm up your morning check-in.</string>
+    <string name="horizon_kettle_lit_a11y" formatted="false">Steaming morning kettle. Tap to settle morning check-in.</string>
+    <string name="horizon_kite_unlit_a11y" formatted="false">Wind-chime kite. Tap to send a gentle daytime wave.</string>
+    <string name="horizon_kite_lit_a11y" formatted="false">Glowing wind-chime kite. Tap to rest daytime wave.</string>
+    <string name="composer_lens_say_it" formatted="false">Read aloud as voice note</string>
+    <string name="composer_lens_meaning_check" formatted="false">Meaning check</string>
+    <string name="voice_teleprompter_label" formatted="false">Read aloud</string>
+    <string name="voice_teleprompter_dismiss" formatted="false">Hide read-aloud prompt</string>
+    <string name="prosody_shadow_action" formatted="false">Shadow</string>
+    <string name="prosody_mirror_title" formatted="false">Practice pronunciation</string>
+    <string name="prosody_mirror_record" formatted="false">Hold or tap to try</string>
+    <string name="prosody_mirror_stop" formatted="false">Stop recording</string>
+    <string name="prosody_mirror_listen_step" formatted="false">Listen %1$s</string>
+    <string name="prosody_mirror_solo_step" formatted="false">Try solo</string>
+    <string name="prosody_mirror_creak_hint" formatted="false">Glottal / creaky tone detected</string>
+    <string name="prosody_mirror_rhythm_label" formatted="false">Rhythm match</string>
+    <string name="prosody_mirror_pitch_label" formatted="false">Pitch match</string>
+    <string name="prosody_mirror_mic_denied" formatted="false">Allow microphone access to compare your voice on device.</string>
+    <string name="prosody_mirror_ram_privacy" formatted="false">Analyzed only in memory · never saved or sent</string>
+    <string name="group_message_gestures" formatted="false">Message gestures</string>
+    <string name="chat_gestures_banner_short" formatted="false">Tap · Hold · Double-tap · Swipe · React</string>
+    <string name="chat_gestures_banner_guide" formatted="false">Guide</string>
+    <string name="omnibar_open_atlas_a11y">Open Capability Atlas</string>
+    <string name="atlas_sheet_title">Capability Atlas</string>
+    <string name="atlas_sheet_subtitle">Jump anywhere in Vipi in one tap—every feature free for everyone.</string>
+    <string name="atlas_dest_grammar">Grammar</string>
+    <string name="atlas_dest_etiquette">Etiquette</string>
+    <string name="atlas_dest_share_target">Place &amp; Rituals</string>
+    <string name="atlas_parcels_title">Archived Parcels</string>
+    <string name="atlas_parcels_subtitle">First-Friday monthly feature releases you can revisit anytime.</string>
+    <string name="deep_immersion_tooltip_title" formatted="false">Deep Immersion is on</string>
+    <string name="deep_immersion_tooltip_body" formatted="false">Messages appear in your friend\'s language first. Hold anywhere to peek in your language — or switch to Shallow for side-by-side translation.</string>
+    <string name="deep_immersion_tooltip_keep_deep" formatted="false">Keep Deep</string>
+    <string name="gesture_tooltip_all_gestures" formatted="false">All gestures</string>
     <string name="gesture_guide_title" formatted="false">Message gestures</string>
     <string name="gesture_guide_tile_tap_gesture" formatted="false">Tap</string>
     <string name="gesture_guide_tile_tap_outcome" formatted="false">Hear</string>
@@ -2355,24 +2424,6 @@
     <string name="gesture_guide_tile_react_outcome" formatted="false">React</string>
     <string name="gesture_guide_tile_react_detail_ltr" formatted="false">Tap + to react · Swipe right to reply.</string>
     <string name="gesture_guide_tile_react_detail_rtl" formatted="false">Tap + to react · Swipe left to reply.</string>
-    <string name="grammar_packs_title" formatted="false">Grammar Packs</string>
-    <string name="grammar_packs_try_pinch_title" formatted="false">Try a Pinch</string>
-    <string name="grammar_packs_pinch_hint" formatted="false">Pinch with 2 fingers or tap to try 1× → 2×</string>
-    <string name="grammar_packs_preview_1x" formatted="false">Preview 1×</string>
-    <string name="grammar_packs_open_2x" formatted="false">Open 2×</string>
-    <string name="grammar_packs_custom_sentence" formatted="false">Test a custom sentence</string>
-    <string name="grammar_packs_custom_placeholder" formatted="false">Type or paste a sentence to analyze…</string>
-    <string name="grammar_packs_section_title" formatted="false">Offline Grammar Packs</string>
-    <string name="grammar_packs_all_count">All %1$d</string>
-    <string name="grammar_packs_installed_size">Installed · %1$s</string>
-    <string name="grammar_packs_ready_offline" formatted="false">Ready offline</string>
-    <string name="grammar_packs_download_size">Download · %1$s</string>
-    <string name="grammar_packs_download_short" formatted="false">Download</string>
-    <string name="grammar_packs_remove_title" formatted="false">Remove offline grammar pack?</string>
-    <string name="grammar_packs_remove_action">Remove %1$s pack</string>
-    <string name="grammar_packs_remove_confirm" formatted="false">Remove</string>
-    <string name="grammar_packs_cancel" formatted="false">Cancel</string>
-    <string name="grammar_packs_pinch_a11y" formatted="false">Pinch or tap to zoom grammar breakdown</string>
     <string name="me_production_prompt_title" formatted="false">Try using a word you’ve seen</string>
     <string name="me_production_prompt_dismiss_a11y" formatted="false">Dismiss word prompt</string>
     <string name="me_production_prompt_chip_a11y">Use %1$s in your note</string>

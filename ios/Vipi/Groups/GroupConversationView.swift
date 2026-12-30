@@ -15,8 +15,8 @@ struct GroupConversationView: View {
     @Environment(\.openURL) var openURL
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) var reduceMotion
+    @Environment(\.vipiThemeId) var themeId
     @State private var uiStorage: GroupConversationUIState
-    @State private var showGroupWalkie = false
     var ui: GroupConversationUIState { uiStorage }
     var group: GroupSnapshot? { groups.snapshot(groupID) }
     var messages: [GroupMessage] {
@@ -67,6 +67,8 @@ struct GroupConversationView: View {
             selfActiveBuildingId: inputs.selfActiveBuildingId,
             selfMirrorIdentity: inputs.selfMirrorIdentity,
             participants: inputs.participants,
+            collapseSignal: ui.horizonCollapseSignal,
+            topSafeAreaInset: ui.topSafeAreaInset,
             onPublishBroadcast: { content, store in
                 await CircleBroadcastPublisher.publish(
                     content: content, chat: chat, store: store,
@@ -143,36 +145,109 @@ struct GroupConversationView: View {
             .accessibilityIdentifier("conversation-group-info")
         }
     }
+    private var hasInlineStripBelowGroupHorizon: Bool {
+        ui.qolToast != nil
+            || ui.voiceNotePlayback.activeAttachmentID != nil
+            || (groupCollabContext != nil
+                && ui.groupActiveDecisionsSnapshot.contains {
+                    !ui.collab.dismissedDecisionIDs.contains($0.decisionID)
+                })
+    }
+    private var showsGroupWalkieUnderLayer: Bool {
+        isActiveMember && ui.footerMode == .chat && group != nil
+            && ((!ui.composing && !ui.keyboardObserver.isVisible)
+                || ui.isGroupWalkieExpanded || ui.isGroupWalkiePullUpRecording
+                || ui.activeWalkieSpeakerName != nil)
+    }
     private var conversationBody: some View {
-        VStack(spacing: 0) {
-            groupHorizonHeader
-            if ui.footerMode == .chat {
-                groupTopBannerStack
-            }
-            VoiceNoteMiniPlayerBar(controller: ui.voiceNotePlayback) { id in
-                jumpToGroupMessage(id, source: .mediaDrawer)
-            }
-            groupMainContent
+        let showWalkie = showsGroupWalkieUnderLayer
+        let walkieActive = ui.isGroupWalkieExpanded || ui.activeWalkieSpeakerName != nil
+        let walkieReservedPt = GroupWalkieInlinePolicy.resolvedReservedBottomPt(
+            isVisible: showWalkie, isExpandedOrActive: walkieActive,
+            isPullUpRecording: ui.isGroupWalkiePullUpRecording)
+        let walkiePeekPt = GroupWalkieInlinePolicy.resolvedPeekLiftPt(
+            overscrollPastBottomPt: ui.currentOverscrollPastBottomPt,
+            isPullUpRecording: ui.isGroupWalkiePullUpRecording,
+            isExpandedOrActive: walkieActive)
+        return ZStack {
+            Color.clear
+                .onGeometryChange(for: CGFloat.self) {
+                    $0.safeAreaInsets.top
+                } action: { inset in
+                    if ui.topSafeAreaInset == nil || abs((ui.topSafeAreaInset ?? 0) - inset) > 0.5 {
+                        ui.topSafeAreaInset = inset
+                    }
+                }
+                .accessibilityHidden(true)
+            VStack(spacing: 0) {
+                groupHorizonHeader
+                    .zIndex(2)
+                if ui.footerMode == .chat {
+                    groupTopBannerStack
+                        .zIndex(2)
+                }
+                VoiceNoteMiniPlayerBar(controller: ui.voiceNotePlayback) { id in
+                    jumpToGroupMessage(id, source: .mediaDrawer)
+                }
+                .zIndex(2)
+                ZStack(alignment: .bottom) {
+                    if showWalkie, let group {
+                        GroupWalkieUnderLayerView(
+                            group: group, groups: groups, chat: chat,
+                            isExpanded: Bindable(ui).isGroupWalkieExpanded,
+                            pullUpRecording: ui.isGroupWalkiePullUpRecording,
+                            overscrollPastBottomPt: ui.currentOverscrollPastBottomPt,
+                            cancelSignal: ui.groupWalkieCancelSignal,
+                            incomingSpeakerName: ui.activeWalkieSpeakerName,
+                            onBeforeExpand: {
+                                ui.composing = false
+                                UIApplication.shared.sendAction(
+                                    #selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil
+                                )
+                            }
+                        )
+                        .zIndex(0)
+                    }
+                    groupMainContent
+                        .padding(.bottom, walkieReservedPt)
+                        .offset(y: -walkiePeekPt)
+                        .zIndex(1)
+                }
                 .clipped()
-            VStack(spacing: 0) { conversationFooter }
-                .frame(maxWidth: VipiDesign.conversationWidth).frame(maxWidth: .infinity)
-                .animation(
-                    reduceMotion ? VipiMotion.reducedFade : VipiMotion.smooth,
-                    value: ui.actionDraft.hasContext(for: ui.text)
-                )
-                .modifier(
-                    MessageComposerDraftObserver(
-                        draft: ui.actionDraft, text: ui.text, vault: groups.store.vault,
-                        conversation: conversationRef.storageKey,
-                        vaultWork: groups.vaultWork))
+                .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.snappy, value: walkieReservedPt)
+                .zIndex(0)
+                VStack(spacing: 0) { conversationFooter }
+                    .frame(maxWidth: VipiDesign.conversationWidth).frame(maxWidth: .infinity)
+                    .background(VipiDesign.canvas)
+                    .zIndex(2)
+                    .animation(
+                        reduceMotion ? VipiMotion.reducedFade : VipiMotion.smooth,
+                        value: ui.actionDraft.hasContext(for: ui.text)
+                    )
+                    .modifier(
+                        MessageComposerDraftObserver(
+                            draft: ui.actionDraft, text: ui.text, vault: groups.store.vault,
+                            conversation: conversationRef.storageKey,
+                            vaultWork: groups.vaultWork))
+            }
+            .ignoresSafeArea(edges: .top)
         }
-        .ignoresSafeArea(edges: .top)
         .environment(ui.voiceNotePlayback)
         .onChange(of: isActiveMember) { _, active in
-            if !active { ui.footerMode = .chat }
+            if !active {
+                ui.footerMode = .chat
+                ui.cancelGroupWalkiePullUpHold()
+                ui.groupWalkieCancelSignal &+= 1
+                ui.isGroupWalkieExpanded = false
+            }
             refreshGroupBodySnapshots()
         }
-        .background(VipiDesign.canvas)
+        .background {
+            ConversationWallpaperBackdropView(
+                mode: state.immersionMode,
+                motionEnabled: state.animateConversationBackground
+            )
+        }
         .background { ChatNavigationPopGuard() }
         .background { ConversationTranslationTask(immersion: ui.immersion) }
         .modifier(
@@ -205,6 +280,31 @@ struct GroupConversationView: View {
                         ui.reactionCornerRetired = ReactionCornerHintPolicy.isRetired(openCount: opens)
                     })
             }
+            .onPreferenceChange(ImmersionToggleFramePreferenceKey.self) { frame in
+                if ui.immersionToggleFrame != frame { ui.immersionToggleFrame = frame }
+            }
+            .overlay {
+                DeepImmersionHeaderTooltipHost(
+                    tracker: ui.deepStuckTracker,
+                    mode: state.immersionMode,
+                    blocked: false,
+                    isMessageRequest: false,
+                    hasVisibleForeignMessage: resolveCoachTargetMessageID(
+                        messages: messages,
+                        isActiveMember: isActiveMember,
+                        isGroupUnbootstrapped: isGroupUnbootstrapped
+                    ) != nil,
+                    isRevealing: state.chatReading.revealing,
+                    anchorFrame: ui.immersionToggleFrame,
+                    defaults: .standard,
+                    onSwitchToShallow: {
+                        state.immersionMode = .incremental
+                    },
+                    onDismissed: {
+                        state.gestureCoach.markDeepImmersionTooltipDismissed()
+                    }
+                )
+            }
             .onGeometryChange(for: CGFloat.self) {
                 $0.size.width
             } action: {
@@ -212,13 +312,6 @@ struct GroupConversationView: View {
             }
             .navigationTitle(group?.title ?? "Group").navigationBarTitleDisplayMode(.inline)
             .toolbar(.hidden, for: .navigationBar)
-            .sheet(isPresented: Bindable(ui).showGesturesGuide) {
-                ChatGesturesGuideSheet {
-                    ui.gesturesGuideDismissed = true
-                    ChatGesturesGuideStore.dismiss(groups.store.vault)
-                    ui.showGesturesGuide = false
-                }
-            }
             .onChange(of: ui.showInfo) { _, presented in if presented { dismissComposerForGroupInfo() } }
             .sheet(
                 isPresented: Bindable(ui).showInfo,
@@ -274,6 +367,9 @@ struct GroupConversationView: View {
             .sheet(isPresented: Bindable(ui).voiceHelp) {
                 groupVoiceHelpSheet
             }
+            .sheet(isPresented: Bindable(ui).showGroupStatusSheet) {
+                groupStatusSheet
+            }
             .sheet(isPresented: Bindable(ui).showEtiquetteSheet) {
                 EtiquetteSendSheet(
                     isGroup: true,
@@ -281,18 +377,6 @@ struct GroupConversationView: View {
                     nowMs: chat.now
                 ) { payload in
                     submitGroupSend(etiquette: payload)
-                }
-            }
-            .sheet(isPresented: $showGroupWalkie) {
-                if let group {
-                    GroupWalkieStageSheet(
-                        group: group,
-                        groups: groups,
-                        chat: chat,
-                        onDismiss: { showGroupWalkie = false }
-                    )
-                    .presentationDetents([.fraction(0.72), .large])
-                    .presentationDragIndicator(.hidden)
                 }
             }
             .alert(
@@ -322,9 +406,11 @@ struct GroupConversationView: View {
                 ui.autoplay.sceneActive = scenePhase == .active
                 ui.conversationActive = true
                 ui.bindDownloadCompletion()
-                ui.gesturesGuideDismissed = ChatGesturesGuideStore.isDismissed(groups.store.vault)
                 ui.reactionCornerRetired = ReactionCornerHintStore.isRetired(groups.store.vault)
                 state.gestureCoach.reloadFromDefaults()
+                state.chatReading.onForeignTap = { [weak ui] in
+                    ui?.deepStuckTracker.recordForeignTap()
+                }
                 bindGroupPlayback()
                 refreshGroupMessages()
                 captureGroupUnreadDigestIfNeeded()
@@ -335,6 +421,7 @@ struct GroupConversationView: View {
             .onChange(of: ui.speech.state) { _, value in
                 if value == .ready, ui.speech.error == nil {
                     ui.voiceHelp = false
+                    ui.userRequestedVoiceAction = false
                     ui.autoplay.voicesReady()
                 }
             }
@@ -360,20 +447,24 @@ struct GroupConversationView: View {
             }
             .neuralVoiceHotReload(target: languageSelection.target, speech: ui.speech)
             .task { await startConversationTask() }
-            .onChange(of: ui.text) { _, value in
-                guard ui.draftLoaded else { return }
-                ensureDraftDebouncer().schedule(value)
-            }
-            .onChange(of: groups.closed) { _, isClosed in
-                if isClosed { ui.draftDebouncer?.cancel() }
-            }
-            .onChange(of: messages) { _, value in warmGroupImmersion(value) }
-            .onChange(of: messages) { _, _ in
-                if scenePhase == .active {
-                    groups.markRead(groupID, visible: ui.visibleMessages)
-                    chat.scheduleBadgeReconciliation(sceneActive: true)
-                }
-            }
+            .modifier(
+                GroupWalkieAndMessageObserversModifier(
+                    ui: ui,
+                    messages: messages,
+                    groupsClosed: groups.closed,
+                    draftLoaded: ui.draftLoaded,
+                    onDraftChanged: { ensureDraftDebouncer().schedule($0) },
+                    onDraftCancel: { ui.draftDebouncer?.cancel() },
+                    onMessagesChanged: { value in
+                        warmGroupImmersion(value)
+                        evaluateGroupWalkieAutoplay(value)
+                        if scenePhase == .active {
+                            groups.markRead(groupID, visible: ui.visibleMessages)
+                            chat.scheduleBadgeReconciliation(sceneActive: true)
+                        }
+                    }
+                )
+            )
             .onChange(of: scenePhase) { _, phase in handleGroupScenePhaseChanged(phase) }
             .onDisappear { handleGroupDisappear() }
     }
@@ -422,6 +513,12 @@ struct GroupConversationView: View {
         ui.qolToastTask?.cancel()
         ui.qolToastTask = nil
         ui.conversationActive = false
+        ui.cancelGroupWalkiePullUpHold()
+        ui.groupWalkieCancelSignal &+= 1
+        ui.isGroupWalkieExpanded = false
+        ui.isScrollInteracting = false
+        ui.currentOverscrollPastBottomPt = 0
+        ui.activeWalkieSpeakerName = nil
         ui.foregroundResumeTask?.cancel()
         ui.foregroundResumeTask = nil
         ui.notificationTask?.cancel()
@@ -431,6 +528,7 @@ struct GroupConversationView: View {
         if let observer = ui.arrivalObserver { groups.removeObserver(observer) }
         ui.arrivalObserver = nil
         state.chatReading.unbindPlayback(owner: ui.autoplay.ownerID)
+        state.chatReading.onForeignTap = nil
         ui.voiceNotePlayback.stop()
         ui.voice.interruption(leaving: true)
         ui.autoplay.stop(speech: ui.speech)
@@ -458,6 +556,39 @@ struct GroupConversationView: View {
         }.presentationDetents([.medium, .large])
     }
 
+    private var groupStatusSheet: some View {
+        let message = [groups.notice, ui.error]
+            .compactMap { $0 }
+            .filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+            .joined(separator: "\n\n")
+        return NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text(message.isEmpty ? String(localized: "Your group is up to date.") : message)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityIdentifier("group-status-detail")
+                    Button("Refresh group") {
+                        ui.showGroupStatusSheet = false
+                        Task { await groups.refresh() }
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .foregroundStyle(VipiDesign.onHighlight)
+                    .accessibilityIdentifier("group-status-refresh")
+                }
+                .padding(24)
+            }
+            .background(VipiDesign.canvas)
+            .navigationTitle("Group status")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { ui.showGroupStatusSheet = false }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+
     private func dismissComposerForGroupInfo() {
         ui.composing = false
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
@@ -467,7 +598,10 @@ struct GroupConversationView: View {
             ui.autoplay.manual(
                 identity, displayed: displayed, immersion: ui.immersion, speech: ui.speech,
                 onModels: { ui.translationHelp = $0 },
-                onVoiceHelp: { ui.voiceHelp = true })
+                onVoiceHelp: {
+                    ui.userRequestedVoiceAction = true
+                    ui.voiceHelp = true
+                })
         }
     }
 
@@ -561,6 +695,38 @@ struct GroupConversationView: View {
         })?.id
     }
 
+    private func resolveGroupRestingCornerHintID(supportsGroupReactions: Bool) -> UUID? {
+        guard !ui.reactionCornerRetired else { return nil }
+        return messages.last { candidate in
+            let allow =
+                groups.isActive(groupID)
+                && [.accepted, .received].contains(candidate.delivery)
+                && supportsGroupReactions
+            let hasReactions = messageReactions(candidate).contains { $0.emoji != nil }
+            return allow && !hasReactions
+        }?.id
+    }
+
+    private func handleGroupDrawerJump(_ target: UUID?, proxy: ScrollViewProxy) {
+        guard let target else { return }
+        ui.activeDrawerJumpID = nil
+        guard messages.contains(where: { $0.id == target }) else { return }
+        ui.drawerJumpTask?.cancel()
+        ui.highlightedMessage = target
+        ui.drawerJumpTask = Task { @MainActor in
+            do { try await Task.sleep(for: .milliseconds(35)) } catch { return }
+            guard !Task.isCancelled else { return }
+            withVipiAnimation(VipiMotion.smooth, reduceMotion: reduceMotion) {
+                proxy.scrollTo(target, anchor: .center)
+            }
+            try? await Task.sleep(for: .milliseconds(1200))
+            if !Task.isCancelled && ui.highlightedMessage == target {
+                ui.highlightedMessage = nil
+            }
+            ui.drawerJumpTask = nil
+        }
+    }
+
     @ViewBuilder var conversationScroll: some View {
         ScrollViewReader { proxy in
             ScrollView {
@@ -594,17 +760,8 @@ struct GroupConversationView: View {
                         || group?.members
                             .filter { $0.id != groups.account }
                             .allSatisfy { $0.chat_features_version == 1 } == true
-                    let restingCornerHintID: UUID? =
-                        ui.reactionCornerRetired
-                        ? nil
-                        : messages.last { candidate in
-                            let allow =
-                                groups.isActive(groupID)
-                                && [.accepted, .received].contains(candidate.delivery)
-                                && supportsGroupReactions
-                            let hasReactions = messageReactions(candidate).contains { $0.emoji != nil }
-                            return allow && !hasReactions
-                        }?.id
+                    let restingCornerHintID = resolveGroupRestingCornerHintID(
+                        supportsGroupReactions: supportsGroupReactions)
                     let coachTargetMessageID = resolveCoachTargetMessageID(
                         messages: messages,
                         isActiveMember: isActiveMember,
@@ -645,7 +802,14 @@ struct GroupConversationView: View {
                                     nativeLanguageCode: state.knownLanguage,
                                     composing: ui.composing,
                                     voiceActive: ui.voice.active,
-                                    onOpenGuide: { ui.showGesturesGuide = true }
+                                    suppressedByHeaderTooltip: ui.deepStuckTracker.suppressesCoachTooltip(
+                                        deepModeActive: state.immersionMode == .fullMessages,
+                                        dismissed: state.gestureCoach.deepImmersionTooltipDismissed
+                                            || DeepImmersionTooltipStore.isDismissed(),
+                                        blocked: false,
+                                        isMessageRequest: false,
+                                        hasVisibleForeignMessage: coachTargetMessageID != nil
+                                    )
                                 )
                             }
                         }
@@ -655,7 +819,9 @@ struct GroupConversationView: View {
                             outgoing: message.sender == groups.account
                         )
                     }
-                    Color.clear.frame(height: 52).id("group-bottom")
+                    Color.clear
+                        .frame(height: isActiveMember && ui.footerMode == .chat ? 14 : 52)
+                        .id("group-bottom")
                 }
                 .animation(
                     ui.animateMessageInsertions ? (reduceMotion ? VipiMotion.reducedFade : VipiMotion.smooth) : nil,
@@ -664,6 +830,13 @@ struct GroupConversationView: View {
                 .padding(.horizontal, 18).padding(.top, 10)
                 .frame(maxWidth: VipiDesign.conversationWidth).frame(maxWidth: .infinity)
             }
+            .contentMargins(
+                .top,
+                hasInlineStripBelowGroupHorizon ? 0 : ParticipantChatHorizonPolicy.messageFadeOverlapPt,
+                for: .scrollContent
+            )
+            .padding(.top, hasInlineStripBelowGroupHorizon ? 0 : -ParticipantChatHorizonPolicy.messageFadeOverlapPt)
+            .mask(HorizonMessageFadeMask())
             .defaultScrollAnchor(messages.isEmpty ? nil : .bottom, for: .initialOffset)
             .defaultScrollAnchor(ui.followingLatest ? .bottom : nil, for: .sizeChanges)
             .modifier(groupScrollBehavior(proxy: proxy))
@@ -673,6 +846,7 @@ struct GroupConversationView: View {
             .onScrollPhaseChange { _, phase in
                 applyGroupScrollPhase(phase)
                 if phase == .interacting || phase == .tracking {
+                    ui.horizonCollapseSignal &+= 1
                     state.chatReading.setCornerArmingMessage(nil)
                 }
             }
@@ -697,24 +871,14 @@ struct GroupConversationView: View {
                     proxy.scrollTo("group-bottom", anchor: .bottom)
                 }
             }
-            .onChange(of: ui.activeDrawerJumpID) { _, target in
-                guard let target else { return }
-                ui.activeDrawerJumpID = nil
-                guard messages.contains(where: { $0.id == target }) else { return }
-                ui.drawerJumpTask?.cancel()
-                ui.highlightedMessage = target
-                ui.drawerJumpTask = Task { @MainActor in
-                    do { try await Task.sleep(for: .milliseconds(35)) } catch { return }
-                    guard !Task.isCancelled else { return }
-                    withVipiAnimation(VipiMotion.smooth, reduceMotion: reduceMotion) {
-                        proxy.scrollTo(target, anchor: .center)
-                    }
-                    try? await Task.sleep(for: .milliseconds(1200))
-                    if !Task.isCancelled && ui.highlightedMessage == target {
-                        ui.highlightedMessage = nil
-                    }
-                    ui.drawerJumpTask = nil
+            .onChange(of: ui.isGroupWalkieExpanded) { _, expanded in
+                guard expanded else { return }
+                withVipiAnimation(VipiMotion.snappy, reduceMotion: reduceMotion) {
+                    proxy.scrollTo("group-bottom", anchor: .bottom)
                 }
+            }
+            .onChange(of: ui.activeDrawerJumpID) { _, target in
+                handleGroupDrawerJump(target, proxy: proxy)
             }
         }
     }
@@ -774,6 +938,15 @@ struct GroupConversationView: View {
         old: GroupScrollGeometry, new: GroupScrollGeometry, proxy: ScrollViewProxy
     ) {
         updateGroupFollowingLatest(nearBottom: new.remaining <= 44)
+        ui.evaluateWalkiePullUpHold(
+            overscrollPastBottomPt: new.overscrollPastBottom,
+            eligible: isActiveMember && ui.footerMode == .chat && group != nil
+        ) {
+            ui.composing = false
+            UIApplication.shared.sendAction(
+                #selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil
+            )
+        }
         if new.didResize(from: old), ui.followingLatest, !ui.scrolling, !messages.isEmpty {
             Task { @MainActor in
                 await Task.yield()
@@ -787,6 +960,13 @@ struct GroupConversationView: View {
         if ui.scrolling != nextScrolling { ui.scrolling = nextScrolling }
         let nextUserScrolling = phase == .interacting || phase == .decelerating
         if ui.userScrolling != nextUserScrolling { ui.userScrolling = nextUserScrolling }
+        let nextInteracting = phase == .interacting
+        if ui.isScrollInteracting != nextInteracting {
+            ui.isScrollInteracting = nextInteracting
+            if !nextInteracting {
+                ui.cancelGroupWalkiePullUpHold()
+            }
+        }
     }
     private func updateGroupFollowingLatest(nearBottom: Bool) {
         if ui.userScrolling || nearBottom {
@@ -808,42 +988,16 @@ struct GroupConversationView: View {
     @ViewBuilder private var conversationFooter: some View {
         if groups.isActive(groupID), group?.role(for: groups.account) != nil {
             if ui.footerMode == .chat {
-                let windowHeight = ComposerLayoutPolicy.currentWindowHeight()
-                let showPrompt =
-                    ui.notificationPrompt != nil && !PushNotifications.shared.canShowAlerts
-                    && !(ui.composing
-                        && (typeSize.isAccessibilitySize || ComposerLayoutPolicy.isCompactHeight(windowHeight)))
-                let showContext = ui.actionDraft.hasContext(for: ui.text)
-                if showPrompt || showContext {
-                    ScrollView(.vertical, showsIndicators: true) {
-                        VStack(spacing: 8) {
-                            if showPrompt, let prompt = ui.notificationPrompt {
-                                ReplyNotificationInvitation(
-                                    previews: chat.previewsOutsideApp,
-                                    denied: PushNotifications.shared.authorization == .denied,
-                                    busy: PushNotifications.shared.busy, prompt: prompt,
-                                    notify: enableGroupNotifications, dismiss: dismissGroupNotifications)
-                            }
-                            if showContext {
-                                MessageComposerContext(
-                                    draft: ui.actionDraft, text: ui.text, name: authorName, vault: groups.store.vault,
-                                    conversation: conversationRef.storageKey,
-                                    vaultWork: groups.vaultWork
-                                )
-                                .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
-                            }
-                        }
-                    }
-                    .scrollBounceBehavior(.basedOnSize)
-                    .frame(maxHeight: ComposerLayoutPolicy.maxNoticeStackHeight(containerHeight: windowHeight))
-                    .fixedSize(horizontal: false, vertical: true)
+                if ui.actionDraft.hasContext(for: ui.text) {
+                    MessageComposerContext(
+                        draft: ui.actionDraft, text: ui.text, name: authorName, vault: groups.store.vault,
+                        conversation: conversationRef.storageKey,
+                        vaultWork: groups.vaultWork
+                    )
+                    .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
                 }
                 groupFooterModeBar
                 groupComposer
-                GroupWalkiePullUpHandleBar {
-                    ui.composing = false
-                    showGroupWalkie = true
-                }
             } else if showGroupFooterModeBar {
                 Divider().overlay(VipiDesign.separator)
                 groupFooterModeBar
@@ -891,22 +1045,43 @@ struct GroupConversationView: View {
     }
 }
 
-private struct GroupScrollGeometry: Equatable {
-    let visibleHeight: CGFloat
-    let contentHeight: CGFloat
-    let bottomInset: CGFloat
-    let remaining: CGFloat
+private struct GroupWalkieAndMessageObserversModifier: ViewModifier {
+    let ui: GroupConversationUIState
+    let messages: [GroupMessage]
+    let groupsClosed: Bool
+    let draftLoaded: Bool
+    let onDraftChanged: (String) -> Void
+    let onDraftCancel: () -> Void
+    let onMessagesChanged: ([GroupMessage]) -> Void
 
-    init(_ geometry: ScrollGeometry) {
-        visibleHeight = geometry.visibleRect.height
-        contentHeight = geometry.contentSize.height
-        bottomInset = geometry.contentInsets.bottom
-        remaining = contentHeight + bottomInset - geometry.contentOffset.y - visibleHeight
-    }
-
-    func didResize(from old: GroupScrollGeometry) -> Bool {
-        abs(old.visibleHeight - visibleHeight) > 0.5
-            || abs(old.contentHeight - contentHeight) > 0.5
-            || abs(old.bottomInset - bottomInset) > 0.5
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: ui.text) { _, value in
+                guard draftLoaded else { return }
+                onDraftChanged(value)
+            }
+            .onChange(of: groupsClosed) { _, isClosed in
+                if isClosed { onDraftCancel() }
+            }
+            .onChange(of: ui.composing) { _, focused in
+                if focused && (ui.isGroupWalkieExpanded || ui.isGroupWalkiePullUpRecording) {
+                    ui.cancelGroupWalkiePullUpHold()
+                    ui.groupWalkieCancelSignal &+= 1
+                }
+            }
+            .onChange(of: ui.footerMode) { _, next in
+                if next != .chat && (ui.isGroupWalkieExpanded || ui.isGroupWalkiePullUpRecording) {
+                    ui.cancelGroupWalkiePullUpHold()
+                    ui.groupWalkieCancelSignal &+= 1
+                }
+            }
+            .onChange(of: ui.voiceNotePlayback.state) { _, nextState in
+                if nextState != .playing && nextState != .loading && ui.activeWalkieSpeakerName != nil {
+                    ui.activeWalkieSpeakerName = nil
+                }
+            }
+            .onChange(of: messages) { _, value in
+                onMessagesChanged(value)
+            }
     }
 }

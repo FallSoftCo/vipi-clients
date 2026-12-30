@@ -363,7 +363,10 @@ internal fun ChatsHeader(
                 }
             }
             IconButton(
-                onClick = { model.navigate(Screen.SETTINGS) },
+                onClick = {
+                    model.spatialShell.jumpToRoutineAndSounds()
+                    model.navigate(Screen.HOME)
+                },
                 modifier =
                     Modifier.testTag("inbox-settings-button").semantics {
                         contentDescription = settingsLabel

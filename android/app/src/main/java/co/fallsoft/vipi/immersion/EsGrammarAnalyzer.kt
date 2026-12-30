@@ -40,7 +40,13 @@ internal class EsGrammarAnalyzer internal constructor(private val support: Gramm
         support.queryLex(
             """SELECT surf, reading, pos, subpos, lemma, short_gloss, senses, etymology, example_text, register, extra_json, freq_rank, usage_notes
                FROM lexicon WHERE surf_norm = ?
-               ORDER BY CASE WHEN short_gloss LIKE 'The name of%' THEN 2 ELSE 0 END,
+               ORDER BY
+                 CASE WHEN short_gloss LIKE 'The name of%'
+                        OR lower(short_gloss) LIKE 'obsolete%'
+                        OR lower(short_gloss) LIKE 'archaic%'
+                        OR lower(short_gloss) LIKE 'dated%'
+                        OR lower(short_gloss) LIKE 'rare%'
+                      THEN 3 ELSE 0 END,
                  CASE WHEN pos IN ('prep','det','pron','conj','part') AND freq_rank <= 500 THEN 0 ELSE 1 END,
                  is_colloquial ASC, freq_rank ASC LIMIT 6""",
             arrayOf(norm),
@@ -277,6 +283,9 @@ internal class EsGrammarAnalyzer internal constructor(private val support: Gramm
         prevPos: String,
     ): UniversalEntry? {
         if (norm == "al" || norm == "del") return buildContraction(raw, norm)
+        buildFunctionWordOverride(raw, norm)?.let {
+            return it
+        }
         val lex = pickContextualEsLex(esLex(norm), norm, prevPos)
         val infl = pickEsInflection(raw, norm, prevNorm)
         val hasPro = infl != null && ";PRO;" in infl.features
@@ -311,6 +320,7 @@ internal class EsGrammarAnalyzer internal constructor(private val support: Gramm
         val inflIsNonFinite = "NFIN" in infl.features || "V.CVB" in infl.features
         val preferNoun =
             (prevNorm in DET_PREV && lex.pos in setOf("noun", "adj")) ||
+                (prevPos == "prep" && lex.pos == "noun" && !inflIsNonFinite) ||
                 (prevPos == "verb" && lex.pos == "noun" && !inflIsNonFinite) ||
                 (prevPos == "noun" && lex.pos == "adj" && !inflIsNonFinite)
         if (preferNoun) return false
@@ -326,18 +336,52 @@ internal class EsGrammarAnalyzer internal constructor(private val support: Gramm
         norm: String,
         prevPos: String,
     ): GrammarLexRow? {
-        val first = rows.firstOrNull() ?: return null
+        val modernRows = rows.filterNot {
+            V2GrammarPackEngine.isArchaicOrObsoleteGloss(it.shortGloss)
+        }
+        val pool = if (modernRows.isNotEmpty()) modernRows else rows
+        val first = pool.firstOrNull() ?: return null
         // Post-nominal modifier: e.g. "camisa café" -> "brown" (adj), "camisa rosa" -> "pink".
         if (prevPos == "noun") {
-            return rows.firstOrNull { it.pos == "adj" && it.freqRank == first.freqRank } ?: first
+            return pool.firstOrNull { it.pos == "adj" && it.freqRank == first.freqRank } ?: first
         }
         // Only noun-default substance/color words (e.g. "¿Café mañana?", "un café", "quiero café")
         // flip same-freqRank adj -> noun; adjectives like "parece malo", "un fuerte abrazo",
         // "queda claro", and "de seguro" stay adj.
         if (first.pos == "adj" && norm in SUBSTANCE_NOUN_DEFAULTS) {
-            return rows.firstOrNull { it.pos == "noun" && it.freqRank == first.freqRank } ?: first
+            return pool.firstOrNull { it.pos == "noun" && it.freqRank == first.freqRank } ?: first
         }
         return first
+    }
+
+    private fun buildFunctionWordOverride(raw: String, norm: String): UniversalEntry? {
+        val rawLower = raw.lowercase(Locale.ROOT)
+        val spec = FUNCTION_WORD_OVERRIDES[rawLower] ?: return null
+        val cl = mutableListOf<UniversalCard>()
+        if (rawLower in setOf("por", "para")) support.cards["es:$rawLower"]?.let { cl.add(0, it) }
+        if (rawLower in CLITIC_GLOSS) support.cards["es:clitic:$rawLower"]?.let { cl.add(0, it) }
+        val ex = if (rawLower in setOf("por", "para")) listOf("es:por_vs_para") else emptyList()
+        val extraRow =
+            esLex(norm).firstOrNull { it.pos == spec.pos || it.lemma == spec.lemma }
+                ?: esLex(norm).firstOrNull()
+        return UniversalEntry(
+            surface = raw,
+            reading = "",
+            shortGloss = spec.shortGloss,
+            senses = listOf(spec.sense),
+            lemma = spec.lemma,
+            pos = spec.pos,
+            subpos = "",
+            morphemes = listOf(MorphemePiece(raw, spec.shortGloss, spec.pos)),
+            features = emptyMap(),
+            paradigm = emptyMap(),
+            chars = emptyList(),
+            extraNote = extraRow?.preferredNote.orEmpty(),
+            cards = cl,
+            conceptIds = support.collectConcepts(spec.pos, cl, ex),
+            wiktUsageNotes = extraRow?.usageNotes.orEmpty(),
+            wiktEtymology = extraRow?.etymo.orEmpty(),
+        )
     }
 
     private fun pickEsInflection(raw: String, norm: String, prevNorm: String): GrammarInflRow? {
@@ -440,7 +484,11 @@ internal class EsGrammarAnalyzer internal constructor(private val support: Gramm
         val outPos =
             if (infl.pos == "verb" && infl.lemma in setOf("ser", "estar", "haber")) "aux"
             else infl.pos
-        val g = base?.shortGloss ?: infl.lemma
+        val g =
+            V2GrammarPackEngine.cleanPrimaryGloss(
+                base?.shortGloss ?: infl.lemma,
+                base?.senses.orEmpty(),
+            )
         return UniversalEntry(
             raw,
             "",
@@ -491,7 +539,9 @@ internal class EsGrammarAnalyzer internal constructor(private val support: Gramm
                 "un" -> "uno"
                 else -> lex.lemma
             }
-        val shortOut = if (norm == "lo") "it / him" else lex.shortGloss
+        val shortOut =
+            if (norm == "lo") "it / him"
+            else V2GrammarPackEngine.cleanPrimaryGloss(lex.shortGloss, lex.senses)
         val posOut =
             when {
                 lemOut in setOf("ser", "estar", "haber") && lex.pos == "verb" -> "aux"
@@ -554,7 +604,167 @@ internal class EsGrammarAnalyzer internal constructor(private val support: Gramm
         return null
     }
 
+    private data class EsFunctionWord(
+        val lemma: String,
+        val pos: String,
+        val shortGloss: String,
+        val sense: String,
+    )
+
     private companion object {
+        val FUNCTION_WORD_OVERRIDES: Map<String, EsFunctionWord> =
+            mapOf(
+                "a" to
+                    EsFunctionWord(
+                        "a",
+                        "prep",
+                        "to / at",
+                        "to, at, toward (direction, recipient, or personal a)",
+                    ),
+                "ya" to
+                    EsFunctionWord(
+                        "ya",
+                        "adv",
+                        "already / now",
+                        "already, now, right now; yet (in questions)",
+                    ),
+                "te" to
+                    EsFunctionWord(
+                        "te",
+                        "pron",
+                        "you (object)",
+                        "to you, for you, you (object or reflexive pronoun of tú)",
+                    ),
+                "me" to
+                    EsFunctionWord(
+                        "yo",
+                        "pron",
+                        "me (object)",
+                        "me, to me, myself (object or reflexive pronoun of yo)",
+                    ),
+                "se" to
+                    EsFunctionWord(
+                        "se",
+                        "pron",
+                        "self / oneself",
+                        "reflexive, reciprocal, passive, or indirect-object pronoun",
+                    ),
+                "le" to
+                    EsFunctionWord(
+                        "él",
+                        "pron",
+                        "to him / her",
+                        "to him, to her, to you (formal indirect-object pronoun)",
+                    ),
+                "lo" to
+                    EsFunctionWord(
+                        "él",
+                        "pron",
+                        "it / him",
+                        "it, him, you (formal m. direct-object pronoun)",
+                    ),
+                "la" to
+                    EsFunctionWord(
+                        "el",
+                        "det",
+                        "the (f.)",
+                        "the (feminine singular definite article; also her/it object pronoun)",
+                    ),
+                "las" to
+                    EsFunctionWord(
+                        "el",
+                        "det",
+                        "the (f. pl.)",
+                        "the (feminine plural definite article)",
+                    ),
+                "los" to
+                    EsFunctionWord(
+                        "el",
+                        "det",
+                        "the (m. pl.)",
+                        "the (masculine plural definite article)",
+                    ),
+                "nos" to
+                    EsFunctionWord(
+                        "nosotros",
+                        "pron",
+                        "us (object)",
+                        "us, to us, ourselves (object or reflexive pronoun of nosotros)",
+                    ),
+                "os" to
+                    EsFunctionWord(
+                        "vosotros",
+                        "pron",
+                        "you all (obj.)",
+                        "you all, to you all (object pronoun of vosotros)",
+                    ),
+                "de" to
+                    EsFunctionWord(
+                        "de",
+                        "prep",
+                        "of / from",
+                        "of, from, about (possession, origin, material)",
+                    ),
+                "en" to
+                    EsFunctionWord("en", "prep", "in / on / at", "in, on, at (location or time)"),
+                "con" to
+                    EsFunctionWord("con", "prep", "with", "with (accompaniment or instrument)"),
+                "por" to
+                    EsFunctionWord(
+                        "por",
+                        "prep",
+                        "for / by",
+                        "by, through, for (cause, exchange, or route)",
+                    ),
+                "para" to
+                    EsFunctionWord(
+                        "para",
+                        "prep",
+                        "for / to",
+                        "for, in order to (purpose, recipient, or deadline)",
+                    ),
+                "que" to
+                    EsFunctionWord(
+                        "que",
+                        "conj_sub",
+                        "that / which",
+                        "that, who, which, than (conjunction or relative pronoun)",
+                    ),
+                "el" to
+                    EsFunctionWord(
+                        "el",
+                        "det",
+                        "the (m.)",
+                        "the (masculine singular definite article)",
+                    ),
+                "él" to
+                    EsFunctionWord(
+                        "él",
+                        "pron",
+                        "he / him",
+                        "he, him (third-person singular masculine pronoun)",
+                    ),
+                "un" to
+                    EsFunctionWord(
+                        "uno",
+                        "det",
+                        "a / an (m.)",
+                        "a, an, one (masculine singular indefinite article)",
+                    ),
+                "una" to
+                    EsFunctionWord(
+                        "uno",
+                        "det",
+                        "a / an (f.)",
+                        "a, an, one (feminine singular indefinite article)",
+                    ),
+                "y" to EsFunctionWord("y", "conj", "and", "and (coordinating conjunction)"),
+                "o" to EsFunctionWord("o", "conj", "or", "or (coordinating conjunction)"),
+                "no" to EsFunctionWord("no", "adv", "no / not", "no, not (negation)"),
+                "si" to
+                    EsFunctionWord("si", "conj_sub", "if", "if, whether (conditional conjunction)"),
+                "sí" to EsFunctionWord("sí", "adv", "yes", "yes, indeed (affirmation)"),
+            )
         val TOKEN_RE = Regex("""[A-Za-zÁÉÍÓÚÜÑáéíóúüñ'’]+|[¿¡.,!?;:()\[\]"“”«»—–\-…]+|\s+|.""")
         val PUNCT_RE = Regex("""^[¿¡.,!?;:()\[\]"“”«»—–\-…]+$""")
         val WORD_RE = Regex("""^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ'’]+$""")

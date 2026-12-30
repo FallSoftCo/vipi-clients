@@ -8,16 +8,22 @@ struct MeSpaceCallbacks: Sendable {
     var onOpenPeerChat: @MainActor @Sendable (String) -> Void = { _ in }
     var onSelectDirectoryDestination: @MainActor @Sendable (MeDirectoryDestination) -> Void = { _ in }
     var onReturnToChats: (@MainActor @Sendable () -> Void)?
+    var onDescendToRoutine: (@MainActor @Sendable () -> Void)?
     var onTopPullChanged: (@MainActor @Sendable (_ pullDownPt: Int, _ isAtTop: Bool) -> Void)?
     var onTopPullRelease:
         (@MainActor @Sendable (_ pullDownPt: Int, _ flingVelocityPtPerSec: Int, _ isAtTop: Bool) -> Bool)?
+    var onBottomPullChanged: (@MainActor @Sendable (_ pullUpPt: Int, _ isAtBottom: Bool) -> Void)?
+    var onBottomPullRelease:
+        (@MainActor @Sendable (_ pullUpPt: Int, _ flingVelocityPtPerSec: Int, _ isAtBottom: Bool) -> Bool)?
     var onTimelineAtTopChanged: (@MainActor @Sendable (_ isAtTop: Bool) -> Void)?
     var productionReflection: MeProductionReflectionConfig? = nil
 }
 
 private struct MeScrollMetrics: Equatable {
     let topOverscrollPt: Int
+    let bottomOverscrollPt: Int
     let isAtTop: Bool
+    let isAtBottom: Bool
 }
 
 /// Floor `-1` `"Me"` personal journal & braindump (modeled on Apple Journal & Insight Timer):
@@ -29,12 +35,14 @@ private struct MeScrollMetrics: Equatable {
 struct MeSpaceView: View {
     let store: MeSpaceStore
     var sanctuaryActive = false
+    var personalDisplayName: String? = nil
     var callbacks = MeSpaceCallbacks()
     var wizardView: AnyView?
     var portraitBadge: AnyView?
     var profileHeader: AnyView? = nil
     var journalNoteContent: ((MeTimelineEntry, MeThemeResolvedColors) -> AnyView)? = nil
     var topPullFraction: CGFloat = 0
+    var bottomPullFraction: CGFloat = 0
     var topScrollTolerancePt: Int = 4
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -42,8 +50,13 @@ struct MeSpaceView: View {
     @State private var draftText = ""
     @State private var dismissedProductionPrompt = false
     @State private var activeTopOverscrollPt = 0
+    @State private var activeBottomOverscrollPt = 0
     @State private var timelineIsAtTop = true
     @FocusState private var composerFocused: Bool
+
+    private var personalLabel: String {
+        PersonalFloorLabel.resolve(displayName: personalDisplayName)
+    }
 
     private var colors: MeThemeResolvedColors {
         store.activeTheme.resolvedForAppearance(
@@ -111,7 +124,7 @@ struct MeSpaceView: View {
                     }
                     floatingPillComposer
                 }
-                .offset(y: reduceMotion ? 0 : topPullFraction * 28)
+                .offset(y: reduceMotion ? 0 : (topPullFraction * 28 - bottomPullFraction * 28))
             }
             if Self.shouldShowReturnToChatsPill(
                 hasProfileHeader: profileHeader != nil,
@@ -122,24 +135,31 @@ struct MeSpaceView: View {
             }
         }
         .background(colors.canvas.ignoresSafeArea())
-        .sheet(
+        .fullScreenCover(
             isPresented: Binding(
                 get: { store.isThemePickerOpen },
                 set: { if !$0 { store.dismissThemePicker() } }
             )
         ) {
-            MeSpaceThemePickerSheet(store: store, colors: colors)
-                .presentationDetents([.medium, .large])
+            ThemeAndWallpaperFullScreenView(
+                activeThemeId: store.activeThemeId,
+                activeWallpaper: store.activeWallpaper,
+                onSelectTheme: { store.selectThemeId($0) },
+                onSelectWallpaper: { store.selectWallpaper($0) },
+                onBack: { store.dismissThemePicker() }
+            )
         }
-        .sheet(
+        .fullScreenCover(
             isPresented: Binding(
                 get: { store.isDirectoryOpen },
                 set: { if !$0 { store.dismissDirectory() } }
             )
         ) {
             MeSpaceDirectorySheet(
+                personalLabel: personalLabel,
                 colors: colors,
                 undoDepth: store.undoDepth,
+                onClose: { store.dismissDirectory() },
                 onUndo: {
                     VipiHaptics.selectionChanged()
                     _ = store.undoLast()
@@ -169,7 +189,6 @@ struct MeSpaceView: View {
                     }
                 }
             )
-            .presentationDetents([.medium, .large])
         }
     }
 
@@ -198,9 +217,11 @@ struct MeSpaceView: View {
 
     private var editorialTopBar: some View {
         HStack(spacing: 12) {
-            Text("Me")
+            Text(verbatim: personalLabel)
                 .font(.system(size: 31, weight: .bold, design: .serif))
                 .foregroundStyle(colors.ink)
+                .lineLimit(1)
+                .accessibilityIdentifier("me-personal-floor-header")
 
             Spacer()
 
@@ -313,6 +334,28 @@ struct MeSpaceView: View {
                         journalNoteContent: journalNoteContent
                     )
                 }
+
+                if let onDescend = callbacks.onDescendToRoutine {
+                    Button {
+                        VipiHaptics.selectionChanged()
+                        onDescend()
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "chevron.down")
+                                .font(.caption2.weight(.bold))
+                            Text("Routine & Sounds")
+                                .font(.caption.weight(.semibold))
+                        }
+                        .foregroundStyle(colors.secondaryInk)
+                        .padding(.horizontal, 14)
+                        .frame(minHeight: 36)
+                        .background(colors.surface.opacity(0.76), in: Capsule())
+                        .overlay(Capsule().strokeBorder(colors.separator.opacity(0.7), lineWidth: 0.75))
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, 8)
+                    .accessibilityIdentifier("me-descend-to-routine-cue")
+                }
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 14)
@@ -320,9 +363,12 @@ struct MeSpaceView: View {
         .scrollBounceBehavior(.always, axes: .vertical)
         .onScrollGeometryChange(for: MeScrollMetrics.self) { geo in
             let offset = geo.contentOffset.y + geo.contentInsets.top
+            let maxOffset = max(0, geo.contentSize.height - geo.containerSize.height)
             return MeScrollMetrics(
                 topOverscrollPt: Int(max(0, -offset)),
-                isAtTop: offset <= CGFloat(topScrollTolerancePt)
+                bottomOverscrollPt: offset > maxOffset ? Int(offset - maxOffset) : 0,
+                isAtTop: offset <= CGFloat(topScrollTolerancePt),
+                isAtBottom: offset >= maxOffset - CGFloat(topScrollTolerancePt)
             )
         } action: { _, metrics in
             if timelineIsAtTop != metrics.isAtTop {
@@ -331,19 +377,37 @@ struct MeSpaceView: View {
             }
             if metrics.topOverscrollPt > 0 {
                 activeTopOverscrollPt = metrics.topOverscrollPt
+                activeBottomOverscrollPt = 0
                 callbacks.onTopPullChanged?(metrics.topOverscrollPt, true)
-            } else if activeTopOverscrollPt > 0 {
+            } else if metrics.bottomOverscrollPt > 0 {
                 activeTopOverscrollPt = 0
-                callbacks.onTopPullChanged?(0, metrics.isAtTop)
+                activeBottomOverscrollPt = metrics.bottomOverscrollPt
+                callbacks.onBottomPullChanged?(metrics.bottomOverscrollPt, true)
+            } else {
+                if activeTopOverscrollPt > 0 {
+                    activeTopOverscrollPt = 0
+                    callbacks.onTopPullChanged?(0, metrics.isAtTop)
+                }
+                if activeBottomOverscrollPt > 0 {
+                    activeBottomOverscrollPt = 0
+                    callbacks.onBottomPullChanged?(0, metrics.isAtBottom)
+                }
             }
         }
         .onScrollPhaseChange { oldPhase, newPhase in
-            guard oldPhase == .interacting, newPhase != .interacting, activeTopOverscrollPt > 0
-            else { return }
-            let pull = activeTopOverscrollPt
-            activeTopOverscrollPt = 0
-            if callbacks.onTopPullRelease?(pull, pull * 3, true) == true {
-                VipiHaptics.selectionChanged()
+            guard oldPhase == .interacting, newPhase != .interacting else { return }
+            if activeTopOverscrollPt > 0 {
+                let pull = activeTopOverscrollPt
+                activeTopOverscrollPt = 0
+                if callbacks.onTopPullRelease?(pull, pull * 3, true) == true {
+                    VipiHaptics.selectionChanged()
+                }
+            } else if activeBottomOverscrollPt > 0 {
+                let pullUp = activeBottomOverscrollPt
+                activeBottomOverscrollPt = 0
+                if callbacks.onBottomPullRelease?(pullUp, -pullUp * 3, true) == true {
+                    VipiHaptics.selectionChanged()
+                }
             }
         }
     }
@@ -589,7 +653,7 @@ private struct MeSpaceEditorialEntryRow: View {
         } else if entry.intentWire == MeBotIntent.undoLast.rawValue {
             label = String(localized: "↩ Undid last change")
         } else {
-            label = String(format: String(localized: "✓ Updated in Me · %1$@"), entry.text)
+            label = String(format: String(localized: "✓ Updated privately · %1$@"), entry.text)
         }
 
         return Text(verbatim: label)
@@ -598,77 +662,11 @@ private struct MeSpaceEditorialEntryRow: View {
     }
 }
 
-private struct MeSpaceThemePickerSheet: View {
-    let store: MeSpaceStore
-    let colors: MeThemeResolvedColors
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                Text("App Themes")
-                    .font(.title3.weight(.bold))
-                    .foregroundStyle(colors.ink)
-                Text("Free for everyone · Paired with Horizon watercolor sky")
-                    .font(.subheadline)
-                    .foregroundStyle(colors.secondaryInk)
-
-                ForEach(MeSpaceAppTheme.allCases) { theme in
-                    let preview = theme.resolveColors(sanctuaryDesaturated: false)
-                    let isSelected = theme == store.activeTheme
-                    Button {
-                        VipiHaptics.selectionChanged()
-                        store.selectTheme(theme)
-                        store.dismissThemePicker()
-                    } label: {
-                        HStack {
-                            Text(verbatim: theme.localizedTitle)
-                                .font(.body.weight(.semibold))
-                                .foregroundStyle(preview.ink)
-                            Spacer()
-                            RoundedRectangle(cornerRadius: 10)
-                                .fill(
-                                    LinearGradient(
-                                        colors: [
-                                            preview.horizonSky.skyTop,
-                                            preview.horizonSky.skyMid,
-                                            preview.horizonSky.skyHorizon
-                                        ],
-                                        startPoint: .leading,
-                                        endPoint: .trailing
-                                    )
-                                )
-                                .frame(width: 64, height: 24)
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 10)
-                                        .stroke(preview.separator, lineWidth: 1)
-                                )
-                            Circle()
-                                .fill(preview.accentSwatch)
-                                .frame(width: 20, height: 20)
-                        }
-                        .padding(14)
-                        .frame(minHeight: 60)
-                        .background(preview.canvas, in: RoundedRectangle(cornerRadius: 16))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 16)
-                                .stroke(
-                                    isSelected ? preview.accentSwatch : preview.separator,
-                                    lineWidth: isSelected ? 2 : 1
-                                )
-                        )
-                    }
-                    .buttonStyle(VipiPressStyle())
-                }
-            }
-            .padding(18)
-        }
-        .background(colors.surface.ignoresSafeArea())
-    }
-}
-
 private struct MeSpaceDirectorySheet: View {
+    let personalLabel: String
     let colors: MeThemeResolvedColors
     let undoDepth: Int
+    let onClose: () -> Void
     let onUndo: () -> Void
     let onReturnToChats: (() -> Void)?
     let onSelect: (MeDirectoryDestination) -> Void
@@ -682,9 +680,20 @@ private struct MeSpaceDirectorySheet: View {
         let studioItems = MeDirectoryDestination.allCases.filter { $0 != .deleteAccount }
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text("Me Studio")
-                    .font(.title3.weight(.bold))
-                    .foregroundStyle(colors.ink)
+                HStack {
+                    Text(verbatim: String(format: String(localized: "%1$@ Studio"), personalLabel))
+                        .font(.system(size: 28, weight: .bold, design: .serif))
+                        .foregroundStyle(colors.ink)
+                    Spacer()
+                    Button("Done") {
+                        VipiHaptics.selectionChanged()
+                        onClose()
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(colors.accentSwatch)
+                    .frame(minWidth: 48, minHeight: 44)
+                    .accessibilityIdentifier("me-directory-close")
+                }
 
                 if undoDepth > 0 || onReturnToChats != nil {
                     HStack(spacing: 10) {
@@ -838,7 +847,7 @@ private struct MeSpaceDirectorySheet: View {
         case .aloneTime:
             return String(localized: "Alone Time")
         case .routineAndEtiquette:
-            return String(localized: "Etiquette Story")
+            return String(localized: "Set your routine")
         case .customSounds:
             return String(localized: "Custom Sounds")
         case .learnedPhrases:

@@ -1,49 +1,31 @@
 package co.fallsoft.vipi.chat
 
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Send
-import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Forum
-import androidx.compose.material.icons.outlined.GroupAdd
+import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.PersonAdd
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,37 +34,78 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.app.VipiModel
-import co.fallsoft.vipi.notifications.EmptyInboxNotificationCard
+import co.fallsoft.vipi.notifications.NotificationPromptCoordinator
+import co.fallsoft.vipi.notifications.NotificationPromptSurface
+import co.fallsoft.vipi.notifications.rememberNotificationPromptRowState
 import co.fallsoft.vipi.transport.ServiceFailure
 import co.fallsoft.vipi.transport.VipiErrorContext
 import co.fallsoft.vipi.transport.VipiErrorCopy
-import co.fallsoft.vipi.ui.VipiHaptics
-import co.fallsoft.vipi.ui.VipiMotion
 import co.fallsoft.vipi.ui.vipiDestructiveTextColor
-import co.fallsoft.vipi.ui.vipiPalette
-import co.fallsoft.vipi.ui.vipiPressScale
-import co.fallsoft.vipi.ui.vipiPrimaryBusyButtonColors
 import java.util.Locale
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+
+internal const val PREF_DEVELOPER_ROW_DISMISSED = "developerInboxRowDismissed"
+internal const val PREF_PROFILE_ROW_DISMISSED = "profileSetupInboxRowDismissed"
+
+/** Pure visibility policy for the unified chat-style inbox helper rows. */
+internal object InboxPromptVisibilityPolicy {
+    fun hasCustomizedProfileOrCharacter(
+        mirrorIdentityRevision: Long,
+        hasCompletedMeSetup: Boolean,
+    ): Boolean = mirrorIdentityRevision >= 2L || hasCompletedMeSetup
+
+    fun shouldShowFindFriendRow(
+        canCompose: Boolean,
+        hasFriendChats: Boolean,
+        searchActive: Boolean,
+    ): Boolean = canCompose && !hasFriendChats && !searchActive
+
+    fun shouldShowDeveloperRow(
+        canCompose: Boolean,
+        dismissed: Boolean,
+        developerEligible: Boolean,
+        searchActive: Boolean,
+        selectMode: Boolean,
+    ): Boolean = canCompose && !dismissed && developerEligible && !searchActive && !selectMode
+
+    fun shouldShowProfileSetupRow(
+        canCompose: Boolean,
+        dismissed: Boolean,
+        hasCustomizedProfile: Boolean,
+        hasProfileDestination: Boolean,
+        searchActive: Boolean,
+        selectMode: Boolean,
+    ): Boolean =
+        canCompose &&
+            !dismissed &&
+            !hasCustomizedProfile &&
+            hasProfileDestination &&
+            !searchActive &&
+            !selectMode
+
+    fun shouldShowNotificationRow(
+        notificationEligible: Boolean,
+        searchActive: Boolean,
+        selectMode: Boolean,
+    ): Boolean = notificationEligible && !searchActive && !selectMode
+}
 
 /** Shared launch/state holder for the normal E2EE `@rjuniyer` lookup across inbox & onboarding. */
 internal class DeveloperContactLauncher(
@@ -201,27 +224,26 @@ internal fun DeveloperContactErrorBanner(
 
 internal data class EmptyInboxUiState(
     val canCompose: Boolean,
-    val canInvite: Boolean,
-    val inviteBusy: Boolean,
-    val inviteError: Boolean,
     val developerBusy: Boolean,
     val developerError: String?,
+    val showDeveloperRow: Boolean,
+    val showProfileSetupRow: Boolean,
+    val showNotificationRow: Boolean,
     val ready: Boolean,
     val newChatLabel: String,
-    val motionEnabled: Boolean,
-    val minHeight: Dp,
 )
 
 internal data class EmptyInboxActions(
-    val onInvite: () -> Unit,
-    val onStartDeveloperChat: () -> Unit,
-    val onCreateGroup: () -> Unit,
     val onNewChat: () -> Unit,
+    val onStartDeveloperChat: () -> Unit,
+    val onDismissDeveloperRow: () -> Unit,
+    val onOpenProfileSetup: (() -> Unit)?,
+    val onDismissProfileRow: () -> Unit,
 )
 
 /**
- * Pure policy governing the default-featured `"Chat with @rjuniyer (developer)"` first-contact card
- * and clean clipboard/BiDi handle formatting (1:1 parity with iOS `DeveloperContactPolicy`).
+ * Pure policy governing the developer-first dismissible inbox row and clean clipboard/BiDi handle
+ * formatting (1:1 parity with iOS `DeveloperContactPolicy`).
  */
 internal object DeveloperContactPolicy {
     const val HANDLE = "rjuniyer"
@@ -294,7 +316,7 @@ internal object DeveloperContactPolicy {
                         ?: "That’s your own account."
                 failure.code == "contact_blocked" ->
                     return context?.getString(R.string.developer_contact_blocked)
-                        ?: "Unblock @rjuniyer in Settings to start a chat."
+                        ?: "Unblock the developer in Settings to start a chat."
                 else ->
                     VipiErrorCopy.descriptor(failure, VipiErrorContext.DIRECT)?.let {
                         return it.resolve(context)
@@ -302,110 +324,107 @@ internal object DeveloperContactPolicy {
             }
         }
         return context?.getString(R.string.developer_contact_offline)
-            ?: "You appear to be offline. Check your connection and try again to reach @rjuniyer."
+            ?: "You appear to be offline. Check your connection and try again to reach the developer."
     }
 }
 
+/**
+ * Unified chat-style helper row matching normal [InboxRow] geometry (54dp leading circle, 14dp gap,
+ * 18sp title + crisp single-line 16sp subtitle, optional subtle dismiss `×`) with zero boxed card
+ * chrome.
+ */
 @Composable
-internal fun DeveloperContactCard(
+internal fun InboxPromptRow(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    rowTag: String,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
     busy: Boolean = false,
+    enabled: Boolean = !busy,
     errorMessage: String? = null,
-    onStartChat: () -> Unit,
+    dismissTag: String? = null,
+    onDismiss: (() -> Unit)? = null,
 ) {
-    val palette = vipiPalette()
-    val dark = palette.canvas.luminance() < 0.5f
-    val borderColor = MaterialTheme.colorScheme.primary.copy(alpha = if (dark) 0.36f else 0.24f)
-    Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, borderColor),
-        modifier = modifier.fillMaxWidth().widthIn(max = 420.dp).testTag("developer-contact-card"),
+    val largeText = LocalDensity.current.fontScale >= 1.5f
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .testTag(rowTag)
+                .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+                .heightIn(min = 80.dp)
+                .padding(
+                    start = 16.dp,
+                    top = 11.dp,
+                    end = if (onDismiss != null) 4.dp else 16.dp,
+                    bottom = 11.dp,
+                ),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+        Surface(
+            modifier = Modifier.size(54.dp),
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.secondaryContainer,
         ) {
-            Row(
-                verticalAlignment = Alignment.Top,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Box(
-                    modifier =
-                        Modifier.size(40.dp)
-                            .background(
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
-                                CircleShape,
-                            ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Forum,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
+            Box(contentAlignment = Alignment.Center) {
+                if (busy) {
+                    CircularProgressIndicator(
                         modifier = Modifier.size(20.dp),
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        strokeWidth = 2.dp,
                     )
-                }
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.developer_contact_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        textAlign = TextAlign.Start,
-                    )
-                    Text(
-                        text = stringResource(R.string.developer_contact_subtitle),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Start,
+                } else {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.size(24.dp),
                     )
                 }
             }
+        }
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(
+                text = title,
+                fontSize = 18.sp,
+                lineHeight = 23.sp,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = if (largeText) 2 else 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = subtitle,
+                fontSize = 16.sp,
+                lineHeight = 21.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = if (largeText) 2 else 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             if (!errorMessage.isNullOrBlank()) {
                 Text(
                     text = errorMessage,
                     style = MaterialTheme.typography.bodySmall,
                     color = vipiDestructiveTextColor(),
-                    textAlign = TextAlign.Start,
-                    modifier =
-                        Modifier.testTag("developer-contact-error").semantics {
-                            liveRegion = LiveRegionMode.Polite
-                        },
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
-            Button(
-                onClick = onStartChat,
-                enabled = !busy,
-                colors = vipiPrimaryBusyButtonColors(spinnerActive = busy),
-                shape = RoundedCornerShape(12.dp),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        }
+        if (onDismiss != null) {
+            IconButton(
+                onClick = onDismiss,
                 modifier =
-                    Modifier.fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .testTag("developer-contact-start"),
+                    Modifier.size(48.dp)
+                        .then(if (dismissTag != null) Modifier.testTag(dismissTag) else Modifier),
             ) {
-                if (busy) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(18.dp),
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        strokeWidth = 2.dp,
-                    )
-                } else {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Outlined.Send,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = stringResource(R.string.developer_contact_start),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
+                Icon(
+                    imageVector = Icons.Outlined.Close,
+                    contentDescription = stringResource(R.string.battery_guidance_dismiss),
+                    modifier = Modifier.size(18.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
                 )
             }
         }
@@ -413,263 +432,135 @@ internal fun DeveloperContactCard(
 }
 
 @Composable
-internal fun EmptyInboxUsernameRow(username: String, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    val view = LocalView.current
-    var copied by remember(username) { mutableStateOf(false) }
-    var copyToken by remember(username) { mutableStateOf<UUID?>(null) }
-    val copiedAnnouncement = stringResource(R.string.empty_inbox_username_copied)
-    val copyLabel = stringResource(R.string.empty_inbox_copy)
-    val copiedLabel = stringResource(R.string.empty_inbox_copied)
-    val display = remember(username) { DeveloperContactPolicy.displayHandle(username) }
-    LaunchedEffect(copyToken) {
-        if (copyToken == null) return@LaunchedEffect
-        delay(2_500L)
-        copied = false
-    }
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = modifier.fillMaxWidth().widthIn(max = 420.dp),
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.empty_inbox_your_username),
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Start,
-                )
-                SelectionContainer {
-                    Text(
-                        text = display,
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        textAlign = TextAlign.Start,
-                        modifier = Modifier.testTag("inbox-own-username"),
-                    )
-                }
-            }
-            Surface(
-                onClick = {
-                    val clean = DeveloperContactPolicy.copyableHandle(username) ?: return@Surface
-                    val clipboard = context.getSystemService(ClipboardManager::class.java)
-                    clipboard?.setPrimaryClip(ClipData.newPlainText("Vipi username", clean))
-                    copied = true
-                    copyToken = UUID.randomUUID()
-                    VipiHaptics.selectionTick(view)
-                },
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
-                contentColor = MaterialTheme.colorScheme.primary,
-                modifier =
-                    Modifier.heightIn(min = 48.dp).testTag("inbox-copy-username").semantics {
-                        liveRegion = LiveRegionMode.Polite
-                        contentDescription = if (copied) copiedAnnouncement else copyLabel
-                    },
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Icon(
-                        imageVector =
-                            if (copied) Icons.Outlined.Check else Icons.Outlined.ContentCopy,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                    )
-                    Text(
-                        text = if (copied) copiedLabel else copyLabel,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-            }
-        }
-    }
+internal fun InboxFindFriendRow(
+    enabled: Boolean,
+    title: String = stringResource(R.string.inbox_row_find_friend_title),
+    subtitle: String = stringResource(R.string.inbox_row_find_friend_subtitle),
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    InboxPromptRow(
+        title = title,
+        subtitle = subtitle,
+        icon = Icons.Outlined.PersonAdd,
+        rowTag = "inbox-empty-find-friend",
+        enabled = enabled,
+        onClick = onClick,
+        modifier = modifier,
+    )
 }
 
 @Composable
-internal fun LazyItemScope.InboxEmptyPrompt(
+internal fun InboxDeveloperRow(
+    busy: Boolean,
+    errorMessage: String?,
+    onStartChat: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    InboxPromptRow(
+        title = stringResource(R.string.developer_contact_title),
+        subtitle = stringResource(R.string.developer_contact_subtitle),
+        icon = Icons.Outlined.Forum,
+        rowTag = "developer-contact-row",
+        busy = busy,
+        errorMessage = errorMessage,
+        dismissTag = "developer-contact-dismiss",
+        onClick = onStartChat,
+        onDismiss = onDismiss,
+        modifier = modifier,
+    )
+}
+
+@Composable
+internal fun InboxProfileSetupRow(
+    onOpenProfileSetup: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    InboxPromptRow(
+        title = stringResource(R.string.inbox_row_setup_profile_title),
+        subtitle = stringResource(R.string.inbox_row_setup_profile_subtitle),
+        icon = Icons.Outlined.AccountCircle,
+        rowTag = "inbox-profile-setup-row",
+        dismissTag = "inbox-profile-setup-dismiss",
+        onClick = onOpenProfileSetup,
+        onDismiss = onDismiss,
+        modifier = modifier,
+    )
+}
+
+@Composable
+internal fun InboxNotificationRow(
+    coordinator: NotificationPromptCoordinator,
+    surface: NotificationPromptSurface,
+    onPermissionChanged: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val rowState = rememberNotificationPromptRowState(coordinator, surface, onPermissionChanged)
+    val rowTag =
+        if (surface == NotificationPromptSurface.EMPTY_INBOX) "empty-inbox-notification-row"
+        else "inbox-notification-row"
+    val dismissTag =
+        if (surface == NotificationPromptSurface.EMPTY_INBOX) "empty-inbox-notification-dismiss"
+        else "inbox-notification-dismiss"
+    InboxPromptRow(
+        title = stringResource(R.string.notification_prompt_empty_title),
+        subtitle =
+            stringResource(
+                if (rowState.useSettings) R.string.inbox_row_notifications_settings_subtitle
+                else R.string.inbox_row_notifications_subtitle
+            ),
+        icon = Icons.Outlined.NotificationsActive,
+        rowTag = rowTag,
+        errorMessage =
+            if (rowState.settingsUnavailable)
+                stringResource(R.string.notification_open_android_settings_hint)
+            else null,
+        dismissTag = dismissTag,
+        onClick = rowState.onEnable,
+        onDismiss = rowState.onDismiss,
+        modifier = modifier,
+    )
+}
+
+@Composable
+internal fun InboxEmptyPrompt(
     model: VipiModel,
     uiState: EmptyInboxUiState,
     actions: EmptyInboxActions,
+    modifier: Modifier = Modifier,
 ) {
-    val activeChat = model.chat
-    val profile = activeChat?.profile?.takeIf { uiState.canCompose }
-    val showDeveloperCard =
-        uiState.canCompose &&
-            DeveloperContactPolicy.shouldShow(
-                activeChat,
-                hasPendingInvitation = hasActiveFriendInvitation(model),
-            )
-    val canCreateGroup = uiState.canCompose && activeChat?.groups != null
-    val showNotificationCard =
-        model.notificationPrompts.shouldShowEmptyInboxPrompt(
-            signedInReady = uiState.canCompose,
-            isEmpty = true,
+    Column(modifier = modifier.fillMaxWidth().testTag("inbox-empty")) {
+        InboxFindFriendRow(
+            enabled = uiState.ready,
+            title =
+                if (uiState.canCompose) stringResource(R.string.inbox_row_find_friend_title)
+                else uiState.newChatLabel,
+            subtitle = stringResource(R.string.inbox_row_find_friend_subtitle),
+            onClick = actions.onNewChat,
         )
-    Column(
-        (if (showNotificationCard)
-                Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 20.dp)
-            else Modifier.fillParentMaxWidth().heightIn(min = uiState.minHeight).padding(24.dp))
-            .testTag("inbox-empty"),
-        verticalArrangement = if (showNotificationCard) Arrangement.Top else Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        if (showNotificationCard) {
-            EmptyInboxNotificationCard(
-                coordinator = model.notificationPrompts,
-                onPermissionChanged = model::notificationPermissionChanged,
-                modifier = Modifier.widthIn(max = 380.dp),
-            )
-            Spacer(Modifier.height(20.dp))
-        }
-        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
-            Icon(
-                Icons.Outlined.Forum,
-                null,
-                Modifier.padding(18.dp).size(32.dp),
-                tint = MaterialTheme.colorScheme.primary,
-            )
-        }
-        Spacer(Modifier.height(18.dp))
-        Text(
-            stringResource(R.string.inbox_find_or_invite),
-            textAlign = TextAlign.Center,
-            fontSize = 23.sp,
-            lineHeight = 29.sp,
-            fontWeight = FontWeight.SemiBold,
-        )
-        Spacer(Modifier.height(10.dp))
-        Text(
-            stringResource(R.string.inbox_empty_any_friend),
-            textAlign = TextAlign.Center,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        if (profile != null) {
-            Spacer(Modifier.height(16.dp))
-            EmptyInboxUsernameRow(username = profile.username)
-        }
-        if (showDeveloperCard) {
-            Spacer(Modifier.height(14.dp))
-            DeveloperContactCard(
+        if (uiState.showDeveloperRow) {
+            InboxDeveloperRow(
                 busy = uiState.developerBusy,
                 errorMessage = uiState.developerError,
                 onStartChat = actions.onStartDeveloperChat,
+                onDismiss = actions.onDismissDeveloperRow,
             )
         }
-        if (uiState.canInvite) {
-            Spacer(Modifier.height(20.dp))
-            val inviteInteraction = remember { MutableInteractionSource() }
-            Button(
-                onClick = actions.onInvite,
-                enabled = !uiState.inviteBusy,
-                interactionSource = inviteInteraction,
-                shape = RoundedCornerShape(18.dp),
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .widthIn(max = 320.dp)
-                        .heightIn(min = 52.dp)
-                        .vipiPressScale(
-                            inviteInteraction,
-                            enabled = !uiState.inviteBusy,
-                            motionEnabled = uiState.motionEnabled,
-                        )
-                        .testTag("inbox-invite-friend"),
-            ) {
-                Icon(Icons.Outlined.PersonAdd, null, Modifier.size(20.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    stringResource(R.string.nav_invite),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-            }
-            AnimatedVisibility(
-                visible = uiState.inviteError,
-                enter = VipiMotion.bannerEnter(uiState.motionEnabled),
-                exit = VipiMotion.bannerExit(uiState.motionEnabled),
-            ) {
-                Text(
-                    stringResource(R.string.invitation_share_failed),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-            }
+        val openProfile = actions.onOpenProfileSetup
+        if (uiState.showProfileSetupRow && openProfile != null) {
+            InboxProfileSetupRow(
+                onOpenProfileSetup = openProfile,
+                onDismiss = actions.onDismissProfileRow,
+            )
         }
-        if (uiState.canCompose) {
-            Spacer(Modifier.height(if (uiState.canInvite) 10.dp else 20.dp))
-            OutlinedButton(
-                onClick = actions.onNewChat,
-                enabled = uiState.ready,
-                shape = RoundedCornerShape(18.dp),
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .widthIn(max = 320.dp)
-                        .heightIn(min = 48.dp)
-                        .testTag("inbox-compose"),
-            ) {
-                Icon(Icons.Outlined.Search, null, Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.inbox_find_by_username))
-            }
-            if (canCreateGroup) {
-                Spacer(Modifier.height(10.dp))
-                OutlinedButton(
-                    onClick = actions.onCreateGroup,
-                    enabled = uiState.ready,
-                    shape = RoundedCornerShape(18.dp),
-                    modifier =
-                        Modifier.fillMaxWidth()
-                            .widthIn(max = 320.dp)
-                            .heightIn(min = 48.dp)
-                            .testTag("inbox-create-group"),
-                ) {
-                    Icon(Icons.Outlined.GroupAdd, null, Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.empty_inbox_create_group))
-                }
-            }
-        }
-        if (!uiState.canCompose) {
-            Spacer(Modifier.height(16.dp))
-            val composeInteraction = remember { MutableInteractionSource() }
-            Button(
-                onClick = actions.onNewChat,
-                enabled = uiState.ready,
-                interactionSource = composeInteraction,
-                modifier =
-                    Modifier.heightIn(min = 48.dp)
-                        .vipiPressScale(
-                            composeInteraction,
-                            enabled = uiState.ready,
-                            motionEnabled = uiState.motionEnabled,
-                        )
-                        .testTag("inbox-compose")
-                        .semantics { contentDescription = uiState.newChatLabel },
-            ) {
-                Text(uiState.newChatLabel, style = MaterialTheme.typography.titleMedium)
-            }
-        }
-        Spacer(Modifier.height(8.dp))
-        TextButton(
-            onClick = { model.openGuide() },
-            modifier = Modifier.testTag("inbox-empty-tour"),
-        ) {
-            Text(stringResource(R.string.mambo_reentry))
+        if (uiState.showNotificationRow) {
+            InboxNotificationRow(
+                coordinator = model.notificationPrompts,
+                surface = NotificationPromptSurface.EMPTY_INBOX,
+                onPermissionChanged = model::notificationPermissionChanged,
+            )
         }
     }
 }

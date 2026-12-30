@@ -77,6 +77,9 @@ internal class BroadcastsLocalStore(
     var isSyncing by mutableStateOf(false)
         private set
 
+    var completedRitualWindowKeys by mutableStateOf<Set<String>>(emptySet())
+        private set
+
     init {
         registerInstance(this)
         loadFromDisk()
@@ -490,8 +493,29 @@ internal class BroadcastsLocalStore(
         lastSyncError = code
     }
 
+    fun isRitualWindowCompleted(momentKey: String): Boolean =
+        momentKey.trim() in completedRitualWindowKeys
+
+    fun markRitualWindowCompleted(momentKey: String, nowMs: Long = clockMs()) {
+        val clean = momentKey.trim()
+        if (clean.isEmpty() || clean in completedRitualWindowKeys) return
+        completedRitualWindowKeys = completedRitualWindowKeys + clean
+        persistAll(nowMs)
+    }
+
+    fun toggleRitualWindowCompleted(momentKey: String, nowMs: Long = clockMs()): Boolean {
+        val clean = momentKey.trim()
+        if (clean.isEmpty()) return false
+        val nextLit = clean !in completedRitualWindowKeys
+        completedRitualWindowKeys =
+            if (nextLit) completedRitualWindowKeys + clean else completedRitualWindowKeys - clean
+        persistAll(nowMs)
+        return nextLit
+    }
+
     internal fun resetInMemoryForErasure() {
         localState = localState.wipeForAccountDeletion()
+        completedRitualWindowKeys = emptySet()
         lastSyncError = null
         isSyncing = false
     }
@@ -511,6 +535,7 @@ internal class BroadcastsLocalStore(
                     blockedPeerIds = fresh.blockedPeerIds,
                 )
         val widgetJson = snapshot.toCanonicalJson()
+        val ritualKeysJson = JSONArray(completedRitualWindowKeys.sorted()).toString()
         val dirKey = dirKeyFor(noBackupFilesDir)
         val capturedEpoch = erasureEpochFor(dirKey)
         persistExecutor.execute {
@@ -521,6 +546,7 @@ internal class BroadcastsLocalStore(
                 writeAtomicTextSync(File(dir, "$KIND_PAYLOADS.json"), payloadsJson)
                 writeAtomicTextSync(File(dir, "$KIND_KEEPSAKES.json"), keepsakesJson)
                 writeAtomicTextSync(File(dir, "$KIND_WIDGET.json"), widgetJson)
+                writeAtomicTextSync(File(dir, "$KIND_RITUAL_COMPLETION.json"), ritualKeysJson)
             }
         }
     }
@@ -537,6 +563,8 @@ internal class BroadcastsLocalStore(
         if (!dir.exists()) return
         val loadedPayloads = readPayloadsJson(File(dir, "$KIND_PAYLOADS.json"), now)
         val loadedKeepsakes = readKeepsakesJson(File(dir, "$KIND_KEEPSAKES.json"))
+        completedRitualWindowKeys =
+            readCompletedRitualKeys(File(dir, "$KIND_RITUAL_COMPLETION.json"))
         val widgetSnapshot =
             BroadcastsDeckEngine.buildWidgetBroadcastSnapshot(
                 records = loadedPayloads.values.toList(),
@@ -648,6 +676,20 @@ internal class BroadcastsLocalStore(
         }
     }
 
+    private fun readCompletedRitualKeys(file: File): Set<String> {
+        if (!file.isFile) return emptySet()
+        return try {
+            val arr = JSONArray(file.readText(Charsets.UTF_8))
+            buildSet {
+                for (i in 0 until arr.length()) {
+                    arr.optString(i, "").trim().takeIf { it.isNotEmpty() }?.let(::add)
+                }
+            }
+        } catch (_: Exception) {
+            emptySet()
+        }
+    }
+
     private fun writeAtomicJson(target: File, json: JSONObject) {
         writeAtomicText(target, json.toString())
     }
@@ -663,6 +705,7 @@ internal class BroadcastsLocalStore(
         private const val KIND_PAYLOADS = "broadcast-payload"
         private const val KIND_KEEPSAKES = "ritual-keepsake"
         private const val KIND_WIDGET = "broadcast-widget-snapshot"
+        private const val KIND_RITUAL_COMPLETION = "ritual-completion"
 
         private val registryLock = Any()
         private val diskWriteLock = Any()

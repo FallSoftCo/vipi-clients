@@ -5,7 +5,7 @@ import SwiftUI
 import UIKit
 import VipiCore
 
-/// Tracks uncommitted staged share directories inside `VipiShareExtension` so tapping `"Cancel"`,
+/// Tracks uncommitted staged share directories inside `VipiShareExtension` so tapping Cancel,
 /// staging rejection, interactive swipe-dismissal, or controller teardown immediately deletes
 /// `inbox/<shareID>/` and never leaves uncommitted plaintext bytes behind.
 @MainActor private final class UncommittedShareTracker {
@@ -99,11 +99,24 @@ import VipiCore
         tracker.cleanupIfUncommitted()
     }
 
+    /// Guarded responder check so `UIScene` (which responds to `openURL:options:completionHandler:`
+    /// with a `UISceneOpenExternalURLOptions` object rather than `NSDictionary`) is never invoked via
+    /// `unsafeBitCast` on iOS 18+/27+.
+    static func isSafeUIApplicationResponder(
+        _ responder: UIResponder,
+        applicationClass: AnyClass?
+    ) -> Bool {
+        guard let applicationClass else { return false }
+        return !(responder is UIScene) && responder.isKind(of: applicationClass)
+    }
+
     private func attemptOpenHostApp(url: URL, completion: @escaping @Sendable (Bool) -> Void) {
         let selector = NSSelectorFromString("openURL:options:completionHandler:")
+        let applicationClass: AnyClass? = NSClassFromString("UIApplication")
         var responder: UIResponder? = self
         while let current = responder {
-            if current.responds(to: selector),
+            if Self.isSafeUIApplicationResponder(current, applicationClass: applicationClass),
+                current.responds(to: selector),
                 let imp = class_getMethodImplementation(type(of: current), selector)
             {
                 typealias OpenFunc =
@@ -122,6 +135,18 @@ import VipiCore
             }
             responder = current.next
         }
+        if let scene = view.window?.windowScene {
+            scene.open(url, options: nil) { opened in
+                completion(opened)
+            }
+            return
+        }
+        if let context = extensionContext {
+            context.open(url) { opened in
+                completion(opened)
+            }
+            return
+        }
         completion(false)
     }
 }
@@ -133,13 +158,19 @@ private struct ShareExtensionRootView: View {
     let onCancel: @MainActor () -> Void
     let onComplete: @MainActor (String, Bool) -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var snapshot = ShareExtensionStager.loadSnapshot()
+    @State private var avatarsByID: [String: Data] = [:]
     @State private var manifest: StagedShareManifest?
     @State private var rejectedReason: String?
     @State private var failed = false
     @State private var queuedNotice = false
+    @State private var isDispatching = false
+    @State private var sheetAppeared = false
     @State private var etiquette: ShareEtiquetteMode = .sendNow
     @State private var selectedDestination: ShareRouteDestination?
+    @State private var selectedTargetID: String = "me"
+    @State private var searchText = ""
 
     private var resolvedPreselectedTargetID: String? {
         guard let raw = preselectedTargetID?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else {
@@ -147,6 +178,45 @@ private struct ShareExtensionRootView: View {
         }
         if raw.caseInsensitiveCompare("me") == .orderedSame { return "me" }
         return snapshot.targets.first(where: { $0.id.caseInsensitiveCompare(raw) == .orderedSame })?.id
+    }
+
+    private var orderedChoices: [ShareTargetEntry] {
+        let me: ShareTargetEntry
+        if let existing = snapshot.targets.first(where: { $0.isMe }) {
+            me = ShareTargetEntry(
+                id: existing.id,
+                displayName: ShareExtensionFormatters.normalizedTargetDisplayName(existing.displayName, isMe: true),
+                handle: existing.handle,
+                isGroup: false,
+                isMe: true,
+                lastActivityMs: existing.lastActivityMs,
+                avatarFileName: existing.avatarFileName
+            )
+        } else {
+            me = ShareTargetEntry(
+                id: "me",
+                displayName: String(localized: "You"),
+                handle: nil,
+                isGroup: false,
+                isMe: true
+            )
+        }
+        let base = [me] + snapshot.targets.filter { !$0.isMe }
+        guard let highlightedID = resolvedPreselectedTargetID,
+            let idx = base.firstIndex(where: { $0.id == highlightedID })
+        else { return base }
+        var reordered = base
+        let picked = reordered.remove(at: idx)
+        reordered.insert(picked, at: 0)
+        return reordered
+    }
+
+    private var activeTarget: ShareTargetEntry {
+        orderedChoices.first(where: { $0.id == selectedTargetID })
+            ?? orderedChoices.first
+            ?? ShareTargetEntry(
+                id: "me", displayName: String(localized: "You"), handle: nil, isGroup: false, isMe: true
+            )
     }
 
     private var routing: ShareRoutingResult {
@@ -161,156 +231,237 @@ private struct ShareExtensionRootView: View {
         rejectedReason ?? (manifest != nil ? routing.rejectedReason : nil)
     }
 
+    private var activeShareDirectoryURL: URL? {
+        guard let manifest, let container = ShareExtensionStager.containerURL() else { return nil }
+        return container.appendingPathComponent(ShareExtensionStager.inboxDirName, isDirectory: true)
+            .appendingPathComponent(manifest.id, isDirectory: true)
+    }
+
     var body: some View {
-        VStack {
-            Spacer()
-            VStack(alignment: .leading, spacing: 12) {
-                headerRow
-                contentSection
+        GeometryReader { proxy in
+            ZStack(alignment: .bottom) {
+                Color.black.opacity(sheetAppeared ? 0.34 : 0.0)
+                    .ignoresSafeArea()
+                    .onTapGesture {
+                        if !isDispatching && !queuedNotice {
+                            onCancel()
+                        }
+                    }
+
+                sheetContainer(maxHeight: min(proxy.size.height * 0.90, 680))
+                    .offset(y: sheetAppeared ? 0 : 48)
+                    .opacity(sheetAppeared ? 1 : 0)
             }
-            .padding(20)
-            .background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-            .padding(.horizontal, 12)
-            .padding(.bottom, 12)
+            .frame(width: proxy.size.width, height: proxy.size.height, alignment: .bottom)
+        }
+        .tint(ShareExtensionPalette.accent)
+        .onAppear {
+            if reduceMotion {
+                sheetAppeared = true
+            } else {
+                withAnimation(.spring(response: 0.34, dampingFraction: 0.86)) {
+                    sheetAppeared = true
+                }
+            }
         }
         .task {
-            let latestSnapshot = ShareExtensionStager.loadSnapshot()
-            snapshot = latestSnapshot
-            let inputItems = itemsProvider()
-            do {
-                let outcome = try await ShareExtensionStager.stage(
-                    items: inputItems,
-                    snapshot: latestSnapshot,
-                    preselectedTargetID: resolvedPreselectedTargetID
-                )
-                switch outcome {
-                case .staged(let staged):
-                    tracker.recordStaged(id: staged.id)
-                    manifest = staged
-                case .rejected(let reason):
-                    rejectedReason = reason
-                }
-            } catch {
-                failed = true
-            }
+            await prepareShare()
         }
     }
 
-    private var headerRow: some View {
-        HStack {
-            Text("Share to Vipi").font(.headline)
-            Spacer()
-            Button("Cancel", action: onCancel)
+    private func sheetContainer(maxHeight: CGFloat) -> some View {
+        VStack(spacing: 0) {
+            Capsule()
+                .fill(ShareExtensionPalette.separator)
+                .frame(width: 38, height: 4)
+                .padding(.top, 10)
+                .padding(.bottom, 8)
+                .accessibilityHidden(true)
+
+            ShareExtensionHeader(onCancel: onCancel)
+                .padding(.horizontal, 18)
+                .padding(.bottom, 12)
+
+            Rectangle()
+                .fill(ShareExtensionPalette.separator)
+                .frame(height: 0.75)
+
+            ScrollView(showsIndicators: true) {
+                VStack(alignment: .leading, spacing: 14) {
+                    contentSection
+                }
+                .padding(.horizontal, 18)
+                .padding(.vertical, 14)
+            }
+            .frame(maxHeight: maxHeight)
+
+            if let current = manifest,
+                !current.items.isEmpty,
+                !queuedNotice,
+                !failed,
+                effectiveRejection == nil
+            {
+                Rectangle()
+                    .fill(ShareExtensionPalette.separator)
+                    .frame(height: 0.75)
+                pinnedFooter(for: current)
+            }
         }
+        .background(
+            ShareExtensionPalette.canvas,
+            in: RoundedRectangle(cornerRadius: 28, style: .continuous)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 28, style: .continuous)
+                .strokeBorder(ShareExtensionPalette.separator.opacity(0.85), lineWidth: 1)
+        )
+        .shadow(color: Color.black.opacity(0.22), radius: 22, y: 6)
+        .padding(.horizontal, 10)
+        .padding(.bottom, 10)
+    }
+
+    private func pinnedFooter(for current: StagedShareManifest) -> some View {
+        let dest = resolvedDestination(for: activeTarget)
+        return VStack(spacing: 0) {
+            ShareExtensionSendButton(
+                title: ShareExtensionFormatters.ctaLabel(destination: dest, target: activeTarget),
+                symbol: ShareExtensionFormatters.ctaSymbol(destination: dest),
+                isBusy: isDispatching
+            ) {
+                dispatch(current, target: activeTarget)
+            }
+            .padding(.horizontal, 18)
+            .padding(.vertical, 12)
+        }
+        .background(ShareExtensionPalette.canvas)
     }
 
     @ViewBuilder private var contentSection: some View {
         if queuedNotice {
-            Text("Queued — open Vipi to send encrypted")
-                .font(.subheadline)
+            ShareExtensionStatusCard(
+                symbol: "checkmark.circle.fill",
+                title: "Queued for Vipi",
+                detail: "Open Vipi to finish sending end-to-end encrypted."
+            )
         } else if failed {
-            Text("Couldn’t read the shared item. Try again.")
-                .font(.subheadline)
+            ShareExtensionStatusCard(
+                symbol: "exclamationmark.triangle.fill",
+                title: "Couldn’t prepare item",
+                detail: "Vipi couldn’t read the shared item. Close and try sharing it again.",
+                isDestructive: true,
+                actionTitle: "Close",
+                action: onCancel
+            )
         } else if let reason = effectiveRejection {
-            rejectionView(for: reason)
+            rejectionCard(for: reason)
         } else if manifest == nil {
-            ProgressView("Preparing…")
+            ShareExtensionStatusCard(
+                symbol: "lock.fill",
+                title: "Preparing share…",
+                detail: "Checking file safety and loading your contacts on device.",
+                showSpinner: true
+            )
         } else if let current = manifest, !current.items.isEmpty {
+            ShareExtensionPreviewCard(
+                manifest: current,
+                shareDirectoryURL: activeShareDirectoryURL
+            )
             if routing.availableDestinations.count > 1 {
-                destinationChips
+                ShareExtensionDestinationBar(
+                    destinations: routing.availableDestinations,
+                    selected: selectedDestination ?? routing.primaryDestination
+                ) { chosen in
+                    selectedDestination = chosen
+                }
             }
-            etiquettePicker
-            targetButtons(for: current)
+            ShareExtensionEtiquetteBar(selection: $etiquette)
+            ShareExtensionRecipientList(
+                choices: orderedChoices,
+                avatarsByID: avatarsByID,
+                selectedID: activeTarget.id,
+                searchText: $searchText
+            ) { target in
+                let generator = UIImpactFeedbackGenerator(style: .light)
+                generator.impactOccurred()
+                selectedTargetID = target.id
+            }
         } else {
-            Text("This file type can’t be shared to Vipi.")
-                .font(.subheadline)
+            rejectionCard(for: "unsupported")
         }
     }
 
-    @ViewBuilder private func rejectionView(for reason: String) -> some View {
+    @ViewBuilder private func rejectionCard(for reason: String) -> some View {
         switch reason {
         case "signed_out":
-            Text("Sign in to Vipi to share items.")
-                .font(.subheadline)
+            ShareExtensionStatusCard(
+                symbol: "person.crop.circle.badge.exclamationmark",
+                title: "Sign in to share",
+                detail: "Open Vipi and sign in before sharing items.",
+                actionTitle: "Close",
+                action: onCancel
+            )
         case "guest_media_not_allowed":
-            Text("Save your account to share files or media.")
-                .font(.subheadline)
+            ShareExtensionStatusCard(
+                symbol: "lock.shield.fill",
+                title: "Sign up to share media",
+                detail: "Create your account in Vipi to share files, photos, or media.",
+                actionTitle: "Close",
+                action: onCancel
+            )
         case "file_too_large":
-            Text("Files must be 32 MB or smaller.")
-                .font(.subheadline)
+            ShareExtensionStatusCard(
+                symbol: "externaldrive.badge.exclamationmark",
+                title: "File exceeds 32 MB",
+                detail: "Choose a smaller photo, clip, or document to share privately.",
+                isDestructive: true,
+                actionTitle: "Close",
+                action: onCancel
+            )
         default:
-            Text("This file type can’t be shared to Vipi.")
-                .font(.subheadline)
+            ShareExtensionStatusCard(
+                symbol: "doc.badge.ellipsis",
+                title: "Unsupported item",
+                detail: "This file type can’t be shared to Vipi.",
+                isDestructive: true,
+                actionTitle: "Close",
+                action: onCancel
+            )
         }
     }
 
-    private var destinationChips: some View {
-        let active = selectedDestination ?? routing.primaryDestination
-        return ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(routing.availableDestinations, id: \.self) { dest in
-                    Button(Self.destinationTitle(dest)) {
-                        selectedDestination = dest
-                    }
-                    .buttonStyle(.bordered)
-                    .tint(active == dest ? .accentColor : .secondary)
-                }
-            }
-        }
-    }
-
-    private var etiquettePicker: some View {
-        Picker("Delivery", selection: $etiquette) {
-            Text("Send now").tag(ShareEtiquetteMode.sendNow)
-            Text("Quietly").tag(ShareEtiquetteMode.sendQuietly)
-            Text("Next open").tag(ShareEtiquetteMode.nextOpenWindow)
-        }
-        .pickerStyle(.segmented)
-    }
-
-    private func targetButtons(for current: StagedShareManifest) -> some View {
-        let me =
-            snapshot.targets.first(where: { $0.isMe })
-            ?? ShareTargetEntry(
-                id: "me", displayName: String(localized: "Me"), handle: nil, isGroup: false, isMe: true)
-        let base = [me] + snapshot.targets.filter { !$0.isMe }
-        let highlightedID = resolvedPreselectedTargetID
-        let choices: [ShareTargetEntry]
-        if let highlightedID, let idx = base.firstIndex(where: { $0.id == highlightedID }) {
-            var reordered = base
-            let selected = reordered.remove(at: idx)
-            reordered.insert(selected, at: 0)
-            choices = reordered
+    private func prepareShare() async {
+        let latestSnapshot = ShareExtensionStager.loadSnapshot()
+        snapshot = latestSnapshot
+        if let preselected = resolvedPreselectedTargetID {
+            selectedTargetID = preselected
         } else {
-            choices = base
+            selectedTargetID = "me"
         }
-        return ScrollView {
-            VStack(spacing: 8) {
-                ForEach(choices) { target in
-                    let isPreselected = target.id == highlightedID
-                    Button {
-                        dispatch(current, target: target)
-                    } label: {
-                        HStack {
-                            Text(target.displayName)
-                            if let handle = target.handle {
-                                Text("@\(handle)")
-                                    .font(.footnote)
-                                    .opacity(0.8)
-                            }
-                            Spacer()
-                            if isPreselected {
-                                Image(systemName: "checkmark.circle.fill")
-                                    .accessibilityLabel("Selected")
-                            }
-                        }
-                        .padding(.vertical, 8)
-                    }
-                    .buttonStyle(.borderedProminent)
-                }
+        let container = ShareExtensionStager.containerURL()
+        let targets = latestSnapshot.targets
+        async let avatarsTask = Task.detached(priority: .userInitiated) {
+            ShareExtensionAvatarLoader.loadAvatars(for: targets, containerURL: container)
+        }.value
+
+        let inputItems = itemsProvider()
+        do {
+            let outcome = try await ShareExtensionStager.stage(
+                items: inputItems,
+                snapshot: latestSnapshot,
+                preselectedTargetID: resolvedPreselectedTargetID
+            )
+            avatarsByID = await avatarsTask
+            switch outcome {
+            case .staged(let staged):
+                tracker.recordStaged(id: staged.id)
+                manifest = staged
+            case .rejected(let reason):
+                rejectedReason = reason
             }
+        } catch {
+            avatarsByID = await avatarsTask
+            failed = true
         }
-        .frame(maxHeight: 220)
     }
 
     private func resolvedDestination(for target: ShareTargetEntry) -> ShareRouteDestination? {
@@ -323,6 +474,8 @@ private struct ShareExtensionRootView: View {
     }
 
     private func dispatch(_ current: StagedShareManifest, target: ShareTargetEntry) {
+        guard !isDispatching else { return }
+        isDispatching = true
         do {
             _ = try ShareExtensionStager.commitShare(
                 current,
@@ -331,26 +484,15 @@ private struct ShareExtensionRootView: View {
                 destination: resolvedDestination(for: target)
             )
             tracker.markCommitted(id: current.id)
+            let feedback = UINotificationFeedbackGenerator()
+            feedback.notificationOccurred(.success)
             queuedNotice = true
+            isDispatching = false
             onComplete(current.id, true)
         } catch {
             tracker.cleanupIfUncommitted()
+            isDispatching = false
             failed = true
-        }
-    }
-
-    private static func destinationTitle(_ destination: ShareRouteDestination) -> LocalizedStringKey {
-        switch destination {
-        case .immersionBrowser: "Open in Browser"
-        case .translateGrammar: "Translate / Grammar"
-        case .ocrPhoto: "Read Text (OCR)"
-        case .chatMedia: "Send media"
-        case .voiceMessage: "Send voice note"
-        case .customSoundCandidate: "Use as sound"
-        case .wayfind: "Wayfind"
-        case .encryptedFile: "Send encrypted file"
-        case .importHistory: "Import backup"
-        case .importAvatarPack: "Import avatar pack"
         }
     }
 }

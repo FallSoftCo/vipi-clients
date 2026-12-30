@@ -96,6 +96,8 @@ struct ConversationImmersionText: View {
     @Environment(\.vipiOutgoingMessage) private var outgoingMessage
     @Environment(\.scenePhase) private var scenePhase
     @State private var frameBox = ImmersionTextViewAnchor()
+    @State private var autoRetryCount = 0
+    @State private var lastAutoRetryIdentity: ImmersionRequestIdentity?
     private func retainMountedTranslation() {
         guard frameBox.retainedIdentity != identity else { return }
         if let old = frameBox.retainedIdentity { immersion.releaseVisible(old) }
@@ -128,88 +130,26 @@ struct ConversationImmersionText: View {
         else { return }
         state.chatReading.register(.init(identity: identity, frame: frameBox.frame, activate: pendingActivation))
     }
-    private var failureText: String {
-        switch immersion.phase(for: identity) {
-        case .needsDownload: String(localized: "Translation needs a language download.")
-        case .unsupported: String(localized: "Translation isn’t supported for this language pair on this device.")
-        case .timedOut: String(localized: "Translation took too long. Try again.")
-        default:
-            immersion.mode == .fullMessages
-                ? String(localized: "Translation failed. Tap to retry.")
-                : String(localized: "Couldn’t add a practice word. Tap to retry.")
-        }
+    private var needsSetupAction: Bool {
+        let phase = immersion.phase(for: identity)
+        return phase == .needsDownload || phase == .unsupported
     }
     var body: some View {
+        let currentPhase = immersion.phase(for: identity)
         VStack(alignment: .leading, spacing: 0) {
             let ready = immersion.translation(for: identity)
             let previous =
-                immersion.phase(for: identity) == .translating ? immersion.previousModeTranslation(for: identity) : nil
+                currentPhase == .translating ? immersion.previousModeTranslation(for: identity) : nil
             if let value = ready ?? previous {
-                ImmersionBubble(
-                    result: value.presentation, speech: speech, sourceLanguage: value.meaningLanguage,
-                    targetLanguage: value.practiceLanguage, messageID: id, interactionPaused: paused,
-                    fullReading: immersion.reading(for: value),
-                    readingUnavailable: value.readingState?.status == .unavailable,
-                    readingCanRetry: ready != nil && value.readingState?.canRetry == true,
-                    readingRetryPending: immersion.readingRetryPending(for: identity),
-                    onReadingRetry: { _ = immersion.retryReading(identity) }, embedded: true, metadata: metadata,
-                    accessibilityMessageContext: accessibilityMessageContext,
-                    onVoiceHelp: onVoiceHelp, originalMessage: value.original, inputLanguage: value.inputLanguage,
-                    meaningText: value.meaningText,
-                    onToggleLanguage: immersion.pair.source != immersion.pair.target
-                        ? { immersion.toggleInputLanguage(for: identity) } : nil,
-                    onReport: onReport, reading: state.chatReading, identity: identity, incremental: value.words != nil,
-                    familiarWordIDs: immersion.familiarWordIDs(for: value),
-                    readingsGraduated: immersion.readingsGraduated(for: value),
-                    transitionFace: .init(
-                        scope: immersion.displayGeneration, message: id,
-                        mode: ready == nil ? immersion.mode.next : immersion.mode))
-                if let failure = playback?.failure(for: id) {
-                    Button {
-                        state.chatReading.activate(identity)
-                    } label: {
-                        Text(failure).font(.subheadline).foregroundStyle(VipiDesign.messageSecondary(outgoingMessage))
-                            .fixedSize(horizontal: false, vertical: true).frame(minHeight: 44, alignment: .leading)
-                            .contentShape(Rectangle())
-                    }.buttonStyle(.plain).padding(.horizontal, 15).accessibilityIdentifier("message-playback-retry")
-                }
+                translationReadyView(value: value, isCurrentReady: ready != nil)
             } else {
-                BubbleFooterColumnLayout(outgoing: outgoingMessage, spacing: 6) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(text).font(.body).fixedSize(horizontal: false, vertical: true)
-                            .frame(minWidth: 44, minHeight: 24, alignment: .leading)
-                            .accessibilityHint(accessibilityMessageContext ?? "")
-                        if immersion.phase(for: identity) == .quotaPaused {
-                            if immersion.quotaCoordinator?.showsSubtlePausedGlyph == true {
-                                Button {
-                                    immersion.handleExplicitPausedTap(identity, bypassSuppression: true)
-                                } label: {
-                                    HStack(spacing: 5) {
-                                        Image(systemName: "sparkles")
-                                            .font(.caption2.weight(.semibold))
-                                        Text("Immersion paused")
-                                            .font(.caption)
-                                    }
-                                    .foregroundStyle(VipiDesign.messageSecondary(outgoingMessage))
-                                    .frame(minHeight: 44, alignment: .leading)
-                                    .contentShape(Rectangle())
-                                }
-                                .buttonStyle(.plain)
-                                .accessibilityIdentifier("message-immersion-paused-glyph")
-                            }
-                        } else if immersion.phase(for: identity) != .translating {
-                            Button {
-                                state.chatReading.activate(identity)
-                            } label: {
-                                Text(failureText).font(.subheadline).fixedSize(horizontal: false, vertical: true)
-                                    .frame(minHeight: 44, alignment: .leading).contentShape(Rectangle())
-                            }.buttonStyle(.plain).foregroundStyle(VipiDesign.messageSecondary(outgoingMessage))
-                                .accessibilityIdentifier("message-translation-retry")
-                        }
-                    }
-                    if let metadata { metadata }
-                }.padding(.horizontal, 12).padding(.top, 9).padding(.bottom, metadata == nil ? 2 : 10)
+                translationFallbackView(currentPhase: currentPhase)
             }
+        }
+        .task(
+            id: "\(identity.messageID)-\(String(describing: currentPhase))-\(autoRetryCount)-\(scenePhase == .active)"
+        ) {
+            await scheduleAutoRetryIfNeeded(currentPhase: currentPhase)
         }
         .onGeometryChange(for: CGRect.self) {
             $0.frame(in: .global)
@@ -236,5 +176,115 @@ struct ConversationImmersionText: View {
             state.chatReading.remove(identity)
         }
         .onChange(of: scenePhase) { _, phase in if phase != .active { state.chatReading.cancelInteractions() } }
+    }
+
+    @ViewBuilder
+    private func translationReadyView(value: FullMessageTranslation, isCurrentReady: Bool) -> some View {
+        ImmersionBubble(
+            result: value.presentation, speech: speech, sourceLanguage: value.meaningLanguage,
+            targetLanguage: value.practiceLanguage, messageID: id, interactionPaused: paused,
+            fullReading: immersion.reading(for: value),
+            readingUnavailable: value.readingState?.status == .unavailable,
+            readingCanRetry: isCurrentReady && value.readingState?.canRetry == true,
+            readingRetryPending: immersion.readingRetryPending(for: identity),
+            onReadingRetry: { _ = immersion.retryReading(identity) }, embedded: true, metadata: metadata,
+            accessibilityMessageContext: accessibilityMessageContext,
+            onVoiceHelp: onVoiceHelp, originalMessage: value.original, inputLanguage: value.inputLanguage,
+            meaningText: value.meaningText,
+            onToggleLanguage: immersion.pair.source != immersion.pair.target
+                ? { immersion.toggleInputLanguage(for: identity) } : nil,
+            onReport: onReport, reading: state.chatReading, identity: identity, incremental: value.words != nil,
+            familiarWordIDs: immersion.familiarWordIDs(for: value),
+            readingsGraduated: immersion.readingsGraduated(for: value),
+            transitionFace: .init(
+                scope: immersion.displayGeneration, message: id,
+                mode: isCurrentReady ? immersion.mode : immersion.mode.next))
+        if playback?.failure(for: id) != nil {
+            Button {
+                state.chatReading.activate(identity)
+            } label: {
+                Image(systemName: "speaker.slash")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(VipiDesign.messageSecondary(outgoingMessage))
+                    .frame(minWidth: 32, minHeight: 32)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .padding(.horizontal, 12)
+            .accessibilityLabel("Retry audio playback")
+            .accessibilityIdentifier("message-playback-retry")
+        }
+    }
+
+    private func translationFallbackView(currentPhase: ConversationImmersion.Phase) -> some View {
+        BubbleFooterColumnLayout(outgoing: outgoingMessage, spacing: 6) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(text).font(.body).fixedSize(horizontal: false, vertical: true)
+                    .frame(minWidth: 44, minHeight: 24, alignment: .leading)
+                    .accessibilityHint(accessibilityMessageContext ?? "")
+                fallbackPhaseAction(currentPhase: currentPhase)
+            }
+            if let metadata { metadata }
+        }.padding(.horizontal, 12).padding(.top, 9).padding(.bottom, metadata == nil ? 2 : 10)
+    }
+
+    @ViewBuilder
+    private func fallbackPhaseAction(currentPhase: ConversationImmersion.Phase) -> some View {
+        if currentPhase == .quotaPaused {
+            if immersion.quotaCoordinator?.showsSubtlePausedGlyph == true {
+                Button {
+                    immersion.handleExplicitPausedTap(identity, bypassSuppression: true)
+                } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: "sparkles")
+                            .font(.caption2.weight(.semibold))
+                        Text("Immersion paused")
+                            .font(.caption)
+                    }
+                    .foregroundStyle(VipiDesign.messageSecondary(outgoingMessage))
+                    .frame(minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("message-immersion-paused-glyph")
+            }
+        } else if needsSetupAction && currentPhase == .needsDownload {
+            Button {
+                state.chatReading.activate(identity)
+            } label: {
+                Label("Download language", systemImage: "arrow.down.circle")
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(VipiDesign.messageSecondary(outgoingMessage))
+                    .frame(minHeight: 32, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("message-translation-retry")
+        }
+    }
+
+    private func scheduleAutoRetryIfNeeded(currentPhase: ConversationImmersion.Phase) async {
+        guard scenePhase == .active else { return }
+        if lastAutoRetryIdentity != identity {
+            lastAutoRetryIdentity = identity
+            autoRetryCount = 0
+        }
+        guard immersion.translation(for: identity) == nil,
+            ImmersionAutoRetryPolicy.shouldAutoRetryTranslation(phase: currentPhase, attempts: autoRetryCount)
+        else { return }
+        let delay = ImmersionAutoRetryPolicy.translationBackoffMs(forAttempt: autoRetryCount)
+        do {
+            try await Task.sleep(for: .milliseconds(delay))
+        } catch {
+            return
+        }
+        guard !Task.isCancelled, scenePhase == .active,
+            immersion.translation(for: identity) == nil,
+            ImmersionAutoRetryPolicy.shouldAutoRetryTranslation(
+                phase: immersion.phase(for: identity), attempts: autoRetryCount
+            )
+        else { return }
+        autoRetryCount += 1
+        immersion.retry(identity)
     }
 }

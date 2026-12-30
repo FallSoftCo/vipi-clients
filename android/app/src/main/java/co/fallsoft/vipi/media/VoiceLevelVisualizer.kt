@@ -2,13 +2,13 @@ package co.fallsoft.vipi.media
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.unit.dp
+import co.fallsoft.vipi.ui.vipiPalette
 
 internal const val VOICE_WAVEFORM_BAR_COUNT = 28
 
@@ -63,7 +63,7 @@ internal class VoiceWaveformBuffer(private val capacity: Int = VOICE_WAVEFORM_BA
 
 @Composable
 internal fun VoiceLevels(levels: List<Float>, modifier: Modifier = Modifier) {
-    val ink = MaterialTheme.colorScheme.primary
+    val ink = vipiPalette().waveformPlayed
     Canvas(modifier.height(28.dp)) {
         val count = VOICE_WAVEFORM_BAR_COUNT
         val step = size.width / count

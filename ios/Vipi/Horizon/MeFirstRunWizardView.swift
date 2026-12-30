@@ -1,18 +1,20 @@
 import SwiftUI
 import VipiCore
 
-/// Interactive 5-beat First-Run Setup Wizard on Floor `-1` `"Me"` (1:1 iOS parity with Android):
-/// 1. `Just yours` (Private offline clarity — never a public profile or feed)
-/// 2. `Your look on friends’ Horizons` (Live interactive Mirror stage + quick look spin)
-/// 3. `Place your Horizon` (Zero-GPS offline visual neighborhood picker + live `v6.2` streetscape)
-/// 4. `Your Rhythm` (Live `08:00 -> 23:00` day-scrub Horizon + `54+` building-backed routine)
-/// 5. `Your Feel` (Live 4-theme paper/sky swatches + gentle sound & immersion comfort -> `Open Me`)
+/// Interactive full-screen First-Run Setup Wizard on Floor `-1` (`{user name}`):
+/// 1. `Private notes & settings` (Private offline clarity — never a public profile or feed)
+/// 2. `Your look on friends’ Horizons` / `{name} on friends’ Horizons` (Large Mirror stage + look spin)
+/// 3. `Place your Horizon` (Visual Horizon artwork grid + live streetscape)
+/// 4. `Your Rhythm` (Live `08:00 -> 23:00` day-scrub Horizon + illustrated home styles)
+/// 5. `Your theme` (Live 4-theme paper/sky swatches + gentle sound comfort -> `Open {name}`)
 struct MeFirstRunWizardView: View {
     let store: MeSpaceStore
     let colors: MeThemeResolvedColors
     var mirrorVault: MirrorLocalVault?
+    var userDisplayName: String? = nil
     var onOpenYourLook: () -> Void = {}
 
+    @Environment(\.colorScheme) private var colorScheme
     @State private var spinSeed = 1
     @State private var spunOverrideIdentity: MirrorIdentityDescriptor?
 
@@ -47,33 +49,36 @@ struct MeFirstRunWizardView: View {
     var body: some View {
         VStack(spacing: 0) {
             wizardTopBar
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    switch store.wizardStep {
-                    case .justYours:
-                        step1JustYours
-                    case .yourLook:
-                        step2YourLook
-                    case .placeHorizon:
-                        MeWizardStep3PlaceHorizonView(
-                            store: store,
-                            colors: colors,
-                            identity: activeIdentity,
-                            catalog: catalog
-                        )
-                    case .yourRhythm:
-                        MeWizardStep4YourRhythmView(
-                            store: store,
-                            colors: colors,
-                            identity: activeIdentity,
-                            catalog: catalog
-                        )
-                    case .yourFeel:
-                        step5YourFeel
+            GeometryReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        switch store.wizardStep {
+                        case .justYours:
+                            step1JustYours
+                        case .yourLook:
+                            step2YourLook
+                        case .placeHorizon:
+                            MeWizardStep3PlaceHorizonView(
+                                store: store,
+                                colors: colors,
+                                identity: activeIdentity,
+                                catalog: catalog
+                            )
+                        case .yourRhythm:
+                            MeWizardStep4YourRhythmView(
+                                store: store,
+                                colors: colors,
+                                identity: activeIdentity,
+                                catalog: catalog
+                            )
+                        case .yourFeel:
+                            step5YourTheme
+                        }
                     }
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 8)
+                    .frame(minHeight: proxy.size.height, alignment: .bottom)
                 }
-                .padding(.horizontal, 20)
-                .padding(.vertical, 8)
             }
             wizardBottomBar
         }
@@ -145,11 +150,15 @@ struct MeFirstRunWizardView: View {
             VipiHaptics.selectionChanged()
             store.advanceWizardStep()
         } label: {
-            Text(store.wizardStep == .yourFeel ? "Open Me" : "Continue")
-                .font(.body.weight(.semibold))
-                .foregroundStyle(colors.onAction)
-                .frame(maxWidth: .infinity, minHeight: 52)
-                .background(colors.actionFill, in: Capsule())
+            Text(
+                verbatim: store.wizardStep == .yourFeel
+                    ? PersonalFloorLabel.openSpaceButtonTitle(displayName: userDisplayName)
+                    : String(localized: "Continue")
+            )
+            .font(.body.weight(.semibold))
+            .foregroundStyle(colors.onAction)
+            .frame(maxWidth: .infinity, minHeight: 54)
+            .background(colors.actionFill, in: Capsule())
         }
         .buttonStyle(VipiPressStyle())
         .padding(.horizontal, 20)
@@ -160,29 +169,60 @@ struct MeFirstRunWizardView: View {
     private var step1JustYours: some View {
         VStack(alignment: .leading, spacing: 18) {
             ZStack {
-                Circle()
-                    .fill(colors.noteBubbleFill.opacity(0.65))
-                    .frame(width: 64, height: 64)
-                Image(systemName: "lock")
-                    .font(.system(size: 24, weight: .semibold))
-                    .foregroundStyle(colors.accentSwatch)
+                RoundedRectangle(cornerRadius: 28, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                colors.horizonSky.skyTop.opacity(0.65),
+                                colors.horizonSky.skyMid.opacity(0.45),
+                                colors.surface
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                VStack(spacing: 12) {
+                    MirrorAvatarCanvas(
+                        identity: activeIdentity,
+                        catalog: catalog,
+                        surface: .mirrorStudio,
+                        activeClips: [],
+                        explicitReduceMotion: true,
+                        showHybridCornerBadge: false,
+                        borderless: true,
+                        framing: .fullBody
+                    )
+                    .frame(width: 196, height: 196)
+                    Image(systemName: "lock.fill")
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(colors.accentSwatch)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(colors.surface.opacity(0.92), in: Capsule())
+                }
             }
+            .frame(maxWidth: .infinity)
+            .frame(height: 258)
+            .overlay(
+                RoundedRectangle(cornerRadius: 28, style: .continuous)
+                    .strokeBorder(colors.separator, lineWidth: 1)
+            )
 
-            Text("Just yours")
+            Text(verbatim: PersonalFloorLabel.justYoursTitle(displayName: userDisplayName))
                 .font(.system(size: 32, weight: .bold, design: .serif))
                 .foregroundStyle(colors.ink)
 
             Text(
-                "Me is your private offline notebook and quiet control room. Never a public profile, never a feed, never seen by anyone."
+                "Jot private notes, keep a checklist, and adjust your Vipi settings in one place. Everything here stays offline on this phone — never a public profile or feed."
             )
             .font(.system(size: 17, design: .serif))
             .lineSpacing(5)
             .foregroundStyle(colors.secondaryInk)
 
-            VStack(alignment: .leading, spacing: 8) {
-                promisePill(String(localized: "Stays on this device"))
-                promisePill(String(localized: "Never a public profile"))
-                promisePill(String(localized: "No followers or feed"))
+            HStack(spacing: 8) {
+                promisePill(String(localized: "On-device"))
+                promisePill(String(localized: "Private"))
+                promisePill(String(localized: "No feed"))
             }
         }
     }
@@ -199,19 +239,8 @@ struct MeFirstRunWizardView: View {
 
     private var step2YourLook: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Your look on friends’ Horizons")
-                .font(.system(size: 28, weight: .bold, design: .serif))
-                .foregroundStyle(colors.ink)
-
-            Text(
-                "Only close friends you accept see you strolling along the Horizon. Spin a quick look or open the full wardrobe."
-            )
-            .font(.subheadline)
-            .lineSpacing(4)
-            .foregroundStyle(colors.secondaryInk)
-
             ZStack {
-                RoundedRectangle(cornerRadius: 26)
+                RoundedRectangle(cornerRadius: 28, style: .continuous)
                     .fill(
                         LinearGradient(
                             colors: [
@@ -233,11 +262,22 @@ struct MeFirstRunWizardView: View {
                     borderless: true,
                     framing: .fullBody
                 )
-                .frame(width: 188, height: 188)
+                .frame(width: 232, height: 232)
             }
             .frame(maxWidth: .infinity)
-            .frame(height: 228)
-            .overlay(RoundedRectangle(cornerRadius: 26).stroke(colors.separator, lineWidth: 1))
+            .frame(height: 262)
+            .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).stroke(colors.separator, lineWidth: 1))
+
+            Text(verbatim: PersonalFloorLabel.lookOnFriendsHorizonsTitle(displayName: userDisplayName))
+                .font(.system(size: 28, weight: .bold, design: .serif))
+                .foregroundStyle(colors.ink)
+
+            Text(
+                "Only close friends you accept see you strolling along the Horizon. Spin a quick look or open the full wardrobe."
+            )
+            .font(.subheadline)
+            .lineSpacing(4)
+            .foregroundStyle(colors.secondaryInk)
 
             HStack(spacing: 10) {
                 Button {
@@ -285,66 +325,53 @@ struct MeFirstRunWizardView: View {
         }
     }
 
-    private var step5YourFeel: some View {
+    private var step5YourTheme: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Your Feel")
+            ZStack {
+                RoundedRectangle(cornerRadius: 26, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                colors.horizonSky.skyTop,
+                                colors.horizonSky.skyMid,
+                                colors.horizonSky.skyHorizon
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                MirrorAvatarCanvas(
+                    identity: activeIdentity,
+                    catalog: catalog,
+                    surface: .mirrorStudio,
+                    activeClips: [],
+                    explicitReduceMotion: true,
+                    showHybridCornerBadge: false,
+                    borderless: true,
+                    framing: .fullBody
+                )
+                .frame(width: 196, height: 196)
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 224)
+            .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).stroke(colors.separator, lineWidth: 1))
+
+            Text("Your theme")
                 .font(.system(size: 28, weight: .bold, design: .serif))
                 .foregroundStyle(colors.ink)
 
-            Text(
-                "Choose a paper palette paired with your Horizon sky, and set gentle sound defaults."
-            )
-            .font(.subheadline)
-            .lineSpacing(4)
-            .foregroundStyle(colors.secondaryInk)
+            Text("Chat colors and wallpaper update together")
+                .font(.subheadline)
+                .lineSpacing(4)
+                .foregroundStyle(colors.secondaryInk)
 
-            ForEach(MeSpaceAppTheme.allCases) { theme in
-                let preview = theme.resolveColors(sanctuaryDesaturated: false)
-                let isSelected = theme == store.activeTheme
-                Button {
-                    VipiHaptics.selectionChanged()
-                    store.selectTheme(theme, appendReceipt: false)
-                } label: {
-                    HStack {
-                        Text(verbatim: theme.localizedTitle)
-                            .font(.body.weight(.semibold))
-                            .foregroundStyle(preview.ink)
-                        Spacer()
-                        RoundedRectangle(cornerRadius: 12)
-                            .fill(
-                                LinearGradient(
-                                    colors: [
-                                        preview.horizonSky.skyTop,
-                                        preview.horizonSky.skyMid,
-                                        preview.horizonSky.skyHorizon
-                                    ],
-                                    startPoint: .leading,
-                                    endPoint: .trailing
-                                )
-                            )
-                            .frame(width: 68, height: 24)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 12)
-                                    .stroke(preview.separator, lineWidth: 1)
-                            )
-                        Circle()
-                            .fill(preview.accentSwatch)
-                            .frame(width: 20, height: 20)
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 14)
-                    .frame(minHeight: 60)
-                    .background(preview.canvas, in: RoundedRectangle(cornerRadius: 18))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 18)
-                            .stroke(
-                                isSelected ? preview.accentSwatch : preview.separator,
-                                lineWidth: isSelected ? 2 : 1
-                            )
-                    )
+            ThemeMiniPreviewGridView(
+                activeThemeId: store.activeThemeId,
+                dark: colorScheme == .dark,
+                onSelectTheme: { chosen in
+                    store.selectThemeId(chosen, appendReceipt: false)
                 }
-                .buttonStyle(VipiPressStyle())
-            }
+            )
 
             Toggle(
                 isOn: Binding(
@@ -362,15 +389,11 @@ struct MeFirstRunWizardView: View {
             }
             .tint(colors.accentSwatch)
             .frame(minHeight: 44)
-
-            Text("Hold anywhere in Me to reveal your home language")
-                .font(.footnote)
-                .foregroundStyle(colors.secondaryInk)
         }
     }
 }
 
-/// Subtle single-pill Horizon Place & Rhythm anchor resting gently below the `Me` top bar once the
+/// Subtle single-pill Horizon Place & Rhythm anchor resting gently below the personal space top bar once the
 /// wizard has dissolved, allowing 1-tap place or rhythm tweaks anytime.
 struct MeHorizonSubtleAnchorChipView: View {
     let store: MeSpaceStore

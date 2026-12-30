@@ -28,6 +28,7 @@ class MirrorLocalVault
 internal constructor(
     internal val vaultRootDir: File,
     internal val giftExportCacheDir: File,
+    private val speciesPicker: (List<String>) -> String = { roster -> pickRandomSpeciesId(roster) },
 ) {
     private val lock = Any()
     private val activeIdentityFile = File(vaultRootDir, ACTIVE_IDENTITY_FILE)
@@ -60,9 +61,31 @@ internal constructor(
             merged
         }
 
-    /** Returns the user's saved [MirrorIdentityDescriptor] or the warm Red Fox starter default. */
+    /**
+     * Returns the user's saved [MirrorIdentityDescriptor], or picks a random character from the
+     * full roster and persists it immediately so it stays consistent across launches.
+     */
     fun loadOrDefaultIdentity(): MirrorIdentityDescriptor =
-        _stateFlow.value.activeIdentity ?: defaultStarterIdentity()
+        _stateFlow.value.activeIdentity
+            ?: synchronized(lock) {
+                _stateFlow.value.activeIdentity
+                    ?: run {
+                        val roster = fullCharacterRoster()
+                        val pickedSpecies =
+                            speciesPicker(roster).takeIf { it in roster }
+                                ?: pickRandomSpeciesId(roster)
+                        val assigned = defaultStarterIdentity(speciesId = pickedSpecies)
+                        val encoded = MirrorPackCodec.encodeIdentityJson(assigned)
+                        val roundTrip = MirrorPackCodec.decodeIdentityJson(encoded)
+                        val verified =
+                            requireNotNull(roundTrip.identity) {
+                                "Invalid starter MirrorIdentityDescriptor: ${roundTrip.errorReason}"
+                            }
+                        writeTextAtomically(activeIdentityFile, encoded)
+                        _stateFlow.value = _stateFlow.value.copy(activeIdentity = verified)
+                        verified
+                    }
+            }
 
     /**
      * Atomically validates and saves [identity] into `noBackupFilesDir/mirror_vault_v1`, ensuring
@@ -469,16 +492,39 @@ internal constructor(
 
         @Volatile private var sharedInstance: MirrorLocalVault? = null
 
-        fun defaultStarterIdentity(): MirrorIdentityDescriptor =
+        fun fullCharacterRoster(): List<String> =
+            MirrorV3CatalogCodec.CORE_PACK_V3.species.keys.sorted().ifEmpty {
+                MirrorStarterAnimalPack.CATALOG.species.keys.sorted()
+            }
+
+        fun pickRandomSpeciesId(
+            roster: List<String> = fullCharacterRoster(),
+            random: kotlin.random.Random = kotlin.random.Random.Default,
+        ): String {
+            if (roster.isEmpty()) return "red_fox"
+            return roster[random.nextInt(roster.size)]
+        }
+
+        fun defaultStarterIdentity(
+            speciesId: String = pickRandomSpeciesId()
+        ): MirrorIdentityDescriptor =
             MirrorIdentityDescriptor(
                 version = MirrorPolicy.SCHEMA_VERSION,
                 revision = 1L,
                 mode = MirrorIdentityMode.HYBRID,
-                speciesId = "red_fox",
+                speciesId = speciesId,
             )
 
-        fun createForDirectory(vaultRootDir: File, giftExportCacheDir: File): MirrorLocalVault =
-            MirrorLocalVault(vaultRootDir = vaultRootDir, giftExportCacheDir = giftExportCacheDir)
+        fun createForDirectory(
+            vaultRootDir: File,
+            giftExportCacheDir: File,
+            speciesPicker: (List<String>) -> String = { roster -> pickRandomSpeciesId(roster) },
+        ): MirrorLocalVault =
+            MirrorLocalVault(
+                vaultRootDir = vaultRootDir,
+                giftExportCacheDir = giftExportCacheDir,
+                speciesPicker = speciesPicker,
+            )
 
         fun instance(context: Context): MirrorLocalVault =
             sharedInstance

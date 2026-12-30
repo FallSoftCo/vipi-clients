@@ -458,7 +458,7 @@ enum ShareInboxStore {
         groupActivityMs: [UUID: Int64] = [:],
         avatarFileNames: [String: String] = [:],
         isGuestAccount: Bool,
-        meDisplayName: String = String(localized: "Me")
+        meDisplayName: String = PersonalFloorLabel.resolve(displayName: nil)
     ) -> [ShareTargetEntry] {
         let meEntry = ShareTargetEntry(
             id: "me",
@@ -601,7 +601,8 @@ enum ShareInboxStore {
                 changedIdentities: chat.changedIdentities,
                 groups: groups?.groups ?? [],
                 groupActivityMs: groupActivityMs,
-                isGuestAccount: effectiveGuest
+                isGuestAccount: effectiveGuest,
+                meDisplayName: PersonalFloorLabel.resolve(displayName: chat.profile?.display_name)
             )
             // Cache-only avatar reads on @MainActor (zero sync DB stalls) for top donated targets.
             if isAuthenticated && !effectiveGuest {
@@ -619,7 +620,7 @@ enum ShareInboxStore {
             targets = [
                 ShareTargetEntry(
                     id: "me",
-                    displayName: String(localized: "Me"),
+                    displayName: PersonalFloorLabel.resolve(displayName: nil),
                     handle: nil,
                     isGroup: false,
                     isMe: true,

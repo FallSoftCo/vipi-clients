@@ -29,7 +29,6 @@ struct ConnectedChatRoot: View {
     @State private var showingGuestClaimSheet = false
     @State private var showingGuestDeleteSheet = false
     @State private var guestClaimClearLoginHint = false
-    @State private var reopenGuestClaimAfterCollisionDismiss = false
 
     static func readCachedAccountID(
         for userID: String,
@@ -172,14 +171,20 @@ struct ConnectedChatRoot: View {
             Text(message)
         } actions: {
             if authentication.isGuest {
-                Button("Save your account") {
+                Button("Create your account") {
                     guestClaimClearLoginHint = false
                     showingGuestClaimSheet = true
                 }
                 .buttonStyle(.borderedProminent)
                 .foregroundStyle(VipiDesign.onHighlight)
-                Button("Delete Vipi account", role: .destructive) {
+                Button(role: .destructive) {
                     showingGuestDeleteSheet = true
+                } label: {
+                    VipiBrandText(
+                        "Delete Vipi account",
+                        foregroundColor: VipiDesign.destructiveText,
+                        useBrandTint: false
+                    )
                 }
                 .buttonStyle(.bordered)
                 Button("Sign out", role: .destructive) {
@@ -298,16 +303,6 @@ struct ConnectedChatRoot: View {
         try active?.close()
     }
 
-    private var collisionSheetItem: Binding<GuestClaimCollision?> {
-        Binding(
-            get: {
-                (showingGuestClaimSheet || authentication.isGuestClaimSheetPresented)
-                    ? nil : authentication.pendingGuestClaimCollision
-            },
-            set: { if $0 == nil { authentication.setPendingGuestClaimCollision(nil) } }
-        )
-    }
-
     private func isGuestTerminalState(chat: ChatSession? = nil) -> Bool {
         chat?.guestExpired == true
             || (authentication.isGuest
@@ -388,29 +383,11 @@ struct ConnectedChatRoot: View {
                     }
             }
         }
-        .sheet(
-            item: collisionSheetItem,
-            onDismiss: {
-                if reopenGuestClaimAfterCollisionDismiss {
-                    reopenGuestClaimAfterCollisionDismiss = false
-                    guestClaimClearLoginHint = true
-                    showingGuestClaimSheet = true
-                }
+        .onChange(of: authentication.pendingGuestClaimCollision?.id) { _, nextID in
+            if nextID != nil, !showingGuestClaimSheet, !authentication.isGuestClaimSheetPresented {
+                guestClaimClearLoginHint = true
+                showingGuestClaimSheet = true
             }
-        ) { collision in
-            GuestClaimCollisionSheet(
-                busy: authentication.busy,
-                onSignInExisting: {
-                    let captured = collision
-                    Task {
-                        _ = await authentication.resolveCollisionSignInToExisting(collision: captured)
-                    }
-                },
-                onUseAnotherEmail: {
-                    reopenGuestClaimAfterCollisionDismiss = true
-                    authentication.resolveCollisionUseAnotherEmail(provider: .email, launchBrowser: false)
-                }
-            )
         }
         .onChange(of: authentication.session?.accessToken) { _, _ in
             if let chat, !isGuestTerminalState(chat: chat), !chat.ready || chat.needsReauthentication {
@@ -472,6 +449,7 @@ struct ConnectedChatRoot: View {
             chat?.setForeground(scenePhase == .active)
             if let chat, chat.ready && !chat.needsReauthentication {
                 if !chat.isGuestAccount {
+                    _ = state.spatialShell.mirrorVault.ensureActiveIdentity()
                     let _ = authentication.consumePostClaimPushRegistrationPending()
                     await PushNotifications.shared.attach(chat)
                 }
@@ -500,6 +478,7 @@ struct ConnectedChatRoot: View {
                 showsPausedBannerInRoot: paused,
                 pausedBanner: paused ? AnyView(pausedBanner(chat: chat)) : nil
             )
+            .modifier(UpgradeCharacterIntroModifier(state: state, chat: chat))
             .transition(.opacity)
         } else if chat.needsProfile || chat.needsIdentitySetup {
             ProfileSetupView(chat: chat).transition(.opacity)

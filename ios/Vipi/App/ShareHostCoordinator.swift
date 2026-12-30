@@ -632,9 +632,11 @@ import VipiCore
             }
             deleteShare(handoff.shareID)
             Task { await chat.synchronize() }
+        } catch is CancellationError {
+            return
         } catch {
             deleteShare(handoff.shareID)
-            activeNotice = ChatSession.explanation(error)
+            activeNotice = Self.attachmentFailureMessage(error)
         }
     }
 
@@ -687,13 +689,15 @@ import VipiCore
                 }
             }
             deleteShare(handoff.shareID)
+        } catch is CancellationError {
+            return
         } catch {
             deleteShare(handoff.shareID)
-            activeNotice = String(localized: "Couldn’t prepare this attachment. Try again.")
+            activeNotice = Self.attachmentFailureMessage(error)
         }
     }
 
-    private func prepareAttachments(
+    func prepareAttachments(
         items: [StagedShareItem], shareID: String,
         destination: ShareRouteDestination, repository: AttachmentRepository
     ) async throws -> [AttachmentManifest] {
@@ -753,10 +757,28 @@ import VipiCore
         }
     }
 
+    static func attachmentFailureMessage(_ error: Error) -> String {
+        if let mediaFailure = error as? MediaCryptography.Failure {
+            switch mediaFailure {
+            case .tooLarge:
+                return String(localized: "Files must be 32 MB or smaller.")
+            case .invalidFile, .invalidManifest, .authentication:
+                return String(localized: "Couldn’t prepare this attachment. Try again.")
+            }
+        }
+        if let serviceFailure = error as? ServiceFailure, serviceFailure.code == "media_not_enabled" {
+            return String(localized: "Attachments aren’t available for this chat right now.")
+        }
+        if error is CocoaError {
+            return String(localized: "Couldn’t prepare this attachment. Try again.")
+        }
+        return ChatSession.explanation(error)
+    }
+
     private static func rejectionNotice(for reason: String) -> String {
         switch reason {
         case "signed_out": return String(localized: "Sign in to Vipi to share items.")
-        case "guest_media_not_allowed": return String(localized: "Save your account to share files or media.")
+        case "guest_media_not_allowed": return String(localized: "Create your account to share files or media.")
         case "file_too_large": return String(localized: "Files must be 32 MB or smaller.")
         default: return String(localized: "This file type can’t be shared to Vipi.")
         }

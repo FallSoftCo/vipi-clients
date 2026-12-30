@@ -10,15 +10,10 @@ enum MamboOnboardingCopy {
 }
 
 private enum MamboPage: Int, CaseIterable {
-    case name, languages, preview, notifications
+    case greeting, demo, notifications
 }
 
-private enum MamboLanguagePicker: String, Identifiable {
-    case known, target
-    var id: String { rawValue }
-}
-
-/// Ephemeral copy of preferences used while replaying the 4-screen onboarding tour from Settings
+/// Ephemeral copy of preferences used while replaying the 3-screen onboarding tour from Settings
 /// so replay never mutates auth, onboarding progress, languages, downloads, or notification settings.
 struct TourVipiReplayState: Equatable {
     var knownLanguage: String
@@ -33,12 +28,16 @@ struct TourVipiReplayState: Equatable {
     }
 }
 
-/// The example follows the selected pair while its translation models download.
+/// Focused 3-page onboarding: dedicated "Mambo Vipi" greeting, consolidated interactive
+/// chat demo with language pair selection, and notifications-only opt-in.
 struct OnboardingView: View {
+    static var pageCount: Int { MamboPage.allCases.count }
+
     var isReplay = false
     var chat: ChatSession? = nil
     var onCloseReplay: (() -> Void)? = nil
     var onReplayDeveloperChat: (() -> Void)? = nil
+    var initialPageIndex: Int = 0
 
     @Environment(AppState.self) private var state
     @Environment(AuthenticationManager.self) private var authentication
@@ -46,15 +45,28 @@ struct OnboardingView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
-    @State private var page = MamboPage.name.rawValue
+    @State private var page = MamboPage.greeting.rawValue
     @State private var previewMode: ImmersionMode = .fullMessages
-    @State private var picker: MamboLanguagePicker?
-    @State private var pendingLanguageSelection = false
     @State private var accountSheet = false
     @State private var slideDirection: StepSlideDirection = .forward
     @State private var replayState: TourVipiReplayState?
-    @State private var heroReading = ChatReadingState()
     @State private var previewReading = ChatReadingState()
+
+    init(
+        isReplay: Bool = false,
+        chat: ChatSession? = nil,
+        onCloseReplay: (() -> Void)? = nil,
+        onReplayDeveloperChat: (() -> Void)? = nil,
+        initialPageIndex: Int = 0
+    ) {
+        self.isReplay = isReplay
+        self.chat = chat
+        self.onCloseReplay = onCloseReplay
+        self.onReplayDeveloperChat = onReplayDeveloperChat
+        self.initialPageIndex = initialPageIndex
+        let clamped = min(max(0, initialPageIndex), MamboPage.allCases.count - 1)
+        _page = State(initialValue: clamped)
+    }
 
     private var activeKnownLanguage: String {
         isReplay ? (replayState?.knownLanguage ?? state.knownLanguage) : state.knownLanguage
@@ -62,13 +74,10 @@ struct OnboardingView: View {
     private var activeTargetLanguage: String {
         isReplay ? (replayState?.targetLanguage ?? state.targetLanguage) : state.targetLanguage
     }
-    private var activeAllowCellular: Bool {
-        isReplay ? (replayState?.allowCellularDownloads ?? state.allowCellularDownloads) : state.allowCellularDownloads
-    }
     private var pair: TranslationPair { .init(source: activeKnownLanguage, target: activeTargetLanguage) }
-    private var current: MamboPage { MamboPage(rawValue: page) ?? .name }
+    private var current: MamboPage { MamboPage(rawValue: page) ?? .greeting }
     private var sceneMode: ImmersionMode {
-        current == .preview && previewMode == .fullMessages ? .fullMessages : .incremental
+        current == .demo && previewMode == .fullMessages ? .fullMessages : .incremental
     }
     private var hasPendingInvitation: Bool {
         !isReplay && (state.invitationUsername != nil || state.invitations.pending != nil)
@@ -78,6 +87,8 @@ struct OnboardingView: View {
             ?? InvitationContinuation.sanitizeInviterName(state.invitationUsername)
     }
 
+    static let defaultTagline = "Fluency with friends."
+
     static func invitePrimaryButtonTitle(inviterName: String?) -> String {
         if let name = InvitationContinuation.sanitizeInviterName(inviterName) {
             return String(localized: "Join to chat with \(name)")
@@ -85,17 +96,34 @@ struct OnboardingView: View {
         return String(localized: "Join to chat")
     }
 
+    static func inviteGreetingMessage(
+        pending: InvitationContinuation?,
+        username: String?,
+        inviterName: String?
+    ) -> String {
+        let cleanName = InvitationContinuation.sanitizeInviterName(inviterName)
+        let cleanHandle = username?.trimmingCharacters(in: .whitespacesAndNewlines)
+        if pending?.kind == .group {
+            if let cleanName {
+                return String(localized: "\(cleanName) invited you to a group. Sign in to review it before joining.")
+            }
+            return String(localized: "Your group invite is ready. Sign in to review it before joining.")
+        }
+        if let cleanName {
+            return String(localized: "\(cleanName) invited you to chat privately on Vipi.")
+        }
+        if let cleanHandle, !cleanHandle.isEmpty {
+            return String(localized: "@\(cleanHandle) invited you to chat privately on Vipi.")
+        }
+        return String(localized: "Your invite is ready. Start chatting privately with end-to-end encryption.")
+    }
+
     static func shouldAdvanceOnAccountSheetSkip(pageRawValue: Int) -> Bool {
-        (MamboPage(rawValue: pageRawValue) ?? .name) == .name
+        MamboPage(rawValue: pageRawValue) == .greeting
     }
 
     static func shouldClearPendingDeveloperChatOnAccountSheetDismiss(signedInUserID: String?) -> Bool {
         signedInUserID == nil
-    }
-
-    @MainActor static func canShowDeveloperContact(hasPendingInvitation: Bool, chat: ChatSession?) -> Bool {
-        guard !hasPendingInvitation else { return false }
-        return DeveloperContactPolicy.shouldShow(for: chat)
     }
 
     static func pendingInvitationCopy(for pending: InvitationContinuation?) -> String {
@@ -108,12 +136,18 @@ struct OnboardingView: View {
         return String(localized: "Your invitation is ready. Start chatting privately with end-to-end encryption.")
     }
 
+    static func isCompactHeight(_ containerHeight: CGFloat) -> Bool {
+        containerHeight > 0 && containerHeight < 640
+    }
+
     var body: some View {
+        let suppressFishCanvas = !isReplay || current == .greeting || current == .demo
         ZStack {
-            ConversationWaterScene(
+            ConversationWallpaperBackdropView(
                 mode: sceneMode,
                 motionEnabled: state.animateConversationBackground,
-                calmWatermark: true
+                calmWatermark: true,
+                plainBackground: suppressFishCanvas
             )
             .ignoresSafeArea()
             .accessibilityIdentifier("mambo-background")
@@ -122,9 +156,8 @@ struct OnboardingView: View {
                 ZStack {
                     Group {
                         switch current {
-                        case .name: namePage
-                        case .languages: languagesPage
-                        case .preview: previewPage
+                        case .greeting: greetingPage
+                        case .demo: demoPage
                         case .notifications: notificationsPage
                         }
                     }
@@ -137,32 +170,34 @@ struct OnboardingView: View {
             }
         }
         .onAppear {
-            if isReplay && replayState == nil {
-                replayState = TourVipiReplayState(
-                    knownLanguage: state.knownLanguage,
-                    targetLanguage: state.targetLanguage,
-                    allowCellularDownloads: state.allowCellularDownloads,
-                    notificationPreviews: state.pendingNotificationPreviews ?? true
-                )
+            if isReplay {
+                if replayState == nil {
+                    replayState = TourVipiReplayState(
+                        knownLanguage: state.knownLanguage,
+                        targetLanguage: state.targetLanguage,
+                        allowCellularDownloads: state.allowCellularDownloads,
+                        notificationPreviews: state.pendingNotificationPreviews ?? true
+                    )
+                }
+            } else {
+                state.markFreshOnboardingVisited()
             }
         }
-        .onChange(of: page) { _, _ in cancelOnboardingReadings() }
+        .onChange(of: page) { _, _ in previewReading.cancelInteractions() }
         .onChange(of: previewMode) { _, _ in previewReading.cancelInteractions() }
         .onChange(of: scenePhase) { _, phase in
-            if phase != .active { cancelOnboardingReadings() }
+            if phase != .active { previewReading.cancelInteractions() }
         }
-        .onDisappear { cancelOnboardingReadings() }
+        .onDisappear { previewReading.cancelInteractions() }
         .onChange(of: state.invitations.pending?.id, initial: true) { _, invite in
             if !isReplay && invite != nil {
-                picker = nil
-                let target = MamboPage.name.rawValue
+                let target = MamboPage.greeting.rawValue
                 slideDirection = NavigationMotionMath.stepDirection(from: page, to: target)
                 withVipiAnimation(VipiMotion.gentle, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade) {
                     page = target
                 }
             }
         }
-        .sheet(item: $picker, onDismiss: applyLanguageSelection) { kind in languageSheet(kind) }
         .sheet(
             isPresented: $accountSheet,
             onDismiss: {
@@ -187,7 +222,7 @@ struct OnboardingView: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            if current != .name {
+            if current != .greeting {
                 Button {
                     goBack()
                 } label: {
@@ -198,8 +233,9 @@ struct OnboardingView: View {
                 .accessibilityLabel("Back")
                 .accessibilityIdentifier("mambo-back")
                 .transition(.opacity)
+                VipiMark(size: 40, accessibleName: "Vipi")
+                    .transition(.opacity)
             }
-            VipiMark(size: 46, accessibleName: "Vipi")
             Spacer(minLength: 8)
             Text("\(page + 1) of \(MamboPage.allCases.count)")
                 .font(.footnote.weight(.medium)).foregroundStyle(VipiDesign.secondary)
@@ -222,12 +258,8 @@ struct OnboardingView: View {
                 .accessibilityIdentifier("mambo-tour-close")
             }
         }
-        .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.inkCrossfade, value: current != .name)
+        .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.inkCrossfade, value: current != .greeting)
         .padding(.horizontal, 20).padding(.top, 8).frame(minHeight: 52)
-    }
-
-    static func isCompactHeight(_ containerHeight: CGFloat) -> Bool {
-        containerHeight > 0 && containerHeight < 640
     }
 
     private var showsGuestFailureError: Bool {
@@ -236,174 +268,196 @@ struct OnboardingView: View {
         return false
     }
 
-    private var namePage: some View {
-        fullPageWithMetrics(tight: showsGuestFailureError) { compact in
-            let ultraCompact = compact && showsGuestFailureError
-            Spacer(minLength: ultraCompact ? 0 : (compact ? 0 : (typeSize.isAccessibilitySize ? 6 : 12)))
-            VStack(alignment: .leading, spacing: ultraCompact ? 4 : (compact ? 6 : 10)) {
-                Text("Mambo Vipi")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(VipiDesign.highlight)
-                    .accessibilityIdentifier("mambo-eyebrow")
-                onboardingCopy(
-                    "Chat with friends. Pick up a language.",
-                    "Private, end-to-end encrypted messaging and calls—your everyday chats double as language immersion right on your device.",
-                    titleIdentifier: "mambo-name-title",
-                    compact: compact,
-                    ultraCompact: ultraCompact)
-            }
-            OnboardingHeroChatCard(
-                compact: compact,
-                isPeeking: heroReading.showingMeaning,
-                onTogglePeek: { heroReading.toggleMeaning() }
-            )
-            Text("A Swahili greeting meaning “What’s up?” It’s where our name comes from.")
-                .font(ultraCompact ? .caption : .footnote)
-                .foregroundStyle(VipiDesign.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            if !isReplay, let notice = state.invitations.notice {
-                Text(notice)
-                    .vipiValidationErrorTransition()
-            }
-            if !isReplay, case .awaitingInviter = authentication.guestFlowState {
-                GuestAwaitingInviterCard(
-                    busy: authentication.busy,
-                    onCheckAgain: {
-                        Task {
-                            _ = await authentication.startGuestSession(
-                                pendingInvitation: state.invitations.pending,
-                                invitationUsername: state.invitationUsername
-                            )
-                        }
-                    },
-                    onSignIn: { accountSheet = true },
-                    onDismiss: { authentication.clearGuestFlowState() }
-                )
-            } else if !isReplay, case .inviteUnavailable = authentication.guestFlowState {
-                GuestInviteUnavailableCard(
-                    busy: authentication.busy,
-                    onTryDeveloper: {
-                        Task {
-                            state.invitations.cancel()
-                            state.invitationUsername = nil
-                            _ = await authentication.startGuestSession(
-                                pendingInvitation: nil,
-                                invitationUsername: nil,
-                                forceOrganic: true
-                            )
-                        }
-                    },
-                    onSignIn: { accountSheet = true },
-                    onDismiss: { authentication.clearGuestFlowState() }
-                )
-            } else if hasPendingInvitation {
-                if let username = state.invitationUsername {
-                    PendingFriendInvitation(username: username)
-                } else {
-                    Text(verbatim: Self.pendingInvitationCopy(for: state.invitations.pending))
-                    Button("Dismiss invitation") { state.invitations.cancel() }
-                        .accessibilityIdentifier("dismiss-friend-invitation")
-                }
-                Spacer(minLength: 10)
-                if state.invitations.pending?.kind == .group {
-                    PrimaryButton(title: "Sign in") { accountSheet = true }
-                        .accessibilityIdentifier("mambo-invitation-sign-in")
-                } else {
-                    PrimaryButton(
-                        verbatimTitle: Self.invitePrimaryButtonTitle(inviterName: resolvedInviterName),
-                        busy: authentication.busy
-                    ) {
-                        Task {
-                            _ = await authentication.startGuestSession(
-                                pendingInvitation: state.invitations.pending,
-                                invitationUsername: state.invitationUsername
-                            )
-                        }
-                    }
-                    .accessibilityIdentifier("mambo-invitation-try-now")
-                    Button {
-                        accountSheet = true
-                    } label: {
-                        Text("Sign in")
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .contentShape(Rectangle())
-                    }
-                    .accessibilityIdentifier("mambo-invitation-sign-in")
-                }
-                Button {
-                    advance()
-                } label: {
-                    Text("See how Vipi works")
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-                .accessibilityIdentifier("mambo-continue")
-            } else {
-                Spacer(minLength: compact ? (showsGuestFailureError ? 0 : 2) : (typeSize.isAccessibilitySize ? 8 : 14))
-                if !isReplay, let guestError = authentication.errorMessage,
-                    case .failed = authentication.guestFlowState
-                {
-                    Text(guestError)
-                        .font(compact ? .caption : .footnote)
-                        .foregroundStyle(VipiDesign.destructiveText)
+    private var greetingPage: some View {
+        GeometryReader { proxy in
+            let compact = Self.isCompactHeight(proxy.size.height)
+            ScrollView {
+                VStack(spacing: compact ? 16 : 24) {
+                    Spacer(minLength: compact ? 4 : 20)
+
+                    MamboGreetingIllustration(compact: compact, reduceMotion: reduceMotion)
+
+                    VStack(spacing: compact ? 8 : 12) {
+                        VipiWordmarkGreeting(
+                            text: "Mambo Vipi",
+                            fontSize: (compact && !typeSize.isAccessibilitySize) ? 34 : 42,
+                            showFlourish: true
+                        )
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityIdentifier("mambo-name-title")
+
+                        Text("Swahili for “What’s up?”")
+                            .font(compact ? .subheadline.weight(.semibold) : .title3.weight(.semibold))
+                            .foregroundStyle(VipiDesign.highlight)
+                            .multilineTextAlignment(.center)
+                            .accessibilityIdentifier("mambo-eyebrow")
+
+                        VipiBrandText(
+                            verbatim: greetingSubtitle,
+                            font: compact ? .subheadline : .body,
+                            baseFontSize: compact ? 15 : 17,
+                            foregroundColor: VipiDesign.secondary,
+                            lineSpacing: compact ? 2 : 4,
+                            alignment: .center
+                        )
                         .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .accessibilityIdentifier("mambo-guest-error")
+                        .frame(maxWidth: 420)
+                    }
+
+                    if !isReplay, let notice = state.invitations.notice {
+                        Text(notice)
+                            .font(.subheadline)
+                            .foregroundStyle(VipiDesign.secondary)
+                            .multilineTextAlignment(.center)
+                            .vipiValidationErrorTransition()
+                    }
+
+                    if !isReplay, case .awaitingInviter = authentication.guestFlowState {
+                        GuestAwaitingInviterCard(
+                            busy: authentication.busy,
+                            onCheckAgain: {
+                                Task {
+                                    _ = await authentication.startGuestSession(
+                                        pendingInvitation: state.invitations.pending,
+                                        invitationUsername: state.invitationUsername
+                                    )
+                                }
+                            },
+                            onSignIn: { openAccountSheet() },
+                            onDismiss: { authentication.clearGuestFlowState() }
+                        )
+                    } else if !isReplay, case .inviteUnavailable = authentication.guestFlowState {
+                        GuestInviteUnavailableCard(
+                            busy: authentication.busy,
+                            onTryDeveloper: {
+                                Task {
+                                    state.invitations.cancel()
+                                    state.invitationUsername = nil
+                                    _ = await authentication.startGuestSession(
+                                        pendingInvitation: nil,
+                                        invitationUsername: nil,
+                                        forceOrganic: true
+                                    )
+                                }
+                            },
+                            onSignIn: { openAccountSheet() },
+                            onDismiss: { authentication.clearGuestFlowState() }
+                        )
+                    }
+
+                    Spacer(minLength: compact ? 8 : 28)
+
+                    greetingActions
                 }
-                if !isReplay && authentication.session?.userID == nil {
-                    PrimaryButton(title: "Start chatting", busy: authentication.busy) {
-                        Task {
-                            _ = await authentication.startGuestSession(
-                                pendingInvitation: nil,
-                                invitationUsername: nil
-                            )
-                        }
-                    }
-                    .accessibilityIdentifier("mambo-try-now")
-                    Button {
-                        advance()
-                    } label: {
-                        Text("See how Vipi works")
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .contentShape(Rectangle())
-                    }
-                    .accessibilityIdentifier("mambo-continue")
-                    Button {
-                        accountSheet = true
-                    } label: {
-                        Text("Sign in")
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .contentShape(Rectangle())
-                    }
-                    .accessibilityIdentifier("mambo-sign-in")
-                } else {
-                    PrimaryButton(title: "Continue") { advance() }
-                        .accessibilityIdentifier("mambo-continue")
-                }
+                .padding(.horizontal, 24)
+                .padding(.top, compact ? 4 : 12)
+                .padding(.bottom, compact ? 16 : 24)
+                .frame(minHeight: proxy.size.height)
+                .frame(maxWidth: 520)
+                .frame(maxWidth: .infinity)
             }
-        }
-        .background { ChatReadingGestureSurface(reading: heroReading) }
-        .onChange(of: heroReading.holding) { _, holding in
-            if holding { VipiHaptics.immersionRevealHold() }
+            .scrollBounceBehavior(.basedOnSize)
         }
     }
 
-    private var languagesPage: some View {
-        pinnedFullPage {
-            onboardingCopy(
-                "Your languages",
-                "Choose what you speak and what you want to learn. Your friends don’t need to change how they text—Vipi translates your chats privately on your device.",
-                titleIdentifier: "mambo-languages-title")
-            VStack(alignment: .leading, spacing: 18) {
-                languageField("I speak", code: activeKnownLanguage, identifier: "mambo-known-language") {
-                    picker = .known
+    private var greetingSubtitle: String {
+        if hasPendingInvitation {
+            return Self.inviteGreetingMessage(
+                pending: state.invitations.pending,
+                username: state.invitationUsername,
+                inviterName: state.invitations.pending?.inviterName
+            )
+        }
+        return String(localized: "Fluency with friends.")
+    }
+
+    @ViewBuilder private var greetingActions: some View {
+        if !isReplay, case .awaitingInviter = authentication.guestFlowState {
+            EmptyView()
+        } else if !isReplay, case .inviteUnavailable = authentication.guestFlowState {
+            EmptyView()
+        } else {
+            VStack(spacing: 8) {
+                if showsGuestFailureError, let guestError = authentication.errorMessage {
+                    Text(guestError)
+                        .font(.footnote)
+                        .foregroundStyle(VipiDesign.destructiveText)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("mambo-guest-error")
                 }
-                languageField("I’m learning", code: activeTargetLanguage, identifier: "mambo-target-language") {
-                    picker = .target
+
+                if hasPendingInvitation {
+                    if state.invitations.pending?.kind == .group {
+                        PrimaryButton(title: "Sign in") { openAccountSheet() }
+                            .accessibilityIdentifier("mambo-invitation-sign-in")
+                    } else {
+                        PrimaryButton(
+                            verbatimTitle: Self.invitePrimaryButtonTitle(inviterName: resolvedInviterName),
+                            busy: authentication.busy
+                        ) {
+                            state.markFreshOnboardingVisited()
+                            Task {
+                                _ = await authentication.startGuestSession(
+                                    pendingInvitation: state.invitations.pending,
+                                    invitationUsername: state.invitationUsername
+                                )
+                            }
+                        }
+                        .accessibilityIdentifier("mambo-invitation-try-now")
+                        quietSignInButton(identifier: "mambo-invitation-sign-in")
+                    }
+                } else {
+                    PrimaryButton(title: "Continue") { advance() }
+                        .accessibilityIdentifier("mambo-continue")
+                    if !isReplay && authentication.session?.userID == nil {
+                        quietSignInButton(identifier: "mambo-sign-in")
+                    }
                 }
             }
-            allowCellularToggle
-            if !isReplay { downloadStatus }
+        }
+    }
+
+    private func quietSignInButton(identifier: String) -> some View {
+        Button {
+            openAccountSheet()
+        } label: {
+            Text("Sign in")
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(VipiDesign.secondary)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .accessibilityIdentifier(identifier)
+    }
+
+    private func openAccountSheet() {
+        if !isReplay {
+            state.markFreshOnboardingVisited()
+        }
+        accountSheet = true
+    }
+
+    private var demoPage: some View {
+        chatPage {
+            onboardingCopy(
+                "Chat in any language",
+                nil,
+                titleIdentifier: "mambo-preview-title"
+            )
+            BundledImmersionPreview(
+                pair: pair,
+                mode: previewMode,
+                reading: previewReading,
+                minimalOnboarding: true
+            )
+            .id(previewMode)
+            Text("Hold anywhere to peek · Tap to hear")
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(VipiDesign.secondary)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .padding(.top, 4)
+                .accessibilityIdentifier("mambo-minimal-gesture-cue")
         } footer: {
             PrimaryButton(title: "Continue") {
                 beginLanguageDownload()
@@ -411,110 +465,7 @@ struct OnboardingView: View {
             }
             .accessibilityIdentifier("mambo-continue")
         }
-    }
-
-    private var allowCellularToggle: some View {
-        let cellularEnabled = activeAllowCellular
-        return Toggle(
-            isOn: Binding(
-                get: { activeAllowCellular },
-                set: { value in
-                    if isReplay {
-                        ensureReplayState()
-                        replayState?.allowCellularDownloads = value
-                    } else {
-                        state.allowCellularDownloads = value
-                    }
-                })
-        ) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Download over cellular data")
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(VipiDesign.ink)
-                Text(
-                    cellularEnabled
-                        ? String(localized: "Language packs can also download over mobile data.")
-                        : String(localized: "Uses Wi-Fi only so language packs don’t use mobile data.")
-                )
-                .font(.footnote)
-                .foregroundStyle(VipiDesign.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .tint(VipiDesign.highlight)
-        .padding(16)
-        .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 16))
-        .overlay {
-            RoundedRectangle(cornerRadius: 16)
-                .strokeBorder(VipiDesign.secondary.opacity(0.16), lineWidth: 1)
-        }
-        .accessibilityIdentifier("mambo-allow-cellular")
-    }
-
-    private var previewPage: some View {
-        chatPage {
-            onboardingCopy(
-                "See it in a real chat",
-                "Switch between one new word and full messages in \(VipiLanguage.named(pair.target).localizedName). Tap any message to hear it.",
-                titleIdentifier: "mambo-preview-title")
-            ImmersionModeChoices(mode: previewMode) { previewMode = $0 }
-            Text(
-                previewMode == .incremental
-                    ? "Shows one new word per message."
-                    : "Shows the full message in \(VipiLanguage.named(pair.target).localizedName)."
-            )
-            .font(.subheadline)
-            .foregroundStyle(VipiDesign.secondary)
-            .fixedSize(horizontal: false, vertical: true)
-            BundledImmersionPreview(pair: pair, mode: previewMode, reading: previewReading)
-                .id(previewMode)
-            if !isReplay { downloadStatus }
-        } footer: {
-            PrimaryButton(title: "Continue") { advance() }
-                .accessibilityIdentifier("mambo-continue")
-        }
         .background { ChatReadingGestureSurface(reading: previewReading) }
-    }
-
-    @ViewBuilder private var downloadStatus: some View {
-        if state.onboardingDownloadPair == pair {
-            let preparation = state.onboardingLanguagePreparation
-            let checking = preparation.pair != pair || preparation.availability == .checking
-            VStack(alignment: .leading, spacing: 8) {
-                Label {
-                    Text(checking ? String(localized: "Checking this device…") : preparation.statusText)
-                        .fixedSize(horizontal: false, vertical: true)
-                } icon: {
-                    if checking || preparation.busy {
-                        ProgressView().controlSize(.small)
-                    } else {
-                        Image(
-                            systemName: preparation.availability == .installed
-                                ? "checkmark.circle" : "arrow.down.circle")
-                    }
-                }
-                .font(.callout)
-                .foregroundStyle(VipiDesign.secondary)
-                .accessibilityIdentifier("mambo-language-download-status")
-
-                if !checking, let message = preparation.message {
-                    Text(message).font(.callout).foregroundStyle(VipiDesign.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if preparation.availability == .downloadable {
-                        Button {
-                            preparation.prepare()
-                        } label: {
-                            Text("Try again")
-                                .frame(minHeight: 44, alignment: .leading)
-                                .contentShape(Rectangle())
-                        }
-                    }
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(14)
-            .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 14))
-        }
     }
 
     private func ensureReplayState() {
@@ -535,12 +486,6 @@ struct OnboardingView: View {
             for: pair.target, allowCellular: state.allowCellularDownloads)
     }
 
-    private func applyLanguageSelection() {
-        guard pendingLanguageSelection else { return }
-        pendingLanguageSelection = false
-        beginLanguageDownload()
-    }
-
     private var showNotificationPreviews: Bool {
         if isReplay {
             return replayState?.notificationPreviews ?? (state.pendingNotificationPreviews ?? true)
@@ -559,24 +504,6 @@ struct OnboardingView: View {
         }
         state.pendingNotificationPreviews = showNotificationPreviews
         start()
-    }
-
-    private func handleDeveloperChatTap() {
-        if isReplay {
-            if let onReplayDeveloperChat {
-                onReplayDeveloperChat()
-            } else {
-                onCloseReplay?()
-            }
-            return
-        }
-        state.pendingDeveloperChat = true
-        state.pendingNotificationPreviews = showNotificationPreviews
-        if authentication.session?.userID != nil {
-            finishNotifications()
-        } else {
-            accountSheet = true
-        }
     }
 
     private var notificationPreviewToggle: some View {
@@ -679,7 +606,7 @@ struct OnboardingView: View {
         return pinnedFullPage {
             onboardingCopy(
                 "Know when friends reply",
-                "Turn on notifications so new messages reach you even when Vipi is closed.",
+                "Alerts arrive even when Vipi is closed.",
                 titleIdentifier: "mambo-notifications-title")
             VStack(alignment: .leading, spacing: 8) {
                 Text("Example notification")
@@ -689,9 +616,18 @@ struct OnboardingView: View {
                     VipiMark(size: 40, accessibleName: "Vipi")
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(alignment: .firstTextBaseline) {
-                            Text(verbatim: previewsEnabled ? "Maya" : "Vipi")
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(VipiDesign.ink)
+                            if previewsEnabled {
+                                Text(verbatim: "Maya")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(VipiDesign.ink)
+                            } else {
+                                VipiBrandText(
+                                    verbatim: "Vipi",
+                                    font: .subheadline.weight(.semibold),
+                                    baseFontSize: 15,
+                                    foregroundColor: VipiDesign.ink
+                                )
+                            }
                             Spacer(minLength: 8)
                             Text("now")
                                 .font(.caption)
@@ -731,16 +667,10 @@ struct OnboardingView: View {
                         .vipiValidationErrorTransition()
                 }
             }
-            if Self.canShowDeveloperContact(hasPendingInvitation: hasPendingInvitation, chat: chat) {
-                DeveloperContactCard(action: handleDeveloperChatTap)
-                    .frame(maxWidth: .infinity, alignment: .center)
-            }
-            Text(
-                "Change this anytime in Settings. Every chat—friend or group—is end-to-end encrypted with Signal Protocol."
-            )
-            .font(.footnote)
-            .foregroundStyle(VipiDesign.secondary)
-            .fixedSize(horizontal: false, vertical: true)
+            Text("Change anytime in Settings · End-to-end encrypted.")
+                .font(.footnote)
+                .foregroundStyle(VipiDesign.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         } footer: {
             VStack(spacing: 8) {
                 notificationsActionFooter
@@ -763,12 +693,8 @@ struct OnboardingView: View {
             onCloseReplay?()
             return
         }
+        state.markFreshOnboardingVisited()
         if authentication.session?.userID != nil { state.onboarding = .account } else { accountSheet = true }
-    }
-
-    private func cancelOnboardingReadings() {
-        heroReading.cancelInteractions()
-        previewReading.cancelInteractions()
     }
 
     private func advance() {
@@ -789,29 +715,6 @@ struct OnboardingView: View {
         slideDirection = NavigationMotionMath.stepDirection(from: page, to: previousPage)
         withVipiAnimation(VipiMotion.gentle, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade) {
             page = previousPage
-        }
-    }
-
-    private func fullPage<Content: View>(@ViewBuilder content: @escaping () -> Content) -> some View {
-        fullPageWithMetrics { _ in content() }
-    }
-
-    private func fullPageWithMetrics<Content: View>(
-        tight: Bool = false,
-        @ViewBuilder content: @escaping (Bool) -> Content
-    ) -> some View {
-        GeometryReader { proxy in
-            let compact = Self.isCompactHeight(proxy.size.height)
-            let verticalSpacing: CGFloat = compact ? (tight ? 6 : 10) : 18
-            ScrollView {
-                VStack(alignment: .leading, spacing: verticalSpacing) { content(compact) }
-                    .padding(.horizontal, 24)
-                    .padding(.top, compact ? (tight ? 2 : 4) : 10)
-                    .padding(.bottom, compact ? (tight ? 8 : 12) : 16)
-                    .frame(minHeight: proxy.size.height, alignment: .top)
-                    .frame(maxWidth: 560).frame(maxWidth: .infinity)
-            }
-            .scrollDismissesKeyboard(.interactively)
         }
     }
 
@@ -838,8 +741,8 @@ struct OnboardingView: View {
         @ViewBuilder footer: @escaping () -> Footer
     ) -> some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) { content() }
-                .padding(.horizontal, 18).padding(.top, 10).padding(.bottom, 20)
+            VStack(alignment: .leading, spacing: 18) { content() }
+                .padding(.horizontal, 18).padding(.top, 8).padding(.bottom, 20)
                 .frame(maxWidth: 644).frame(maxWidth: .infinity)
         }
         .scrollBounceBehavior(.basedOnSize)
@@ -877,110 +780,85 @@ struct OnboardingView: View {
     }
 
     private func onboardingCopy(
-        _ title: LocalizedStringKey, _ detail: LocalizedStringKey?,
-        titleIdentifier: String,
-        compact: Bool = false,
-        ultraCompact: Bool = false
+        _ title: LocalizedStringKey,
+        _ detail: LocalizedStringKey?,
+        titleIdentifier: String
     ) -> some View {
-        let titleFont: Font =
-            (compact && !typeSize.isAccessibilitySize)
-            ? (ultraCompact ? .title2.weight(.bold) : .title.weight(.bold))
-            : .largeTitle.weight(.bold)
-        let detailFont: Font = ultraCompact ? .subheadline : .body
-        return VStack(alignment: .leading, spacing: ultraCompact ? 4 : (compact ? 8 : 14)) {
-            Text(title).font(titleFont).fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader).accessibilityIdentifier(titleIdentifier)
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title)
+                .font(.largeTitle.weight(.bold))
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier(titleIdentifier)
             if let detail {
-                Text(detail).font(detailFont).foregroundStyle(VipiDesign.secondary)
-                    .lineSpacing(ultraCompact ? 1 : (compact ? 2 : 4))
-                    .fixedSize(horizontal: false, vertical: true)
+                VipiBrandText(
+                    detail,
+                    font: .body,
+                    baseFontSize: 17,
+                    foregroundColor: VipiDesign.secondary,
+                    lineSpacing: 3
+                )
+                .fixedSize(horizontal: false, vertical: true)
             }
-        }
-    }
-
-    private func languageField(
-        _ label: LocalizedStringKey, code: String, identifier: String,
-        choose: @escaping () -> Void
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(label).font(.subheadline.weight(.medium)).foregroundStyle(VipiDesign.secondary)
-            Button(action: choose) {
-                let language = VipiLanguage.named(code)
-                HStack(spacing: 12) {
-                    Text(language.localizedName).foregroundStyle(VipiDesign.ink)
-                    if language.localName.caseInsensitiveCompare(language.localizedName) != .orderedSame {
-                        Text(verbatim: language.localName).foregroundStyle(VipiDesign.secondary)
-                    }
-                    Spacer(minLength: 8)
-                    Image(systemName: "chevron.down").font(.body.weight(.semibold)).foregroundStyle(
-                        VipiDesign.secondary)
-                }
-                .font(.body).padding(.horizontal, 16).padding(.vertical, 14)
-                .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
-                .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 16))
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(VipiPressStyle(scale: 0.98)).accessibilityLabel(label)
-            .accessibilityValue(VipiLanguage.named(code).localizedName)
-            .accessibilityIdentifier(identifier)
-        }
-    }
-
-    private func languageSheet(_ kind: MamboLanguagePicker) -> some View {
-        let choices =
-            kind == .known ? VipiLanguage.initial : VipiLanguage.initial.filter { $0.id != activeKnownLanguage }
-        let selection =
-            kind == .known
-            ? Binding(
-                get: { activeKnownLanguage },
-                set: {
-                    if isReplay {
-                        ensureReplayState()
-                        replayState?.selectKnownLanguage($0)
-                    } else {
-                        state.selectKnownLanguage($0)
-                        pendingLanguageSelection = state.onboardingDownloadPair != nil
-                    }
-                })
-            : Binding(
-                get: { activeTargetLanguage },
-                set: {
-                    if isReplay {
-                        ensureReplayState()
-                        replayState?.targetLanguage = $0
-                    } else {
-                        state.targetLanguage = $0
-                        pendingLanguageSelection = true
-                    }
-                })
-        return NavigationStack {
-            LanguageSelectionView(
-                title: kind == .known ? "I speak" : "I’m learning", selection: selection,
-                choices: choices, localName: kind == .target,
-                practiceSource: kind == .target ? activeKnownLanguage : nil
-            )
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { picker = nil } } }
         }
     }
 }
 
-/// The link carries an unverified username. The signed-in picker still looks
-/// up the friend, and opening or dismissing the link never sends a message.
-struct PendingFriendInvitation: View {
-    let username: String
-    @Environment(AppState.self) private var state
+/// Warm sunlit watercolor medallion anchoring the dedicated "Mambo Vipi" greeting page.
+private struct MamboGreetingIllustration: View {
+    let compact: Bool
+    let reduceMotion: Bool
+    @State private var gentleFloat = false
+
     var body: some View {
-        HStack {
-            Text("Your invitation from @\(username) is ready. Start chatting privately with end-to-end encryption.")
-                .accessibilityIdentifier("pending-friend-invitation")
-            Button {
-                if state.invitationUsername == username { state.invitationUsername = nil }
-            } label: {
-                Image(systemName: "xmark.circle")
-                    .font(.body).frame(minWidth: 44, minHeight: 44)
+        let outerSize: CGFloat = compact ? 168 : 228
+        let middleSize: CGFloat = compact ? 126 : 168
+        let markSize: CGFloat = compact ? 84 : 112
+
+        ZStack {
+            Circle()
+                .fill(
+                    RadialGradient(
+                        colors: [
+                            VipiDesign.highlight.opacity(0.22),
+                            VipiDesign.outgoingBubble.opacity(0.36),
+                            VipiDesign.canvas.opacity(0)
+                        ],
+                        center: .center,
+                        startRadius: 16,
+                        endRadius: outerSize * 0.52
+                    )
+                )
+                .frame(width: outerSize, height: outerSize)
+
+            Circle()
+                .strokeBorder(VipiDesign.highlight.opacity(0.20), lineWidth: 1.5)
+                .frame(width: middleSize, height: middleSize)
+
+            Image(systemName: "bubble.left.fill")
+                .font(.system(size: compact ? 22 : 28))
+                .foregroundStyle(VipiDesign.highlight.opacity(0.28))
+                .offset(x: compact ? -56 : -76, y: (compact ? -30 : -44) + (gentleFloat ? -4 : 2))
+
+            Image(systemName: "bubble.right.fill")
+                .font(.system(size: compact ? 18 : 24))
+                .foregroundStyle(VipiDesign.accent.opacity(0.30))
+                .offset(x: compact ? 58 : 78, y: (compact ? 26 : 38) + (gentleFloat ? 4 : -2))
+
+            Circle()
+                .fill(VipiDesign.surface.opacity(0.92))
+                .frame(width: markSize + 24, height: markSize + 24)
+                .shadow(color: VipiDesign.highlight.opacity(0.14), radius: 18, y: 8)
+
+            VipiMark(size: markSize, accessibleName: "Vipi")
+        }
+        .frame(height: outerSize)
+        .accessibilityHidden(true)
+        .onAppear {
+            guard !reduceMotion else { return }
+            withAnimation(.easeInOut(duration: 3.4).repeatForever(autoreverses: true)) {
+                gentleFloat = true
             }
-            .accessibilityLabel("Dismiss invitation")
-            .accessibilityIdentifier("dismiss-friend-invitation")
         }
     }
 }

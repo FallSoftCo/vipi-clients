@@ -143,20 +143,126 @@ struct LocalMediaPlayer: View {
         VoiceAudioHandoff.release(audioToken)
     }
 }
+/// Inline 16:9 video clip player for standard landscape/non-circle videos with zero modal sheet.
+struct InlineRegularVideoPlayer: View {
+    let manifest: AttachmentManifest
+    let available: Bool
+    var loadThumbnail: (() async -> CGImage?)? = nil
+    let loadMedia: @MainActor () async throws -> URL
+
+    @State private var thumbnailImage: CGImage?
+    @State private var tempURL: URL?
+    @State private var loading = false
+    @State private var failed = false
+    @State private var loadTask: Task<Void, Never>?
+
+    var body: some View {
+        if let tempURL {
+            LocalMediaPlayer(url: tempURL, video: true)
+                .frame(maxWidth: 268)
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .accessibilityIdentifier("video-inline-player-\(manifest.id)")
+                .onDisappear {
+                    try? FileManager.default.removeItem(at: tempURL)
+                    self.tempURL = nil
+                }
+        } else {
+            Button(action: loadClip) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .fill(VipiDesign.spokenFill)
+                    if let thumbnailImage {
+                        Image(decorative: thumbnailImage, scale: 1.0)
+                            .resizable()
+                            .scaledToFill()
+                    }
+                    ZStack {
+                        Circle()
+                            .fill(.black.opacity(0.48))
+                            .frame(width: 48, height: 48)
+                        if loading {
+                            ProgressView().tint(.white)
+                        } else if failed {
+                            Image(systemName: "arrow.clockwise")
+                                .font(.system(size: 18, weight: .semibold))
+                                .foregroundStyle(.white)
+                        } else {
+                            Image(systemName: "play.fill")
+                                .font(.system(size: 20, weight: .semibold))
+                                .foregroundStyle(.white)
+                                .offset(x: 2)
+                        }
+                    }
+                }
+                .aspectRatio(16 / 9, contentMode: .fit)
+                .frame(maxWidth: 268)
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            }
+            .buttonStyle(.plain)
+            .disabled(!available || loading)
+            .accessibilityLabel(Text(failed ? "Retry video message" : "Play video message"))
+            .accessibilityIdentifier("video-inline-clip-\(manifest.id)")
+            .task(id: "\(manifest.id)-\(available)") {
+                guard available, thumbnailImage == nil, let loadThumbnail else { return }
+                if let loaded = await loadThumbnail(), !Task.isCancelled {
+                    thumbnailImage = loaded
+                }
+            }
+            .onDisappear {
+                loadTask?.cancel()
+                loadTask = nil
+            }
+        }
+    }
+
+    private func loadClip() {
+        guard available, !loading else { return }
+        failed = false
+        loading = true
+        loadTask?.cancel()
+        loadTask = Task { @MainActor in
+            do {
+                let url = try await loadMedia()
+                guard !Task.isCancelled, available else {
+                    try? FileManager.default.removeItem(at: url)
+                    loading = false
+                    return
+                }
+                tempURL = url
+                loading = false
+            } catch {
+                if !Task.isCancelled {
+                    loading = false
+                    failed = true
+                }
+            }
+        }
+    }
+}
+
 struct MediaPlaybackButton: View {
     let manifest: AttachmentManifest
     let available: Bool
+    var messageText: String = ""
     var vault: MessageVault? = nil
     var autoAdvance: VoiceNoteAutoAdvanceCoordinator? = nil
     var messageID: UUID? = nil
     var senderName: String? = nil
     var onVoiceFinished: ((Float) -> Void)? = nil
+    var loadVideoThumbnail: (() async -> CGImage?)? = nil
     let load: @MainActor () async throws -> URL
-    @State private var showing = false
-    @State private var file: URL?
-    @State private var failed = false
-    @State private var attempt = 0
-    @Environment(\.scenePhase) private var scenePhase
+
+    static func shouldUseVideoCirclePlayer(manifest: AttachmentManifest, text: String) -> Bool {
+        guard manifest.kind == .video else { return false }
+        if VideoCirclePlaybackPolicy.isVideoCircleAttachment(manifest, text: text) {
+            return true
+        }
+        if let w = manifest.width, let h = manifest.height, w > 0, h > 0, w == h {
+            return true
+        }
+        return false
+    }
+
     var body: some View {
         if manifest.kind == .voice {
             InlineVoiceNote(
@@ -169,62 +275,20 @@ struct MediaPlaybackButton: View {
                 onFinished: onVoiceFinished,
                 load: load
             )
+        } else if Self.shouldUseVideoCirclePlayer(manifest: manifest, text: messageText) {
+            InlineVideoCirclePlayer(
+                manifest: manifest,
+                available: available,
+                loadThumbnail: loadVideoThumbnail,
+                loadMedia: load
+            )
         } else {
-            videoButton
+            InlineRegularVideoPlayer(
+                manifest: manifest,
+                available: available,
+                loadThumbnail: loadVideoThumbnail,
+                loadMedia: load
+            )
         }
-    }
-    private var videoButton: some View {
-        Button {
-            showing = true
-        } label: {
-            Label {
-                if let ms = manifest.durationMillis {
-                    Text(
-                        "\(manifest.kind == .voice ? String(localized: "Voice message") : String(localized: "Video")) · \(Duration.milliseconds(ms).formatted(.time(pattern: .minuteSecond)))"
-                    )
-                } else {
-                    Text(manifest.kind == .voice ? "Voice message" : "Video")
-                }
-            } icon: {
-                Image(systemName: "play.circle")
-            }
-        }
-        .disabled(!available)
-        .sheet(isPresented: $showing, onDismiss: clear) {
-            NavigationStack {
-                Group {
-                    if let file {
-                        LocalMediaPlayer(url: file, video: true)
-                    } else if failed {
-                        VStack {
-                            Text("Couldn’t open this attachment.")
-                            Button("Try again") { attempt += 1 }
-                        }
-                    } else {
-                        ProgressView("Opening attachment…")
-                    }
-                }.padding().navigationTitle("Video")
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Close") { showing = false } } }
-                    .task(id: attempt) {
-                        failed = false
-                        do {
-                            let opened = try await load()
-                            guard !Task.isCancelled, showing else {
-                                try? FileManager.default.removeItem(at: opened)
-                                return
-                            }
-                            file = opened
-                        } catch { if !Task.isCancelled { failed = true } }
-                    }
-            }
-        }
-        .onChange(of: available) { _, value in if !value { showing = false } }
-        .onChange(of: scenePhase) { _, value in if value != .active { showing = false } }
-    }
-    private func clear() {
-        if let file { try? FileManager.default.removeItem(at: file) }
-        file = nil
-        failed = false
     }
 }

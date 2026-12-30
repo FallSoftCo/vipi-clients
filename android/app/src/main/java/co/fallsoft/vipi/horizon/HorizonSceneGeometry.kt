@@ -4,6 +4,7 @@ import co.fallsoft.vipi.etiquette.LocalRoutineEngine
 import co.fallsoft.vipi.etiquette.RoutineWindowKind
 import co.fallsoft.vipi.etiquette.VipiTownVibe
 import co.fallsoft.vipi.etiquette.VipiTownZone
+import co.fallsoft.vipi.mirror.MirrorIdentityDescriptor
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.max
@@ -115,6 +116,7 @@ data class HorizonPeerPresence(
     val avatarSlot: Int = 0,
     val avatarJpeg: ByteArray? = null,
     val aroundUntilMs: Long? = null,
+    val mirrorIdentity: MirrorIdentityDescriptor? = null,
 ) {
     fun resolvedStructure(nowMs: Long): HorizonStructureId? {
         if (aroundUntilMs != null && aroundUntilMs <= nowMs) return null
@@ -343,6 +345,7 @@ data class HorizonPeerOrbLayout(
     val isWalkieReady: Boolean,
     val audioRippleRings: Int,
     val showsChatterBubble: Boolean,
+    val mirrorIdentity: MirrorIdentityDescriptor? = null,
 )
 
 /** Positioned Broadcast thought-bubble cluster (`+1 Broadcasts` glanceable density preview). */
@@ -871,6 +874,7 @@ object HorizonSceneGeometry {
                         isWalkieReady = peer.isWalkieReady,
                         audioRippleRings = if (peer.isWalkieReady) 2 else 0,
                         showsChatterBubble = peer.hasActiveChatter,
+                        mirrorIdentity = peer.mirrorIdentity,
                     )
             }
         }

@@ -86,8 +86,14 @@ extension GroupConversationView {
             onPinDecision: isActiveMember && message.delivery != .withheld && message.collabObj == nil
                 && !message.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                 ? { ui.collab.beginPinDecision(from: message.text, messageID: message.id) } : nil,
-            onGrammar: message.delivery != .withheld && !message.hasMediaOnlyPlaceholder && resolvedGrammar != nil
-                ? { ui.overlayRegistry.inlineGrammarMessageID = message.id } : nil,
+            onGrammar: message.delivery != .withheld && resolvedGrammar != nil
+                ? {
+                    withVipiAnimation(
+                        VipiMotion.smooth, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade
+                    ) {
+                        ui.overlayRegistry.inlineGrammarMessageID = message.id
+                    }
+                } : nil,
             overlayRegistry: ui.overlayRegistry,
             reply: { startReply(message) },
             react: { emoji in
@@ -311,6 +317,14 @@ extension GroupConversationView {
         }
     }
 
+    private func groupBubbleGutter(isInlineGrammarOpen: Bool) -> CGFloat {
+        isInlineGrammarOpen ? 20 : 42
+    }
+
+    private func groupBubbleMaxWidth(isInlineGrammarOpen: Bool) -> CGFloat? {
+        isInlineGrammarOpen ? .infinity : nil
+    }
+
     func messageRow(
         _ message: GroupMessage,
         proxy: ScrollViewProxy,
@@ -334,11 +348,17 @@ extension GroupConversationView {
             !outgoing && message.delivery == .received
             && !message.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         let groupGrammar =
-            (message.delivery != .withheld && !message.hasMediaOnlyPlaceholder)
-            ? resolvedGroupGrammar(message) : nil
+            message.delivery != .withheld ? resolvedGroupGrammar(message) : nil
+        let isInlineGrammarOpen =
+            ui.overlayRegistry.inlineGrammarMessageID == message.id && groupGrammar != nil
+        let gutter = groupBubbleGutter(isInlineGrammarOpen: isInlineGrammarOpen)
         let bubbleShape = VipiMessageBubbleShape(outgoing: outgoing)
-        let bubbleContent = HStack {
-            if outgoing { Spacer(minLength: 42) }
+        let bubbleContent = HStack(alignment: .center, spacing: 4) {
+            if outgoing { Spacer(minLength: gutter) }
+            if outgoing, let sideStatus = groupOutgoingSideStatus(message) {
+                sideStatus
+                    .padding(.top, (!outgoing && burst.showSenderName) ? 1 : 8)
+            }
             Group {
                 if message.delivery == .withheld {
                     VStack(alignment: .leading, spacing: 6) {
@@ -368,21 +388,12 @@ extension GroupConversationView {
                             linkDecoration(message)
                             messageBodyContent(
                                 message, outgoing: outgoing, canReport: canReport, resolvedGrammar: groupGrammar)
-                            if message.sender == groups.account && [.queued, .failed].contains(message.delivery) {
-                                Button("Retry sending to everyone") { Task { await groups.retry(message) } }
-                                    .font(.body).disabled(groups.busy)
-                                    .padding(.horizontal, 12).padding(.bottom, 4)
-                            }
-                            if [.membershipChanged, .identityChanged].contains(message.delivery) {
-                                Text(
-                                    "This message wasn’t sent. Review Group info, then copy it into a new message when you’re ready."
-                                ).font(.body).padding(.horizontal, 12)
-                                Button("Copy to draft") {
-                                    ui.text = message.text
-                                    groups.saveDraft(groupID, ui.text)
-                                }.padding(.horizontal, 12).padding(.bottom, 4)
-                            }
                         }
+                        .frame(
+                            maxWidth: groupBubbleMaxWidth(isInlineGrammarOpen: isInlineGrammarOpen),
+                            alignment: .leading
+                        )
+                        .layoutValue(key: BubbleStretchesWidthKey.self, value: isInlineGrammarOpen)
                         actionMetadata(message, resolvedGrammar: groupGrammar)
                             .padding(.leading, 12).padding(.trailing, 10).padding(.bottom, 6)
                     }
@@ -477,16 +488,13 @@ extension GroupConversationView {
                 state.chatReading.removeQuoteFrame(for: message.renderID)
                 ui.overlayRegistry.items.removeValue(forKey: message.id)
             }
-            if !outgoing { Spacer(minLength: 42) }
+            if !outgoing { Spacer(minLength: gutter) }
         }
+        .vipiAnimation(VipiMotion.smooth, reduced: VipiMotion.reducedFade, value: isInlineGrammarOpen)
         .contentShape(Rectangle())
         .modifier(groupGrammarZoomModifier(message, resolvedGrammar: groupGrammar))
-        let groupRowStack = VStack(alignment: outgoing ? .trailing : .leading, spacing: 6) {
-            bubbleContent
-            groupVoiceNoteTranscriptAccessory(message, outgoing: outgoing)
-        }
         if outgoing {
-            return AnyView(groupRowStack)
+            return AnyView(bubbleContent)
         } else {
             return AnyView(
                 VipiGroupIncomingOuterFrame(
@@ -494,39 +502,177 @@ extension GroupConversationView {
                     senderName: sender(message),
                     burst: burst
                 ) {
-                    groupRowStack
+                    bubbleContent
                 }
             )
         }
     }
 
+    private func groupOutgoingSideStatus(_ message: GroupMessage) -> AnyView? {
+        guard message.sender == groups.account else { return nil }
+        if [.queued, .failed].contains(message.delivery) {
+            let isFailure = message.delivery == .failed
+            return AnyView(
+                QuietBubbleSideStatusButton(
+                    tone: isFailure ? .failed : .queued,
+                    accessibilityLabelText: isFailure
+                        ? String(localized: "Couldn’t send to everyone. Tap to retry.")
+                        : String(localized: "Waiting to send. Tap to retry."),
+                    identifier: "group-retry-" + message.id.uuidString,
+                    disabled: groups.busy
+                ) {
+                    Task { await groups.retry(message) }
+                }
+            )
+        }
+        if [.membershipChanged, .identityChanged].contains(message.delivery) {
+            return AnyView(
+                Menu {
+                    Button("Copy to draft", systemImage: "doc.on.doc") {
+                        ui.text = message.text
+                        groups.saveDraft(groupID, ui.text)
+                    }
+                    Button("Review group info", systemImage: "person.3") {
+                        ui.showInfo = true
+                    }
+                } label: {
+                    Image(systemName: "exclamationmark")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(VipiDesign.destructiveText.opacity(0.92))
+                        .frame(width: 30, height: 30)
+                        .background(VipiDesign.destructiveText.opacity(0.12), in: Circle())
+                        .overlay(
+                            Circle().strokeBorder(VipiDesign.destructiveText.opacity(0.24), lineWidth: 0.75)
+                        )
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel(String(localized: "Not sent. Review group or copy to draft."))
+                .accessibilityIdentifier("group-review-" + message.id.uuidString)
+            )
+        }
+        return nil
+    }
+
     @ViewBuilder
-    private func groupVoiceNoteTranscriptAccessory(_ message: GroupMessage, outgoing: Bool) -> some View {
+    private func groupVoiceCaptionSection(
+        _ message: GroupMessage,
+        outgoing: Bool,
+        canReport: Bool,
+        resolvedGrammar: (text: String, language: GrammarLanguage)?
+    ) -> some View {
         let canOffer = groups.isActive(groupID) && message.delivery != .withheld
         if canOffer,
             let voiceAttachment = (message.attachments ?? []).first(where: { $0.kind == .voice })
         {
-            VoiceNoteTranscriptRow(
-                manifest: voiceAttachment,
-                outgoing: outgoing,
-                available: chat.canOpenGroupMedia(groupID: groupID),
-                isTrusted: canOffer,
-                captionsEnabled: state.voiceNoteCaptionsEnabled,
-                vault: groups.store.vault,
-                immersion: ui.immersion,
-                knownLanguage: state.knownLanguage,
-                targetLanguage: languageSelection.target
-            ) {
-                ui.speech.stop()
-                return try await chat.openGroupMedia(voiceAttachment, groupID: groupID)
+            if message.hasVoiceOnlyPlaceholder,
+                ui.overlayRegistry.inlineGrammarMessageID == message.id,
+                let resolved = resolvedGrammar
+            {
+                let gText = resolved.text
+                let gLang = resolved.language.rawValue
+                GrammarZoomInlineView(
+                    text: gText,
+                    language: gLang,
+                    messageID: message.renderID,
+                    speech: ui.speech,
+                    allowCellularDownloads: state.allowCellularDownloads,
+                    inBubble: true,
+                    onExpandFull: {
+                        withVipiAnimation(
+                            VipiMotion.smooth, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade
+                        ) {
+                            ui.overlayRegistry.grammarSheet = GrammarSheetTarget(
+                                id: message.id,
+                                text: gText,
+                                language: gLang,
+                                speech: ui.speech,
+                                allowCellularDownloads: state.allowCellularDownloads
+                            )
+                        }
+                    },
+                    onCollapse: {
+                        withVipiAnimation(
+                            VipiMotion.smooth, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade
+                        ) {
+                            ui.overlayRegistry.inlineGrammarMessageID = nil
+                        }
+                    }
+                )
+                .environment(\.vipiOutgoingMessage, outgoing)
+                .padding(.horizontal, 6).padding(.top, 2)
+                .transition(
+                    reduceMotion
+                        ? .opacity
+                        : .opacity.combined(
+                            with: .scale(
+                                scale: 0.96,
+                                anchor: outgoing ? .bottomTrailing : .bottomLeading
+                            )
+                        )
+                )
+            } else {
+                VoiceNoteTranscriptRow(
+                    manifest: voiceAttachment,
+                    outgoing: outgoing,
+                    available: chat.canOpenGroupMedia(groupID: groupID),
+                    isTrusted: canOffer,
+                    captionsEnabled: state.voiceNoteCaptionsEnabled,
+                    vault: groups.store.vault,
+                    immersion: ui.immersion,
+                    knownLanguage: state.knownLanguage,
+                    targetLanguage: languageSelection.target,
+                    speech: ui.speech,
+                    paused: ui.scrolling || (ui.composing && !ui.text.isEmpty) || scenePhase != .active,
+                    onVoiceHelp: { ui.voiceHelp = true },
+                    onTranslationSetup: { pair in
+                        requestGroupTranslationPairs([pair])
+                    },
+                    onReport: canReport
+                        ? {
+                            ui.reporting = HumanReportSelection(
+                                peer: message.sender, peerName: sender(message), groupMessage: message)
+                        } : nil,
+                    playback: ui.autoplay,
+                    accessibilityMessageContext: sender(message) + ". " + status(message),
+                    onCaptionResolved: { text, _ in
+                        if ui.voiceCaptionTexts[voiceAttachment.id] != text {
+                            ui.voiceCaptionTexts[voiceAttachment.id] = text
+                        }
+                    }
+                ) {
+                    ui.speech.stop()
+                    return try await chat.openGroupMedia(voiceAttachment, groupID: groupID)
+                }
             }
         }
     }
 
     func resolvedGroupGrammar(_ message: GroupMessage) -> (text: String, language: GrammarLanguage)? {
-        let cached = ui.immersion.cachedTranslation(message.text, messageID: message.renderID)
+        let sourceText: String
+        let lookupID: String
+        if message.hasVoiceOnlyPlaceholder {
+            guard groups.isActive(groupID), message.delivery != .withheld,
+                state.voiceNoteCaptionsEnabled,
+                let voice = (message.attachments ?? []).first(where: { $0.kind == .voice })
+            else { return nil }
+            let caption =
+                ui.voiceCaptionTexts[voice.id]
+                ?? VoiceNoteTranscriptCore.sanitizeTranscriptPreview(voice.transcript_preview)
+            guard let caption, !caption.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                return nil
+            }
+            sourceText = caption
+            lookupID = "voice-\(voice.id)"
+        } else if !message.hasMediaOnlyPlaceholder {
+            sourceText = message.text
+            lookupID = message.renderID
+        } else {
+            return nil
+        }
+        let cached = ui.immersion.cachedTranslation(sourceText, messageID: lookupID)
         return GrammarLanguageDetector.resolveTarget(
-            rawText: message.text,
+            rawText: sourceText,
             cachedPracticeText: cached?.practiceText,
             cachedPracticeLanguage: cached?.practiceLanguage,
             cachedInputLanguage: cached?.inputLanguage,
@@ -565,6 +711,9 @@ extension GroupConversationView {
             loadPhotoThumbnail: { photo in
                 await chat.loadGroupPhotoThumbnail(photo, groupID: groupID)
             },
+            loadVideoThumbnail: { video in
+                await chat.loadGroupVideoThumbnail(video, groupID: groupID)
+            },
             viewPhoto: { photo in
                 try await chat.viewGroupPhoto(photo, groupID: groupID)
             },
@@ -587,6 +736,93 @@ extension GroupConversationView {
         ui.voiceAutoAdvance.requestPlay(attachmentID: next.attachmentID, rate: rate)
     }
 
+    func evaluateGroupWalkieAutoplay(_ items: [GroupMessage]) {
+        guard !items.isEmpty else { return }
+        if !ui.walkieAutoplaySeeded {
+            ui.walkieAutoplay.markAllPlayed(items.map(\.id))
+            ui.walkieAutoplaySeeded = true
+            return
+        }
+        let previouslySeen = ui.walkieAutoplay.snapshot()
+        let freshItems = items.filter { !previouslySeen.contains($0.id) }
+        guard !freshItems.isEmpty else { return }
+
+        let isForeground = scenePhase == .active && ui.conversationActive
+        let isCallActive = !AudioSessionCoordinator.canStartNonCallAudio()
+        let isGroupMuted = groups.cachedPreferences(groupID).muted
+        let gate = AloneTimeLocalStore.currentSanctuaryGate()
+        let nowMs = chat.now
+
+        var walkieToPlay: GroupMessage?
+        for message in freshItems {
+            let isSanctuaryBlocked = !gate.allowsIncomingRing(
+                from: message.sender.uuidString.lowercased(),
+                nowMs: nowMs
+            )
+            let isSilent = message.silent == true || message.etiquette?.mode == .silent
+            let isHeld = message.heldUntilMs.map { $0 > nowMs } == true
+            let eligible =
+                !isGroupMuted && !isHeld && !ui.voice.active && message.delivery == .received
+                && WalkieAutoplayPolicy.shouldAutoplayIncomingWalkie(
+                    text: message.text,
+                    attachments: message.attachments,
+                    isOutgoing: message.sender == groups.account,
+                    isForeground: isForeground,
+                    isVoiceCallActive: isCallActive,
+                    isSanctuaryBlocked: isSanctuaryBlocked,
+                    isMessageRequest: false,
+                    isBlocked: chat.blockedPeers.contains(message.sender),
+                    isSilent: isSilent,
+                    messageID: message.id,
+                    playedIDs: ui.walkieAutoplay.snapshot()
+                )
+            ui.walkieAutoplay.markPlayed(message.id)
+            if eligible {
+                walkieToPlay = message
+            }
+        }
+
+        guard let target = walkieToPlay,
+            let voiceAttachment = (target.attachments ?? []).first(where: { $0.kind == .voice })
+        else { return }
+        let speaker = sender(target)
+        ui.activeWalkieSpeakerName = speaker
+        let attachmentID = voiceAttachment.id
+        let vaultRef = groups.store.vault
+        let durationHint = Double(voiceAttachment.durationMillis ?? 0) / 1_000.0
+        let startEpoch = VoiceWaveformStore.currentPurgeEpoch
+        let targetGroupID = groupID
+        let uiRef = ui
+        ui.voiceNotePlayback.startAutoPlay(
+            attachmentID: attachmentID,
+            messageID: target.id,
+            senderName: speaker,
+            durationHint: durationHint,
+            initialPosition: 0,
+            rate: 1.0,
+            savePosition: { pos, total in
+                VoicePlaybackResumeStore.save(
+                    attachmentID: attachmentID, positionSeconds: pos, durationSeconds: total, vault: vaultRef)
+            },
+            clearPosition: {
+                VoicePlaybackResumeStore.clear(attachmentID: attachmentID, vault: vaultRef)
+            },
+            onWaveform: { peaks in
+                VoiceWaveformStore.save(
+                    peaks, attachmentID: attachmentID, vault: vaultRef, expectedEpoch: startEpoch)
+            },
+            onFinished: { [weak uiRef] rate in
+                if uiRef?.activeWalkieSpeakerName == speaker {
+                    uiRef?.activeWalkieSpeakerName = nil
+                }
+                handleGroupVoiceNoteFinished(attachmentID: attachmentID, rate: rate)
+            }
+        ) {
+            uiRef.speech.stop()
+            return try await chat.openGroupMedia(voiceAttachment, groupID: targetGroupID)
+        }
+    }
+
     @ViewBuilder
     private func messageBodyContent(
         _ message: GroupMessage,
@@ -598,9 +834,14 @@ extension GroupConversationView {
         if hasAttachments {
             groupAttachmentsSection(message, outgoing: outgoing)
         }
-        if message.collabObj != nil {
+        if message.hasVoiceOnlyPlaceholder {
+            groupVoiceCaptionSection(
+                message, outgoing: outgoing, canReport: canReport, resolvedGrammar: resolvedGrammar)
+        } else if message.collabObj != nil {
+            groupVoiceCaptionSection(message, outgoing: outgoing, canReport: canReport, resolvedGrammar: nil)
             groupCollabAttachmentCard(message)
         } else if !message.hasMediaOnlyPlaceholder {
+            groupVoiceCaptionSection(message, outgoing: outgoing, canReport: canReport, resolvedGrammar: nil)
             if ui.overlayRegistry.inlineGrammarMessageID == message.id,
                 let resolved = resolvedGrammar
             {
@@ -612,22 +853,40 @@ extension GroupConversationView {
                     messageID: message.renderID,
                     speech: ui.speech,
                     allowCellularDownloads: state.allowCellularDownloads,
+                    inBubble: true,
                     onExpandFull: {
-                        ui.overlayRegistry.grammarSheet = GrammarSheetTarget(
-                            id: message.id,
-                            text: gText,
-                            language: gLang,
-                            speech: ui.speech,
-                            allowCellularDownloads: state.allowCellularDownloads
-                        )
+                        withVipiAnimation(
+                            VipiMotion.smooth, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade
+                        ) {
+                            ui.overlayRegistry.grammarSheet = GrammarSheetTarget(
+                                id: message.id,
+                                text: gText,
+                                language: gLang,
+                                speech: ui.speech,
+                                allowCellularDownloads: state.allowCellularDownloads
+                            )
+                        }
                     },
                     onCollapse: {
-                        withVipiAnimation(VipiMotion.snappy, reduceMotion: reduceMotion) {
+                        withVipiAnimation(
+                            VipiMotion.smooth, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade
+                        ) {
                             ui.overlayRegistry.inlineGrammarMessageID = nil
                         }
                     }
                 )
+                .environment(\.vipiOutgoingMessage, outgoing)
                 .padding(.horizontal, 6).padding(.top, 6)
+                .transition(
+                    reduceMotion
+                        ? .opacity
+                        : .opacity.combined(
+                            with: .scale(
+                                scale: 0.96,
+                                anchor: outgoing ? .bottomTrailing : .bottomLeading
+                            )
+                        )
+                )
             } else {
                 ConversationImmersionText(
                     text: message.text, id: message.renderID, immersion: ui.immersion,
@@ -647,6 +906,7 @@ extension GroupConversationView {
                     accessibilityMessageContext: sender(message) + ". " + status(message)
                 )
                 .environment(\.vipiOutgoingMessage, outgoing)
+                .transition(.opacity)
             }
         } else if !hasAttachments {
             HStack(spacing: 6) {

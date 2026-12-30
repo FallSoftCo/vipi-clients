@@ -90,7 +90,7 @@ struct MeWizardStep3PlaceHorizonView: View {
                 LivingHorizonCanvas(
                     state: LivingHorizonUiState(
                         expandFraction: 0.72,
-                        fullFillHeightPt: 196,
+                        fullFillHeightPt: 224,
                         localMinuteOfDay: 1_050,
                         showInSpaceBroadcastStrip: false,
                         placeId: activePlaceId,
@@ -102,7 +102,7 @@ struct MeWizardStep3PlaceHorizonView: View {
                 )
             }
             .frame(maxWidth: .infinity)
-            .frame(height: 156)
+            .frame(height: 224)
             .clipShape(RoundedRectangle(cornerRadius: 24))
             .overlay(RoundedRectangle(cornerRadius: 24).stroke(colors.separator, lineWidth: 1))
             .accessibilityIdentifier("me-wizard-step3-horizon-preview")
@@ -148,53 +148,27 @@ struct MeWizardStep3PlaceHorizonView: View {
                 }
             }
 
-            VStack(spacing: 8) {
+            LazyVGrid(
+                columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)],
+                spacing: 10
+            ) {
                 ForEach(places, id: \.id) { place in
                     let isSelected = store.horizonRhythm.primaryPlaceId == place.id
                     let hasChildren = MeRoutinePlacementResolver.hasChildPlaces(placeId: place.id)
-                    Button {
-                        VipiHaptics.selectionChanged()
+                    HorizonPlaceArtworkTileView(
+                        place: place,
+                        selected: isSelected,
+                        showsDrillChevron: hasChildren && searchQuery.isEmpty,
+                        height: 108,
+                        colors: colors
+                    ) {
                         var next = store.horizonRhythm
                         next.primaryPlaceId = place.id
                         store.updateHorizonRhythm(next)
                         if hasChildren && searchQuery.trimmingCharacters(in: .whitespaces).isEmpty {
                             activeParentId = place.id
                         }
-                    } label: {
-                        HStack {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(verbatim: place.name)
-                                    .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(colors.ink)
-                                Text(verbatim: place.breadcrumb.joined(separator: " → "))
-                                    .font(.caption)
-                                    .foregroundStyle(colors.secondaryInk)
-                                    .lineLimit(1)
-                            }
-                            Spacer()
-                            if isSelected {
-                                Image(systemName: "checkmark")
-                                    .font(.footnote.weight(.bold))
-                                    .foregroundStyle(colors.accentSwatch)
-                            } else if hasChildren && searchQuery.isEmpty {
-                                Image(systemName: "chevron.right")
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(colors.secondaryInk)
-                            }
-                        }
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 10)
-                        .frame(minHeight: 52)
-                        .background(colors.surface, in: RoundedRectangle(cornerRadius: 16))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 16)
-                                .stroke(
-                                    isSelected ? colors.accentSwatch : colors.separator,
-                                    lineWidth: isSelected ? 2 : 1
-                                )
-                        )
                     }
-                    .buttonStyle(.plain)
                 }
             }
 
@@ -278,7 +252,7 @@ struct MeWizardStep4YourRhythmView: View {
             LivingHorizonCanvas(
                 state: LivingHorizonUiState(
                     expandFraction: 0.68,
-                    fullFillHeightPt: 188,
+                    fullFillHeightPt: 220,
                     localMinuteOfDay: scrubStop.minuteOfDay,
                     aloneTimeActive: placement.dimmedLantern,
                     showInSpaceBroadcastStrip: false,
@@ -290,7 +264,7 @@ struct MeWizardStep4YourRhythmView: View {
                 reduceMotionOverride: true
             )
             .frame(maxWidth: .infinity)
-            .frame(height: 148)
+            .frame(height: 220)
             .clipShape(RoundedRectangle(cornerRadius: 22))
             .overlay(RoundedRectangle(cornerRadius: 22).stroke(colors.separator, lineWidth: 1))
             .accessibilityIdentifier("me-wizard-step4-day-scrub-horizon")

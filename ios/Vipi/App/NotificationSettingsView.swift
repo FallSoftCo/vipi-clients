@@ -40,8 +40,8 @@ struct NotificationSettingsView: View {
                                 EtiquetteRoutineSettingsView(chat: chat)
                             } label: {
                                 SpatialBentoTile(
-                                    title: String(localized: "Etiquette & routine"),
-                                    subtitle: String(localized: "Quiet hours story")
+                                    title: String(localized: "Set your routine"),
+                                    subtitle: String(localized: "Wake & quiet hours")
                                 ) {
                                     StudioTileIconBadge(systemImage: "moon.stars.fill", tint: .indigo)
                                 }
@@ -114,9 +114,12 @@ struct NotificationSettingsView: View {
             HStack(spacing: 12) {
                 StudioTileIconBadge(systemImage: "bell.badge.fill", tint: VipiDesign.highlight)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: chat.previewsOutsideApp ? "Maya" : "Vipi")
-                        .font(.subheadline.weight(.bold))
-                        .foregroundStyle(VipiDesign.ink)
+                    VipiBrandText(
+                        verbatim: chat.previewsOutsideApp ? "Maya" : "Vipi",
+                        font: .subheadline.weight(.bold),
+                        baseFontSize: 15,
+                        foregroundColor: VipiDesign.ink
+                    )
                     Text(
                         chat.previewsOutsideApp
                             ? String(localized: "Coffee at six?")
@@ -145,19 +148,30 @@ struct NotificationSettingsView: View {
                     tint: isAuthorized ? VipiDesign.highlight : VipiDesign.secondary
                 )
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Outside Vipi")
-                        .font(.subheadline.weight(.bold))
-                        .foregroundStyle(VipiDesign.ink)
+                    VipiBrandText(
+                        "Outside Vipi",
+                        font: .subheadline.weight(.bold),
+                        baseFontSize: 15,
+                        foregroundColor: VipiDesign.ink
+                    )
                     Text(isAuthorized ? "Delivery active" : "Notifications paused")
                         .font(.caption)
                         .foregroundStyle(VipiDesign.secondary)
                 }
                 Spacer()
                 if isAuthorized {
-                    Button("Turn off Vipi notifications") { Task { await notifications.disable() } }
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(VipiDesign.secondary)
-                        .disabled(notifications.busy)
+                    Button {
+                        Task { await notifications.disable() }
+                    } label: {
+                        VipiBrandText(
+                            "Turn off Vipi notifications",
+                            font: .caption.weight(.semibold),
+                            baseFontSize: 12,
+                            foregroundColor: VipiDesign.secondary,
+                            useBrandTint: false
+                        )
+                    }
+                    .disabled(notifications.busy)
                 } else {
                     Button("Enable notifications") { Task { await notifications.enable() } }
                         .font(.caption.weight(.bold))
@@ -195,9 +209,12 @@ struct NotificationSettingsView: View {
             .font(.subheadline.weight(.semibold))
             .tint(VipiDesign.highlight)
             .accessibilityIdentifier("settings-message-previews")
-            Text("This setting controls banners inside Vipi.")
-                .font(.caption)
-                .foregroundStyle(VipiDesign.secondary)
+            VipiBrandText(
+                "This setting controls banners inside Vipi.",
+                font: .caption,
+                baseFontSize: 12,
+                foregroundColor: VipiDesign.secondary
+            )
         }
     }
 }

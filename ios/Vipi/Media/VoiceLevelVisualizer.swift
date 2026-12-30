@@ -7,6 +7,7 @@ struct VoiceRecordingHalo: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.vipiThemeId) private var themeId
     @State private var appeared = false
 
     private static let cycleSeconds: Double = 1.2
@@ -16,11 +17,12 @@ struct VoiceRecordingHalo: View {
     }
 
     var body: some View {
+        let accent = VipiPalette.color(.waveformPlayed, theme: themeId)
         Group {
             if active {
                 if reduceMotion {
                     Circle()
-                        .stroke(VipiDesign.highlight.opacity(0.32), lineWidth: 2)
+                        .stroke(accent.opacity(0.32), lineWidth: 2)
                         .frame(width: 60, height: 60)
                         .transition(.opacity)
                 } else {
@@ -28,8 +30,8 @@ struct VoiceRecordingHalo: View {
                         let phase = (context.date.timeIntervalSinceReferenceDate / Self.cycleSeconds) * (2.0 * .pi)
                         let wave = 0.5 * (1.0 + sin(phase))
                         Circle()
-                            .stroke(VipiDesign.highlight.opacity(0.36 - 0.22 * wave), lineWidth: 2.5)
-                            .fill(VipiDesign.highlight.opacity(0.16 - 0.10 * wave))
+                            .stroke(accent.opacity(0.36 - 0.22 * wave), lineWidth: 2.5)
+                            .fill(accent.opacity(0.16 - 0.10 * wave))
                             .frame(width: 46, height: 46)
                             .scaleEffect(1.24 + 0.36 * wave)
                     }
@@ -81,6 +83,7 @@ struct VoiceLevelVisualizer: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.vipiThemeId) private var themeId
     @State private var appeared = false
     @State private var ring = VoiceWaveformRing(count: 14)
 
@@ -89,6 +92,8 @@ struct VoiceLevelVisualizer: View {
     }
 
     var body: some View {
+        let activeColor = VipiPalette.color(.waveformPlayed, theme: themeId)
+        let restingColor = VipiPalette.color(.waveformUnplayed, theme: themeId)
         Group {
             if isRecording {
                 TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !shouldTick)) { context in
@@ -101,8 +106,8 @@ struct VoiceLevelVisualizer: View {
                             Capsule()
                                 .fill(
                                     magnitude > 0.08
-                                        ? VipiDesign.highlight.opacity(0.45 + 0.55 * progress)
-                                        : VipiDesign.outline
+                                        ? activeColor.opacity(0.45 + 0.55 * progress)
+                                        : restingColor
                                 )
                                 .frame(width: 2.5, height: barHeight)
                         }

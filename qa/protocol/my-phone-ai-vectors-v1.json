@@ -1,0 +1,261 @@
+{
+  "schema": "my-phone-ai-vectors-v1",
+  "defaults": {
+    "displayName": "My Phone",
+    "maxContextTurns": 10,
+    "maxContextChars": 6000,
+    "maxOutputTokens": 512,
+    "maxPersistedMessages": 200,
+    "schemaVersion": 1
+  },
+  "availabilityCases": [
+    {
+      "wire": "available",
+      "showsInInbox": true,
+      "canSendMessage": true,
+      "canStartDownload": false
+    },
+    {
+      "wire": "downloadable",
+      "showsInInbox": true,
+      "canSendMessage": false,
+      "canStartDownload": true
+    },
+    {
+      "wire": "downloading",
+      "showsInInbox": true,
+      "canSendMessage": false,
+      "canStartDownload": false
+    },
+    {
+      "wire": "model_not_ready",
+      "showsInInbox": true,
+      "canSendMessage": false,
+      "canStartDownload": false
+    },
+    {
+      "wire": "apple_intelligence_disabled",
+      "showsInInbox": false,
+      "canSendMessage": false,
+      "canStartDownload": false
+    },
+    {
+      "wire": "unavailable",
+      "showsInInbox": false,
+      "canSendMessage": false,
+      "canStartDownload": false
+    }
+  ],
+  "contextSelectionCases": [
+    {
+      "name": "keeps_trailing_turns_within_turn_cap",
+      "maxTurns": 4,
+      "maxChars": 500,
+      "history": [
+        { "id": "m1", "role": "user", "text": "one", "timestampMs": 1 },
+        { "id": "m2", "role": "assistant", "text": "two", "timestampMs": 2 },
+        { "id": "m3", "role": "user", "text": "three", "timestampMs": 3 },
+        { "id": "m4", "role": "assistant", "text": "four", "timestampMs": 4 },
+        { "id": "m5", "role": "user", "text": "five", "timestampMs": 5 },
+        { "id": "m6", "role": "assistant", "text": "six", "timestampMs": 6 }
+      ],
+      "expectedIds": ["m3", "m4", "m5", "m6"]
+    },
+    {
+      "name": "drops_oldest_turns_when_char_budget_exceeded",
+      "maxTurns": 10,
+      "maxChars": 30,
+      "history": [
+        { "id": "m1", "role": "user", "text": "aaaaaaaaaaaa", "timestampMs": 1 },
+        { "id": "m2", "role": "assistant", "text": "bbbbbbbbbbbb", "timestampMs": 2 },
+        { "id": "m3", "role": "user", "text": "cccccccccccc", "timestampMs": 3 },
+        { "id": "m4", "role": "assistant", "text": "dddddddddddd", "timestampMs": 4 }
+      ],
+      "expectedIds": ["m3", "m4"]
+    },
+    {
+      "name": "keeps_single_latest_turn_even_if_over_budget",
+      "maxTurns": 10,
+      "maxChars": 5,
+      "history": [
+        { "id": "m1", "role": "user", "text": "earlier", "timestampMs": 1 },
+        { "id": "m2", "role": "assistant", "text": "latest long message", "timestampMs": 2 }
+      ],
+      "expectedIds": ["m2"]
+    },
+    {
+      "name": "drops_blank_messages",
+      "maxTurns": 10,
+      "maxChars": 100,
+      "history": [
+        { "id": "m1", "role": "user", "text": "   ", "timestampMs": 1 },
+        { "id": "m2", "role": "assistant", "text": "hello", "timestampMs": 2 }
+      ],
+      "expectedIds": ["m2"]
+    }
+  ],
+  "trimRetryCases": [
+    {
+      "name": "drops_two_oldest_turns",
+      "dropCount": 2,
+      "inputIds": ["m1", "m2", "m3", "m4", "m5"],
+      "expectedIds": ["m3", "m4", "m5"]
+    },
+    {
+      "name": "empties_when_fewer_than_or_equal_drop_count",
+      "dropCount": 2,
+      "inputIds": ["m1", "m2"],
+      "expectedIds": []
+    },
+    {
+      "name": "stays_empty_when_empty",
+      "dropCount": 2,
+      "inputIds": [],
+      "expectedIds": []
+    }
+  ],
+  "transcriptCases": [
+    {
+      "name": "formats_prior_turns_and_latest_user_prompt",
+      "priorTurns": [
+        { "id": "m1", "role": "user", "text": "Hola", "timestampMs": 1 },
+        { "id": "m2", "role": "assistant", "text": "¡Hola! ¿Cómo estás?", "timestampMs": 2 }
+      ],
+      "latestUserText": "Bien, ¿y tú?",
+      "expected": "User: Hola\nAssistant: ¡Hola! ¿Cómo estás?\nUser: Bien, ¿y tú?\nAssistant:"
+    },
+    {
+      "name": "formats_single_turn_without_history",
+      "priorTurns": [],
+      "latestUserText": "What is a nice tea for evening?",
+      "expected": "What is a nice tea for evening?"
+    }
+  ],
+  "searchCases": [
+    { "query": "my phone", "messages": [], "expected": true },
+    { "query": "PHONE", "messages": [], "expected": true },
+    { "query": "café", "messages": ["Let's meet at the café"], "expected": true },
+    { "query": "weather", "messages": ["Hello there"], "expected": false },
+    { "query": "   ", "messages": [], "expected": true }
+  ],
+  "systemInstructionCases": [
+    {
+      "knownLanguage": "en",
+      "targetLanguage": "es",
+      "immersionEnabled": true,
+      "mustContain": ["es", "en", "device"]
+    },
+    {
+      "knownLanguage": "en",
+      "targetLanguage": "es",
+      "immersionEnabled": false,
+      "mustContain": ["en", "device"]
+    },
+    {
+      "knownLanguage": "ja",
+      "targetLanguage": "ja",
+      "immersionEnabled": true,
+      "mustContain": ["ja", "device"]
+    }
+  ],
+  "codecRoundTripRecord": {
+    "version": 1,
+    "practiceLanguageOverride": "es",
+    "messages": [
+      {
+        "id": "u1",
+        "role": "user",
+        "text": "Hola \"amigo\"\nline 2",
+        "timestampMs": 1735489464000
+      },
+      {
+        "id": "a1",
+        "role": "assistant",
+        "text": "¡Hola! ¿Qué tal hoy?",
+        "timestampMs": 1735489465250
+      }
+    ]
+  },
+  "platformCharacters": {
+    "android": {
+      "speciesId": "tree_frog",
+      "parts": {
+        "glasses": "glasses_round",
+        "outfit_base": "hoodie_cozy",
+        "outfit_outer": "crossbody_messenger",
+        "bottoms": "jeans_cuffed",
+        "shoes": "chunky_sneakers",
+        "prop_hand": "open_book"
+      }
+    },
+    "ios": {
+      "speciesId": "snow_leopard",
+      "parts": {
+        "glasses": "glasses_round",
+        "outfit_base": "cozy_cardigan",
+        "outfit_outer": "turtleneck_blazer",
+        "bottoms": "wide_trousers",
+        "shoes": "sneakers_canvas",
+        "prop_hand": "open_book"
+      }
+    }
+  },
+  "attachmentValidationCases": [
+    { "relativePath": "photo_01.jpg", "valid": true },
+    { "relativePath": "voice-9a8b.m4a", "valid": true },
+    { "relativePath": "../secret.jpg", "valid": false },
+    { "relativePath": "sub/photo.jpg", "valid": false },
+    { "relativePath": "", "valid": false }
+  ],
+  "multimodalPromptCases": [
+    {
+      "name": "photo_with_caption_and_visual_context",
+      "userText": "What does this menu say?",
+      "attachment": {
+        "kind": "photo",
+        "relativePath": "menu_01.jpg",
+        "mimeType": "image/jpeg",
+        "durationMs": null,
+        "extractedContext": "Café con leche €2.50, Tostada con tomate €3.00"
+      },
+      "mustContainAll": ["[Photo]", "Café con leche", "What does this menu say?"]
+    },
+    {
+      "name": "voice_note_with_transcript",
+      "userText": "",
+      "attachment": {
+        "kind": "voice_note",
+        "relativePath": "voice_01.m4a",
+        "mimeType": "audio/mp4",
+        "durationMs": 4200,
+        "extractedContext": "¿Cómo pido la cuenta de forma educada?"
+      },
+      "mustContainAll": ["[Voice note", "¿Cómo pido la cuenta de forma educada?"]
+    },
+    {
+      "name": "video_circle_with_frame_and_transcript",
+      "userText": "Translate this",
+      "attachment": {
+        "kind": "video_circle",
+        "relativePath": "circle_01.mp4",
+        "mimeType": "video/mp4",
+        "durationMs": 6000,
+        "extractedContext": "Audio: Nos vemos en la plaza. Visual: sunny plaza sign"
+      },
+      "mustContainAll": ["[Video", "Nos vemos en la plaza", "Translate this"]
+    }
+  ],
+  "attachmentCodecRoundTripMessage": {
+    "id": "m-photo-1",
+    "role": "user",
+    "text": "What is this?",
+    "timestampMs": 1735489470000,
+    "attachment": {
+      "kind": "photo",
+      "relativePath": "cafe_01.jpg",
+      "mimeType": "image/jpeg",
+      "durationMs": null,
+      "extractedContext": "Sign: Panadería Artesanal"
+    }
+  }
+}

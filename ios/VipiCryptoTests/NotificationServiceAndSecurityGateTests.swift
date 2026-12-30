@@ -1391,4 +1391,76 @@ final class NotificationServiceAndSecurityGateTests: XCTestCase {
         XCTAssertEqual(deliveredReq.body, String(localized: "New message request"))
         XCTAssertFalse(deliveredReq.body.contains("stranger"))
     }
+
+    func testNotificationServiceDeduplicatesRepeatedVoiceMessageAndRespectsCaptionOptOut() async throws {
+        let env = try makeFixture(acceptOnBob: true)
+        defer {
+            NotificationServiceMockProtocol.state.reset(handler: nil)
+            NotificationAccess.clearVoiceNoteCaptionsPreference(root: env.bobDir)
+            env.cleanup()
+        }
+        let now = Int64(Date().timeIntervalSince1970 * 1000)
+        final class FinishLog: @unchecked Sendable {
+            let lock = NSLock()
+            var entries: [(NotificationServiceProcessor.FinishOutcome, Bool, Bool)] = []
+            func append(_ entry: (NotificationServiceProcessor.FinishOutcome, Bool, Bool)) {
+                lock.withLock { entries.append(entry) }
+            }
+            func snapshot() -> [(NotificationServiceProcessor.FinishOutcome, Bool, Bool)] {
+                lock.withLock { entries }
+            }
+        }
+        let finishLog = FinishLog()
+        let bobGrant = env.grant
+        let bobDir = env.bobDir
+        let processor = NotificationServiceProcessor(
+            sessionFactory: makeMockSessionFactory(),
+            grantProvider: { bobGrant },
+            rootProvider: { bobDir },
+            nowMs: { now },
+            onFinish: { outcome, _, decrypted, repeated in
+                finishLog.append((outcome, decrypted, repeated))
+            }
+        )
+
+        // 1. First delivery with captions enabled emits consolidated preview once (repeated == false).
+        NotificationAccess.setVoiceNoteCaptionsAllowed(true, root: bobDir)
+        let msgID = UUID()
+        let manifest = makeVoiceManifest(transcriptPreview: "Pick up fresh bread", transcriptLang: "en")
+        let routed = try env.aliceCore.queue(
+            id: msgID, peer: env.bob, text: "Voice message", createdAt: now, now: now,
+            attachments: [manifest])
+        let envelopeJSON = try makeEnvelopeJSON(
+            routed: routed, peer: env.alice, displayName: "Alice", acceptedAt: Double(now) / 1000.0)
+        NotificationServiceMockProtocol.state.reset { _ in
+            NotificationServiceMockProtocol.MockResponse(statusCode: 200, body: envelopeJSON)
+        }
+        let first = await deliver(processor, request: makeNotificationRequest())
+        XCTAssertEqual(first.body, "🎤 \"Pick up fresh bread\"")
+        XCTAssertEqual(first.localMessage?.lowercased(), msgID.uuidString.lowercased())
+
+        // 2. Second delivery of the exact same message_id returns repeated == true with identical identifier.
+        let second = await deliver(processor, request: makeNotificationRequest())
+        XCTAssertEqual(second.body, "🎤 \"Pick up fresh bread\"")
+        XCTAssertEqual(second.localMessage?.lowercased(), msgID.uuidString.lowercased())
+        let logAfterRepeat = finishLog.snapshot()
+        XCTAssertEqual(logAfterRepeat.count, 2)
+        XCTAssertEqual(logAfterRepeat[0].2, false)
+        XCTAssertEqual(logAfterRepeat[1].2, true)
+
+        // 3. Disabling local voiceNoteCaptionsEnabled hides transcript_preview even when hide_preview is absent!
+        NotificationAccess.setVoiceNoteCaptionsAllowed(false, root: bobDir)
+        let optedOutManifest = makeVoiceManifest(transcriptPreview: "Private medical note 7744", transcriptLang: "en")
+        let routedOptOut = try env.aliceCore.queue(
+            id: UUID(), peer: env.bob, text: "Voice message", createdAt: now + 30, now: now + 30,
+            attachments: [optedOutManifest])
+        let optedOutJSON = try makeEnvelopeJSON(
+            routed: routedOptOut, peer: env.alice, displayName: "Alice", acceptedAt: Double(now + 30) / 1000.0)
+        NotificationServiceMockProtocol.state.reset { _ in
+            NotificationServiceMockProtocol.MockResponse(statusCode: 200, body: optedOutJSON)
+        }
+        let deliveredOptOut = await deliver(processor, request: makeNotificationRequest())
+        XCTAssertEqual(deliveredOptOut.body, String(localized: "Voice message"))
+        XCTAssertFalse(deliveredOptOut.body.contains("7744"))
+    }
 }

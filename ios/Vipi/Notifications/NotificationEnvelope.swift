@@ -22,6 +22,34 @@ enum ChatNotificationSuppression: Error, Equatable, Sendable {
     )
 }
 
+/// Enforces strictly ONE consolidated notification per voice/walkie message:
+/// - Transcript preview (when resolved within the bounded NSE budget and permitted by privacy
+///   settings) is embedded inside the single notification body (`🎤 "..."`).
+/// - A second caption `UNNotificationRequest` is never posted.
+/// - Overlapping deliveries for the same `(conversation, messageID)` always collapse cleanly.
+enum ConsolidatedVoiceNotificationPolicy: Sendable {
+    static let postsSeparateCaptionNotification = false
+
+    static func consolidateVoiceBody(
+        transcriptPreview: String?,
+        fallback: String,
+        allowTranscriptPreview: Bool
+    ) -> String {
+        guard allowTranscriptPreview else { return fallback }
+        return VoiceNoteTranscriptCore.formatVoiceNotificationBody(
+            transcriptPreview: transcriptPreview,
+            fallback: fallback
+        )
+    }
+
+    static func isSameMessageDelivery(previousMessageID: String?, nextMessageID: String?) -> Bool {
+        guard let prev = previousMessageID?.trimmingCharacters(in: .whitespacesAndNewlines), !prev.isEmpty,
+            let next = nextMessageID?.trimmingCharacters(in: .whitespacesAndNewlines), !next.isEmpty
+        else { return false }
+        return prev.caseInsensitiveCompare(next) == .orderedSame
+    }
+}
+
 struct NotificationEnvelope: Decodable {
     /// Tolerates modest forward device clock skew when comparing server `accepted_at` against
     /// local `NotificationConsent.since`, while still excluding genuine pre-consent history.
@@ -85,12 +113,11 @@ struct NotificationEnvelope: Decodable {
             return NotificationAccess.line(String(localized: "Photo"))
         case .voice:
             let fallback = NotificationAccess.line(String(localized: "Voice message"))
-            guard allowTranscriptPreview,
-                let voice = attachments.first(where: { $0.kind == .voice })
-            else { return fallback }
-            return VoiceNoteTranscriptCore.formatVoiceNotificationBody(
-                transcriptPreview: voice.transcript_preview,
-                fallback: fallback
+            let voice = attachments.first(where: { $0.kind == .voice })
+            return ConsolidatedVoiceNotificationPolicy.consolidateVoiceBody(
+                transcriptPreview: voice?.transcript_preview,
+                fallback: fallback,
+                allowTranscriptPreview: allowTranscriptPreview
             )
         case .video:
             return NotificationAccess.line(String(localized: "Video"))

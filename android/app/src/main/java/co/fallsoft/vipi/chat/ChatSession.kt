@@ -19,6 +19,7 @@ import co.fallsoft.vipi.crypto.MessagingCore
 import co.fallsoft.vipi.crypto.PrivateRecords
 import co.fallsoft.vipi.crypto.SecurityNumber
 import co.fallsoft.vipi.crypto.SignalKeys
+import co.fallsoft.vipi.crypto.VaultStore
 import co.fallsoft.vipi.crypto.VaultWorkRunner
 import co.fallsoft.vipi.etiquette.LocalRoutineEngine
 import co.fallsoft.vipi.etiquette.LocalRoutineSchedule
@@ -65,6 +66,64 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+
+internal fun readSessionSnapshotFromStore(
+    history: ConversationHistory?,
+    store: VaultStore?,
+    blocked: Set<UUID>,
+    isGuest: Boolean,
+): ChatSession.ReloadedSessionSnapshot {
+    val loadedThreads = history?.threads() ?: emptyList()
+    if (store == null) {
+        return ChatSession.ReloadedSessionSnapshot(
+            loadedThreads,
+            emptyMap(),
+            emptyMap(),
+            emptySet(),
+            emptySet(),
+            emptyMap(),
+        )
+    }
+    val guestLocalCount =
+        if (!isGuest || history == null) 0
+        else
+            loadedThreads.sumOf { thread ->
+                history.messages(thread.peer, limit = 32).count {
+                    !it.features.isNonTimelineEvent &&
+                        it.outgoing &&
+                        it.state !in setOf("failed", "expired")
+                }
+            }
+    return store.transaction {
+        val names = mutableMapOf<UUID, String>()
+        val usernames = mutableMapOf<UUID, String>()
+        for (id in store.ids("imported-peer")) {
+            val row =
+                JSONObject(requireNotNull(store.get("imported-peer", id)).toString(Charsets.UTF_8))
+            val peerId = UUID.fromString(id)
+            val (displayName, username) = parseImportedPeerFields(row)
+            if (displayName != null) names[peerId] = displayName
+            if (username != null) usernames[peerId] = username
+        }
+        val classified = MessageRequests.classifyPeersInTransaction(store, loadedThreads, blocked)
+        val listPrefs = ChatListPrefsStore.allDirectInTransaction(store)
+        val routineConfig = LocalRoutineStore.readConfigInTransaction(store)
+        val routineHints = LocalRoutineStore.allPeerRoutineHintsInTransaction(store)
+        val tzHints = PeerTimezoneStore.allPeerTimezonesInTransaction(store)
+        ChatSession.ReloadedSessionSnapshot(
+            threads = loadedThreads,
+            importedNames = names.toMap(),
+            importedUsernames = usernames.toMap(),
+            acceptedPeers = classified.first,
+            pendingRequestPeers = classified.second,
+            directListPrefs = listPrefs,
+            localRoutineConfig = routineConfig,
+            peerRoutineHints = routineHints,
+            peerTimezoneHints = tzHints,
+            localGuestOutgoingCount = guestLocalCount,
+        )
+    }
+}
 
 internal fun parseImportedPeerFields(row: JSONObject): Pair<String?, String?> {
     val displayName = if (row.isNull("display_name")) null else row.optString("display_name")
@@ -185,6 +244,8 @@ internal class ChatSession(
         get() = sessionTranslations.current
 
     private val newMessageObservers = mutableMapOf<Any, Pair<UUID, (String, String) -> Unit>>()
+    private val incomingWalkieObservers =
+        mutableMapOf<Any, Pair<UUID, (UUID, String, List<AttachmentManifest>, Boolean) -> Unit>>()
     private val incomingBannerObservers = mutableMapOf<Any, (IncomingBannerMessage) -> Unit>()
 
     internal data class IncomingBannerMessage(
@@ -353,6 +414,18 @@ internal class ChatSession(
     var guestOutboundCount by mutableStateOf(0)
         internal set
 
+    var localGuestOutgoingCount by mutableStateOf(0)
+        internal set
+
+    internal fun effectiveGuestMeterCount(): Int =
+        if (!isGuest) 0
+        else
+            co.fallsoft.vipi.auth.effectiveGuestOutboundCount(
+                serverCount = guestOutboundCount,
+                localNonFailedOutgoingCount = localGuestOutgoingCount,
+                cap = guestOutboundCap,
+            )
+
     var guestOutboundCap by mutableStateOf(GuestProtocol.OUTBOUND_MESSAGE_CAP)
         internal set
 
@@ -375,18 +448,21 @@ internal class ChatSession(
             guestOrigin = null
             guestAllowedPeerId = null
             guestOutboundCount = 0
+            localGuestOutgoingCount = 0
             guestOutboundCap = GuestProtocol.OUTBOUND_MESSAGE_CAP
             guestExpiresAtIso = null
             guestCapReached = false
             return
         }
+        val sameGuest = isGuest && userID == record.subject
         isGuest = true
         guestOrigin = record.origin
         guestAllowedPeerId = record.allowedPeerId
-        guestOutboundCount = record.outboundCount
+        guestOutboundCount =
+            if (sameGuest) maxOf(guestOutboundCount, record.outboundCount) else record.outboundCount
         guestOutboundCap = record.outboundCap
         guestExpiresAtIso = record.expiresAtIso
-        guestCapReached = record.capReached
+        guestCapReached = guestOutboundCount >= guestOutboundCap || record.capReached
     }
 
     internal fun recordGuestOutboundCount(count: Int, cap: Int = guestOutboundCap) {
@@ -688,6 +764,18 @@ internal class ChatSession(
         )
     }
 
+    internal fun observeIncomingWalkies(
+        owner: Any,
+        peer: UUID,
+        action: (UUID, String, List<AttachmentManifest>, Boolean) -> Unit,
+    ) {
+        incomingWalkieObservers[owner] = peer to action
+    }
+
+    internal fun removeIncomingWalkieObserver(owner: Any) {
+        incomingWalkieObservers.remove(owner)
+    }
+
     internal fun observeIncomingBannerMessages(
         owner: Any,
         action: (IncomingBannerMessage) -> Unit,
@@ -734,6 +822,7 @@ internal class ChatSession(
         text: String,
         incoming: Boolean = false,
         attachments: List<AttachmentManifest> = emptyList(),
+        silent: Boolean = false,
     ) {
         val matches = newMessageObservers.values.toList().filter { it.first == peer }
         AudioQualificationHooks.emit("durable_message", id, "observer_matches" to matches.size)
@@ -746,6 +835,17 @@ internal class ChatSession(
                         "failure" to it.javaClass.name,
                     )
                 }
+        }
+        if (incoming && incomingWalkieObservers.isNotEmpty()) {
+            val messageUuid = runCatching { UUID.fromString(id) }.getOrNull()
+            if (messageUuid != null) {
+                incomingWalkieObservers.values
+                    .toList()
+                    .filter { it.first == peer }
+                    .forEach { (_, callback) ->
+                        runCatching { callback(messageUuid, text, attachments, silent) }
+                    }
+            }
         }
         if (
             incoming &&
@@ -801,56 +901,15 @@ internal class ChatSession(
             LocalRoutineConfig(schedule = LocalRoutineStore.defaultSchedule(), revision = 0L),
         val peerRoutineHints: Map<UUID, PeerRoutineHint> = emptyMap(),
         val peerTimezoneHints: Map<UUID, PeerTimezoneHint> = emptyMap(),
+        val localGuestOutgoingCount: Int = 0,
     )
 
     internal fun readSessionSnapshot(
         history: ConversationHistory?,
         store: MessageVault?,
         blocked: Set<UUID>,
-    ): ReloadedSessionSnapshot {
-        val loadedThreads = history?.threads() ?: emptyList()
-        if (store == null) {
-            return ReloadedSessionSnapshot(
-                loadedThreads,
-                emptyMap(),
-                emptyMap(),
-                emptySet(),
-                emptySet(),
-                emptyMap(),
-            )
-        }
-        return store.transaction {
-            val names = mutableMapOf<UUID, String>()
-            val usernames = mutableMapOf<UUID, String>()
-            for (id in store.ids("imported-peer")) {
-                val row =
-                    JSONObject(
-                        requireNotNull(store.get("imported-peer", id)).toString(Charsets.UTF_8)
-                    )
-                val peerId = UUID.fromString(id)
-                val (displayName, username) = parseImportedPeerFields(row)
-                if (displayName != null) names[peerId] = displayName
-                if (username != null) usernames[peerId] = username
-            }
-            val classified =
-                MessageRequests.classifyPeersInTransaction(store, loadedThreads, blocked)
-            val listPrefs = ChatListPrefsStore.allDirectInTransaction(store)
-            val routineConfig = LocalRoutineStore.readConfigInTransaction(store)
-            val routineHints = LocalRoutineStore.allPeerRoutineHintsInTransaction(store)
-            val tzHints = PeerTimezoneStore.allPeerTimezonesInTransaction(store)
-            ReloadedSessionSnapshot(
-                threads = loadedThreads,
-                importedNames = names.toMap(),
-                importedUsernames = usernames.toMap(),
-                acceptedPeers = classified.first,
-                pendingRequestPeers = classified.second,
-                directListPrefs = listPrefs,
-                localRoutineConfig = routineConfig,
-                peerRoutineHints = routineHints,
-                peerTimezoneHints = tzHints,
-            )
-        }
-    }
+    ): ReloadedSessionSnapshot =
+        readSessionSnapshotFromStore(history, store, blocked, isGuest = isGuest)
 
     internal fun applySessionSnapshot(snapshot: ReloadedSessionSnapshot) {
         threads = snapshot.threads
@@ -862,6 +921,7 @@ internal class ChatSession(
         cachedLocalRoutineConfig = snapshot.localRoutineConfig
         peerRoutineHints = snapshot.peerRoutineHints
         peerTimezoneHints = snapshot.peerTimezoneHints
+        localGuestOutgoingCount = snapshot.localGuestOutgoingCount
         revision++
     }
 
@@ -1602,6 +1662,7 @@ internal class ChatSession(
         sessionActivity?.close()
         sessionActivity = null
         newMessageObservers.clear()
+        incomingWalkieObservers.clear()
         incomingBannerObservers.clear()
         onPushRegistrationRetired = null
         onDeviceReady = null

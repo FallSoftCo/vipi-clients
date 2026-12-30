@@ -851,6 +851,84 @@ class A13RestoreDeletionAndBridgeUnitTest {
         override fun syncDirectory(directory: File) = Unit
     }
 
+    @Test
+    fun clearAccountUiStateResetsInMemoryAndPersistedUpgradeCharacterIntroFlags() {
+        val dir = Files.createTempDirectory("vipi-upgrade-reset-test").toFile()
+        try {
+            val keyProvider = MemoryKeyProvider()
+            val storage = DiskStorage()
+
+            // Case 1: pre-1.1.3 upgrade flag active in memory (`isPreV113Upgrade = true`)
+            val upgradeDir = File(dir, "upgrader").apply { mkdirs() }
+            val upgradeApp = TestApplication(upgradeDir)
+            val upgradePrefs = upgradeApp.getSharedPreferences("preferences", 0)
+            upgradePrefs
+                .edit()
+                .putBoolean(co.fallsoft.vipi.app.PREF_HAD_PRE_V113_INSTALL, true)
+                .apply()
+            val upgradeModel =
+                VipiModel(
+                    application = upgradeApp,
+                    savedStateHandle = SavedStateHandle(),
+                    translator = NoopTranslator,
+                    workflow = NoopWorkflow,
+                    inviteRecords =
+                        PrivateRecords(File(upgradeDir, "invites"), keyProvider, storage),
+                    authentication =
+                        Authentication(
+                            upgradeApp,
+                            PrivateRecords(File(upgradeDir, "auth"), keyProvider, storage),
+                            deferInitialSessionRead = false,
+                        ),
+                    tourStore = { error("unused") },
+                    deferInitialDiskRead = false,
+                )
+            assertEquals(Triple(false, false, true), upgradeModel.upgradeCharacterIntroState())
+            upgradeModel.clearAccountUiState(signedOutUser = "upgrader-user")
+            assertEquals(Triple(false, false, false), upgradeModel.upgradeCharacterIntroState())
+            assertFalse(upgradePrefs.contains(co.fallsoft.vipi.app.PREF_HAD_PRE_V113_INSTALL))
+
+            // Case 2: seen & completed fresh v1.1.3 onboarding flags active in memory
+            val freshDir = File(dir, "fresh").apply { mkdirs() }
+            val freshApp = TestApplication(freshDir)
+            val freshPrefs = freshApp.getSharedPreferences("preferences", 0)
+            freshPrefs
+                .edit()
+                .putBoolean(co.fallsoft.vipi.app.PREF_HAS_SEEN_UPGRADE_CHARACTER_INTRO, true)
+                .putBoolean(co.fallsoft.vipi.app.PREF_COMPLETED_FRESH_V113_ONBOARDING, true)
+                .putBoolean(co.fallsoft.vipi.app.PREF_HAD_PRE_V113_INSTALL, true)
+                .apply()
+            val freshModel =
+                VipiModel(
+                    application = freshApp,
+                    savedStateHandle = SavedStateHandle(),
+                    translator = NoopTranslator,
+                    workflow = NoopWorkflow,
+                    inviteRecords = PrivateRecords(File(freshDir, "invites"), keyProvider, storage),
+                    authentication =
+                        Authentication(
+                            freshApp,
+                            PrivateRecords(File(freshDir, "auth"), keyProvider, storage),
+                            deferInitialSessionRead = false,
+                        ),
+                    tourStore = { error("unused") },
+                    deferInitialDiskRead = false,
+                )
+            assertEquals(Triple(true, true, false), freshModel.upgradeCharacterIntroState())
+            freshModel.clearAccountUiState(signedOutUser = "fresh-user")
+            assertEquals(Triple(false, false, false), freshModel.upgradeCharacterIntroState())
+            assertFalse(
+                freshPrefs.contains(co.fallsoft.vipi.app.PREF_HAS_SEEN_UPGRADE_CHARACTER_INTRO)
+            )
+            assertFalse(
+                freshPrefs.contains(co.fallsoft.vipi.app.PREF_COMPLETED_FRESH_V113_ONBOARDING)
+            )
+            assertFalse(freshPrefs.contains(co.fallsoft.vipi.app.PREF_HAD_PRE_V113_INSTALL))
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
     private class TestApplication(private val rootDir: File) : Application() {
         private val prefsByName = ConcurrentHashMap<String, InMemorySharedPreferences>()
 

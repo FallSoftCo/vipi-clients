@@ -651,9 +651,58 @@ internal abstract class V2GrammarPackEngine(
             "Kaikki/Wiktionary (CC BY-SA 4.0) · UniMorph (CC BY-SA 3.0) · FrequencyWords (MIT)"
 
         private val WS_SPLIT_RE = Regex("""\s+""")
+        private val ARCHAIC_GLOSS_RE =
+            Regex(
+                """^(?:obsolete|archaic|dated|rare)\b|\b(?:obsolete spelling|obsolete form|archaic form|archaic spelling)\b|^the name of\b""",
+                RegexOption.IGNORE_CASE,
+            )
         private val SC_FIELD_RE = Regex(""""sc"\s*:\s*(\d+)""")
         private val ASP_FIELD_RE = Regex(""""asp"\s*:\s*"([^"]*)"""")
         private val GEN_FIELD_RE = Regex(""""gen"\s*:\s*"([^"]*)"""")
+
+        fun isArchaicOrObsoleteGloss(gloss: String): Boolean {
+            val clean = gloss.trim()
+            return clean.isEmpty() || ARCHAIC_GLOSS_RE.containsMatchIn(clean)
+        }
+
+        /**
+         * Cleans SQLite `short_gloss` values without ever slicing words mid-token: recovers full
+         * leading sense when SQLite truncated at ~18 chars (e.g. `"dative of tú and v"`), collapses
+         * erratic whitespace (e.g. `"first then"`), and trims cleanly at clause or word bounds.
+         */
+        fun cleanPrimaryGloss(rawGloss: String, senses: String = "", maxLen: Int = 24): String {
+            val trimmed = collapseWhitespace(rawGloss)
+            val firstSense =
+                senses
+                    .split(" | ")
+                    .map(::collapseWhitespace)
+                    .firstOrNull { it.isNotEmpty() && !isArchaicOrObsoleteGloss(it) }
+                    .orEmpty()
+            val candidate =
+                when {
+                    trimmed.isEmpty() -> firstSense
+                    firstSense.isNotEmpty() &&
+                        trimmed.length in 15..20 &&
+                        firstSense.startsWith(trimmed, ignoreCase = true) &&
+                        firstSense.length > trimmed.length -> firstSense
+                    else -> trimmed
+                }
+            if (candidate.isEmpty()) return ""
+            val clause =
+                candidate
+                    .substringBefore(';')
+                    .substringBefore(" — ")
+                    .substringBefore(" (")
+                    .trim()
+                    .trimEnd(',', ':', '-')
+                    .ifEmpty { candidate }
+            if (clause.length <= maxLen) return clause
+            val head = clause.substringBefore(',').trim()
+            if (head.length in 2..maxLen) return head
+            val cut = clause.lastIndexOf(' ', startIndex = maxLen)
+            return if (cut > 0) clause.substring(0, cut).trimEnd(',', ':', '-')
+            else clause.substringBefore(' ').ifEmpty { clause }
+        }
 
         fun splitSenses(raw: String, limit: Int = 3): List<String> =
             raw.split(" | ").filter(String::isNotEmpty).take(limit)

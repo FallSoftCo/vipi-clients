@@ -29,7 +29,7 @@ struct SpatialFloorZeroHorizonHeaderView: View {
     }
 }
 
-/// Bottom Universal Omnibar + `[ ⊞ ]` Live Capability Atlas mounted at the bottom of Floor `0`.
+/// Bottom Universal Omnibar mounted at the bottom of Floor `0`.
 struct SpatialFloorZeroOmnibarInsetView: View {
     let coordinator: SpatialShellCoordinator
     let chat: ChatSession?
@@ -45,6 +45,7 @@ struct SpatialFloorZeroOmnibarInsetView: View {
                 model: coordinator.omnibar,
                 theme: coordinator.meStore.activeTheme,
                 sanctuaryActive: coordinator.aloneTimeStore.sessionState.phase.isSanctuaryActive,
+                personalDisplayName: chat?.profile?.display_name,
                 callbacks: UniversalOmnibarCallbacks(
                     onJumpToMe: { coordinator.jumpToMe() },
                     onSearchQueryChanged: { next in
@@ -54,8 +55,7 @@ struct SpatialFloorZeroOmnibarInsetView: View {
                     onOpenPeerChat: { coordinator.openOmnibarPeerChat($0) },
                     onExecuteInMe: { coordinator.executeOmnibarCommandInMe($0) },
                     onSaveNoteToMe: { coordinator.saveOmnibarNoteToMe($0) },
-                    onOpenWayfinder: { coordinator.openOmnibarWayfinder($0) },
-                    onSelectAtlasDestination: { coordinator.routeAtlasDestination($0) }
+                    onOpenWayfinder: { coordinator.openOmnibarWayfinder($0) }
                 )
             )
             .accessibilityElement(children: .contain)
@@ -64,7 +64,7 @@ struct SpatialFloorZeroOmnibarInsetView: View {
     }
 }
 
-/// Root overlay and scroll bridge hosting Floor `-1`, Floor `+0.5`, Floor `+1`, and Atlas sheets.
+/// Root overlay and scroll bridge hosting Floor `-1`, Floor `+0.5`, Floor `+1`, and auxiliary sheets.
 struct SpatialShellRootOverlayModifier: ViewModifier {
     let coordinator: SpatialShellCoordinator
     let chat: ChatSession?
@@ -126,7 +126,25 @@ struct SpatialShellRootOverlayModifier: ViewModifier {
             }
             .overlay {
                 if nonZeroFloorCovering {
-                    if coordinator.currentFloor == .minus1Me {
+                    if coordinator.currentFloor == .minus3PrivacyAccount {
+                        SpatialUndergroundPrivacyFloorView(
+                            coordinator: coordinator, chat: chat
+                        )
+                        .transition(
+                            reduceMotion
+                                ? .opacity
+                                : .move(edge: .bottom).combined(with: .opacity)
+                        )
+                    } else if coordinator.currentFloor == .minus2RoutineSounds {
+                        SpatialUndergroundRoutineFloorView(
+                            coordinator: coordinator, chat: chat
+                        )
+                        .transition(
+                            reduceMotion
+                                ? .opacity
+                                : .move(edge: .bottom).combined(with: .opacity)
+                        )
+                    } else if coordinator.currentFloor == .minus1Me {
                         SpatialFloorMinus1StageView(
                             coordinator: coordinator, chat: chat,
                             isRtl: layoutDirection == .rightToLeft, callbacks: callbacks,
@@ -193,7 +211,7 @@ struct SpatialShellRootOverlayModifier: ViewModifier {
                     callbacks.onOpenPeer(resolved)
                 }
             }
-            .sheet(item: $activeAuxSheet) { destination in
+            .fullScreenCover(item: $activeAuxSheet) { destination in
                 SpatialAuxiliaryDestinationSheet(
                     destination: destination,
                     coordinator: coordinator,
@@ -228,11 +246,14 @@ struct SpatialShellRootOverlayModifier: ViewModifier {
     private func handleAuxiliaryDestination(_ destination: SpatialAuxiliaryDestination) {
         switch destination {
         case .grammar: activeAuxSheet = destination
-        case .customSounds, .etiquette, .backup:
-            if chat != nil { activeAuxSheet = destination } else { callbacks.onOpenSettings() }
+        case .customSounds, .etiquette:
+            coordinator.jumpToRoutineAndSounds()
+        case .backup:
+            coordinator.jumpToPrivacyAndAccount()
         case .shareTarget: activeAuxSheet = .shareTarget
         case .wayfinder: coordinator.jumpToMe(sideRoom: .centerMe)
-        case .settings: callbacks.onOpenSettings()
+        case .settings:
+            coordinator.jumpToRoutineAndSounds()
         case .guestClaimAccount: callbacks.onOpenGuestAccount()
         }
     }
@@ -249,7 +270,6 @@ private struct SpatialHorizonFullStageView: View {
     let chat: ChatSession?
     let reduceMotion: Bool
     let callbacks: SpatialShellHostCallbacks
-    @State private var activeRitualSheet: DailyRitualSheetPresentation?
 
     var body: some View {
         GeometryReader { proxy in
@@ -262,7 +282,13 @@ private struct SpatialHorizonFullStageView: View {
                 chat: chat,
                 reduceMotion: reduceMotion,
                 callbacks: callbacks,
-                onLampTapped: { activeRitualSheet = .current(for: uiState.localMinuteOfDay) }
+                onDiegeticRitualTapped: {
+                    SpatialShellProjection.toggleDiegeticRitualMoment(
+                        coordinator: coordinator,
+                        chat: chat,
+                        minuteOfDay: uiState.localMinuteOfDay
+                    )
+                }
             )
 
             VStack(spacing: 0) {
@@ -331,20 +357,6 @@ private struct SpatialHorizonFullStageView: View {
                     }
             )
             .accessibilityIdentifier("spatial-floor-horizon-stage")
-            .sheet(item: $activeRitualSheet) { presentation in
-                DailyRitualMomentSheet(
-                    initialKind: presentation.kind,
-                    initialSceneId: presentation.sceneId,
-                    broadcastsStore: coordinator.broadcastsStore,
-                    onPublishRitual: { content, store in
-                        let selfId = chat?.profile?.id.uuidString.lowercased() ?? store.selfUserId
-                        let selfName = chat?.profile?.display_name ?? store.selfDisplayName
-                        return await CircleBroadcastPublisher.publish(
-                            content: content, chat: chat, store: store, selfId: selfId, selfName: selfName
-                        )
-                    }
-                )
-            }
         }
     }
 }
@@ -374,7 +386,8 @@ private struct SpatialFloor1BroadcastsStageView: View {
                 horizonPeers: horizonUi.peers,
                 placeId: horizonUi.placeId,
                 peerPlaceIds: horizonUi.peerPlaceIds,
-                syncError: voicePlayer.lastError ?? store.lastSyncError),
+                syncError: voicePlayer.lastError ?? store.lastSyncError,
+                diegeticRitualLit: horizonUi.diegeticRitualLit),
             actions: Floor1BroadcastsActions(
                 onReturnToHorizon: {
                     voicePlayer.stop()
@@ -453,6 +466,16 @@ private struct SpatialFloor1BroadcastsStageView: View {
                         await CircleBroadcastPublisher.publish(
                             content: content, chat: chat, store: store, selfId: selfId, selfName: selfName)
                     }
+                },
+                onDiegeticRitualTapped: {
+                    SpatialShellProjection.toggleDiegeticRitualMoment(
+                        coordinator: coordinator,
+                        chat: chat,
+                        minuteOfDay: horizonUi.localMinuteOfDay
+                    )
+                },
+                onDarkSkyStatusBarChanged: { isDark in
+                    coordinator.setDarkStatusBar(isDark, for: .floor1Broadcasts)
                 }
             )
         )
@@ -478,6 +501,7 @@ private struct SpatialFloor1BroadcastsStageView: View {
         )
         .onDisappear {
             voicePlayer.stop()
+            coordinator.setDarkStatusBar(false, for: .floor1Broadcasts)
         }
         .accessibilityIdentifier("spatial-floor1-broadcasts-stage")
     }
@@ -513,13 +537,19 @@ struct SpatialFloorMinus1StageView: View {
                 MirrorStudioSheet(vault: coordinator.mirrorVault, onClose: { coordinator.returnToCenterMe() })
                     .accessibilityIdentifier("spatial-floor-minus1-mirror")
             case .trailingAloneTime:
-                AloneTimeSanctuaryView(
-                    store: coordinator.aloneTimeStore, theme: coordinator.meStore.activeTheme,
-                    trustedContacts: SpatialShellProjection.buildTrustedContacts(chat: chat),
+                AloneTimeSanctuaryHostView(
+                    store: coordinator.aloneTimeStore,
+                    theme: coordinator.meStore.activeTheme,
+                    mirrorVault: coordinator.mirrorVault,
                     onBackToMe: { coordinator.returnToCenterMe() },
-                    onForwardUnwindNoteToMe: { coordinator.saveOmnibarNoteToMe($0) },
-                    onOpenShelfItem: { handleShelfItem($0) }
+                    onForwardUnwindNoteToMe: { coordinator.saveOmnibarNoteToMe($0) }
                 )
+                .onAppear {
+                    coordinator.setDarkStatusBar(true, for: .aloneTimeSanctuary)
+                }
+                .onDisappear {
+                    coordinator.setDarkStatusBar(false, for: .aloneTimeSanctuary)
+                }
                 .gesture(
                     DragGesture(minimumDistance: 24).onEnded { value in
                         coordinator.stepMinus1Horizontal(dxPt: Int(value.translation.width), isRtl: isRtl)
@@ -528,9 +558,7 @@ struct SpatialFloorMinus1StageView: View {
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("spatial-floor-minus1-alone-time")
             case .centerMe:
-                let rawIdentity =
-                    coordinator.mirrorVault.state.activeIdentity
-                    ?? coordinator.mirrorVault.loadOrDefaultIdentity()
+                let rawIdentity = coordinator.mirrorVault.currentOrRandomIdentity()
                 let avatarPortrait = MirrorIdentityDescriptor(
                     version: rawIdentity.version,
                     revision: rawIdentity.revision,
@@ -543,12 +571,14 @@ struct SpatialFloorMinus1StageView: View {
                 )
                 MeSpaceView(
                     store: coordinator.meStore, sanctuaryActive: sanctuaryActive,
-                    callbacks: makeMeSpaceCallbacks(),
+                    personalDisplayName: chat?.profile?.display_name,
+                    callbacks: meCenterCallbacks,
                     wizardView: AnyView(
                         MeFirstRunWizardView(
                             store: coordinator.meStore,
                             colors: colors,
                             mirrorVault: coordinator.mirrorVault,
+                            userDisplayName: chat?.profile?.display_name,
                             onOpenYourLook: { coordinator.openMinus1SideRoom(.leadingMirror) }
                         )
                     ),
@@ -577,7 +607,7 @@ struct SpatialFloorMinus1StageView: View {
                                     onOpenYourLook: { coordinator.openMinus1SideRoom(.leadingMirror) },
                                     onOpenRhythmWizard: { coordinator.meStore.openSetupWizard() },
                                     onOpenAloneTime: { coordinator.openMinus1SideRoom(.trailingAloneTime) },
-                                    onOpenSettings: { callbacks.onOpenSettings() },
+                                    onOpenSettings: { coordinator.jumpToRoutineAndSounds() },
                                     onOpenDirectory: { coordinator.meStore.openDirectory() }
                                 )
                             )
@@ -652,6 +682,7 @@ struct SpatialFloorMinus1StageView: View {
                         )
                     },
                     topPullFraction: coordinator.meExitPullFraction,
+                    bottomPullFraction: coordinator.undergroundBottomPullFraction,
                     topScrollTolerancePt: SpatialFloorTransitionEngine.meTopScrollTolerancePt
                 )
                 .sheet(isPresented: $editingDisplayName) {
@@ -693,44 +724,6 @@ struct SpatialFloorMinus1StageView: View {
 
     private var effectiveMeTargetLanguage: String {
         targetLanguage ?? coordinator.meStore.engine.targetLanguage
-    }
-
-    private func makeMeSpaceCallbacks() -> MeSpaceCallbacks {
-        MeSpaceCallbacks(
-            onStepLeadingMirror: { coordinator.openMinus1SideRoom(.leadingMirror) },
-            onStepTrailingAloneTime: { coordinator.openMinus1SideRoom(.trailingAloneTime) },
-            onOpenPeerChat: { rawPeer in
-                if let uuid = SpatialShellProjection.resolvePeerUUID(rawPeer, chat: chat) {
-                    coordinator.returnToChatsForNavigation()
-                    callbacks.onOpenPeer(uuid)
-                }
-            },
-            onSelectDirectoryDestination: { coordinator.routeMeDirectoryDestination($0) },
-            onReturnToChats: { coordinator.jumpToChats() },
-            onTopPullChanged: { pullDownPt, isAtTop in
-                coordinator.onTopPullChanged(
-                    pullDistancePt: pullDownPt,
-                    gestureStartedAtTop: isAtTop
-                )
-            },
-            onTopPullRelease: { pullDownPt, velPt, isAtTop in
-                coordinator.onTopPullReleaseFromMe(
-                    pullDownPt: pullDownPt,
-                    flingVelocityPtPerSec: velPt,
-                    isAtTop: isAtTop,
-                    reduceMotion: reduceMotion
-                )
-            },
-            onTimelineAtTopChanged: { isAtTop in
-                meTimelineIsAtTop = isAtTop
-            },
-            productionReflection: MeProductionReflectionConfig(
-                words: readyToProduceWords,
-                onNoteCommitted: { noteText in
-                    recordMeReflectionProduction(noteText: noteText)
-                }
-            )
-        )
     }
 
     private var meProductionTaskKey: String {
@@ -792,16 +785,59 @@ struct SpatialFloorMinus1StageView: View {
         }
     }
 
-    private func handleShelfItem(_ item: AloneTimeShelfItem) {
-        switch item.kind {
-        case .immersionBite:
-            coordinator.routeAtlasDestination(.grammar)
-        case .mediaQueue:
-            // Soundscape playback is triggered directly by AloneTimeSanctuaryView.
-            break
-        case .offlineHobby:
-            coordinator.returnToCenterMe()
-        }
+    private var meCenterCallbacks: MeSpaceCallbacks {
+        MeSpaceCallbacks(
+            onStepLeadingMirror: { coordinator.openMinus1SideRoom(.leadingMirror) },
+            onStepTrailingAloneTime: { coordinator.openMinus1SideRoom(.trailingAloneTime) },
+            onOpenPeerChat: { rawPeer in
+                if let uuid = SpatialShellProjection.resolvePeerUUID(rawPeer, chat: chat) {
+                    coordinator.returnToChatsForNavigation()
+                    callbacks.onOpenPeer(uuid)
+                }
+            },
+            onSelectDirectoryDestination: { coordinator.routeMeDirectoryDestination($0) },
+            onReturnToChats: { coordinator.jumpToChats() },
+            onDescendToRoutine: { coordinator.jumpToRoutineAndSounds() },
+            onTopPullChanged: { pullDownPt, isAtTop in
+                coordinator.onTopPullChanged(
+                    pullDistancePt: pullDownPt,
+                    gestureStartedAtTop: isAtTop
+                )
+            },
+            onTopPullRelease: { pullDownPt, velPt, isAtTop in
+                coordinator.onTopPullReleaseFromMe(
+                    pullDownPt: pullDownPt,
+                    flingVelocityPtPerSec: velPt,
+                    isAtTop: isAtTop,
+                    reduceMotion: reduceMotion
+                )
+            },
+            onBottomPullChanged: { pullUpPt, isAtBottom in
+                coordinator.onUndergroundEdgePullChanged(
+                    pullDownPt: 0,
+                    pullUpPt: pullUpPt,
+                    isAtTop: false,
+                    isAtBottom: isAtBottom
+                )
+            },
+            onBottomPullRelease: { pullUpPt, velPt, isAtBottom in
+                coordinator.onBottomPullReleaseFromUnderground(
+                    pullUpPt: pullUpPt,
+                    flingVelocityPtPerSec: velPt,
+                    isAtBottom: isAtBottom,
+                    reduceMotion: reduceMotion
+                )
+            },
+            onTimelineAtTopChanged: { isAtTop in
+                meTimelineIsAtTop = isAtTop
+            },
+            productionReflection: MeProductionReflectionConfig(
+                words: readyToProduceWords,
+                onNoteCommitted: { noteText in
+                    recordMeReflectionProduction(noteText: noteText)
+                }
+            )
+        )
     }
 
     private func selfLivingProfileData() -> VipiLivingProfileData {

@@ -38,6 +38,8 @@ internal sealed class CellAffinityOutcome {
  */
 internal object CellRoutingStore {
     const val RECORD_NAME = CellRoutingPolicy.RECORD_NAME
+    const val HEADER_HOME_CELL_URL = "X-Vipi-Home-Cell-Url"
+    const val ERROR_CELL_MOVED = "cell_moved"
     val ACTIVE_BOOTSTRAP_BASE_URL: String =
         CellRoutingPolicy.bootstrapBaseUrl(BuildConfig.DEBUG && BuildConfig.VIPI_MESH_BOOTSTRAP)
 
@@ -145,6 +147,68 @@ internal object CellRoutingStore {
     }
 
     /**
+     * Extracts a candidate relocated home-cell URL from an `HTTP 421` response: prefers the
+     * `X-Vipi-Home-Cell-Url` header when present, otherwise reads `home_public_url` only when
+     * `error == "cell_moved"`. Callers must strictly validate the returned candidate via
+     * [CellRoutingPolicy.resolvePinnedHomeCellUrl].
+     */
+    fun extractRelocatedHomeCellCandidate(
+        headerValue: String?,
+        json: JSONObject,
+        error: String,
+    ): String? {
+        if (!headerValue.isNullOrBlank()) return headerValue
+        if (error != ERROR_CELL_MOVED) return null
+        if (!json.has(CellRoutingPolicy.JSON_FIELD_HOME_PUBLIC_URL)) return null
+        if (json.isNull(CellRoutingPolicy.JSON_FIELD_HOME_PUBLIC_URL)) return null
+        return json.opt(CellRoutingPolicy.JSON_FIELD_HOME_PUBLIC_URL) as? String
+    }
+
+    /**
+     * Strictly validates [candidate], persists it inside the caller's session-unchanged guard,
+     * updates the process-wide pin when [updateActive] is true, and notifies change listeners.
+     */
+    fun commitValidatedPin(
+        candidate: String?,
+        records: PrivateRecords,
+        bootstrapBaseUrl: String = ACTIVE_BOOTSTRAP_BASE_URL,
+        updateActive: Boolean = true,
+        shouldCommit: () -> Boolean = { true },
+        runIfSessionUnchanged: (() -> Unit) -> Boolean,
+    ): CellAffinityOutcome {
+        val validated =
+            CellRoutingPolicy.resolvePinnedHomeCellUrl(candidate, bootstrapBaseUrl)
+                ?: return CellAffinityOutcome.Rejected
+        var existingMatches = false
+        var notifyChange = false
+        val committed = runIfSessionUnchanged {
+            if (!shouldCommit()) return@runIfSessionUnchanged
+            existingMatches = load(records, bootstrapBaseUrl) == validated
+            if (!existingMatches) {
+                records.write(
+                    RECORD_NAME,
+                    JSONObject().put(CellRoutingPolicy.JSON_FIELD_HOME_PUBLIC_URL, validated),
+                )
+            }
+            if (updateActive) {
+                val previous = activePinnedUrl.getAndSet(validated)
+                notifyChange = validated != previous
+            }
+        }
+        if (!committed || !shouldCommit()) {
+            return CellAffinityOutcome.Unavailable
+        }
+        if (notifyChange) {
+            changeListeners.forEach { it(validated) }
+        }
+        return if (existingMatches) {
+            CellAffinityOutcome.Unchanged(validated)
+        } else {
+            CellAffinityOutcome.Pinned(validated)
+        }
+    }
+
+    /**
      * Best-effort authenticated `GET /v1/cell` discovery and persistence. Gracefully tolerates
      * `404` and `home_public_url: null` on single-cell deployments with zero surfaced error.
      */
@@ -179,36 +243,15 @@ internal object CellRoutingStore {
         val rawCandidate =
             json.opt(CellRoutingPolicy.JSON_FIELD_HOME_PUBLIC_URL) as? String
                 ?: return CellAffinityOutcome.Rejected
-        val validated =
-            CellRoutingPolicy.resolvePinnedHomeCellUrl(rawCandidate, bootstrap)
-                ?: return CellAffinityOutcome.Rejected
-        var existingMatches = false
-        var notifyChange = false
-        val committed =
-            serviceClient.authentication.runIfSessionUnchanged(startRevision, startUser) {
-                if (!shouldCommit()) return@runIfSessionUnchanged
-                existingMatches = load(records, bootstrap) == validated
-                if (!existingMatches) {
-                    records.write(
-                        RECORD_NAME,
-                        JSONObject().put(CellRoutingPolicy.JSON_FIELD_HOME_PUBLIC_URL, validated),
-                    )
-                }
-                if (updateActive) {
-                    val previous = activePinnedUrl.getAndSet(validated)
-                    notifyChange = validated != previous
-                }
-            }
-        if (!committed || !shouldCommit()) {
-            return CellAffinityOutcome.Unavailable
-        }
-        if (notifyChange) {
-            changeListeners.forEach { it(validated) }
-        }
-        return if (existingMatches) {
-            CellAffinityOutcome.Unchanged(validated)
-        } else {
-            CellAffinityOutcome.Pinned(validated)
-        }
+        return commitValidatedPin(
+            candidate = rawCandidate,
+            records = records,
+            bootstrapBaseUrl = bootstrap,
+            updateActive = updateActive,
+            shouldCommit = shouldCommit,
+            runIfSessionUnchanged = { block ->
+                serviceClient.authentication.runIfSessionUnchanged(startRevision, startUser, block)
+            },
+        )
     }
 }

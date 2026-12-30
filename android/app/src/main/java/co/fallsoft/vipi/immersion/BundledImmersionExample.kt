@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -300,6 +301,11 @@ internal fun rememberCoffeeFace(
     return remember(lesson, source, target, mode) { lesson.face(source, target, mode) }
 }
 
+internal fun shouldShowOnboardingSpeechHelp(
+    showOnlyAfterTap: Boolean,
+    userRequestedPlayback: Boolean,
+): Boolean = !showOnlyAfterTap || userRequestedPlayback
+
 @Composable
 internal fun BundledImmersionExample(
     source: String,
@@ -307,6 +313,8 @@ internal fun BundledImmersionExample(
     mode: ImmersionMode,
     downloadsEnabled: Boolean = true,
     gestures: FullMessageGestures? = null,
+    showSpeechHelpOnlyAfterTap: Boolean = false,
+    minimalDemo: Boolean = false,
 ) {
     val face = rememberCoffeeFace(source, target, mode)
     val context = LocalContext.current
@@ -346,9 +354,11 @@ internal fun BundledImmersionExample(
             activeGestures.remove(sampleId)
         }
     }
+    var userRequestedPlayback by remember(source, target, mode) { mutableStateOf(false) }
     val canPlay =
         speech.state in setOf(SpeechState.READY, SpeechState.PLAYING, SpeechState.RENDERING)
     fun play() {
+        userRequestedPlayback = true
         if (speech.state in setOf(SpeechState.READY, SpeechState.PLAYING, SpeechState.RENDERING)) {
             speech.showMutedVolumeControl()
             speech.toggleTranslation(sampleId, face)
@@ -358,14 +368,16 @@ internal fun BundledImmersionExample(
         modifier = if (gestures == null) Modifier.fullMessageGestures(activeGestures) else Modifier,
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(
-            stringResource(
-                R.string.mambo_bundled_example,
-                languageName(source),
-                languageName(target),
-            ),
-            style = MaterialTheme.typography.labelLarge,
-        )
+        if (!minimalDemo) {
+            Text(
+                stringResource(
+                    R.string.mambo_bundled_example,
+                    languageName(source),
+                    languageName(target),
+                ),
+                style = MaterialTheme.typography.labelLarge,
+            )
+        }
         val listen = stringResource(R.string.mambo_listen_heading)
         val hasRichExchange =
             remember(source, target) {
@@ -447,72 +459,89 @@ internal fun BundledImmersionExample(
                 )
             }
         }
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+        if (minimalDemo) {
+            Text(
+                text = stringResource(R.string.mambo_demo_cue),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp).testTag("mambo-demo-cue"),
+            )
+        } else {
+            BundledImmersionExampleCues(target = target, canPlay = canPlay)
+            ConversationVoiceUpgradeBanner(target, speech, compact = false, downloadsEnabled)
+            if (shouldShowOnboardingSpeechHelp(showSpeechHelpOnlyAfterTap, userRequestedPlayback)) {
+                SpeechPreparationHelp(
+                    speech.state,
+                    speech.error,
+                    target = target,
+                    downloadsEnabled = downloadsEnabled,
+                ) {
+                    speech.prepare(warmup)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BundledImmersionExampleCues(target: String, canPlay: Boolean) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
+            Icon(
+                Icons.Outlined.TouchApp,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(15.dp),
+            )
+            Text(
+                stringResource(R.string.tutorial_hold),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (canPlay) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Icon(
-                    Icons.Outlined.TouchApp,
+                    Icons.AutoMirrored.Outlined.VolumeUp,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(15.dp),
                 )
                 Text(
-                    stringResource(R.string.tutorial_hold),
+                    stringResource(R.string.tutorial_tap),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            if (canPlay) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Icon(
-                        Icons.AutoMirrored.Outlined.VolumeUp,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(15.dp),
-                    )
-                    Text(
-                        stringResource(R.string.tutorial_tap),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            if (MessageSegmentation.primaryScript(target) != ScriptFamily.LATIN) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.testTag("mambo-reading-guide-cue"),
-                ) {
-                    Icon(
-                        Icons.Outlined.Translate,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(15.dp),
-                    )
-                    Text(
-                        stringResource(R.string.mambo_double_tap_reading_guide),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
         }
-        ConversationVoiceUpgradeBanner(target, speech, compact = false, downloadsEnabled)
-        SpeechPreparationHelp(
-            speech.state,
-            speech.error,
-            target = target,
-            downloadsEnabled = downloadsEnabled,
-        ) {
-            speech.prepare(warmup)
+        if (MessageSegmentation.primaryScript(target) != ScriptFamily.LATIN) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.testTag("mambo-reading-guide-cue"),
+            ) {
+                Icon(
+                    Icons.Outlined.Translate,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(15.dp),
+                )
+                Text(
+                    stringResource(R.string.mambo_double_tap_reading_guide),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }

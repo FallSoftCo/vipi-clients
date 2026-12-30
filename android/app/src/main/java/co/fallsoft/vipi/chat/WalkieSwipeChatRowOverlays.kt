@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -33,7 +32,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -55,6 +59,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.ui.VipiPalette
 import co.fallsoft.vipi.walkieflow.ChatRowSwipeConfig
@@ -93,10 +98,72 @@ internal fun WalkieAvatarAudioPulseHalo(
 }
 
 /**
- * Zero-reflow floating morphing-circle camera viewfinder (`52dp -> 172dp`) expanding directly from
- * the row's circular avatar anchor during deep pull (`>= 132dp`, Video Circle `<= 15s`).
+ * Shared full-screen overlay state letting any swiped [WalkieSwipeChatRow] present its circular
+ * camera preview dead-center on screen (`Alignment.Center`), completely independent of the swiped
+ * row's horizontal `translationX`, vertical list scroll position, or asymmetric screen insets.
+ */
+internal data class VideoCircleOverlayPayload(
+    val ownerKey: String,
+    val visualState: WalkieMorphingCircleVisualState,
+    val countdown: ExpressCaptureCountdown,
+    val swipePhase: ChatRowSwipePhase,
+    val cameraPreviewContent: (@Composable () -> Unit)? = null,
+)
+
+@Stable
+internal class ActiveVideoCircleOverlayState {
+    var payload by mutableStateOf<VideoCircleOverlayPayload?>(null)
+        private set
+
+    fun publish(next: VideoCircleOverlayPayload) {
+        payload = next
+    }
+
+    fun clearIfOwner(ownerKey: String) {
+        if (payload?.ownerKey == ownerKey) {
+            payload = null
+        }
+    }
+}
+
+internal val LocalVideoCircleOverlayHost =
+    staticCompositionLocalOf<ActiveVideoCircleOverlayState?> { null }
+
+/**
+ * Full-screen dead-center overlay host mounted outside `Scaffold`, `LazyColumn`, and safe-drawing
+ * horizontal padding so the swipe-to-record circular preview sits symmetrically dead-center.
+ */
+@Composable
+internal fun BoxScope.FullScreenCenteredVideoCircleOverlayHost(
+    hostState: ActiveVideoCircleOverlayState,
+    palette: VipiPalette,
+) {
+    val active = hostState.payload ?: return
+    val scrimAlpha = (active.visualState.morphFraction * 0.34f).coerceIn(0f, 0.34f)
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier =
+            Modifier.fillMaxSize()
+                .zIndex(100f)
+                .background(Color.Black.copy(alpha = scrimAlpha))
+                .testTag("video-circle-fullscreen-overlay-host"),
+    ) {
+        CenteredWalkieVideoCirclePreviewCard(
+            visualState = active.visualState,
+            countdown = active.countdown,
+            palette = palette,
+            swipePhase = active.swipePhase,
+            cameraPreviewContent = active.cameraPreviewContent,
+        )
+    }
+}
+
+/**
+ * Zero-reflow floating morphing-circle camera viewfinder (`52dp -> 172dp`) centered dead-center
+ * (`Alignment.Center`, zero horizontal offset from row drag or insets).
  *
- * Uses [BoxScope.matchParentSize] + unbounded [wrapContentSize] so vertical chat list height never
+ * When rendered standalone (no [LocalVideoCircleOverlayHost]), uses [BoxScope.matchParentSize] +
+ * unbounded [wrapContentSize] centered at `Alignment.Center` so vertical chat list height never
  * shifts by a single pixel while preserving real non-zero TalkBack accessibility bounds.
  */
 @Composable
@@ -107,9 +174,31 @@ internal fun BoxScope.WalkieMorphingVideoCircleOverlay(
     swipePhase: ChatRowSwipePhase = ChatRowSwipePhase.EXPRESS_VIDEO_CIRCLE,
     cameraPreviewContent: (@Composable () -> Unit)? = null,
 ) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier =
+            Modifier.matchParentSize().wrapContentSize(align = Alignment.Center, unbounded = true),
+    ) {
+        CenteredWalkieVideoCirclePreviewCard(
+            visualState = visualState,
+            countdown = countdown,
+            palette = palette,
+            swipePhase = swipePhase,
+            cameraPreviewContent = cameraPreviewContent,
+        )
+    }
+}
+
+@Composable
+private fun CenteredWalkieVideoCirclePreviewCard(
+    visualState: WalkieMorphingCircleVisualState,
+    countdown: ExpressCaptureCountdown,
+    palette: VipiPalette,
+    swipePhase: ChatRowSwipePhase,
+    cameraPreviewContent: (@Composable () -> Unit)?,
+) {
     val diameterDp = visualState.circleDiameterDp.dp
     val boxHeightDp = (visualState.circleDiameterDp + 18f).dp
-    val leadingOffsetDp = (visualState.anchorCenterXDp - visualState.circleDiameterDp * 0.5f).dp
     val viewfinderA11y =
         stringResource(
             R.string.floor0_video_circle_viewfinder_a11y,
@@ -122,133 +211,126 @@ internal fun BoxScope.WalkieMorphingVideoCircleOverlay(
         )
 
     Box(
+        contentAlignment = Alignment.TopCenter,
         modifier =
-            Modifier.matchParentSize()
-                .wrapContentSize(align = Alignment.CenterStart, unbounded = true)
+            Modifier.size(width = diameterDp, height = boxHeightDp)
+                .testTag("video-circle-viewfinder")
+                .semantics { contentDescription = viewfinderA11y },
     ) {
         Box(
-            contentAlignment = Alignment.TopCenter,
-            modifier =
-                Modifier.offset(x = leadingOffsetDp)
-                    .size(width = diameterDp, height = boxHeightDp)
-                    .testTag("video-circle-viewfinder")
-                    .semantics { contentDescription = viewfinderA11y },
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.size(diameterDp),
         ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier.size(diameterDp),
+            Surface(
+                shape = CircleShape,
+                shadowElevation = 12.dp,
+                color = palette.surface,
+                modifier = Modifier.size((diameterDp - 8.dp).coerceAtLeast(36.dp)),
             ) {
-                Surface(
-                    shape = CircleShape,
-                    shadowElevation = 12.dp,
-                    color = palette.surface,
-                    modifier = Modifier.size((diameterDp - 8.dp).coerceAtLeast(36.dp)),
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier =
+                        Modifier.fillMaxSize()
+                            .clip(CircleShape)
+                            .background(
+                                Brush.radialGradient(
+                                    colors =
+                                        listOf(
+                                            palette.outgoing.copy(alpha = 0.88f),
+                                            palette.spokenFill,
+                                        )
+                                )
+                            ),
+                ) {
+                    if (cameraPreviewContent != null) {
+                        cameraPreviewContent()
+                    } else {
+                        WalkieVideoCircleCameraPreview(
+                            swipePhase = swipePhase,
+                            morphFraction = visualState.morphFraction,
+                            fallbackTint = palette.spokenInk,
+                        )
+                    }
+                    if (visualState.morphFraction >= 0.72f) {
+                        Surface(
+                            color = palette.surface.copy(alpha = 0.88f),
+                            shape = RoundedCornerShape(999.dp),
+                            modifier = Modifier.align(Alignment.TopCenter).padding(top = 10.dp),
+                        ) {
+                            Text(
+                                text = countdown.formattedElapsed,
+                                color = palette.action,
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                            )
+                        }
+                    }
+                }
+            }
+
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val strokePx = 3.5.dp.toPx()
+                val inset = strokePx * 0.5f
+                val arcSize = Size(size.width - strokePx, size.height - strokePx)
+                drawArc(
+                    color = palette.separator.copy(alpha = 0.75f),
+                    startAngle = -90f,
+                    sweepAngle = 360f,
+                    useCenter = false,
+                    topLeft = Offset(inset, inset),
+                    size = arcSize,
+                    style = Stroke(width = strokePx, cap = StrokeCap.Round),
+                )
+                drawArc(
+                    color = palette.action,
+                    startAngle = -90f,
+                    sweepAngle = 360f * countdown.progressFraction,
+                    useCenter = false,
+                    topLeft = Offset(inset, inset),
+                    size = arcSize,
+                    style = Stroke(width = strokePx, cap = StrokeCap.Round),
+                )
+            }
+        }
+
+        if (visualState.morphFraction >= 0.65f) {
+            Surface(
+                color = palette.surface,
+                shape = RoundedCornerShape(999.dp),
+                shadowElevation = 6.dp,
+                border = BorderStroke(1.dp, palette.separator),
+                modifier = Modifier.align(Alignment.BottomCenter),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier =
+                        Modifier.padding(start = 5.dp, end = 10.dp, top = 4.dp, bottom = 4.dp),
                 ) {
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier =
-                            Modifier.fillMaxSize()
+                            Modifier.size(20.dp)
                                 .clip(CircleShape)
-                                .background(
-                                    Brush.radialGradient(
-                                        colors =
-                                            listOf(
-                                                palette.outgoing.copy(alpha = 0.88f),
-                                                palette.spokenFill,
-                                            )
-                                    )
-                                ),
+                                .background(palette.action.copy(alpha = 0.18f)),
                     ) {
-                        if (cameraPreviewContent != null) {
-                            cameraPreviewContent()
-                        } else {
-                            WalkieVideoCircleCameraPreview(
-                                swipePhase = swipePhase,
-                                morphFraction = visualState.morphFraction,
-                                fallbackTint = palette.spokenInk,
-                            )
-                        }
-                        if (visualState.morphFraction >= 0.72f) {
-                            Surface(
-                                color = palette.surface.copy(alpha = 0.88f),
-                                shape = RoundedCornerShape(999.dp),
-                                modifier = Modifier.align(Alignment.TopCenter).padding(top = 10.dp),
-                            ) {
-                                Text(
-                                    text = countdown.formattedElapsed,
-                                    color = palette.action,
-                                    fontFamily = FontFamily.Monospace,
-                                    fontSize = 11.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                                )
-                            }
-                        }
-                    }
-                }
-
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    val strokePx = 3.5.dp.toPx()
-                    val inset = strokePx * 0.5f
-                    val arcSize = Size(size.width - strokePx, size.height - strokePx)
-                    drawArc(
-                        color = palette.separator.copy(alpha = 0.75f),
-                        startAngle = -90f,
-                        sweepAngle = 360f,
-                        useCenter = false,
-                        topLeft = Offset(inset, inset),
-                        size = arcSize,
-                        style = Stroke(width = strokePx, cap = StrokeCap.Round),
-                    )
-                    drawArc(
-                        color = palette.action,
-                        startAngle = -90f,
-                        sweepAngle = 360f * countdown.progressFraction,
-                        useCenter = false,
-                        topLeft = Offset(inset, inset),
-                        size = arcSize,
-                        style = Stroke(width = strokePx, cap = StrokeCap.Round),
-                    )
-                }
-            }
-
-            if (visualState.morphFraction >= 0.65f) {
-                Surface(
-                    color = palette.surface,
-                    shape = RoundedCornerShape(999.dp),
-                    shadowElevation = 6.dp,
-                    border = BorderStroke(1.dp, palette.separator),
-                    modifier = Modifier.align(Alignment.BottomCenter),
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier =
-                            Modifier.padding(start = 5.dp, end = 10.dp, top = 4.dp, bottom = 4.dp),
-                    ) {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier =
-                                Modifier.size(20.dp)
-                                    .clip(CircleShape)
-                                    .background(palette.action.copy(alpha = 0.18f)),
-                        ) {
-                            Text(
-                                text = visualState.recipientInitials,
-                                color = palette.action,
-                                fontSize = 9.5.sp,
-                                fontWeight = FontWeight.Bold,
-                            )
-                        }
                         Text(
-                            text = recipientBadgeText,
-                            color = palette.ink,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                            text = visualState.recipientInitials,
+                            color = palette.action,
+                            fontSize = 9.5.sp,
+                            fontWeight = FontWeight.Bold,
                         )
                     }
+                    Text(
+                        text = recipientBadgeText,
+                        color = palette.ink,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }

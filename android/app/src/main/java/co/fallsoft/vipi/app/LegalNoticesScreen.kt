@@ -19,6 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.core.suspendRunCatching
+import co.fallsoft.vipi.ui.VipiBrandText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -178,10 +179,10 @@ internal fun LegalNoticesScreen(initialAudioNotices: Boolean = false, back: () -
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 if (selected == null) {
-                    item { Text(stringResource(R.string.licenses_agpl_summary)) }
+                    item { VipiBrandText(stringResource(R.string.licenses_agpl_summary)) }
                     error?.let { item { Text(it) } }
                     items(entries.orEmpty(), key = { it.title }) { entry ->
-                        Text(
+                        VipiBrandText(
                             entry.title,
                             Modifier.fillMaxWidth()
                                 .clickable {
@@ -211,7 +212,10 @@ internal fun LegalNoticesScreen(initialAudioNotices: Boolean = false, back: () -
                                     Modifier.heightIn(min = 48.dp)
                                         .testTag("licenses-client-source"),
                             ) {
-                                Text(stringResource(R.string.licenses_client_source))
+                                VipiBrandText(
+                                    stringResource(R.string.licenses_client_source),
+                                    useBrandTint = false,
+                                )
                             }
                         } else Text(paragraph, style = MaterialTheme.typography.bodyLarge)
                     }

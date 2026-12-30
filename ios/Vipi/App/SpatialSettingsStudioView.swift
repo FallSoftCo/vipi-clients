@@ -8,8 +8,8 @@ enum SpatialSettingsStudioMetrics: Sendable {
     static let gridSpacing: CGFloat = 12
 }
 
-/// Atmospheric top Hero card launching the 4-beat Character-Illustrated Etiquette & Tuning Wizard.
-struct SpatialTuneVipiHeroCard: View {
+/// High-contrast dark plum ink hero card launching the full-screen routine & quiet-hours wizard.
+struct SpatialSetYourRoutineHeroCard: View {
     let wakeMinute: Int
     let sleepMinute: Int
     let placeLabel: String
@@ -23,9 +23,9 @@ struct SpatialTuneVipiHeroCard: View {
             ZStack(alignment: .bottomLeading) {
                 Canvas { context, size in
                     let grad = Gradient(stops: [
-                        .init(color: MeSpaceColorMath.color(fromHex: 0x3A4E76), location: 0.0),
-                        .init(color: MeSpaceColorMath.color(fromHex: 0xA66E78), location: 0.58),
-                        .init(color: MeSpaceColorMath.color(fromHex: 0xF1BF96), location: 1.0)
+                        .init(color: MeSpaceColorMath.color(fromHex: 0x241122), location: 0.0),
+                        .init(color: MeSpaceColorMath.color(fromHex: 0x3D1E37), location: 0.56),
+                        .init(color: MeSpaceColorMath.color(fromHex: 0x5B2E46), location: 1.0)
                     ])
                     context.fill(
                         Path(CGRect(origin: .zero, size: size)),
@@ -34,27 +34,27 @@ struct SpatialTuneVipiHeroCard: View {
                     // Golden Sun orb
                     let sunCenter = CGPoint(x: size.width * 0.80, y: size.height * 0.34)
                     context.fill(
-                        Path(ellipseIn: CGRect(x: sunCenter.x - 42, y: sunCenter.y - 42, width: 84, height: 84)),
+                        Path(ellipseIn: CGRect(x: sunCenter.x - 44, y: sunCenter.y - 44, width: 88, height: 88)),
                         with: .radialGradient(
-                            Gradient(colors: [Color(red: 1.0, green: 0.87, blue: 0.52).opacity(0.62), .clear]),
-                            center: sunCenter, startRadius: 6, endRadius: 42
+                            Gradient(colors: [Color(red: 1.0, green: 0.87, blue: 0.52).opacity(0.55), .clear]),
+                            center: sunCenter, startRadius: 6, endRadius: 44
                         )
                     )
                     context.fill(
                         Path(ellipseIn: CGRect(x: sunCenter.x - 16, y: sunCenter.y - 16, width: 32, height: 32)),
-                        with: .color(Color(red: 1.0, green: 0.90, blue: 0.58))
+                        with: .color(Color(red: 1.0, green: 0.90, blue: 0.60))
                     )
                     // Soft Moon crescent
                     let moonCenter = CGPoint(x: size.width * 0.91, y: size.height * 0.24)
                     context.fill(
                         Path(ellipseIn: CGRect(x: moonCenter.x - 10, y: moonCenter.y - 10, width: 20, height: 20)),
-                        with: .color(Color(red: 0.99, green: 0.95, blue: 0.84).opacity(0.92))
+                        with: .color(Color(red: 0.99, green: 0.95, blue: 0.84).opacity(0.95))
                     )
                     context.fill(
                         Path(ellipseIn: CGRect(x: moonCenter.x - 6, y: moonCenter.y - 14, width: 18, height: 18)),
-                        with: .color(MeSpaceColorMath.color(fromHex: 0x3A4E76))
+                        with: .color(MeSpaceColorMath.color(fromHex: 0x3D1E37))
                     )
-                    // Soft hill ridge
+                    // Soft dusk hill ridge
                     var ridge = Path()
                     ridge.move(to: CGPoint(x: 0, y: size.height))
                     ridge.addLine(to: CGPoint(x: 0, y: size.height * 0.78))
@@ -64,7 +64,7 @@ struct SpatialTuneVipiHeroCard: View {
                     )
                     ridge.addLine(to: CGPoint(x: size.width, y: size.height))
                     ridge.closeSubpath()
-                    context.fill(ridge, with: .color(Color.black.opacity(0.18)))
+                    context.fill(ridge, with: .color(Color.black.opacity(0.24)))
                 }
                 .accessibilityHidden(true)
 
@@ -74,17 +74,17 @@ struct SpatialTuneVipiHeroCard: View {
                             "\(CharacterEtiquetteWizardPolicy.formatClock(wakeMinute)) – \(CharacterEtiquetteWizardPolicy.formatClock(sleepMinute))"
                     )
                     .font(.caption2.monospacedDigit().weight(.bold))
-                    .foregroundStyle(Color.white.opacity(0.94))
-                    .padding(.horizontal, 9)
+                    .foregroundStyle(Color(red: 1.0, green: 0.94, blue: 0.84))
+                    .padding(.horizontal, 10)
                     .padding(.vertical, 4)
-                    .background(Color.black.opacity(0.28), in: Capsule())
+                    .background(Color.white.opacity(0.14), in: Capsule())
 
-                    Text("Tune Vipi")
-                        .font(.title2.weight(.bold))
+                    Text("Set your routine")
+                        .font(.system(size: 26, weight: .bold, design: .serif))
                         .foregroundStyle(Color.white)
 
                     HStack(spacing: 6) {
-                        Text("Guide your Sun & Moon rhythm, quiet holds, and \(placeLabel) sky")
+                        Text("Shape your wake & sleep hours, quiet holds, and \(placeLabel) sky")
                             .font(.caption.weight(.medium))
                             .foregroundStyle(Color.white.opacity(0.92))
                             .lineLimit(2)
@@ -99,19 +99,22 @@ struct SpatialTuneVipiHeroCard: View {
                 }
                 .padding(18)
             }
-            .frame(maxWidth: .infinity, minHeight: 138)
+            .frame(maxWidth: .infinity, minHeight: 146)
             .clipShape(
                 RoundedRectangle(cornerRadius: SpatialSettingsStudioMetrics.heroCornerRadius, style: .continuous)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: SpatialSettingsStudioMetrics.heroCornerRadius, style: .continuous)
-                    .strokeBorder(Color.white.opacity(0.22), lineWidth: 1)
+                    .strokeBorder(Color.white.opacity(0.18), lineWidth: 1)
             )
         }
         .buttonStyle(VipiPressStyle())
-        .accessibilityIdentifier("settings-tune-vipi-hero")
+        .accessibilityIdentifier("settings-set-routine-hero")
     }
 }
+
+/// Alias retained for callers referencing the studio hero card by its previous type name.
+typealias SpatialTuneVipiHeroCard = SpatialSetYourRoutineHeroCard
 
 /// Reusable ceramic Bento card used across the 2-column Spatial Settings Studio grid.
 struct SpatialBentoTile<Preview: View>: View {

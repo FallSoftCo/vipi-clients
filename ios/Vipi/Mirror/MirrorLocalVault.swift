@@ -32,6 +32,8 @@ final class MirrorLocalVault {
 
     private(set) var state = MirrorLocalVaultState()
     private var installedEnvelopes: [String: MirrorAvatarPackEnvelope] = [:]
+    @ObservationIgnored private var pendingStarterIdentity: MirrorIdentityDescriptor?
+    @ObservationIgnored private var pendingPersistTask: Task<Void, Never>?
 
     private var activeIdentityURL: URL {
         vaultDirectory.appendingPathComponent("mirror-active-identity-v1.json")
@@ -61,13 +63,27 @@ final class MirrorLocalVault {
         reloadFromDisk()
     }
 
-    static func defaultStarterIdentity() -> MirrorIdentityDescriptor {
-        MirrorIdentityDescriptor(
+    /// Picks a starter character uniformly from the full roster so new users and
+    /// `1.1.2 → 1.1.3` upgraders aren't all defaulted to `red_fox`.
+    static func randomStarterIdentity(
+        catalog: MirrorCatalog = MirrorV3CatalogCodec.corePackV3,
+        using generator: inout some RandomNumberGenerator
+    ) -> MirrorIdentityDescriptor {
+        let roster = catalog.species.keys.sorted()
+        let pickedSpecies = roster.randomElement(using: &generator) ?? "red_fox"
+        return MirrorIdentityDescriptor(
             version: MirrorPolicy.schemaVersion,
             revision: 1,
             mode: .hybrid,
-            speciesId: "red_fox"
+            speciesId: pickedSpecies
         )
+    }
+
+    static func defaultStarterIdentity(
+        catalog: MirrorCatalog = MirrorV3CatalogCodec.corePackV3
+    ) -> MirrorIdentityDescriptor {
+        var generator = SystemRandomNumberGenerator()
+        return randomStarterIdentity(catalog: catalog, using: &generator)
     }
 
     func currentCatalog() -> MirrorCatalog {
@@ -80,14 +96,56 @@ final class MirrorLocalVault {
         return merged
     }
 
+    /// Ensures the user has a persisted randomized character in the local vault
+    /// so every launch and view renders the same character without flickering.
+    @discardableResult
+    func ensureActiveIdentity(catalog: MirrorCatalog? = nil) -> MirrorIdentityDescriptor {
+        if let existing = state.activeIdentity {
+            return existing
+        }
+        let starter = pendingStarterIdentity ?? Self.defaultStarterIdentity(catalog: catalog ?? currentCatalog())
+        pendingPersistTask?.cancel()
+        pendingPersistTask = nil
+        pendingStarterIdentity = starter
+        if let saved = try? saveActiveIdentity(starter) {
+            return saved
+        }
+        return starter
+    }
+
+    /// Read-safe identity accessor for SwiftUI `body` evaluation: caches one random
+    /// pick in memory and persists it on the next main-actor turn so view updates
+    /// never mutate `@Observable` state synchronously or flicker between renders.
+    func currentOrRandomIdentity() -> MirrorIdentityDescriptor {
+        if let existing = state.activeIdentity {
+            return existing
+        }
+        if let pending = pendingStarterIdentity {
+            return pending
+        }
+        let starter = Self.defaultStarterIdentity(catalog: currentCatalog())
+        pendingStarterIdentity = starter
+        pendingPersistTask = Task { @MainActor [weak self] in
+            guard let self, !Task.isCancelled,
+                self.state.activeIdentity == nil,
+                self.pendingStarterIdentity == starter
+            else { return }
+            _ = try? self.saveActiveIdentity(starter)
+        }
+        return starter
+    }
+
     func loadOrDefaultIdentity() -> MirrorIdentityDescriptor {
-        state.activeIdentity ?? Self.defaultStarterIdentity()
+        ensureActiveIdentity()
     }
 
     @discardableResult
     func saveActiveIdentity(
         _ identity: MirrorIdentityDescriptor
     ) throws -> MirrorIdentityDescriptor {
+        pendingPersistTask?.cancel()
+        pendingPersistTask = nil
+        pendingStarterIdentity = nil
         let prevRev = state.activeIdentity?.revision ?? 0
         let nextRev = max(prevRev + 1, identity.revision, 1)
         let candidate = MirrorIdentityDescriptor(
@@ -361,6 +419,11 @@ final class MirrorLocalVault {
                 }
             }
         }
+        if active != nil {
+            pendingPersistTask?.cancel()
+            pendingPersistTask = nil
+            pendingStarterIdentity = nil
+        }
         let validReceipts = rawReceipts.filter { installedIds.contains($0.key) && !$0.value.isEmpty }
         state = MirrorLocalVaultState(
             activeIdentity: active,
@@ -380,6 +443,9 @@ final class MirrorLocalVault {
         )
         switch trigger {
         case .accountDeletion, .signOut, .deviceReplacement:
+            pendingPersistTask?.cancel()
+            pendingPersistTask = nil
+            pendingStarterIdentity = nil
             installedEnvelopes.removeAll()
             try? FileManager.default.removeItem(at: vaultDirectory)
             try? FileManager.default.removeItem(at: giftExportDirectory)

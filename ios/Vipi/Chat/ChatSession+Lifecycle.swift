@@ -582,12 +582,16 @@ extension ChatSession {
         }
     }
 
-    func refreshHomeCellAffinityBestEffort(nowUptime: TimeInterval = ProcessInfo.processInfo.systemUptime) {
+    func refreshHomeCellAffinityBestEffort(
+        nowUptime: TimeInterval = ProcessInfo.processInfo.systemUptime,
+        ignoreCooldown: Bool = false
+    ) {
         guard !closed, let core, let client = api as? ServiceClient,
             client.endpoint == ServiceClient.defaultBaseURL
         else { return }
         guard !cellRefreshInFlight else { return }
-        if lastCellRefreshUptime.isFinite,
+        if !ignoreCooldown,
+            lastCellRefreshUptime.isFinite,
             nowUptime >= lastCellRefreshUptime,
             nowUptime - lastCellRefreshUptime < Self.cellRefreshRetryCooldownSeconds
         {
@@ -1218,6 +1222,9 @@ extension ChatSession {
                     }
                     return false
                 }
+            },
+            onWrongCell: { [weak self] in
+                self?.refreshHomeCellAffinityBestEffort(ignoreCooldown: true)
             },
             endpointProvider: { [weak api] in api?.currentEffectiveEndpoint }
         )

@@ -1,6 +1,5 @@
 package co.fallsoft.vipi.broadcasts
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -18,7 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,17 +26,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -48,19 +51,83 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import co.fallsoft.vipi.R
-import co.fallsoft.vipi.horizon.HorizonFlattenedWorldPainter
-import co.fallsoft.vipi.mirror.MirrorAvatarCanvas
-import co.fallsoft.vipi.mirror.MirrorAvatarStageOptions
-import co.fallsoft.vipi.mirror.MirrorFraming
-import co.fallsoft.vipi.mirror.MirrorIdentityDescriptor
-import co.fallsoft.vipi.mirror.MirrorRenderSurface
-import co.fallsoft.vipi.mirror.MirrorV3CatalogCodec
+import co.fallsoft.vipi.horizon.HorizonSkyPhase
+import co.fallsoft.vipi.horizon.HorizonTimezonePanorama
+import co.fallsoft.vipi.horizon.HorizonTimezoneStop
 import co.fallsoft.vipi.ui.VipiHaptics
+import java.util.Locale
 
-private val ALABASTER_CARD = Color(0xFFFFFCF8L)
-private val ESPRESSO_INK = Color(0xFF22151EL)
-private val WARM_PLUM_SUB = Color(0xFF5D4652L)
-private val TERRACOTTA_ACTION = Color(0xFFC4553FL)
+/** Pure layout, clock-dedup, and sky-polarity policy for Floor `+1` Broadcasts chrome. */
+internal object Floor1ChromePolicy {
+    private const val STAGE_HEIGHT_FRACTION = 0.45f
+    private const val MIN_STAGE_HEIGHT_PT = 260f
+    private const val MAX_STAGE_HEIGHT_PT = 440f
+    const val TETHER_HEIGHT_PT = 14f
+    const val MIN_PILL_CLEARANCE_PT = 6f
+    private val CLOCK_SEGMENT_RE = Regex("""^\d{1,2}:\d{2}(?:\s*[AaPp][Mm])?$""")
+    private val TRAILING_CLOCK_RE = Regex("""\s+\d{1,2}:\d{2}(?:\s*[AaPp][Mm])?$""")
+
+    /** Strips any embedded `HH:MM` clock suffix so place pills never duplicate the time. */
+    fun stripEmbeddedClock(rawLabel: String): String {
+        val cleanParts =
+            rawLabel
+                .split('·', ',')
+                .map(String::trim)
+                .filter { it.isNotEmpty() && !CLOCK_SEGMENT_RE.matches(it) }
+                .map { it.replace(TRAILING_CLOCK_RE, "").trim() }
+                .filter(String::isNotEmpty)
+        return cleanParts.joinToString(", ").ifBlank { "Horizon" }
+    }
+
+    /** Formats strictly ONE local clock value alongside the cleaned place name. */
+    fun formatSinglePlaceAndClock(placeLabel: String, minuteOfDay: Int): String {
+        val cleanPlace = stripEmbeddedClock(placeLabel)
+        val mod = Math.floorMod(minuteOfDay, 1440)
+        return String.format(Locale.US, "%s · %02d:%02d", cleanPlace, mod / 60, mod % 60)
+    }
+
+    /** Caps the Horizon stage height so focused friend pills stay clear above the speech-tail. */
+    fun resolveStageHeightPt(fullHeightPt: Float): Float {
+        if (!fullHeightPt.isFinite()) return 340f
+        return (fullHeightPt * STAGE_HEIGHT_FRACTION).coerceIn(
+            MIN_STAGE_HEIGHT_PT,
+            MAX_STAGE_HEIGHT_PT,
+        )
+    }
+
+    /** Bottom Y coordinate (pt) of the focused friend's name pill on the expanded Horizon. */
+    fun computePromenadePillBottomYPt(stageHeightPt: Float): Float {
+        val footY = stageHeightPt * 0.85f
+        val charH = 68f
+        val hitH = charH + 20f
+        return (footY - charH - 4f + hitH)
+    }
+
+    /** Returns true when status-bar icons must be pure white over dark/dusk/multi-zone skies. */
+    fun isDarkHorizonSky(
+        darkTheme: Boolean,
+        singleSkyZenithArgb: Long,
+        singleSkyPhase: HorizonSkyPhase,
+        timezoneStops: List<HorizonTimezoneStop>,
+        localMinuteOfDay: Int,
+    ): Boolean {
+        if (darkTheme) return true
+        if (timezoneStops.size >= 2) {
+            val anchorUtc = localMinuteOfDay - timezoneStops.first().utcOffsetMinutes
+            val sampleFracs = floatArrayOf(0f, 0.25f, 0.5f, 0.75f, 1f)
+            var sumLum = 0f
+            for (frac in sampleFracs) {
+                val sample =
+                    HorizonTimezonePanorama.sampleCyclicSkyColumn(frac, anchorUtc, timezoneStops)
+                if (sample.nightGlow >= 0.45f) return true
+                sumLum += Color(sample.zenithArgb).luminance()
+            }
+            return (sumLum / sampleFracs.size.toFloat()) < 0.48f
+        }
+        return singleSkyPhase != HorizonSkyPhase.DAYLIGHT ||
+            Color(singleSkyZenithArgb).luminance() < 0.48f
+    }
+}
 
 @Composable
 internal fun remainingExpiryLabel(expiresAtMs: Long, nowMs: Long): String {
@@ -71,16 +138,6 @@ internal fun remainingExpiryLabel(expiresAtMs: Long, nowMs: Long): String {
     } else {
         val mins = (remainingMs / 60_000L).toInt().coerceAtLeast(1)
         stringResource(R.string.broadcasts_minutes_left, mins)
-    }
-}
-
-private fun solarHeaderTint(minuteOfDay: Int): Color {
-    val mod = Math.floorMod(minuteOfDay, 1440)
-    return when {
-        mod in 300 until 660 -> Color(0xFFFCE8D5L)
-        mod in 990 until 1185 -> Color(0xFFFAD7C3L)
-        mod >= 1185 || mod < 300 -> Color(0xFFF5DEC4L)
-        else -> Color(0xFFF7EFE2L)
     }
 }
 
@@ -130,215 +187,240 @@ internal fun Floor1TetheredBroadcastCardHost(
     }
 }
 
-/** Contact-anchored header: 44dp live Mirror portrait + bold contact name + neighborhood & time. */
+/**
+ * Classic vintage mailed postcard header: small-caps serif `POST CARD` printed masthead over a
+ * two-column split divided by a thin vertical sepia rule — sender signature & expiry directly on
+ * cotton stationery (zero corporate `"FROM"` micro-label) opposite the perforated stamp & postmark.
+ */
 @Composable
 private fun BroadcastPostcardHeader(
     record: DecryptedBroadcastRecord,
     nowMs: Long,
     avatarSlot: Int,
     placeClockSubtitle: String,
+    stationery: PostcardStationeryPalette,
 ) {
-    val ensemble = HorizonFlattenedWorldPainter.promenadeEnsembleForSlot(avatarSlot)
-    val identity =
-        remember(ensemble) {
-            MirrorIdentityDescriptor(
-                revision = 1L,
-                speciesId = ensemble.speciesId,
-                parts = ensemble.parts,
-            )
-        }
     val expiry = remainingExpiryLabel(record.envelope.expiresAtMs, nowMs)
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    Column(modifier = Modifier.fillMaxWidth()) {
         Row(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(11.dp),
-            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Box(
-                modifier =
-                    Modifier.size(44.dp)
-                        .clip(CircleShape)
-                        .border(2.dp, TERRACOTTA_ACTION.copy(alpha = 0.72f), CircleShape)
-            ) {
-                MirrorAvatarCanvas(
-                    identity = identity,
-                    catalog = MirrorV3CatalogCodec.CORE_PACK_V3,
-                    surface = MirrorRenderSurface.MIRROR_STUDIO,
-                    activeClips = emptyList(),
-                    reduceMotion = true,
-                    showHybridCornerBadge = false,
-                    stageOptions =
-                        MirrorAvatarStageOptions(
-                            borderless = true,
-                            framing = MirrorFraming.PORTRAIT,
-                        ),
-                    modifier = Modifier.size(44.dp),
-                )
-            }
-            Column {
+                Modifier.weight(1f)
+                    .height(0.7.dp)
+                    .background(stationery.postmarkInk.copy(alpha = 0.28f))
+            )
+            Text(
+                text = "POST CARD",
+                color = stationery.postmarkInk.copy(alpha = 0.80f),
+                fontFamily = FontFamily.Serif,
+                fontSize = 9.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 3.2.sp,
+                modifier = Modifier.testTag("postcard-vintage-masthead"),
+            )
+            Box(
+                Modifier.weight(1f)
+                    .height(0.7.dp)
+                    .background(stationery.postmarkInk.copy(alpha = 0.28f))
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
                 Text(
                     text = record.senderDisplayName,
-                    color = ESPRESSO_INK,
+                    color = stationery.ink,
+                    fontFamily = FontFamily.Serif,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp,
+                    fontSize = 19.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                Spacer(Modifier.height(3.dp))
                 Text(
-                    text = "$placeClockSubtitle · $expiry",
-                    color = WARM_PLUM_SUB,
-                    fontSize = 12.sp,
+                    text = expiry,
+                    color = stationery.secondaryInk,
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 10.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            Box(
+                modifier =
+                    Modifier.padding(end = 10.dp)
+                        .size(width = 0.8.dp, height = 54.dp)
+                        .background(stationery.ruleLine.copy(alpha = 0.72f))
+                        .testTag("postcard-vertical-divider")
+            )
+            PostcardStampAndPostmark(
+                avatarSlot = avatarSlot,
+                placeClockSubtitle = placeClockSubtitle,
+                stationery = stationery,
+            )
         }
     }
 }
 
-/** Playful 1-tap reaction pills + Locket-style private 1:1 DM reply capsule (`> 12:1` contrast). */
+/**
+ * Paper-printed private 1-to-1 postcard response strip (strictly ZERO grey bordered reaction pills,
+ * ZERO rounded reply textbox, and ZERO public aggregate counts):
+ * - Frameless ink-stamped / embossed postcard marks (`♥`, `☕`, `🏮`) with a soft warm rubber-stamp
+ *   ink halo when pressed onto the cotton stationery.
+ * - Classic ruled sepia stationery baseline (`Reply privately…`) with a frameless ink arrow send.
+ */
 @Composable
 internal fun BroadcastPrivateDmReplyLine(
     broadcastId: String,
     peerFirstName: String,
     isSelfCard: Boolean,
     onSendPrivateReply: (String, String) -> Unit,
+    stationery: PostcardStationeryPalette = rememberPostcardStationeryPalette(),
 ) {
     if (isSelfCard) return
     val view = LocalView.current
     var draft by remember(broadcastId) { mutableStateOf("") }
-    var activeReaction by remember(broadcastId) { mutableStateOf<String?>(null) }
+    var reactionState by remember(broadcastId) { mutableStateOf(PostcardPrivateReactionState()) }
     val defaultQuickReply = stringResource(R.string.broadcasts_quick_reply_warm)
-    val placeholderText = stringResource(R.string.broadcasts_reply_to_peer, peerFirstName)
+    val placeholderText = stringResource(R.string.broadcasts_reply_privately_short)
     val sendCtaA11y = stringResource(R.string.broadcasts_reply_send_cta)
-    val reactions = listOf("♥", "☕", "🏮")
 
     Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth().testTag("postcard-private-reply-row"),
+        verticalAlignment = Alignment.Bottom,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            for (glyph in reactions) {
-                val selected = activeReaction == glyph
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(0.dp),
+            modifier = Modifier.testTag("postcard-private-reactions"),
+        ) {
+            for (glyph in reactionState.availableGlyphs) {
+                val isSelected = reactionState.selectedGlyph == glyph
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier =
-                        Modifier.size(44.dp)
-                            .clip(CircleShape)
-                            .background(if (selected) Color(0xFFFAD7C3L) else Color(0xFFF4EDE4L))
-                            .border(
-                                1.dp,
-                                if (selected) TERRACOTTA_ACTION
-                                else ESPRESSO_INK.copy(alpha = 0.10f),
-                                CircleShape,
-                            )
-                            .semantics { role = Role.Button }
+                        Modifier.size(40.dp)
+                            .semantics {
+                                role = Role.Button
+                                selected = isSelected
+                                contentDescription = glyph
+                            }
                             .clickable {
                                 VipiHaptics.sendCommit(view)
-                                activeReaction = glyph
+                                reactionState = reactionState.toggle(glyph)
                                 onSendPrivateReply(broadcastId, glyph)
                             },
                 ) {
-                    Text(text = glyph, fontSize = 15.sp, color = ESPRESSO_INK)
+                    if (isSelected) {
+                        Canvas(modifier = Modifier.size(34.dp).rotate(-7f)) {
+                            val r = size.minDimension * 0.45f
+                            val c = Offset(size.width * 0.5f, size.height * 0.5f)
+                            drawCircle(color = stationery.stampHaloFill, radius = r, center = c)
+                            drawCircle(
+                                color = stationery.accent.copy(alpha = 0.68f),
+                                radius = r,
+                                center = c,
+                                style = Stroke(width = 1.15.dp.toPx()),
+                            )
+                            drawCircle(
+                                color = stationery.accent.copy(alpha = 0.34f),
+                                radius = r - 2.8.dp.toPx(),
+                                center = c,
+                                style = Stroke(width = 0.7.dp.toPx()),
+                            )
+                        }
+                    }
+                    Text(
+                        text = glyph,
+                        fontSize = 15.sp,
+                        color =
+                            if (isSelected) stationery.accent
+                            else stationery.secondaryInk.copy(alpha = 0.80f),
+                    )
                 }
             }
         }
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier =
-                Modifier.weight(1f)
-                    .defaultMinSize(minHeight = 44.dp)
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(Color(0xFFF5EEE5L))
-                    .border(1.dp, ESPRESSO_INK.copy(alpha = 0.12f), RoundedCornerShape(999.dp))
-                    .padding(start = 14.dp, end = 4.dp, top = 3.dp, bottom = 3.dp),
-        ) {
-            BasicTextField(
-                value = draft,
-                onValueChange = { draft = BroadcastGraphemes.truncate(it, 280) },
-                singleLine = true,
-                textStyle = TextStyle(color = ESPRESSO_INK, fontSize = 14.sp),
-                cursorBrush = SolidColor(TERRACOTTA_ACTION),
-                modifier = Modifier.weight(1f),
-                decorationBox = { innerTextField ->
-                    Box(contentAlignment = Alignment.CenterStart) {
-                        if (draft.isEmpty()) {
-                            Text(
-                                text = placeholderText,
-                                color = WARM_PLUM_SUB,
-                                fontSize = 13.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        innerTextField()
-                    }
-                },
-            )
-            val clean = BroadcastGraphemes.sanitizeSingleLine(draft)
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier =
-                    Modifier.size(36.dp)
-                        .clip(CircleShape)
-                        .background(TERRACOTTA_ACTION)
-                        .semantics {
-                            role = Role.Button
-                            contentDescription = sendCtaA11y
-                        }
-                        .clickable {
-                            VipiHaptics.sendCommit(view)
-                            onSendPrivateReply(broadcastId, clean.ifEmpty { defaultQuickReply })
-                            draft = ""
-                        },
+        Column(modifier = Modifier.weight(1f).testTag("postcard-ruled-reply-line")) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 36.dp),
             ) {
-                Text(
-                    text = "↑",
-                    color = Color(0xFFFFFCF7L),
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp,
+                BasicTextField(
+                    value = draft,
+                    onValueChange = { draft = BroadcastGraphemes.truncate(it, 280) },
+                    singleLine = true,
+                    textStyle =
+                        TextStyle(
+                            color = stationery.ink,
+                            fontFamily = FontFamily.Serif,
+                            fontSize = 14.sp,
+                        ),
+                    cursorBrush = SolidColor(stationery.accent),
+                    modifier = Modifier.weight(1f).padding(vertical = 4.dp),
+                    decorationBox = { innerTextField ->
+                        Box(contentAlignment = Alignment.CenterStart) {
+                            if (draft.isEmpty()) {
+                                Text(
+                                    text = placeholderText,
+                                    color = stationery.secondaryInk.copy(alpha = 0.76f),
+                                    fontFamily = FontFamily.Serif,
+                                    fontStyle = FontStyle.Italic,
+                                    fontSize = 13.5.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            innerTextField()
+                        }
+                    },
                 )
-            }
-        }
-    }
-}
-
-@Composable
-private fun AtmosphericPostcardShell(
-    minuteOfDay: Int,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
-) {
-    val tint = solarHeaderTint(minuteOfDay)
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(26.dp),
-        color = ALABASTER_CARD,
-        border = BorderStroke(1.dp, TERRACOTTA_ACTION.copy(alpha = 0.24f)),
-    ) {
-        Box(
-            modifier =
-                Modifier.background(
-                    Brush.verticalGradient(
-                        0f to tint.copy(alpha = 0.72f),
-                        0.34f to ALABASTER_CARD,
-                        1f to ALABASTER_CARD,
+                val clean = BroadcastGraphemes.sanitizeSingleLine(draft)
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier =
+                        Modifier.size(width = 36.dp, height = 36.dp)
+                            .semantics {
+                                role = Role.Button
+                                contentDescription = sendCtaA11y
+                            }
+                            .clickable {
+                                VipiHaptics.sendCommit(view)
+                                onSendPrivateReply(
+                                    broadcastId,
+                                    clean.ifEmpty { defaultQuickReply },
+                                )
+                                draft = ""
+                            },
+                ) {
+                    Text(
+                        text = "→",
+                        color = stationery.accent,
+                        fontFamily = FontFamily.Serif,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp,
                     )
-                )
-        ) {
-            Column(modifier = Modifier.padding(20.dp)) { content() }
+                }
+            }
+            Box(
+                Modifier.fillMaxWidth()
+                    .height(0.95.dp)
+                    .background(
+                        if (draft.isNotEmpty()) stationery.accent.copy(alpha = 0.72f)
+                        else stationery.postmarkInk.copy(alpha = 0.50f)
+                    )
+            )
+            Spacer(Modifier.height(4.dp))
         }
     }
 }
 
-/** 24h Circle Moment postcard over the Horizon with warm serif caption & private 1:1 reply. */
+/** 24h Circle Moment physical vintage postcard with sharp mounted print & ruled ink reply. */
 @Composable
 internal fun CircleMomentEditorialCard(
     card: BroadcastDeckCard.MomentCard,
@@ -350,42 +432,57 @@ internal fun CircleMomentEditorialCard(
     onSendPrivateReply: (String, String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    AtmosphericPostcardShell(minuteOfDay = minuteOfDay, modifier = modifier) {
-        BroadcastPostcardHeader(card.record, nowMs, avatarSlot, placeClockSubtitle)
-        Spacer(Modifier.height(14.dp))
-        Box(
-            modifier =
-                Modifier.fillMaxWidth()
-                    .height(164.dp)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(
-                        Brush.linearGradient(
-                            listOf(Color(0xFFFAD8C2L), Color(0xFFEFAEA0L), Color(0xFFD98B7CL))
+    SkeuomorphicPostcardSurface(
+        seedKey = card.cardId,
+        showCorrespondenceRules = true,
+        modifier = modifier,
+    ) { stationery ->
+        Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
+            BroadcastPostcardHeader(card.record, nowMs, avatarSlot, placeClockSubtitle, stationery)
+            Spacer(Modifier.height(8.dp))
+            Box(Modifier.fillMaxWidth().height(0.85.dp).background(stationery.ruleLine))
+            Spacer(Modifier.height(10.dp))
+            Box(
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .height(140.dp)
+                        .border(4.dp, stationery.stampPaper, RoundedCornerShape(1.dp))
+                        .border(
+                            0.75.dp,
+                            stationery.borderOuter.copy(alpha = 0.55f),
+                            RoundedCornerShape(1.dp),
                         )
-                    )
-        )
-        val caption = card.moment.caption
-        if (!caption.isNullOrBlank()) {
-            Spacer(Modifier.height(14.dp))
-            Text(
-                text = caption,
-                color = ESPRESSO_INK,
-                fontFamily = FontFamily.Serif,
-                fontSize = 18.sp,
-                lineHeight = 25.sp,
+                        .padding(4.dp)
+                        .background(
+                            Brush.linearGradient(
+                                listOf(Color(0xFFF6D2B8L), Color(0xFFE5A495L), Color(0xFFC87D6EL))
+                            )
+                        )
+            )
+            val caption = card.moment.caption
+            if (!caption.isNullOrBlank()) {
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = caption,
+                    color = stationery.ink,
+                    fontFamily = FontFamily.Serif,
+                    fontSize = 17.sp,
+                    lineHeight = 23.sp,
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+            BroadcastPrivateDmReplyLine(
+                broadcastId = card.cardId,
+                peerFirstName = card.record.senderDisplayName.substringBefore(' '),
+                isSelfCard = card.record.authenticatedSenderId == selfUserId,
+                onSendPrivateReply = onSendPrivateReply,
+                stationery = stationery,
             )
         }
-        Spacer(Modifier.height(14.dp))
-        BroadcastPrivateDmReplyLine(
-            broadcastId = card.cardId,
-            peerFirstName = card.record.senderDisplayName.substringBefore(' '),
-            isSelfCard = card.record.authenticatedSenderId == selfUserId,
-            onSendPrivateReply = onSendPrivateReply,
-        )
     }
 }
 
-/** Voice Postcard (`<= 60s`) with warm terracotta player, sunset waveform & serif whisper. */
+/** Voice Postcard (`<= 60s`) printed directly onto sharp cotton cardstock with ink-seal play. */
 @Composable
 internal fun VoicePostcardEditorialCard(
     card: BroadcastDeckCard.VoicePostcardCard,
@@ -404,64 +501,76 @@ internal fun VoicePostcardEditorialCard(
         stringResource(
             if (isPlaying) R.string.broadcasts_voice_pause else R.string.broadcasts_voice_play
         )
-    AtmosphericPostcardShell(minuteOfDay = minuteOfDay, modifier = modifier) {
-        BroadcastPostcardHeader(card.record, nowMs, avatarSlot, placeClockSubtitle)
-        Spacer(Modifier.height(16.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Box(
-                modifier =
-                    Modifier.size(46.dp)
-                        .clip(CircleShape)
-                        .background(TERRACOTTA_ACTION)
-                        .semantics {
-                            role = Role.Button
-                            contentDescription = playA11y
-                        }
-                        .clickable { onTogglePlayback(card.cardId) },
-                contentAlignment = Alignment.Center,
+    SkeuomorphicPostcardSurface(
+        seedKey = card.cardId,
+        showCorrespondenceRules = true,
+        modifier = modifier,
+    ) { stationery ->
+        Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
+            BroadcastPostcardHeader(card.record, nowMs, avatarSlot, placeClockSubtitle, stationery)
+            Spacer(Modifier.height(8.dp))
+            Box(Modifier.fillMaxWidth().height(0.85.dp).background(stationery.ruleLine))
+            Spacer(Modifier.height(14.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth().testTag("postcard-inline-voice-player"),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                Box(
+                    modifier =
+                        Modifier.size(44.dp)
+                            .clip(CircleShape)
+                            .background(stationery.accent)
+                            .semantics {
+                                role = Role.Button
+                                contentDescription = playA11y
+                            }
+                            .clickable { onTogglePlayback(card.cardId) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = if (isPlaying) "❚❚" else "▶",
+                        color = stationery.onAccent,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp,
+                    )
+                }
+                VoiceWaveformBars(
+                    samples = card.postcard.waveformSamples,
+                    activeFraction = if (isPlaying) 0.58f else 0.35f,
+                    activeColor = stationery.accent,
+                    inactiveColor = stationery.secondaryInk.copy(alpha = 0.34f),
+                    modifier = Modifier.weight(1f).height(36.dp),
+                )
                 Text(
-                    text = if (isPlaying) "❚❚" else "▶",
-                    color = Color(0xFFFFFCF7L),
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp,
+                    text = "0:%02d".format(durationSec),
+                    color = stationery.secondaryInk,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 11.5.sp,
                 )
             }
-            VoiceWaveformBars(
-                samples = card.postcard.waveformSamples,
-                activeFraction = if (isPlaying) 0.58f else 0.35f,
-                modifier = Modifier.weight(1f).height(38.dp),
-            )
-            Text(
-                text = "0:%02d".format(durationSec),
-                color = WARM_PLUM_SUB,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 12.sp,
-            )
-        }
-        val transcript = card.postcard.transcriptHint
-        if (!transcript.isNullOrBlank()) {
+            val transcript = card.postcard.transcriptHint
+            if (!transcript.isNullOrBlank()) {
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    text = "“$transcript”",
+                    color = stationery.ink,
+                    fontFamily = FontFamily.Serif,
+                    fontStyle = FontStyle.Italic,
+                    fontSize = 16.5.sp,
+                    lineHeight = 23.sp,
+                )
+            }
             Spacer(Modifier.height(12.dp))
-            Text(
-                text = "“$transcript”",
-                color = ESPRESSO_INK,
-                fontFamily = FontFamily.Serif,
-                fontStyle = FontStyle.Italic,
-                fontSize = 17.sp,
-                lineHeight = 24.sp,
+            BroadcastPrivateDmReplyLine(
+                broadcastId = card.cardId,
+                peerFirstName = card.record.senderDisplayName.substringBefore(' '),
+                isSelfCard = card.record.authenticatedSenderId == selfUserId,
+                onSendPrivateReply = onSendPrivateReply,
+                stationery = stationery,
             )
         }
-        Spacer(Modifier.height(16.dp))
-        BroadcastPrivateDmReplyLine(
-            broadcastId = card.cardId,
-            peerFirstName = card.record.senderDisplayName.substringBefore(' '),
-            isSelfCard = card.record.authenticatedSenderId == selfUserId,
-            onSendPrivateReply = onSendPrivateReply,
-        )
     }
 }
 
@@ -470,6 +579,8 @@ internal fun VoiceWaveformBars(
     samples: List<Int>,
     activeFraction: Float,
     modifier: Modifier = Modifier,
+    activeColor: Color = Color(0xFFB84C38L),
+    inactiveColor: Color = Color(0xFFD8C5BDL),
 ) {
     Canvas(modifier = modifier) {
         if (samples.isEmpty()) return@Canvas
@@ -481,18 +592,16 @@ internal fun VoiceWaveformBars(
             val barH = (size.height * norm).coerceAtLeast(5f)
             val filled = (i.toFloat() / count.toFloat()) <= activeFraction
             drawRoundRect(
-                color = if (filled) TERRACOTTA_ACTION else Color(0xFFD8C5BDL),
+                color = if (filled) activeColor else inactiveColor,
                 topLeft = Offset(i * step, (size.height - barH) * 0.5f),
                 size = Size(barWidth, barH),
-                cornerRadius = CornerRadius(barWidth * 0.5f, barWidth * 0.5f),
+                cornerRadius = CornerRadius(1f, 1f),
             )
         }
     }
 }
 
-/**
- * 60-grapheme Postcard Note with expressive 22sp editorial Serif typography (`> 13:1` contrast).
- */
+/** 60-grapheme Postcard Note printed directly onto sharp cotton cardstock in expressive Serif. */
 @Composable
 internal fun StatusNoteEditorialCard(
     card: BroadcastDeckCard.StatusNoteCard,
@@ -504,72 +613,92 @@ internal fun StatusNoteEditorialCard(
     onSendPrivateReply: (String, String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    AtmosphericPostcardShell(minuteOfDay = minuteOfDay, modifier = modifier) {
-        BroadcastPostcardHeader(card.record, nowMs, avatarSlot, placeClockSubtitle)
-        Spacer(Modifier.height(16.dp))
-        Row(
-            verticalAlignment = Alignment.Top,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            val emoji = card.statusNote.moodEmoji
-            if (!emoji.isNullOrBlank()) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier =
-                        Modifier.size(38.dp)
-                            .clip(CircleShape)
-                            .background(Color(0xFFFAD7C3L).copy(alpha = 0.65f)),
-                ) {
-                    Text(text = emoji, fontSize = 19.sp)
+    SkeuomorphicPostcardSurface(
+        seedKey = card.cardId,
+        showCorrespondenceRules = true,
+        modifier = modifier,
+    ) { stationery ->
+        Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
+            BroadcastPostcardHeader(card.record, nowMs, avatarSlot, placeClockSubtitle, stationery)
+            Spacer(Modifier.height(8.dp))
+            Box(Modifier.fillMaxWidth().height(0.85.dp).background(stationery.ruleLine))
+            Spacer(Modifier.height(14.dp))
+            Row(
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                val emoji = card.statusNote.moodEmoji
+                if (!emoji.isNullOrBlank()) {
+                    Text(
+                        text = emoji,
+                        fontSize = 20.sp,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
                 }
+                Text(
+                    text = card.statusNote.text,
+                    color = stationery.ink,
+                    fontFamily = FontFamily.Serif,
+                    fontSize = 21.sp,
+                    lineHeight = 29.sp,
+                    modifier = Modifier.weight(1f),
+                )
             }
-            Text(
-                text = card.statusNote.text,
-                color = ESPRESSO_INK,
-                fontFamily = FontFamily.Serif,
-                fontSize = 22.sp,
-                lineHeight = 30.sp,
-                modifier = Modifier.weight(1f),
+            Spacer(Modifier.height(14.dp))
+            BroadcastPrivateDmReplyLine(
+                broadcastId = card.cardId,
+                peerFirstName = card.record.senderDisplayName.substringBefore(' '),
+                isSelfCard = card.record.authenticatedSenderId == selfUserId,
+                onSendPrivateReply = onSendPrivateReply,
+                stationery = stationery,
             )
         }
-        Spacer(Modifier.height(16.dp))
-        BroadcastPrivateDmReplyLine(
-            broadcastId = card.cardId,
-            peerFirstName = card.record.senderDisplayName.substringBefore(' '),
-            isSelfCard = card.record.authenticatedSenderId == selfUserId,
-            onSendPrivateReply = onSendPrivateReply,
-        )
     }
 }
 
-/** Calm weekly Sunday Digest keepsake postcard over the Horizon. */
+/** Calm weekly Sunday Digest keepsake postcard printed on sharp cotton cardstock. */
 @Composable
 internal fun SundayDigestEditorialCard(
     card: BroadcastDeckCard.SundayDigestCard,
     modifier: Modifier = Modifier,
 ) {
-    AtmosphericPostcardShell(minuteOfDay = 540, modifier = modifier) {
-        Text(
-            text = stringResource(R.string.broadcasts_digest_week_of, card.digest.weekStartIsoDate),
-            color = WARM_PLUM_SUB,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
-        )
-        Spacer(Modifier.height(10.dp))
-        Text(
-            text = card.digest.summaryLine,
-            color = ESPRESSO_INK,
-            fontFamily = FontFamily.Serif,
-            fontSize = 20.sp,
-            lineHeight = 28.sp,
-        )
-        if (card.digest.friendDisplayNames.isNotEmpty()) {
+    SkeuomorphicPostcardSurface(
+        seedKey = card.cardId,
+        showCorrespondenceRules = true,
+        modifier = modifier,
+    ) { stationery ->
+        Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
+            Text(
+                text =
+                    stringResource(
+                        R.string.broadcasts_digest_week_of,
+                        card.digest.weekStartIsoDate,
+                    ),
+                color = stationery.postmarkInk,
+                fontFamily = FontFamily.Monospace,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+            )
+            Spacer(Modifier.height(8.dp))
+            Box(Modifier.fillMaxWidth().height(0.85.dp).background(stationery.ruleLine))
             Spacer(Modifier.height(12.dp))
             Text(
-                text = card.digest.friendDisplayNames.joinToString(" · "),
-                color = WARM_PLUM_SUB,
-                fontSize = 13.sp,
+                text = card.digest.summaryLine,
+                color = stationery.ink,
+                fontFamily = FontFamily.Serif,
+                fontSize = 20.sp,
+                lineHeight = 28.sp,
             )
+            if (card.digest.friendDisplayNames.isNotEmpty()) {
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = card.digest.friendDisplayNames.joinToString(" · "),
+                    color = stationery.secondaryInk,
+                    fontFamily = FontFamily.Serif,
+                    fontStyle = FontStyle.Italic,
+                    fontSize = 13.sp,
+                )
+            }
         }
     }
 }

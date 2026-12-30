@@ -50,6 +50,20 @@ internal fun rememberDirectHorizonProps(
         peerProfile?.displayName?.ifBlank { peerProfile.username } ?: peer.toString().take(6)
     val selfId = chat.profile?.id?.toString()?.lowercase() ?: "self"
     val selfName = chat.profile?.displayName?.ifBlank { "You" } ?: "You"
+    val peerWhisper =
+        if (!blocked && !isMessageRequest && !chat.isGuest) {
+            rememberPeerWhisperPill(
+                chat = chat,
+                peer = peer,
+                peerName = peerName,
+                enabled = true,
+            )
+        } else {
+            null
+        }
+    val peerInQuietHours =
+        peerWhisper?.isVisible == true && peerWhisper.reason != "peer_routine_focus"
+    val peerInFocus = peerWhisper?.isVisible == true && peerWhisper.reason == "peer_routine_focus"
     val participants =
         if (isMessageRequest || blocked) emptyList()
         else
@@ -57,6 +71,11 @@ internal fun rememberDirectHorizonProps(
                 ParticipantHorizonMember(
                     userId = peer.toString().lowercase(),
                     displayName = peerName,
+                    isInQuietHours = peerInQuietHours,
+                    isInFocus = peerInFocus,
+                    quietLabel =
+                        if (peerWhisper?.isVisible == true) peerWhisper.localizedClockLabel
+                        else null,
                 )
             )
     return Triple(

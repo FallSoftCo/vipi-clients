@@ -2,150 +2,21 @@ import Foundation
 import SwiftUI
 import VipiCore
 
-/// Single non-self participant projected onto a 1:1 or Group Chat fixed `92pt` Horizon header.
+/// Single non-self participant projected onto a 1:1 or Group Chat `88pt` Horizon header.
 struct ParticipantHorizonMember: Equatable, Sendable {
     let userId: String
     let displayName: String
     var explicitPlaceId: String?
-}
-
-/// Pure deterministic policy for the fixed `92pt` Participant-Filtered Chat Horizon & tap-to-expand
-/// Participant-Scoped Broadcasts deck across 1:1 and Group Chat threads.
-enum ParticipantChatHorizonPolicy {
-    nonisolated static let fixedHeightPt: CGFloat = 92
-    nonisolated static let headerContentHeightPt: CGFloat = 116
-    nonisolated static let headerScrimHeightPt: CGFloat = 48
-    nonisolated static let headerScrimTopAlpha: Double = 0.30
-    nonisolated static let headerPillSurfaceAlpha: Double = 0.88
-    nonisolated static let alwaysRenderHeaderWhenEmpty: Bool = true
-
-    /// Ensures floating header chrome taps NEVER leak through to open Participant Broadcasts.
-    nonisolated static func shouldOpenBroadcastsFromTap(hitFloatingChrome: Bool) -> Bool {
-        !hitFloatingChrome
-    }
-
-    /// Always renders the Horizon-as-Header even when a thread temporarily has 0 other peers.
-    nonisolated static func shouldRenderHeader(participantCount: Int) -> Bool {
-        alwaysRenderHeaderWhenEmpty || participantCount > 0
-    }
-
-    nonisolated private static let curatedWorldPlaces: [String] = [
-        "us/nyc/brooklyn/williamsburg",
-        "jp/kyoto/higashiyama/gion",
-        "ch/bernese_oberland/lauterbrunnen",
-        "ma/marrakech/medina/jemaa",
-        "pt/lisbon/alfama",
-        "us/nyc/manhattan/soho",
-        "ca/montreal/mile_end",
-        "mx/cdmx/roma_norte",
-        "us/portland",
-        "us/la/santa_monica",
-        "us/miami/south_beach",
-        "au/sydney/manly/beachfront"
-    ]
-
-    nonisolated static func placeForParticipant(
-        userId: String,
-        explicitPlaceId: String? = nil
-    ) -> String {
-        if let raw = explicitPlaceId?.trimmingCharacters(in: .whitespacesAndNewlines),
-            !raw.isEmpty
-        {
-            return HorizonFlattenedWorldPainter.normalizePlaceId(raw)
-        }
-        let hash = HorizonForegroundBuildingPlanner.seededHash64(
-            token: "peer-place:\(userId.lowercased())",
-            seed: 0
-        )
-        let idx = Int(hash % UInt64(curatedWorldPlaces.count))
-        return curatedWorldPlaces[idx]
-    }
-
-    nonisolated static func avatarSlotForParticipant(userId: String) -> Int {
-        let hash = HorizonForegroundBuildingPlanner.seededHash64(
-            token: "peer-slot:\(userId.lowercased())",
-            seed: 0
-        )
-        return Int(hash % 12)
-    }
-
-    nonisolated static func zoneForParticipant(
-        userId: String,
-        localMinuteOfDay: Int
-    ) -> HorizonPresenceZone {
-        let normMin = ((localMinuteOfDay % 1_440) + 1_440) % 1_440
-        let hash = HorizonForegroundBuildingPlanner.seededHash64(
-            token: "peer-zone:\(userId.lowercased())",
-            seed: 0
-        )
-        let variant = Int(hash % 3)
-        if normMin < 360 || normMin >= 1_365 { return .sleeping }
-        if normMin < 570 {
-            switch variant {
-            case 0: return .cafe
-            case 1: return .home
-            default: return .park
-            }
-        }
-        if normMin < 1_050 {
-            switch variant {
-            case 0: return .work
-            case 1: return .study
-            default: return .cafe
-            }
-        }
-        switch variant {
-        case 0: return .cafe
-        case 1: return .park
-        default: return .home
-        }
-    }
-
-    nonisolated static func filterDeckToParticipants(
-        deck: BroadcastDeckResult,
-        allowedParticipantIds: Set<String>,
-        selfUserId: String
-    ) -> BroadcastDeckResult {
-        var allowedNorm = Set(
-            allowedParticipantIds
-                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
-                .filter { !$0.isEmpty }
-        )
-        allowedNorm.insert(selfUserId.trimmingCharacters(in: .whitespacesAndNewlines).lowercased())
-
-        let scopedCards = deck.cards.filter { card in
-            guard
-                let sender = DailyRitualMomentPolicy.senderId(for: card, selfUserId: nil)?
-                    .trimmingCharacters(in: .whitespacesAndNewlines)
-                    .lowercased()
-            else { return false }
-            return allowedNorm.contains(sender)
-        }
-        let scopedOrbs = deck.horizonPreview.topSenderOrbs.filter { orb in
-            allowedNorm.contains(
-                orb.senderId.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-            )
-        }
-        let preview = HorizonBroadcastPreview(
-            count: scopedCards.count,
-            rawItemCount: scopedCards.count,
-            unseenCount: scopedOrbs.filter(\.hasUnseen).count,
-            freshnessBand: deck.horizonPreview.freshnessBand,
-            topSenderOrbs: scopedOrbs
-        )
-        return BroadcastDeckResult(
-            activeRitualWindow: deck.activeRitualWindow,
-            cards: scopedCards,
-            horizonPreview: preview
-        )
-    }
+    var mirrorIdentity: MirrorIdentityDescriptor? = nil
 }
 
 /// Unified full-bleed **Horizon-as-Header** stage for 1:1 and Group Chat threads on iOS:
 /// - Sky extends seamlessly behind the status bar / top safe area.
-/// - Fixed `116pt` content stage below the status bar (never collapses on message scroll).
-/// - Subtle top atmospheric gradient scrim (`0.22 -> clear` over `44pt`) keeps chrome legible on
-///   bright day, golden-hour, AND night skies.
+/// - Sleek `88pt` resting content stage below the status bar (`136pt` during an active call).
+/// - Smooth pull-down to expand up to `248pt` with spring settle; scrolling the timeline or
+///   dragging up restores the resting height.
+/// - Zero hard bottom divider line; soft bottom feather lets scrolled messages glide underneath.
+/// - Projects peer quiet hours / routine directly onto the sky with a subtle moon/quiet badge.
 /// - Floating frosted warm-paper/glass controls sit in a sibling overlay above the canvas so taps
 ///   on Back / Identity / Action pills NEVER leak into Participant-Scoped Broadcasts.
 /// - Always renders even if `participants` is empty so navigation controls NEVER disappear.
@@ -157,6 +28,12 @@ struct ParticipantChatHorizonHeaderView<BackContent: View, IdentityContent: View
     let selfMirrorIdentity: MirrorIdentityDescriptor?
     let participants: [ParticipantHorizonMember]
     var broadcastsStore: BroadcastsLocalStore? = BroadcastsLocalStore.activeInstanceOrNull()
+    var inCall: Bool = false
+    var peerQuietCue: HorizonPeerQuietCue? = nil
+    var onTapPeerQuietBadge: (() -> Void)? = nil
+    var collapseSignal: Int = 0
+    var topSafeAreaInset: CGFloat? = nil
+    var callOverlay: AnyView? = nil
     var onPublishBroadcast: (@MainActor @Sendable (BroadcastInnerContent, BroadcastsLocalStore) async -> Bool)? = nil
     var onSyncBroadcasts: (@MainActor (BroadcastsLocalStore) async -> Void)? = nil
     var onDownloadVoiceCiphertext: (@MainActor () -> (@Sendable (MediaPart, URL) async throws -> Void)?)? = nil
@@ -167,30 +44,65 @@ struct ParticipantChatHorizonHeaderView<BackContent: View, IdentityContent: View
     @ViewBuilder let identityControl: () -> IdentityContent
     @ViewBuilder let trailingControls: () -> TrailingContent
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var expandedBroadcastsOpen = false
     @State private var focusedPeerId: String?
-    @State private var activeRitualSheet: DailyRitualSheetPresentation?
+    @State private var localRitualLitOverride: Bool?
+    @State private var settledExpandedHeightPt: CGFloat? = nil
+    @State private var dragStartHeightPt: CGFloat? = nil
+    @State private var activeDragHeightPt: CGFloat? = nil
+    @State private var verticalDragAxis: Bool? = nil
 
-    private static var currentTopSafeAreaInset: CGFloat {
+    private static var currentWindowTopSafeAreaInset: CGFloat? {
         let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
         let activeWindow =
             scenes.flatMap(\.windows).first(where: \.isKeyWindow)
             ?? scenes.flatMap(\.windows).first
-        return activeWindow?.safeAreaInsets.top ?? 20
+        return activeWindow?.safeAreaInsets.top
     }
 
-    var body: some View {
-        let topInset = Self.currentTopSafeAreaInset
-        let totalHeight = topInset + ParticipantChatHorizonPolicy.headerContentHeightPt
-        let nowDate = Date()
+    private var currentContentHeightPt: CGFloat {
+        let base = settledExpandedHeightPt ?? ParticipantChatHorizonPolicy.restingHeightPt(inCall: inCall)
+        if let activeDragHeightPt {
+            return activeDragHeightPt
+        }
+        return max(ParticipantChatHorizonPolicy.restingHeightPt(inCall: inCall), base)
+    }
+
+    private func makeHorizonBannerInputs(
+        nowDate: Date
+    ) -> (
+        localMinuteOfDay: Int,
+        minuteOfDay: Int,
+        daySeed: Int64,
+        ritualActive: Bool,
+        ritualWindowKey: String,
+        isRitualLit: Bool,
+        peerPlaceMap: [String: String],
+        horizonPeers: [HorizonPeerPresence],
+        peerPlaceIds: [String],
+        peerMirrorIdentities: [String: MirrorIdentityDescriptor]
+    ) {
         let comps = Calendar.current.dateComponents([.hour, .minute], from: nowDate)
-        let minuteOfDay = (comps.hour ?? 9) * 60 + (comps.minute ?? 0)
+        let localMinuteOfDay = (comps.hour ?? 9) * 60 + (comps.minute ?? 0)
+        let minuteOfDay =
+            peerQuietCue?.isQuietHours == true
+            ? (peerQuietCue?.peerLocalMinuteOfDay ?? localMinuteOfDay)
+            : localMinuteOfDay
         let daySeed = Int64(nowDate.timeIntervalSince1970 / 86_400)
+        let nowMs = Int64(nowDate.timeIntervalSince1970 * 1_000)
         let ritualWindow = DailyRitualMomentPolicy.activeRitualWindow(
-            nowMs: Int64(nowDate.timeIntervalSince1970 * 1_000),
+            nowMs: nowMs,
             localZoneId: TimeZone.current.identifier
         )
-
+        let ritualWindowKey = DiegeticRitualTimeWindow.windowKey(
+            nowMs: nowMs,
+            timeZone: .current,
+            minuteOfDayOverride: localMinuteOfDay
+        )
+        let isRitualLit =
+            localRitualLitOverride
+            ?? (broadcastsStore?.isDiegeticRitualLit(windowKey: ritualWindowKey) == true)
         let peerPlaceMap: [String: String] = Dictionary(
             uniqueKeysWithValues: participants.map { p in
                 (
@@ -214,70 +126,182 @@ struct ParticipantChatHorizonHeaderView<BackContent: View, IdentityContent: View
                 avatarSlot: ParticipantChatHorizonPolicy.avatarSlotForParticipant(userId: normId)
             )
         }
-        let peerPlaceIds = Array(Set(peerPlaceMap.values)).sorted()
+        let peerMirrorIdentities: [String: MirrorIdentityDescriptor] = participants.reduce(into: [:]) {
+            out, p in
+            if let identity = p.mirrorIdentity {
+                out[p.userId.lowercased()] = identity
+            }
+        }
+        return (
+            localMinuteOfDay,
+            minuteOfDay,
+            daySeed,
+            ritualWindow.isActive,
+            ritualWindowKey,
+            isRitualLit,
+            peerPlaceMap,
+            horizonPeers,
+            Array(Set(peerPlaceMap.values)).sorted(),
+            peerMirrorIdentities
+        )
+    }
+
+    private func makeHeaderCanvasActions(
+        horizonPeers: [HorizonPeerPresence],
+        localMinuteOfDay: Int,
+        ritualWindowKey: String,
+        isRitualLit: Bool
+    ) -> LivingHorizonActions {
+        let openBroadcasts: (String?) -> Void = { peerId in
+            if ParticipantChatHorizonPolicy.shouldOpenBroadcastsFromTap(hitFloatingChrome: false) {
+                VipiHaptics.selectionChanged()
+                focusedPeerId = peerId
+                expandedBroadcastsOpen = true
+            }
+        }
+        return LivingHorizonActions(
+            onPeerOrbTapped: { openBroadcasts($0) },
+            onToggleHorizonStage: { openBroadcasts(horizonPeers.first?.peerId) },
+            onCanvasTapped: { openBroadcasts(horizonPeers.first?.peerId) },
+            onDiegeticRitualTapped: {
+                guard let store = broadcastsStore else {
+                    localRitualLitOverride = !isRitualLit
+                    return
+                }
+                let outcome = store.toggleDiegeticRitual(windowKey: ritualWindowKey)
+                localRitualLitOverride = outcome.isNowLit
+                guard outcome.shouldBroadcastE2ee, let onPublishBroadcast else { return }
+                let content = HorizonDiegeticObjectKind.forMinuteOfDay(localMinuteOfDay)
+                    .makeBroadcastContent()
+                Task { @MainActor in
+                    let ok = await onPublishBroadcast(content, store)
+                    if !ok {
+                        store.rollbackDiegeticRitualBroadcastGate(windowKey: ritualWindowKey)
+                    }
+                }
+            }
+        )
+    }
+
+    private func headerDragGesture() -> some Gesture {
+        DragGesture(minimumDistance: 8)
+            .onChanged { value in
+                if verticalDragAxis == nil {
+                    verticalDragAxis = abs(value.translation.height) > abs(value.translation.width) * 1.15
+                }
+                guard verticalDragAxis == true else { return }
+                let base = dragStartHeightPt ?? currentContentHeightPt
+                if dragStartHeightPt == nil { dragStartHeightPt = base }
+                activeDragHeightPt = ParticipantChatHorizonPolicy.clampedExpandedHeight(
+                    base: base,
+                    dragDeltaY: value.translation.height,
+                    inCall: inCall
+                )
+            }
+            .onEnded { value in
+                let wasVertical = verticalDragAxis == true
+                verticalDragAxis = nil
+                let current = activeDragHeightPt ?? currentContentHeightPt
+                dragStartHeightPt = nil
+                activeDragHeightPt = nil
+                guard wasVertical else { return }
+                let settled = ParticipantChatHorizonPolicy.settledHeight(
+                    current: current,
+                    velocityY: value.velocity.height,
+                    inCall: inCall
+                )
+                let floor = ParticipantChatHorizonPolicy.restingHeightPt(inCall: inCall)
+                withAnimation(reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.84)) {
+                    settledExpandedHeightPt = settled > floor ? settled : nil
+                }
+            }
+    }
+
+    private func resetExpandedHeight() {
+        settledExpandedHeightPt = nil
+        activeDragHeightPt = nil
+        dragStartHeightPt = nil
+    }
+
+    var body: some View {
+        let topInset = ParticipantChatHorizonPolicy.resolveTopSafeAreaInset(
+            viewTopInset: topSafeAreaInset,
+            windowTopInset: Self.currentWindowTopSafeAreaInset
+        )
+        let contentHeight = currentContentHeightPt
+        let totalHeight = topInset + contentHeight
+        let restingHeight = ParticipantChatHorizonPolicy.restingHeightPt(inCall: inCall)
+        let expandProgress = min(
+            1,
+            max(
+                0,
+                (contentHeight - restingHeight)
+                    / max(1, ParticipantChatHorizonPolicy.maxExpandedHeaderHeightPt - restingHeight)
+            )
+        )
+        let inputs = makeHorizonBannerInputs(nowDate: Date())
+        let lightSkyWash = HorizonSceneGeometry.resolveSkyWash(
+            localMinuteOfDay: inputs.minuteOfDay,
+            darkTheme: false,
+            aloneTimeActive: peerQuietCue?.isDowntime == true,
+            activeRitualWindow: inputs.ritualActive
+        )
+        let isDarkSky = ParticipantChatHorizonPolicy.prefersLightStatusBarText(
+            zenithArgb: lightSkyWash.zenithArgb
+        )
 
         ZStack(alignment: .top) {
             LivingHorizonCanvas(
                 state: LivingHorizonUiState(
-                    expandFraction: 0.30,
+                    expandFraction: 0.24 + expandProgress * 0.42,
                     fullFillHeightPt: totalHeight,
-                    localMinuteOfDay: minuteOfDay,
-                    activeRitualWindow: ritualWindow.isActive,
-                    peers: horizonPeers,
+                    localMinuteOfDay: inputs.minuteOfDay,
+                    aloneTimeActive: peerQuietCue?.isDowntime == true,
+                    activeRitualWindow: inputs.ritualActive,
+                    peers: inputs.horizonPeers,
                     showInSpaceBroadcastStrip: false,
                     placeId: selfPlaceId,
-                    peerPlaceIds: peerPlaceIds,
+                    peerPlaceIds: inputs.peerPlaceIds,
                     selfActiveBuildingId: selfActiveBuildingId,
                     selfMirrorIdentity: selfMirrorIdentity,
-                    peerPlaceByPeerId: peerPlaceMap,
-                    sessionSeed: daySeed,
+                    peerPlaceByPeerId: inputs.peerPlaceMap,
+                    peerMirrorIdentities: inputs.peerMirrorIdentities,
+                    sessionSeed: inputs.daySeed,
                     fixedHeightPt: totalHeight,
-                    enableWrapAroundPan: true
+                    enableWrapAroundPan: true,
+                    diegeticRitualLit: inputs.isRitualLit,
+                    showDiegeticRitualObject: true,
+                    diegeticObjectTopClearancePt: topInset + 48
                 ),
-                actions: LivingHorizonActions(
-                    onPeerOrbTapped: { peerId in
-                        if ParticipantChatHorizonPolicy.shouldOpenBroadcastsFromTap(
-                            hitFloatingChrome: false
-                        ) {
-                            VipiHaptics.selectionChanged()
-                            focusedPeerId = peerId
-                            expandedBroadcastsOpen = true
-                        }
-                    },
-                    onToggleHorizonStage: {
-                        if ParticipantChatHorizonPolicy.shouldOpenBroadcastsFromTap(
-                            hitFloatingChrome: false
-                        ) {
-                            VipiHaptics.selectionChanged()
-                            focusedPeerId = horizonPeers.first?.peerId
-                            expandedBroadcastsOpen = true
-                        }
-                    },
-                    onCanvasTapped: {
-                        if ParticipantChatHorizonPolicy.shouldOpenBroadcastsFromTap(
-                            hitFloatingChrome: false
-                        ) {
-                            VipiHaptics.selectionChanged()
-                            focusedPeerId = horizonPeers.first?.peerId
-                            expandedBroadcastsOpen = true
-                        }
-                    },
-                    onLampTapped: {
-                        activeRitualSheet = .current(for: minuteOfDay)
-                    }
+                actions: makeHeaderCanvasActions(
+                    horizonPeers: inputs.horizonPeers,
+                    localMinuteOfDay: inputs.localMinuteOfDay,
+                    ritualWindowKey: inputs.ritualWindowKey,
+                    isRitualLit: inputs.isRitualLit
                 )
             )
             .frame(maxWidth: .infinity)
             .frame(height: totalHeight)
+            .overlay {
+                if peerQuietCue?.isQuietHours == true {
+                    LinearGradient(
+                        stops: [
+                            .init(color: .clear, location: 0.0),
+                            .init(color: Color(red: 0.14, green: 0.12, blue: 0.28).opacity(0.28), location: 0.55),
+                            .init(color: Color(red: 0.10, green: 0.09, blue: 0.22).opacity(0.42), location: 1.0)
+                        ],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    )
+                    .allowsHitTesting(false)
+                }
+            }
             .clipped()
+            .mask(HorizonBottomFeatherMask())
             .accessibilityIdentifier("chat-participant-horizon-banner")
 
-            // Subtle top atmospheric scrim for crisp status-bar & floating pill contrast.
             LinearGradient(
-                colors: [
-                    Color.black.opacity(ParticipantChatHorizonPolicy.headerScrimTopAlpha),
-                    Color.clear
-                ],
+                colors: [Color.black.opacity(ParticipantChatHorizonPolicy.headerScrimTopAlpha), Color.clear],
                 startPoint: .top,
                 endPoint: .bottom
             )
@@ -285,7 +309,12 @@ struct ParticipantChatHorizonHeaderView<BackContent: View, IdentityContent: View
             .frame(height: topInset + ParticipantChatHorizonPolicy.headerScrimHeightPt)
             .allowsHitTesting(false)
 
-            // Floating frosted warm-paper/glass controls directly on top of the Horizon sky.
+            if let callOverlay {
+                callOverlay
+                    .frame(maxWidth: .infinity)
+                    .frame(height: totalHeight)
+            }
+
             HStack(spacing: 6) {
                 backControl()
                 identityControl()
@@ -295,33 +324,47 @@ struct ParticipantChatHorizonHeaderView<BackContent: View, IdentityContent: View
             .padding(.horizontal, 10)
             .padding(.top, topInset + 6)
             .frame(maxWidth: .infinity, alignment: .top)
+
+            if let cue = peerQuietCue, cue.isQuietHours, !inCall {
+                HStack {
+                    Spacer(minLength: 0)
+                    peerQuietBadge(cue)
+                }
+                .padding(.horizontal, 12)
+                .padding(
+                    .top,
+                    topInset + contentHeight - ParticipantChatHorizonPolicy.horizonBottomFeatherHeightPt - 26
+                )
+            }
+
+            Capsule()
+                .fill(Color.white.opacity(0.55))
+                .frame(width: 32, height: 3.5)
+                .padding(.top, totalHeight - ParticipantChatHorizonPolicy.horizonBottomFeatherHeightPt - 5)
+                .allowsHitTesting(false)
         }
         .frame(maxWidth: .infinity)
         .frame(height: totalHeight)
-        .overlay(alignment: .bottom) {
-            Rectangle()
-                .fill(Color.black.opacity(0.12))
-                .frame(height: 0.75)
+        .simultaneousGesture(headerDragGesture())
+        .toolbarColorScheme(isDarkSky ? .dark : nil, for: .navigationBar)
+        .onChange(of: collapseSignal) { _, _ in
+            guard settledExpandedHeightPt != nil || activeDragHeightPt != nil else { return }
+            withAnimation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.86)) {
+                resetExpandedHeight()
+            }
         }
-        .sheet(item: $activeRitualSheet) { presentation in
-            DailyRitualMomentSheet(
-                initialKind: presentation.kind,
-                initialSceneId: presentation.sceneId,
-                broadcastsStore: broadcastsStore,
-                onPublishRitual: onPublishBroadcast.map { publish in
-                    { @MainActor @Sendable content, store in
-                        await publish(content, store)
-                    }
-                }
-            )
+        .onChange(of: inCall) { _, _ in
+            withAnimation(reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.86)) {
+                resetExpandedHeight()
+            }
         }
         .fullScreenCover(isPresented: $expandedBroadcastsOpen) {
             ParticipantScopedBroadcastsCoverView(
                 selfUserId: selfUserId,
                 selfDisplayName: selfDisplayName,
                 selfPlaceId: selfPlaceId,
-                horizonPeers: horizonPeers,
-                peerPlaceIds: peerPlaceIds,
+                horizonPeers: inputs.horizonPeers,
+                peerPlaceIds: inputs.peerPlaceIds,
                 initialFocusedSenderId: focusedPeerId,
                 broadcastsStore: broadcastsStore,
                 onPublishBroadcast: onPublishBroadcast,
@@ -331,6 +374,42 @@ struct ParticipantChatHorizonHeaderView<BackContent: View, IdentityContent: View
                 onRoutePrivateDmReply: onRoutePrivateDmReply,
                 onClose: { expandedBroadcastsOpen = false }
             )
+        }
+    }
+
+    @ViewBuilder
+    private func peerQuietBadge(_ cue: HorizonPeerQuietCue) -> some View {
+        let content = HStack(spacing: 4) {
+            Image(systemName: cue.symbolName)
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(Color(red: 0.96, green: 0.88, blue: 0.68))
+                .accessibilityHidden(true)
+            Text(verbatim: cue.badgeText)
+                .font(.system(size: 10.5, weight: .semibold).monospacedDigit())
+                .foregroundStyle(Color.white.opacity(0.95))
+                .lineLimit(1)
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 3.5)
+        .background(.ultraThinMaterial, in: Capsule())
+        .background(Color(red: 0.10, green: 0.09, blue: 0.22).opacity(0.42), in: Capsule())
+        .overlay(Capsule().strokeBorder(Color.white.opacity(0.24), lineWidth: 0.6))
+
+        if let onTapPeerQuietBadge {
+            Button(action: onTapPeerQuietBadge) {
+                content
+                    .frame(minHeight: 32)
+                    .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(cue.accessibilityLabel)
+            .accessibilityHint(String(localized: "Opens delivery options"))
+            .accessibilityIdentifier("horizon-peer-quiet-badge")
+        } else {
+            content
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(cue.accessibilityLabel)
+                .accessibilityIdentifier("horizon-peer-quiet-badge")
         }
     }
 }
@@ -429,7 +508,7 @@ struct ParticipantChatHorizonBannerView: View {
 
     @State private var expandedBroadcastsOpen = false
     @State private var focusedPeerId: String?
-    @State private var activeRitualSheet: DailyRitualSheetPresentation?
+    @State private var localRitualLitOverride: Bool?
 
     var body: some View {
         if !participants.isEmpty {
@@ -437,10 +516,19 @@ struct ParticipantChatHorizonBannerView: View {
             let comps = Calendar.current.dateComponents([.hour, .minute], from: nowDate)
             let minuteOfDay = (comps.hour ?? 9) * 60 + (comps.minute ?? 0)
             let daySeed = Int64(nowDate.timeIntervalSince1970 / 86_400)
+            let nowMs = Int64(nowDate.timeIntervalSince1970 * 1_000)
             let ritualWindow = DailyRitualMomentPolicy.activeRitualWindow(
-                nowMs: Int64(nowDate.timeIntervalSince1970 * 1_000),
+                nowMs: nowMs,
                 localZoneId: TimeZone.current.identifier
             )
+            let ritualWindowKey = DiegeticRitualTimeWindow.windowKey(
+                nowMs: nowMs,
+                timeZone: .current,
+                minuteOfDayOverride: minuteOfDay
+            )
+            let isRitualLit =
+                localRitualLitOverride
+                ?? (broadcastsStore?.isDiegeticRitualLit(windowKey: ritualWindowKey) == true)
 
             let peerPlaceMap: [String: String] = Dictionary(
                 uniqueKeysWithValues: participants.map { p in
@@ -466,6 +554,21 @@ struct ParticipantChatHorizonBannerView: View {
                 )
             }
             let peerPlaceIds = Array(Set(peerPlaceMap.values)).sorted()
+            let peerMirrorIdentities: [String: MirrorIdentityDescriptor] = participants.reduce(into: [:]) {
+                out, p in
+                if let identity = p.mirrorIdentity {
+                    out[p.userId.lowercased()] = identity
+                }
+            }
+            let lightSkyWash = HorizonSceneGeometry.resolveSkyWash(
+                localMinuteOfDay: minuteOfDay,
+                darkTheme: false,
+                aloneTimeActive: false,
+                activeRitualWindow: ritualWindow.isActive
+            )
+            let isDarkSky = ParticipantChatHorizonPolicy.prefersLightStatusBarText(
+                zenithArgb: lightSkyWash.zenithArgb
+            )
 
             LivingHorizonCanvas(
                 state: LivingHorizonUiState(
@@ -480,9 +583,12 @@ struct ParticipantChatHorizonBannerView: View {
                     selfActiveBuildingId: selfActiveBuildingId,
                     selfMirrorIdentity: selfMirrorIdentity,
                     peerPlaceByPeerId: peerPlaceMap,
+                    peerMirrorIdentities: peerMirrorIdentities,
                     sessionSeed: daySeed,
                     fixedHeightPt: ParticipantChatHorizonPolicy.fixedHeightPt,
-                    enableWrapAroundPan: true
+                    enableWrapAroundPan: true,
+                    diegeticRitualLit: isRitualLit,
+                    showDiegeticRitualObject: true
                 ),
                 actions: LivingHorizonActions(
                     onPeerOrbTapped: { peerId in
@@ -500,32 +606,31 @@ struct ParticipantChatHorizonBannerView: View {
                         focusedPeerId = horizonPeers.first?.peerId
                         expandedBroadcastsOpen = true
                     },
-                    onLampTapped: {
-                        activeRitualSheet = .current(for: minuteOfDay)
+                    onDiegeticRitualTapped: {
+                        guard let store = broadcastsStore else {
+                            localRitualLitOverride = !isRitualLit
+                            return
+                        }
+                        let outcome = store.toggleDiegeticRitual(windowKey: ritualWindowKey)
+                        localRitualLitOverride = outcome.isNowLit
+                        guard outcome.shouldBroadcastE2ee, let onPublishBroadcast else { return }
+                        let content = HorizonDiegeticObjectKind.forMinuteOfDay(minuteOfDay)
+                            .makeBroadcastContent()
+                        Task { @MainActor in
+                            let ok = await onPublishBroadcast(content, store)
+                            if !ok {
+                                store.rollbackDiegeticRitualBroadcastGate(windowKey: ritualWindowKey)
+                            }
+                        }
                     }
                 )
             )
             .frame(maxWidth: .infinity)
             .frame(height: ParticipantChatHorizonPolicy.fixedHeightPt)
             .clipped()
-            .overlay(alignment: .bottom) {
-                Rectangle()
-                    .fill(Color.black.opacity(0.10))
-                    .frame(height: 0.75)
-            }
+            .mask(HorizonBottomFeatherMask())
             .accessibilityIdentifier("chat-participant-horizon-banner")
-            .sheet(item: $activeRitualSheet) { presentation in
-                DailyRitualMomentSheet(
-                    initialKind: presentation.kind,
-                    initialSceneId: presentation.sceneId,
-                    broadcastsStore: broadcastsStore,
-                    onPublishRitual: onPublishBroadcast.map { publish in
-                        { @MainActor @Sendable content, store in
-                            await publish(content, store)
-                        }
-                    }
-                )
-            }
+            .toolbarColorScheme(isDarkSky ? .dark : nil, for: .navigationBar)
             .fullScreenCover(isPresented: $expandedBroadcastsOpen) {
                 ParticipantScopedBroadcastsCoverView(
                     selfUserId: selfUserId,
@@ -581,6 +686,12 @@ private struct ParticipantScopedBroadcastsCoverView: View {
             selfUserId: selfUserId
         )
 
+        let ritualWindowKey = DiegeticRitualTimeWindow.windowKey(
+            nowMs: nowMs,
+            timeZone: .current
+        )
+        let isRitualLit = broadcastsStore?.isDiegeticRitualLit(windowKey: ritualWindowKey) == true
+
         Floor1BroadcastsView(
             state: Floor1BroadcastsUiState(
                 deck: scopedDeck,
@@ -592,7 +703,8 @@ private struct ParticipantScopedBroadcastsCoverView: View {
                 horizonPeers: horizonPeers,
                 placeId: selfPlaceId,
                 peerPlaceIds: peerPlaceIds,
-                syncError: voicePlayer.lastError ?? broadcastsStore?.lastSyncError
+                syncError: voicePlayer.lastError ?? broadcastsStore?.lastSyncError,
+                diegeticRitualLit: isRitualLit
             ),
             actions: Floor1BroadcastsActions(
                 onReturnToHorizon: {
@@ -688,6 +800,26 @@ private struct ParticipantScopedBroadcastsCoverView: View {
                             ritualKind: kind, sceneId: kind.defaultSceneId,
                             inReplyToBroadcastId: replyToId))
                     publish(content: content, to: store)
+                },
+                onDiegeticRitualTapped: {
+                    guard let store = broadcastsStore else { return }
+                    let tapNowMs = Int64(Date().timeIntervalSince1970 * 1_000)
+                    let key = DiegeticRitualTimeWindow.windowKey(nowMs: tapNowMs, timeZone: .current)
+                    let outcome = store.toggleDiegeticRitual(windowKey: key)
+                    guard outcome.shouldBroadcastE2ee else { return }
+                    let comps = Calendar.current.dateComponents([.hour, .minute], from: Date())
+                    let minute = (comps.hour ?? 9) * 60 + (comps.minute ?? 0)
+                    let content = HorizonDiegeticObjectKind.forMinuteOfDay(minute).makeBroadcastContent()
+                    if let onPublishBroadcast {
+                        Task { @MainActor in
+                            let ok = await onPublishBroadcast(content, store)
+                            if !ok {
+                                store.rollbackDiegeticRitualBroadcastGate(windowKey: key)
+                            }
+                        }
+                    } else {
+                        publish(content: content, to: store)
+                    }
                 }
             )
         )

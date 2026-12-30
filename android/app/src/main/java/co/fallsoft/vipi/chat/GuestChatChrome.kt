@@ -95,45 +95,18 @@ internal fun NoAccountIndicatorIcon(
     }
 }
 
-/** Subtle meter (`1 of 4` .. `4 of 4`) + persistent `"Save account"` action for guest chats. */
-@Composable
-internal fun GuestMessageMeterStrip(
-    count: Int,
-    cap: Int,
-    onSaveAccount: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.guest_message_meter, count, cap),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f).testTag("guest-message-meter"),
-            )
-            TextButton(
-                onClick = onSaveAccount,
-                modifier = Modifier.heightIn(min = 40.dp).testTag("guest-save-account-strip"),
-            ) {
-                Text(
-                    text = stringResource(R.string.guest_save_account_short),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-        }
-    }
-}
+/**
+ * Passive guest banner/meter strips are intentionally suppressed while under the message cap so the
+ * guest can chat without unclear `"Save account"` clutter. Sign-up prompts appear only when a real
+ * hard limit is hit (message cap reached, second chat, attachments, calls, or Broadcasts).
+ */
+internal fun shouldShowPassiveGuestBanner(
+    isGuest: Boolean,
+    capReached: Boolean,
+    expired: Boolean,
+): Boolean = false
 
-/** Text-only composer affordance that opens the Save-your-account sheet cleanly on tap. */
+/** Text-only composer affordance that opens the Create-your-account sheet cleanly on tap. */
 @Composable
 internal fun GuestRestrictedAttachButton(onClaim: () -> Unit) {
     IconButton(
@@ -152,7 +125,7 @@ internal fun GuestRestrictedAttachButton(onClaim: () -> Unit) {
 @Composable
 internal fun GuestCapReachedCard(
     cap: Int,
-    onSaveAccount: () -> Unit,
+    onSignUp: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
@@ -180,11 +153,11 @@ internal fun GuestCapReachedCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Button(
-                onClick = onSaveAccount,
+                onClick = onSignUp,
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("guest-cap-claim"),
             ) {
-                Text(stringResource(R.string.guest_save_account))
+                Text(stringResource(R.string.guest_save_account_short))
             }
         }
     }

@@ -77,10 +77,11 @@ enum NotificationServiceReceiptFlush {
             var envelopes: [PreparedSealedEnvelope] = []
             for (peer, ids) in pendingSealed {
                 let peerKey = peer.uuidString.lowercased()
-                let isBlocked = try vault.readTransaction {
+                let isBlockedOrGuest = try vault.readTransaction {
                     try vault.get("blocked", peerKey) != nil
+                        || LocalRoutineStore.isGuestPeerInTransaction(vault, peer: peer)
                 }
-                guard !isBlocked,
+                guard !isBlockedOrGuest,
                     try MessageRequests.isTrusted(vault, peer: peer, memoize: false)
                 else { continue }
                 if let cached = try core.cachedOrQueueSealedReceipt(

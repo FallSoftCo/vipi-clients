@@ -63,50 +63,50 @@ struct CharacterEtiquetteArtworkCanvas: View {
         drawOrb(center: sunCenter, radius: 26, core: Color(red: 1.0, green: 0.86, blue: 0.45), context: &context)
         drawCrescentMoon(center: moonCenter, radius: 20, context: &context)
         drawArcTrack(size: size, context: &context)
-        drawRollingGround(y: size.height * 0.76, hex: 0x3D4C52, size: size, context: &context)
+        drawRollingGround(y: size.height * 0.78, hex: 0x3D4C52, size: size, context: &context)
         drawMirrorCharacter(
             identity: selfIdentity,
-            centerX: size.width * 0.34,
-            footY: size.height * 0.84,
-            height: 82,
+            centerX: size.width * 0.36,
+            footY: size.height * 0.89,
+            height: 144,
             viewAngle: .threeQuarterRight,
             context: &context
         )
-        drawWarmCup(at: CGPoint(x: size.width * 0.42, y: size.height * 0.66), context: &context)
+        drawWarmCup(at: CGPoint(x: size.width * 0.50, y: size.height * 0.66), context: &context)
     }
 
     private func drawQuietHoldsScene(context: inout GraphicsContext, size: CGSize) {
-        let houseRect = CGRect(x: size.width * 0.12, y: size.height * 0.44, width: size.width * 0.48, height: 96)
+        let houseRect = CGRect(x: size.width * 0.08, y: size.height * 0.34, width: size.width * 0.54, height: 142)
         context.fill(
-            Path(roundedRect: houseRect, cornerRadius: 12),
+            Path(roundedRect: houseRect, cornerRadius: 16),
             with: .color(MeSpaceColorMath.color(fromHex: 0x3A2E3F))
         )
-        let windowRect = CGRect(x: houseRect.minX + 26, y: houseRect.minY + 18, width: 82, height: 52)
+        let windowRect = CGRect(x: houseRect.minX + 28, y: houseRect.minY + 20, width: 122, height: 92)
         context.fill(
-            Path(roundedRect: windowRect, cornerRadius: 10),
-            with: .color(Color(red: 0.99, green: 0.84, blue: 0.60).opacity(0.28))
+            Path(roundedRect: windowRect, cornerRadius: 14),
+            with: .color(Color(red: 0.99, green: 0.84, blue: 0.60).opacity(0.30))
         )
         drawMirrorCharacter(
             identity: selfIdentity,
             centerX: windowRect.midX,
-            footY: windowRect.maxY + 12,
-            height: 52,
+            footY: windowRect.maxY + 18,
+            height: 108,
             viewAngle: .threeQuarterRight,
             context: &context
         )
         // Cozy woven blanket
-        let blanket = CGRect(x: windowRect.minX + 8, y: windowRect.midY + 6, width: 66, height: 22)
+        let blanket = CGRect(x: windowRect.minX + 10, y: windowRect.midY + 14, width: 102, height: 30)
         context.fill(
-            Path(roundedRect: blanket, cornerRadius: 8),
-            with: .color(MeSpaceColorMath.color(fromHex: 0x873852).opacity(0.88))
+            Path(roundedRect: blanket, cornerRadius: 10),
+            with: .color(MeSpaceColorMath.color(fromHex: 0x873852).opacity(0.90))
         )
-        drawRollingGround(y: size.height * 0.80, hex: 0x202133, size: size, context: &context)
+        drawRollingGround(y: size.height * 0.84, hex: 0x202133, size: size, context: &context)
         // Drifting paper lantern outside the window representing a held message
-        let lanternX = holdsEnabled ? size.width * 0.76 : size.width * 0.56
+        let lanternX = holdsEnabled ? size.width * 0.78 : size.width * 0.64
         let lanternY = size.height * 0.42
         drawPaperLantern(
             center: CGPoint(x: lanternX, y: lanternY),
-            glowOpacity: holdsEnabled ? 0.34 : 0.72,
+            glowOpacity: holdsEnabled ? 0.38 : 0.76,
             context: &context
         )
     }
@@ -144,9 +144,9 @@ struct CharacterEtiquetteArtworkCanvas: View {
         }
         drawMirrorCharacter(
             identity: selfIdentity,
-            centerX: size.width * 0.30,
-            footY: size.height * 0.84,
-            height: 78,
+            centerX: size.width * 0.27,
+            footY: size.height * 0.89,
+            height: 132,
             viewAngle: .threeQuarterRight,
             context: &context
         )
@@ -156,9 +156,9 @@ struct CharacterEtiquetteArtworkCanvas: View {
         )
         drawMirrorCharacter(
             identity: friendIdentity,
-            centerX: size.width * 0.70,
-            footY: size.height * 0.84,
-            height: 74,
+            centerX: size.width * 0.73,
+            footY: size.height * 0.89,
+            height: 126,
             viewAngle: .threeQuarterLeft,
             context: &context
         )
@@ -170,22 +170,22 @@ struct CharacterEtiquetteArtworkCanvas: View {
         drawArcTrack(size: size, context: &context)
         drawOrb(center: wakePt, radius: 19, core: Color(red: 1.0, green: 0.84, blue: 0.44), context: &context)
         drawCrescentMoon(center: sleepPt, radius: 15, context: &context)
-        drawRollingGround(y: size.height * 0.72, hex: 0x3F4654, size: size, context: &context)
-        let home = CGRect(x: size.width * 0.56, y: size.height * 0.52, width: 58, height: 48)
+        drawRollingGround(y: size.height * 0.75, hex: 0x3F4654, size: size, context: &context)
+        let home = CGRect(x: size.width * 0.58, y: size.height * 0.48, width: 78, height: 68)
         context.fill(
-            Path(roundedRect: home, cornerRadius: 6),
+            Path(roundedRect: home, cornerRadius: 8),
             with: .color(MeSpaceColorMath.color(fromHex: 0x4A3844))
         )
-        let win = CGRect(x: home.midX - 9, y: home.midY - 8, width: 18, height: 18)
+        let win = CGRect(x: home.midX - 12, y: home.midY - 11, width: 24, height: 24)
         context.fill(
-            Path(roundedRect: win, cornerRadius: 3),
-            with: .color(Color(red: 1.0, green: 0.86, blue: 0.52).opacity(0.9))
+            Path(roundedRect: win, cornerRadius: 4),
+            with: .color(Color(red: 1.0, green: 0.86, blue: 0.52).opacity(0.92))
         )
         drawMirrorCharacter(
             identity: selfIdentity,
-            centerX: size.width * 0.38,
-            footY: size.height * 0.84,
-            height: 82,
+            centerX: size.width * 0.36,
+            footY: size.height * 0.89,
+            height: 142,
             viewAngle: .threeQuarterRight,
             context: &context
         )

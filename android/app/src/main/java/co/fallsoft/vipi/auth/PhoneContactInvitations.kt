@@ -31,6 +31,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.app.PrivacyPromise
 import co.fallsoft.vipi.app.VipiModel
+import co.fallsoft.vipi.ui.VipiBrandText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -183,9 +184,9 @@ internal fun PhoneContactInvitations(model: VipiModel, dismiss: () -> Unit) {
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.phone_contacts_explain))
+                    VipiBrandText(stringResource(R.string.phone_contacts_explain))
                     PrivacyPromise()
-                    if (denied) Text(stringResource(R.string.phone_contacts_denied_detail))
+                    if (denied) VipiBrandText(stringResource(R.string.phone_contacts_denied_detail))
                 }
             },
             confirmButton = {

@@ -53,9 +53,9 @@ import co.fallsoft.vipi.media.AttachmentManifest
 import co.fallsoft.vipi.media.AttachmentRepository
 import co.fallsoft.vipi.media.ConversationPhoto
 import co.fallsoft.vipi.media.EncryptedFileAttachmentCard
+import co.fallsoft.vipi.media.InlineCircularVideoPlayer
 import co.fallsoft.vipi.media.InlineVoicePlayer
 import co.fallsoft.vipi.media.PhotoViewportState
-import co.fallsoft.vipi.media.PrivateMediaPlayback
 import co.fallsoft.vipi.media.VoicePlaybackResumeStore
 import co.fallsoft.vipi.media.VoiceWaveformCache
 import co.fallsoft.vipi.speech.ConversationAutoplay
@@ -99,6 +99,7 @@ internal data class VipiMediaBodyHandlers(
     val openMedia: suspend (AttachmentManifest) -> File,
     val onAcceptRequest: (() -> Unit)? = null,
     val onVoiceNoteCompleted: ((UUID) -> Unit)? = null,
+    val onVoiceAutoPlayConsumed: ((UUID) -> Unit)? = null,
     val onPlaybackPositionChanged: (Long) -> Unit = {},
     val onSplitReceipt: ((ParsedReceipt) -> Unit)? = null,
     val onError: (String) -> Unit = {},
@@ -114,6 +115,7 @@ internal fun VipiMessageMediaBody(
     gestures: FullMessageGestures,
     audio: ConversationAutoplay?,
     handlers: VipiMediaBodyHandlers,
+    voiceCaptionContent: (@Composable (AttachmentManifest) -> Unit)? = null,
 ) {
     val messageContent: @Composable () -> Unit = {
         if (
@@ -147,6 +149,7 @@ internal fun VipiMessageMediaBody(
                         translation = translation,
                         audio = audio,
                         handlers = handlers,
+                        voiceCaptionContent = voiceCaptionContent,
                     )
                 }
             }
@@ -166,6 +169,7 @@ private fun VipiSingleAttachment(
     translation: ConversationTranslation?,
     audio: ConversationAutoplay?,
     handlers: VipiMediaBodyHandlers,
+    voiceCaptionContent: (@Composable (AttachmentManifest) -> Unit)? = null,
 ) {
     when {
         data.isMessageRequest ->
@@ -174,10 +178,24 @@ private fun VipiSingleAttachment(
                 onAccept = handlers.onAcceptRequest,
             )
         attachment.kind == AttachmentKind.VOICE ->
-            if (data.mediaEnabled) VipiVoiceAttachment(data, attachment, vault, handlers)
+            if (data.mediaEnabled) {
+                Column {
+                    VipiVoiceAttachment(data, attachment, vault, handlers)
+                    voiceCaptionContent?.invoke(attachment)
+                }
+            }
         attachment.kind == AttachmentKind.VIDEO ->
             if (data.mediaEnabled) {
-                PrivateMediaPlayback(attachment.kind) { handlers.openMedia(attachment) }
+                val motionEnabled = rememberVipiMotionEnabled()
+                InlineCircularVideoPlayer(
+                    durationHintMs = attachment.durationMillis ?: 0L,
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp),
+                    motionEnabled = motionEnabled,
+                    loadThumbnail =
+                        attachment.thumbnail?.let { { handlers.loadThumbnail(attachment) } },
+                ) {
+                    handlers.openMedia(attachment)
+                }
             }
         attachment.kind == AttachmentKind.FILE ->
             EncryptedFileAttachmentCard(
@@ -230,21 +248,26 @@ private fun VipiVoiceAttachment(
         autoPlayTrigger = data.autoPlayVoiceTrigger,
         attachmentId = attachmentKey,
         senderName = data.senderName,
-        onSaveResumePosition = { posMs, durMs ->
-            vault?.let { activeVault ->
-                runCatching {
-                    VoicePlaybackResumeStore.savePosition(
-                        vault = activeVault,
-                        attachmentId = attachmentKey,
-                        positionMs = posMs,
-                        durationMs = durMs,
-                        startedAtToken = resumeToken,
-                    )
-                }
-            }
-        },
-        onCompleted = { handlers.onVoiceNoteCompleted?.invoke(data.messageId) },
-        onPlaybackPositionChanged = handlers.onPlaybackPositionChanged,
+        callbacks =
+            co.fallsoft.vipi.media.InlineVoicePlayerCallbacks(
+                onSaveResumePosition = { posMs, durMs ->
+                    vault?.let { activeVault ->
+                        runCatching {
+                            VoicePlaybackResumeStore.savePosition(
+                                vault = activeVault,
+                                attachmentId = attachmentKey,
+                                positionMs = posMs,
+                                durationMs = durMs,
+                                startedAtToken = resumeToken,
+                            )
+                        }
+                    }
+                },
+                onCompleted = { handlers.onVoiceNoteCompleted?.invoke(data.messageId) },
+                onAutoPlayConsumed =
+                    handlers.onVoiceAutoPlayConsumed?.let { cb -> { cb(data.messageId) } },
+                onPlaybackPositionChanged = handlers.onPlaybackPositionChanged,
+            ),
     ) {
         val opened = handlers.openMedia(attachment)
         try {
@@ -403,40 +426,57 @@ private fun VipiReceiptSplitViewerPill(
     )
 }
 
+internal data class VoiceCaptionHostSpec(
+    val cacheOwnerKey: Any?,
+    val attachment: AttachmentManifest,
+    val vault: VaultStore?,
+    val outgoing: Boolean,
+    val elapsedMs: Long,
+    val practiceLanguage: String,
+    val nativeLanguage: String,
+    val translation: ConversationTranslation?,
+    val globalShowingMeaning: Boolean,
+    val isTrusted: () -> Boolean,
+    val gestures: FullMessageGestures? = null,
+    val audio: ConversationAutoplay? = null,
+    val accessibilityContext: String? = null,
+)
+
 @Composable
 internal fun VipiVoiceNoteCaptionHost(
-    cacheOwnerKey: Any?,
-    attachment: AttachmentManifest,
-    vault: VaultStore?,
-    outgoing: Boolean,
-    elapsedMs: Long,
-    practiceLanguage: String,
-    nativeLanguage: String,
-    translation: ConversationTranslation?,
-    globalShowingMeaning: Boolean,
-    isTrusted: () -> Boolean,
+    spec: VoiceCaptionHostSpec,
+    onCaptionResolved: ((text: String?, renderId: String?) -> Unit)? = null,
     openMedia: suspend () -> File,
 ) {
-    key(cacheOwnerKey, attachment.id) {
+    key(spec.cacheOwnerKey, spec.attachment.id) {
         val transcriptController =
             rememberVoiceNoteTranscriptController(
-                attachmentId = attachment.id.toString(),
-                practiceLanguage = practiceLanguage,
-                nativeLanguage = nativeLanguage,
-                durationMs = attachment.durationMillis ?: 0L,
-                vault = vault,
-                isPeerTrusted = isTrusted,
+                attachmentId = spec.attachment.id.toString(),
+                practiceLanguage = spec.practiceLanguage,
+                nativeLanguage = spec.nativeLanguage,
+                durationMs = spec.attachment.durationMillis ?: 0L,
+                vault = spec.vault,
+                isPeerTrusted = spec.isTrusted,
             )
         VoiceNoteCaptionSection(
             controller = transcriptController,
-            outgoing = outgoing,
-            elapsedMs = elapsedMs,
-            practiceLanguage = practiceLanguage,
-            nativeLanguage = nativeLanguage,
-            translation = translation,
-            globalShowingMeaning = globalShowingMeaning,
-            instantTranscriptPreview = if (isTrusted()) attachment.transcriptPreview else null,
-            instantTranscriptLang = if (isTrusted()) attachment.transcriptLang else null,
+            params =
+                VoiceNoteCaptionParams(
+                    outgoing = spec.outgoing,
+                    elapsedMs = spec.elapsedMs,
+                    practiceLanguage = spec.practiceLanguage,
+                    nativeLanguage = spec.nativeLanguage,
+                    translation = spec.translation,
+                    globalShowingMeaning = spec.globalShowingMeaning,
+                    instantTranscriptPreview =
+                        if (spec.isTrusted()) spec.attachment.transcriptPreview else null,
+                    instantTranscriptLang =
+                        if (spec.isTrusted()) spec.attachment.transcriptLang else null,
+                    gestures = spec.gestures,
+                    audio = spec.audio,
+                    accessibilityContext = spec.accessibilityContext,
+                ),
+            onCaptionResolved = onCaptionResolved,
         ) {
             val opened = openMedia()
             try {

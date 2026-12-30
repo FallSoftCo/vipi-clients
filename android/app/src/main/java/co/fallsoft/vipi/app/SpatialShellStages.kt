@@ -3,22 +3,14 @@ package co.fallsoft.vipi.app
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -47,7 +39,8 @@ import co.fallsoft.vipi.broadcasts.Floor1BroadcastsUiState
 import co.fallsoft.vipi.broadcasts.GreetingRitualKind
 import co.fallsoft.vipi.chat.ChatSession
 import co.fallsoft.vipi.chat.CircleBroadcastPublisher
-import co.fallsoft.vipi.chat.CustomSoundSettingsSection
+import co.fallsoft.vipi.chat.CustomSoundPickerSheet
+import co.fallsoft.vipi.chat.CustomSoundSheetScope
 import co.fallsoft.vipi.chat.EditDisplayNameDialog
 import co.fallsoft.vipi.chat.VipiLivingProfileData
 import co.fallsoft.vipi.chat.VipiProfileSelfActions
@@ -64,12 +57,14 @@ import co.fallsoft.vipi.immersion.GrammarPacksStudioScreen
 import co.fallsoft.vipi.immersion.GrammarSheetTarget
 import co.fallsoft.vipi.immersion.GrammarZoomInlineSection
 import co.fallsoft.vipi.immersion.grammarPinchZoom
-import co.fallsoft.vipi.mebot.MeBotContact
 import co.fallsoft.vipi.mebot.MeJournalGrammarHooks
 import co.fallsoft.vipi.mebot.MeProductionPromptWord
 import co.fallsoft.vipi.mebot.MeProductionReflectionConfig
 import co.fallsoft.vipi.mebot.MeSpaceCallbacks
 import co.fallsoft.vipi.mebot.MeSpaceScreen
+import co.fallsoft.vipi.mebot.MeSpaceScreenSlots
+import co.fallsoft.vipi.mebot.resolvePersonalFloorLabel
+import co.fallsoft.vipi.mirror.MirrorActiveClipInstance
 import co.fallsoft.vipi.mirror.MirrorAvatarCanvas
 import co.fallsoft.vipi.mirror.MirrorAvatarStageOptions
 import co.fallsoft.vipi.mirror.MirrorFraming
@@ -78,7 +73,6 @@ import co.fallsoft.vipi.mirror.MirrorRenderSurface
 import co.fallsoft.vipi.mirror.MirrorStudioSheet
 import co.fallsoft.vipi.ui.VipiHaptics
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
-import co.fallsoft.vipi.ui.vipiPalette
 import java.util.UUID
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
@@ -173,12 +167,21 @@ internal fun SpatialFloor1BroadcastsStage(
                     syncErrorCode = store.lastSyncError,
                     playingVoiceBroadcastId = voiceMedia.playingBroadcastId,
                     voiceRecorderHooks = voiceMedia.hooks,
+                    completedRitualKeys = store.completedRitualWindowKeys,
                 ),
             actions =
                 Floor1BroadcastsActions(
                     onReturnToHorizon = { coordinator.stepDownFromBroadcasts() },
                     onCardSeen = { store.markBroadcastSeen(it) },
                     onDismissSyncError = { store.recordSyncError(null) },
+                    onSetRitualWindowLit = { momentKey, lit ->
+                        if (lit) {
+                            store.markRitualWindowCompleted(momentKey)
+                            coordinator.completeContextualRitualMoment(momentKey)
+                        } else if (store.isRitualWindowCompleted(momentKey)) {
+                            store.toggleRitualWindowCompleted(momentKey)
+                        }
+                    },
                     onToggleVoicePlayback = { cardId ->
                         voiceMedia.togglePlayback(cardId, deck)
                     },
@@ -261,8 +264,15 @@ internal fun SpatialFloorMinus1Stage(
         remember(coordinator.meStore.activeTheme, sanctuaryActive) {
             coordinator.meStore.activeTheme.resolveColors(sanctuaryDesaturated = sanctuaryActive)
         }
-    val trustedContacts =
-        remember(chat?.contacts, chat?.acceptedPeers) { buildTrustedMeContacts(chat) }
+    val mirrorState by coordinator.mirrorVault.stateFlow.collectAsState()
+    val restingIdentity =
+        remember(mirrorState.activeIdentity) {
+            (mirrorState.activeIdentity ?: coordinator.mirrorVault.loadOrDefaultIdentity()).copy(
+                mode = MirrorIdentityMode.AVATAR
+            )
+        }
+    val mirrorCatalog =
+        remember(mirrorState.installedPackIds) { coordinator.mirrorVault.currentCatalog() }
 
     when (coordinator.minus1SideRoom) {
         FloorMinus1SideRoom.LEADING_MIRROR ->
@@ -293,12 +303,31 @@ internal fun SpatialFloorMinus1Stage(
                         )
                     }
             ) {
+                val restingClips = remember {
+                    listOf(MirrorActiveClipInstance(clipId = "stargaze"))
+                }
+                val motionEnabled = rememberVipiMotionEnabled()
                 AloneTimeSanctuarySheet(
                     store = coordinator.aloneTimeStore,
                     theme = coordinator.meStore.activeTheme,
-                    trustedContacts = trustedContacts,
                     onBackToMe = { coordinator.returnToCenterMe() },
                     onForwardUnwindNoteToMe = { coordinator.saveOmnibarNoteToMe(it) },
+                    restingCharacterContent = {
+                        MirrorAvatarCanvas(
+                            identity = restingIdentity,
+                            catalog = mirrorCatalog,
+                            surface = MirrorRenderSurface.MIRROR_STUDIO,
+                            activeClips = restingClips,
+                            reduceMotion = !motionEnabled,
+                            showHybridCornerBadge = false,
+                            stageOptions =
+                                MirrorAvatarStageOptions(
+                                    borderless = true,
+                                    framing = MirrorFraming.PORTRAIT,
+                                ),
+                            modifier = Modifier.size(134.dp).clip(CircleShape),
+                        )
+                    },
                 )
             }
         FloorMinus1SideRoom.CENTER_ME ->
@@ -363,6 +392,7 @@ private fun SpatialFloorMinus1CenterMeStage(
                 createFloorMinus1NestedScrollConnection(
                     coordinator = coordinator,
                     isAtTop = isMeAtTop,
+                    isAtBottom = { !meListState.canScrollForward },
                     pxToPt = { px -> with(density) { px.toDp().value.roundToInt() } },
                     reduceMotion = reduceMotion,
                     onHapticTick = { VipiHaptics.selectionTick(view) },
@@ -399,28 +429,11 @@ private fun SpatialFloorMinus1CenterMeStage(
                 targetLanguage = coordinator.meStore.targetLanguage,
             )
         val ownProfile = chat?.profile
-        val selfLivingData =
-            remember(ownProfile, coordinator.meStore.horizonRhythm) {
-                val nowTime = java.time.LocalTime.now()
-                val placeId = coordinator.meStore.horizonRhythm.primaryPlaceId
-                val place =
-                    if (placeId != null || coordinator.meStore.activeDailyOverride != null) {
-                        coordinator.meStore.effectiveHorizonPlaceDisplayName()
-                    } else null
-                VipiLivingProfileData(
-                    id = ownProfile?.id ?: UUID(0L, 0L),
-                    displayName = ownProfile?.displayName?.ifBlank { ownProfile.username } ?: "You",
-                    username = ownProfile?.username,
-                    isGuest = ownProfile?.isGuest == true,
-                    placeId = placeId,
-                    localMinuteOfDay = nowTime.hour * 60 + nowTime.minute,
-                    placeLabel = place,
-                    rhythmLabel =
-                        coordinator.meStore.horizonRhythm.daytimeAnchor.wire
-                            .replace('_', ' ')
-                            .replaceFirstChar { it.titlecase() },
-                )
+        val personalLabel =
+            remember(ownProfile?.displayName) {
+                resolvePersonalFloorLabel(ownProfile?.displayName)
             }
+        val selfLivingData = rememberSelfLivingProfileData(ownProfile, coordinator.meStore)
         MeSpaceScreen(
             store = coordinator.meStore,
             sanctuaryActive = sanctuaryActive,
@@ -445,60 +458,22 @@ private fun SpatialFloorMinus1CenterMeStage(
             nestedScrollConnection = meNestedScrollConnection,
             topPullOffsetPxProvider = meTopPullOffsetPxProvider,
             headerModifier = meHeaderModifier,
-            wizardContent = {
-                MeFirstRunWizardSurface(
-                    store = coordinator.meStore,
-                    colors = colors,
-                    mirrorVault = coordinator.mirrorVault,
-                    onOpenYourLook = {
-                        coordinator.openMinus1SideRoom(FloorMinus1SideRoom.LEADING_MIRROR)
+            personalLabel = personalLabel,
+            slots =
+                MeSpaceScreenSlots(
+                    wizardContent = {
+                        MeFirstRunWizardSurface(
+                            store = coordinator.meStore,
+                            colors = colors,
+                            mirrorVault = coordinator.mirrorVault,
+                            personalLabel = personalLabel,
+                            onOpenYourLook = {
+                                coordinator.openMinus1SideRoom(FloorMinus1SideRoom.LEADING_MIRROR)
+                            },
+                            modifier = Modifier.fillMaxSize(),
+                        )
                     },
-                    modifier = Modifier.fillMaxSize(),
-                )
-            },
-            portraitBadgeContent = {
-                MirrorAvatarCanvas(
-                    identity = portraitIdentity,
-                    catalog = mirrorCatalog,
-                    surface = MirrorRenderSurface.MIRROR_STUDIO,
-                    activeClips = emptyList(),
-                    reduceMotion = true,
-                    showHybridCornerBadge = false,
-                    stageOptions =
-                        MirrorAvatarStageOptions(
-                            borderless = false,
-                            framing = MirrorFraming.PORTRAIT,
-                        ),
-                    modifier = Modifier.size(40.dp).clip(CircleShape),
-                )
-            },
-            profileHeaderContent = {
-                VipiProfileShell(
-                    mode =
-                        VipiProfileShellMode.Self(
-                            profile = selfLivingData,
-                            actions =
-                                VipiProfileSelfActions(
-                                    onEditDisplayName = {
-                                        if (chat != null && !chat.isGuest) {
-                                            editingSelfDisplayName = true
-                                        }
-                                    },
-                                    onOpenYourLook = {
-                                        coordinator.openMinus1SideRoom(
-                                            FloorMinus1SideRoom.LEADING_MIRROR
-                                        )
-                                    },
-                                    onOpenRhythmWizard = { coordinator.meStore.openSetupWizard() },
-                                    onOpenAloneTime = {
-                                        coordinator.openMinus1SideRoom(
-                                            FloorMinus1SideRoom.TRAILING_ALONE_TIME
-                                        )
-                                    },
-                                    onOpenSettings = { coordinator.meStore.openDirectory() },
-                                ),
-                        ),
-                    avatarHeroContent = {
+                    portraitBadgeContent = {
                         MirrorAvatarCanvas(
                             identity = portraitIdentity,
                             catalog = mirrorCatalog,
@@ -511,11 +486,58 @@ private fun SpatialFloorMinus1CenterMeStage(
                                     borderless = false,
                                     framing = MirrorFraming.PORTRAIT,
                                 ),
-                            modifier = Modifier.size(70.dp).clip(CircleShape),
+                            modifier = Modifier.size(40.dp).clip(CircleShape),
                         )
                     },
-                )
-            },
+                    profileHeaderContent = {
+                        VipiProfileShell(
+                            mode =
+                                VipiProfileShellMode.Self(
+                                    profile = selfLivingData,
+                                    actions =
+                                        VipiProfileSelfActions(
+                                            onEditDisplayName = {
+                                                if (chat != null && !chat.isGuest) {
+                                                    editingSelfDisplayName = true
+                                                }
+                                            },
+                                            onOpenYourLook = {
+                                                coordinator.openMinus1SideRoom(
+                                                    FloorMinus1SideRoom.LEADING_MIRROR
+                                                )
+                                            },
+                                            onOpenRhythmWizard = {
+                                                coordinator.meStore.openSetupWizard()
+                                            },
+                                            onOpenAloneTime = {
+                                                coordinator.openMinus1SideRoom(
+                                                    FloorMinus1SideRoom.TRAILING_ALONE_TIME
+                                                )
+                                            },
+                                            onOpenSettings = {
+                                                coordinator.meStore.openDirectory()
+                                            },
+                                        ),
+                                ),
+                            avatarHeroContent = {
+                                MirrorAvatarCanvas(
+                                    identity = portraitIdentity,
+                                    catalog = mirrorCatalog,
+                                    surface = MirrorRenderSurface.MIRROR_STUDIO,
+                                    activeClips = emptyList(),
+                                    reduceMotion = true,
+                                    showHybridCornerBadge = false,
+                                    stageOptions =
+                                        MirrorAvatarStageOptions(
+                                            borderless = false,
+                                            framing = MirrorFraming.PORTRAIT,
+                                        ),
+                                    modifier = Modifier.size(70.dp).clip(CircleShape),
+                                )
+                            },
+                        )
+                    },
+                ),
         )
         if (editingSelfDisplayName && chat != null) {
             EditDisplayNameDialog(chat) { editingSelfDisplayName = false }
@@ -528,6 +550,33 @@ private fun SpatialFloorMinus1CenterMeStage(
         )
     }
 }
+
+@Composable
+private fun rememberSelfLivingProfileData(
+    ownProfile: co.fallsoft.vipi.chat.ChatProfile?,
+    meStore: co.fallsoft.vipi.mebot.MeSpaceStore,
+): VipiLivingProfileData =
+    remember(ownProfile, meStore.horizonRhythm) {
+        val nowTime = java.time.LocalTime.now()
+        val placeId = meStore.horizonRhythm.primaryPlaceId
+        val place =
+            if (placeId != null || meStore.activeDailyOverride != null) {
+                meStore.effectiveHorizonPlaceDisplayName()
+            } else null
+        VipiLivingProfileData(
+            id = ownProfile?.id ?: UUID(0L, 0L),
+            displayName = ownProfile?.displayName?.ifBlank { ownProfile.username } ?: "You",
+            username = ownProfile?.username,
+            isGuest = ownProfile?.isGuest == true,
+            placeId = placeId,
+            localMinuteOfDay = nowTime.hour * 60 + nowTime.minute,
+            placeLabel = place,
+            rhythmLabel =
+                meStore.horizonRhythm.daytimeAnchor.wire.replace('_', ' ').replaceFirstChar {
+                    it.titlecase()
+                },
+        )
+    }
 
 private class MeJournalGrammarController(
     val hooks: MeJournalGrammarHooks,
@@ -835,6 +884,7 @@ internal fun SpatialAuxiliarySheetHost(
     targetLanguage: String,
     knownLanguage: String = "en",
     meStore: co.fallsoft.vipi.mebot.MeSpaceStore? = null,
+    aloneTimeStore: co.fallsoft.vipi.alonetime.AloneTimeLocalStore? = null,
     onDismiss: () -> Unit,
 ) {
     val active = destination ?: return
@@ -854,30 +904,27 @@ internal fun SpatialAuxiliarySheetHost(
         )
         return
     }
-    val palette = vipiPalette()
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        containerColor = palette.surface,
-        contentColor = palette.ink,
-    ) {
-        Column(
-            modifier =
-                Modifier.fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 22.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            when (active) {
-                SpatialAuxiliaryDestination.CUSTOM_SOUNDS ->
-                    chat?.streakVault?.let { CustomSoundSettingsSection(chat = chat, vault = it) }
-                SpatialAuxiliaryDestination.ETIQUETTE ->
-                    chat?.streakVault?.let {
-                        EtiquetteSettingsSection(chat = chat, vault = it, meStore = meStore)
-                    }
-                else -> Unit
+    when (active) {
+        SpatialAuxiliaryDestination.CUSTOM_SOUNDS ->
+            if (chat?.streakVault != null) {
+                CustomSoundPickerSheet(
+                    chat = chat,
+                    vault = chat.streakVault!!,
+                    sheetScope = CustomSoundSheetScope.Personal,
+                    onDismiss = onDismiss,
+                )
             }
-            Spacer(Modifier.height(16.dp))
-        }
+        SpatialAuxiliaryDestination.ETIQUETTE ->
+            if (chat?.streakVault != null) {
+                EtiquetteWizardModalSheet(
+                    chat = chat,
+                    vault = chat.streakVault!!,
+                    meStore = meStore,
+                    aloneTimeStore = aloneTimeStore,
+                    onDismiss = onDismiss,
+                )
+            }
+        else -> Unit
     }
 }
 
@@ -903,21 +950,27 @@ internal fun resolveSpatialPeerUuid(rawPeer: String, chat: ChatSession?): UUID? 
 private fun createFloorMinus1NestedScrollConnection(
     coordinator: SpatialShellCoordinator,
     isAtTop: () -> Boolean,
+    isAtBottom: () -> Boolean,
     pxToPt: (Float) -> Int,
     reduceMotion: Boolean,
     onHapticTick: () -> Unit,
 ): NestedScrollConnection =
     object : NestedScrollConnection {
         private var activeTopPullPx = 0f
+        private var activeBottomPullPx = 0f
         private var startedAtTop = false
 
         override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-            if (
-                source == NestedScrollSource.UserInput && activeTopPullPx > 0f && available.y < 0f
-            ) {
+            if (source != NestedScrollSource.UserInput) return Offset.Zero
+            if (activeTopPullPx > 0f && available.y < 0f) {
                 val consumed = maxOf(available.y, -activeTopPullPx)
                 activeTopPullPx = (activeTopPullPx + consumed).coerceAtLeast(0f)
                 coordinator.onTopPullChanged(pxToPt(activeTopPullPx), startedAtTop)
+                return Offset(0f, consumed)
+            }
+            if (activeBottomPullPx > 0f && available.y > 0f) {
+                val consumed = minOf(available.y, activeBottomPullPx)
+                activeBottomPullPx = (activeBottomPullPx - consumed).coerceAtLeast(0f)
                 return Offset(0f, consumed)
             }
             return Offset.Zero
@@ -929,10 +982,14 @@ private fun createFloorMinus1NestedScrollConnection(
             source: NestedScrollSource,
         ): Offset {
             if (source != NestedScrollSource.UserInput) return Offset.Zero
-            if (available.y > 0f && isAtTop()) {
+            if (available.y > 0f && isAtTop() && activeBottomPullPx == 0f) {
                 startedAtTop = true
                 activeTopPullPx += available.y
                 coordinator.onTopPullChanged(pxToPt(activeTopPullPx), true)
+                return Offset(0f, available.y)
+            }
+            if (available.y < 0f && isAtBottom() && activeTopPullPx == 0f) {
+                activeBottomPullPx += -available.y
                 return Offset(0f, available.y)
             }
             return Offset.Zero
@@ -952,20 +1009,18 @@ private fun createFloorMinus1NestedScrollConnection(
                 startedAtTop = false
                 return available
             }
+            if (activeBottomPullPx > 0f) {
+                val ticked =
+                    coordinator.onBottomUpPullReleaseFromMe(
+                        pullUpDistancePt = pxToPt(activeBottomPullPx),
+                        flingVelocityPtPerSec = pxToPt(available.y),
+                        isAtBottom = isAtBottom(),
+                        reduceMotion = reduceMotion,
+                    )
+                if (ticked) onHapticTick()
+                activeBottomPullPx = 0f
+                return available
+            }
             return Velocity.Zero
         }
     }
-
-private fun buildTrustedMeContacts(chat: ChatSession?): List<MeBotContact> {
-    val session = chat ?: return emptyList()
-    return session.acceptedPeers.mapNotNull { peerId ->
-        if (peerId in session.blockedPeers) return@mapNotNull null
-        val profile = session.contacts[peerId] ?: return@mapNotNull null
-        MeBotContact(
-            id = peerId.toString(),
-            displayName = profile.displayName.ifBlank { profile.username },
-            handle = profile.username,
-            trusted = true,
-        )
-    }
-}

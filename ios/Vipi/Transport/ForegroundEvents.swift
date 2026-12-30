@@ -49,7 +49,7 @@ final class EventSocketSessionDelegate: NSObject, URLSessionWebSocketDelegate, @
         guard code != 0 else { return }
         lock.lock()
         defer { lock.unlock() }
-        let priorityCodes: Set<Int> = [4401, 4403, 401, 403]
+        let priorityCodes: Set<Int> = [4401, 4403, 401, 403, 421, 4421]
         if let existing = statusByTask[taskIdentifier],
             priorityCodes.contains(existing),
             !priorityCodes.contains(code)
@@ -70,15 +70,15 @@ final class EventSocketSessionDelegate: NSObject, URLSessionWebSocketDelegate, @
         let recorded = statusByTask[task.taskIdentifier]
         lock.unlock()
         let httpStatus = (task.response as? HTTPURLResponse)?.statusCode
-        let priorityCodes: Set<Int> = [4401, 4403, 401, 403]
+        let priorityCodes: Set<Int> = [4401, 4403, 401, 403, 421, 4421]
         if let recorded, priorityCodes.contains(recorded) {
             return recorded
         }
-        if let httpStatus, [401, 403].contains(httpStatus) {
+        if let httpStatus, [401, 403, 421].contains(httpStatus) {
             return httpStatus
         }
         let closeCode = task.closeCode.rawValue
-        if [4401, 4403].contains(closeCode) {
+        if [4401, 4403, 4421].contains(closeCode) {
             return closeCode
         }
         if let recorded, recorded != 0 {
@@ -162,7 +162,7 @@ final class EventSocketSessionDelegate: NSObject, URLSessionWebSocketDelegate, @
         if let delegate { return delegate.failureCode(for: task) }
         let code = task.closeCode.rawValue
         let httpStatus = (task.response as? HTTPURLResponse)?.statusCode
-        if let httpStatus, [401, 403].contains(httpStatus), ![4401, 4403].contains(code) {
+        if let httpStatus, [401, 403, 421].contains(httpStatus), ![4401, 4403, 4421].contains(code) {
             return httpStatus
         }
         return code == 0 ? (httpStatus ?? 0) : code
@@ -305,6 +305,7 @@ final class EventSocketSessionDelegate: NSObject, URLSessionWebSocketDelegate, @
     private let activity: @MainActor (ChatForegroundEvent) -> Void
     private let authorizationEnded: @MainActor () -> Void
     private let verifyAuthorizationEnded: (@MainActor () async -> Bool)?
+    private let onWrongCell: (@MainActor () async -> Void)?
     private let sleep: @MainActor (Double) async throws -> Void
     private let jitter: @MainActor () -> Double
     private let clock: @MainActor () -> ContinuousClock.Instant
@@ -321,6 +322,7 @@ final class EventSocketSessionDelegate: NSObject, URLSessionWebSocketDelegate, @
         activity: @escaping @MainActor (ChatForegroundEvent) -> Void = { _ in },
         authorizationEnded: @escaping @MainActor () -> Void = {},
         verifyAuthorizationEnded: (@MainActor () async -> Bool)? = nil,
+        onWrongCell: (@MainActor () async -> Void)? = nil,
         sleep: @escaping @MainActor (Double) async throws -> Void = { try await Task.sleep(for: .seconds($0)) },
         jitter: @escaping @MainActor () -> Double = { Double.random(in: 0...1) },
         clock: @escaping @MainActor () -> ContinuousClock.Instant = { .now },
@@ -332,6 +334,7 @@ final class EventSocketSessionDelegate: NSObject, URLSessionWebSocketDelegate, @
         self.activity = activity
         self.authorizationEnded = authorizationEnded
         self.verifyAuthorizationEnded = verifyAuthorizationEnded
+        self.onWrongCell = onWrongCell
         self.sleep = sleep
         self.jitter = jitter
         self.clock = clock
@@ -511,6 +514,14 @@ final class EventSocketSessionDelegate: NSObject, URLSessionWebSocketDelegate, @
         if accepted { refreshed = false }
         connection?.close()
         socket = nil
+        if code == 421 || code == 4421 {
+            refreshed = false
+            if let onWrongCell {
+                await onWrongCell()
+                guard generation == id, !Task.isCancelled else { return false }
+            }
+            return true
+        }
         if code == 4403 || code == 403 {
             if let verifyAuthorizationEnded {
                 let revoked = await verifyAuthorizationEnded()

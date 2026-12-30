@@ -37,7 +37,6 @@ import co.fallsoft.vipi.core.suspendRunCatching
 import co.fallsoft.vipi.immersion.ConversationTranslation
 import co.fallsoft.vipi.immersion.FullMessageGestures
 import co.fallsoft.vipi.immersion.PracticeLanguageSwitcher
-import co.fallsoft.vipi.immersion.hasConversationVoiceUpgradeBanner
 import co.fallsoft.vipi.immersion.shouldShowSpeechPreparationHelp
 import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.notifications.ReplyNotificationEducation
@@ -591,7 +590,6 @@ internal fun hasFriendConversationStatus(
             speechState = speech.state,
             downloadsEnabled = downloadsEnabled,
         ) ||
-        hasConversationVoiceUpgradeBanner(context, target, speech, downloadsEnabled) ||
         error != null ||
         chat.notice != null ||
         translation?.preparationFailed == true ||
@@ -742,6 +740,9 @@ internal fun DirectConversationOpenEffects(
     }
     LaunchedEffect(peer) {
         onRefresh()
+        if (chat.contacts[peer]?.isGuest == true) {
+            launch { suspendRunCatching { chat.refreshPeerProfile(peer) } }
+        }
         onBlockBusyChange(true)
         try {
             // Silent on background block-status check; explicit user block/unblock reports errors.

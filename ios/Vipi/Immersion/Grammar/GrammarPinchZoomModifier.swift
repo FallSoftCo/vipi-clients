@@ -1,7 +1,7 @@
 import SwiftUI
 import VipiCore
 
-/// Cross-surface 2-finger pinch-to-zoom modifier implementing `0× ↔ 1× ↔ 2×` Grammar Lab
+/// Cross-surface 2-finger pinch-to-zoom modifier for inline and full-screen offline grammar breakdowns
 /// semantic zoom via `MagnifyGesture` as a `.simultaneousGesture`, keeping 1-finger scroll,
 /// swipe-to-reply, tap-to-speak, reaction-chip tap, and general hold-to-reveal untouched.
 struct GrammarPinchZoomModifier: ViewModifier {
@@ -140,7 +140,7 @@ struct GrammarPinchZoomModifier: ViewModifier {
     }
 
     private func triggerTransition(from previous: GrammarZoomLevel, to next: GrammarZoomLevel) {
-        let animation = next == .fullSheet ? VipiMotion.smooth : VipiMotion.snappy
+        let animation = VipiMotion.smooth
         switch (previous, next) {
         case (_, .fullSheet):
             VipiHaptics.grammarZoomFull()

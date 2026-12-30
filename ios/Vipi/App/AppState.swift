@@ -37,7 +37,12 @@ enum AppAppearance: String, CaseIterable, Identifiable {
     }
     /// Default ON on iOS 26+ (zero mic-fallback hazard, zero Siri/TCC prompt); strictly OFF on older OSes.
     var voiceNoteCaptionsEnabled: Bool {
-        didSet { defaults.set(voiceNoteCaptionsEnabled, forKey: "voiceNoteCaptionsEnabled") }
+        didSet {
+            defaults.set(voiceNoteCaptionsEnabled, forKey: "voiceNoteCaptionsEnabled")
+            if defaults === UserDefaults.standard {
+                NotificationAccess.setVoiceNoteCaptionsAllowed(voiceNoteCaptionsEnabled)
+            }
+        }
     }
     let chatReading: ChatReadingState
     let gestureCoach: GestureDiscoveryCoach
@@ -48,6 +53,7 @@ enum AppAppearance: String, CaseIterable, Identifiable {
     var pendingShare: StagedShareManifest?
     let shareCoordinator = ShareHostCoordinator()
     let spatialShell: SpatialShellCoordinator
+    let myPhoneAi: MyPhoneAiStore
     var isAuthenticated = false
     /// A person may leave the wizard before creating an account. The inbox is
     /// then usable as a read-only account prompt, matching the signed-out app
@@ -58,6 +64,19 @@ enum AppAppearance: String, CaseIterable, Identifiable {
     var invitationUsername: String? {
         didSet { defaults.set(invitationUsername, forKey: "invitationUsername") }
     }
+    static let upgradeCharacterIntroSeenKey = "hasSeenUpgradeCharacterIntro"
+    var hasSeenUpgradeCharacterIntro: Bool {
+        didSet { defaults.set(hasSeenUpgradeCharacterIntro, forKey: Self.upgradeCharacterIntroSeenKey) }
+    }
+    static let developerInboxRowDismissedKey = "developerInboxRowDismissed"
+    var developerInboxRowDismissed: Bool {
+        didSet { defaults.set(developerInboxRowDismissed, forKey: Self.developerInboxRowDismissedKey) }
+    }
+    static let profileSetupInboxRowDismissedKey = "profileSetupInboxRowDismissed"
+    var profileSetupInboxRowDismissed: Bool {
+        didSet { defaults.set(profileSetupInboxRowDismissed, forKey: Self.profileSetupInboxRowDismissedKey) }
+    }
+    var didRunFreshOnboarding = false
     var pendingNotificationPreviews: Bool? {
         didSet {
             if let value = pendingNotificationPreviews {
@@ -139,6 +158,8 @@ enum AppAppearance: String, CaseIterable, Identifiable {
             invitationUsername = nil
             pendingNotificationPreviews = nil
             pendingDeveloperChat = false
+            developerInboxRowDismissed = false
+            profileSetupInboxRowDismissed = false
             invitations.cancel()
         } else if let current = invitations.pending, let owner = current.owner, owner != value,
             previous != nil || value != nil
@@ -149,15 +170,46 @@ enum AppAppearance: String, CaseIterable, Identifiable {
         isAuthenticated = value != nil
     }
 
+    static func shouldPresentUpgradeCharacterIntro(
+        isAuthenticated: Bool,
+        isGuest: Bool,
+        profileReady: Bool,
+        hasSeenIntro: Bool,
+        didRunFreshOnboarding: Bool
+    ) -> Bool {
+        isAuthenticated && !isGuest && profileReady && !hasSeenIntro && !didRunFreshOnboarding
+    }
+
+    func markFreshOnboardingVisited() {
+        didRunFreshOnboarding = true
+        if !hasSeenUpgradeCharacterIntro {
+            hasSeenUpgradeCharacterIntro = true
+        }
+    }
+
+    func markUpgradeCharacterIntroSeen() {
+        if !hasSeenUpgradeCharacterIntro {
+            hasSeenUpgradeCharacterIntro = true
+        }
+    }
+
     func resetForFreshStart() {
         isAuthenticated = false
         guestMode = false
+        didRunFreshOnboarding = false
         immersionMode = .fullMessages
         onboarding = .welcome
         invitationUsername = nil
         pendingNotificationPreviews = nil
         onboardingDownloadPair = nil
         pendingDeveloperChat = false
+        hasSeenUpgradeCharacterIntro = false
+        developerInboxRowDismissed = false
+        profileSetupInboxRowDismissed = false
+        NotificationPromptCoordinator.clearPersistedState(defaults: defaults)
+        if defaults === UserDefaults.standard {
+            NotificationPromptCoordinator.shared.reset()
+        }
         pendingShare = nil
         shareCoordinator.reset()
         ShareRosterExporter.resetSyncCache()
@@ -300,7 +352,7 @@ enum AppAppearance: String, CaseIterable, Identifiable {
         if id.caseInsensitiveCompare("me") == .orderedSame {
             return ShareTargetEntry(
                 id: "me",
-                displayName: String(localized: "Me"),
+                displayName: PersonalFloorLabel.resolve(displayName: nil),
                 handle: nil,
                 isGroup: false,
                 isMe: true
@@ -310,9 +362,14 @@ enum AppAppearance: String, CaseIterable, Identifiable {
         return trusted.first { $0.id.caseInsensitiveCompare(id) == .orderedSame }
     }
 
-    init(defaults: UserDefaults = .standard, translationServices: MessageTranslationServices? = nil) {
+    init(
+        defaults: UserDefaults = .standard,
+        translationServices: MessageTranslationServices? = nil,
+        myPhoneAi: MyPhoneAiStore? = nil
+    ) {
         let services = translationServices ?? MessageTranslationServices()
         self.translationServices = services
+        self.myPhoneAi = myPhoneAi ?? MyPhoneAiStore(mediaAnalyzer: MyPhoneAiAppAnalyzerFactory.make())
         onboardingLanguagePreparation = services.makePreparation()
         chatReading = ChatReadingState(defaults: defaults)
         gestureCoach = GestureDiscoveryCoach(defaults: defaults)
@@ -322,6 +379,9 @@ enum AppAppearance: String, CaseIterable, Identifiable {
             URL(string: "https://api.mambovipi.app/invite/" + $0).flatMap(FriendInvitationLink.username)
         }
         guestMode = defaults.bool(forKey: "guestMode")
+        hasSeenUpgradeCharacterIntro = defaults.bool(forKey: Self.upgradeCharacterIntroSeenKey)
+        developerInboxRowDismissed = defaults.bool(forKey: Self.developerInboxRowDismissedKey)
+        profileSetupInboxRowDismissed = defaults.bool(forKey: Self.profileSetupInboxRowDismissedKey)
         pendingNotificationPreviews = defaults.object(forKey: "pendingNotificationPreviews") as? Bool
         onboarding = OnboardingStep(rawValue: defaults.string(forKey: "onboardingStep") ?? "") ?? .welcome
         let initialKnown = defaults.string(forKey: "knownLanguage") ?? "en"

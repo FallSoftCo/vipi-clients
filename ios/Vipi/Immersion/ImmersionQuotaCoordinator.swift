@@ -607,7 +607,7 @@ import VipiCore
     func purchaseAnnual(visiblePausedItemIds: [String] = []) async -> Bool {
         guard !isPurchasing else { return false }
         guard !isGuestAccount, let token = entitlementCache.appAccountToken ?? accountID else {
-            checkoutError = String(localized: "Save your account before subscribing.")
+            checkoutError = String(localized: "Create your account before subscribing.")
             return false
         }
         isPurchasing = true

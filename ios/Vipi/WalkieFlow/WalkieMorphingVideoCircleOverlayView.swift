@@ -52,66 +52,64 @@ public struct WalkieMorphingVideoCircleOverlayView: View {
 
     public var body: some View {
         let diameter = visualState.circleDiameterPt
-        let leadingOffset = visualState.anchorCenterXPt - diameter * 0.5
         let recipientLabel = String(
             format: String(localized: "→ %1$@"),
             visualState.recipientFirstName
         )
 
-        ZStack(alignment: .bottom) {
-            ZStack {
-                Circle()
-                    .fill(
-                        RadialGradient(
-                            colors: [
-                                VipiDesign.outgoingBubble.opacity(0.90),
-                                VipiDesign.spokenFill
-                            ],
-                            center: .center,
-                            startRadius: 8,
-                            endRadius: max(24, diameter * 0.48)
+        ZStack {
+            Circle()
+                .fill(
+                    RadialGradient(
+                        colors: [
+                            VipiDesign.outgoingBubble.opacity(0.90),
+                            VipiDesign.spokenFill
+                        ],
+                        center: .center,
+                        startRadius: 8,
+                        endRadius: max(24, diameter * 0.48)
+                    )
+                )
+                .frame(width: max(36, diameter - 8), height: max(36, diameter - 8))
+                .shadow(color: VipiDesign.ink.opacity(0.18), radius: 12, y: 4)
+                .overlay {
+                    if let cameraPreviewContent {
+                        cameraPreviewContent
+                            .clipShape(Circle())
+                    } else {
+                        WalkieVideoCircleCameraPreviewView(
+                            swipePhase: swipePhase,
+                            morphFraction: visualState.morphFraction
                         )
-                    )
-                    .frame(width: max(36, diameter - 8), height: max(36, diameter - 8))
-                    .shadow(color: VipiDesign.ink.opacity(0.18), radius: 12, y: 4)
-                    .overlay {
-                        if let cameraPreviewContent {
-                            cameraPreviewContent
-                                .clipShape(Circle())
-                        } else {
-                            WalkieVideoCircleCameraPreviewView(
-                                swipePhase: swipePhase,
-                                morphFraction: visualState.morphFraction
-                            )
-                        }
                     }
-                    .overlay(alignment: .top) {
-                        if visualState.morphFraction >= 0.72 {
-                            Text(verbatim: countdown.formattedElapsed)
-                                .font(.caption2.monospacedDigit().weight(.bold))
-                                .foregroundStyle(VipiDesign.highlight)
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 2)
-                                .background(VipiDesign.surface.opacity(0.9), in: Capsule())
-                                .padding(.top, 10)
-                        }
+                }
+                .overlay(alignment: .top) {
+                    if visualState.morphFraction >= 0.72 {
+                        Text(verbatim: countdown.formattedElapsed)
+                            .font(.caption2.monospacedDigit().weight(.bold))
+                            .foregroundStyle(VipiDesign.highlight)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 2)
+                            .background(VipiDesign.surface.opacity(0.9), in: Capsule())
+                            .padding(.top, 10)
                     }
+                }
 
-                Circle()
-                    .stroke(VipiDesign.separator.opacity(0.75), lineWidth: 3.5)
-                    .frame(width: diameter, height: diameter)
+            Circle()
+                .stroke(VipiDesign.separator.opacity(0.75), lineWidth: 3.5)
+                .frame(width: diameter, height: diameter)
 
-                Circle()
-                    .trim(from: 0, to: countdown.progressFraction)
-                    .stroke(
-                        VipiDesign.highlight,
-                        style: StrokeStyle(lineWidth: 3.5, lineCap: .round)
-                    )
-                    .rotationEffect(.degrees(-90))
-                    .frame(width: diameter, height: diameter)
-            }
-            .padding(.bottom, visualState.morphFraction >= 0.65 ? 10 : 0)
-
+            Circle()
+                .trim(from: 0, to: countdown.progressFraction)
+                .stroke(
+                    VipiDesign.highlight,
+                    style: StrokeStyle(lineWidth: 3.5, lineCap: .round)
+                )
+                .rotationEffect(.degrees(-90))
+                .frame(width: diameter, height: diameter)
+        }
+        .frame(width: diameter, height: diameter)
+        .overlay(alignment: .bottom) {
             if visualState.morphFraction >= 0.65 {
                 HStack(spacing: 6) {
                     ZStack {
@@ -127,15 +125,16 @@ public struct WalkieMorphingVideoCircleOverlayView: View {
                         .foregroundStyle(VipiDesign.ink)
                         .lineLimit(1)
                 }
+                .fixedSize()
                 .padding(.leading, 5)
                 .padding(.trailing, 10)
                 .padding(.vertical, 4)
                 .background(VipiDesign.surface, in: Capsule())
                 .overlay(Capsule().stroke(VipiDesign.separator, lineWidth: 1))
                 .shadow(color: VipiDesign.ink.opacity(0.14), radius: 6, y: 2)
+                .offset(y: 38)
             }
         }
-        .offset(x: leadingOffset)
         .allowsHitTesting(false)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(

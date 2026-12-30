@@ -35,7 +35,9 @@ struct SurfacesQualificationView: View {
             } else if args.contains("-vipi-surfaces-call"), let chat, let controller = chat.voiceCalls,
                 let activeCall = controller.activeCall
             {
-                CallScreenView(controller: controller, call: activeCall)
+                NavigationStack {
+                    FriendConversationView(chat: chat, peer: activeCall.peer)
+                }
             } else if args.contains("-vipi-surfaces-groups-home"), let chat, let groups = chat.groups {
                 NavigationStack {
                     GroupsHomeView(

@@ -68,6 +68,7 @@ struct VipiProfileShellHeaderCore<AvatarHero: View>: View {
     var onEditDisplayName: (@MainActor @Sendable () -> Void)? = nil
     var onDismiss: (() -> Void)? = nil
     var backdropHeight: CGFloat = 152
+    var topSafeAreaInset: CGFloat = 0
     @ViewBuilder var avatarHero: () -> AvatarHero
     @Environment(\.colorScheme) private var colorScheme
     @State private var copiedHandle = false
@@ -153,7 +154,7 @@ struct VipiProfileShellHeaderCore<AvatarHero: View>: View {
                             )
                     }
                     .buttonStyle(.plain)
-                    .padding(.top, 14)
+                    .padding(.top, max(14, topSafeAreaInset + 8))
                     .padding(.trailing, 16)
                     .accessibilityIdentifier("contact-profile-done")
                 }
@@ -249,6 +250,7 @@ struct VipiProfileShellView<AvatarHero: View>: View {
     let mode: VipiProfileShellMode
     var onDismiss: (() -> Void)? = nil
     @ViewBuilder var avatarHero: () -> AvatarHero
+    @State private var contactTopSafeAreaInset: CGFloat = 0
 
     var body: some View {
         switch mode {
@@ -266,22 +268,34 @@ struct VipiProfileShellView<AvatarHero: View>: View {
             .accessibilityIdentifier("vipi-profile-shell-self")
 
         case .contact(let profile, let actions):
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    VipiProfileShellHeaderCore(
-                        profile: profile,
-                        editableDisplayName: false,
-                        onDismiss: onDismiss,
-                        backdropHeight: 172,
-                        avatarHero: avatarHero
-                    )
-                    contactFooterSections(profile: profile, actions: actions)
+            ZStack {
+                Color.clear
+                    .onGeometryChange(for: CGFloat.self) {
+                        $0.safeAreaInsets.top
+                    } action: { inset in
+                        if abs(contactTopSafeAreaInset - inset) > 0.5 {
+                            contactTopSafeAreaInset = inset
+                        }
+                    }
+                    .accessibilityHidden(true)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        VipiProfileShellHeaderCore(
+                            profile: profile,
+                            editableDisplayName: false,
+                            onDismiss: onDismiss,
+                            backdropHeight: 172 + contactTopSafeAreaInset,
+                            topSafeAreaInset: contactTopSafeAreaInset,
+                            avatarHero: avatarHero
+                        )
+                        contactFooterSections(profile: profile, actions: actions)
+                    }
+                    .padding(.bottom, 28)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("vipi-profile-shell-contact")
                 }
-                .padding(.bottom, 28)
-                .accessibilityElement(children: .contain)
-                .accessibilityIdentifier("vipi-profile-shell-contact")
+                .ignoresSafeArea(edges: .top)
             }
-            .ignoresSafeArea(edges: .top)
             .background(VipiDesign.canvas)
         }
     }
@@ -290,7 +304,7 @@ struct VipiProfileShellView<AvatarHero: View>: View {
         HStack(spacing: 8) {
             selfChip(title: "Your look", systemImage: "paintbrush", action: actions.onOpenYourLook)
             selfChip(title: "Alone Time", systemImage: "moon", action: actions.onOpenAloneTime)
-            selfChip(title: "Settings", systemImage: "gearshape", action: actions.onOpenSettings)
+            selfChip(title: "Routine", systemImage: "slider.horizontal.3", action: actions.onOpenSettings)
             if let onOpenDirectory = actions.onOpenDirectory {
                 Button {
                     VipiHaptics.selectionChanged()

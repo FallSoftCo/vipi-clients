@@ -368,6 +368,15 @@ internal constructor(
         }
     }
 
+    internal fun clearPendingClaimAuthState() {
+        error = null
+        suggestedDisplayName = null
+        runCatching { records.remove("pending-sign-in") }
+            .onFailure { cleanupFailure ->
+                logAuthWarn("pending_sign_in_clear_failed:${cleanupFailure.javaClass.simpleName}")
+            }
+    }
+
     /** Explicit migration only; ordinary sign-in never links or replaces accounts. */
     internal fun beginFallsoftLink(context: Context, accountID: UUID, device: DeviceCredential) =
         startFallsoftLinkFlow(context, accountID, device)

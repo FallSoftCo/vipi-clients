@@ -211,6 +211,16 @@ object HorizonFlattenedWorldPainter {
     fun skyHazeAlphaForNightGlow(nightGlow: Float): Float =
         (1f - nightGlow.coerceIn(0f, 1f) * 0.85f).coerceIn(0.14f, 1f)
 
+    internal fun isFullWidthSkyHazeBackdrop(
+        layerName: String,
+        prim: HorizonPackPrimitive,
+        viewBoxW: Float,
+    ): Boolean =
+        layerName == "sky_haze" &&
+            prim is HorizonPackPrimitive.Rect &&
+            prim.x <= viewBoxW * 0.05f &&
+            prim.w >= viewBoxW * 0.9f
+
     internal fun isTopClippedSunbeam(
         layerName: String,
         prim: HorizonPackPrimitive,
@@ -223,6 +233,16 @@ object HorizonFlattenedWorldPainter {
                 val grad = prim.gradient
                 grad != null && grad.isRadial && prim.ry < grad.radius * 0.55f
             }
+            else -> false
+        }
+    }
+
+    internal fun isNightSuppressedSkyGlow(layerName: String, prim: HorizonPackPrimitive): Boolean {
+        if (layerName != "sky_haze") return false
+        return when (prim) {
+            is HorizonPackPrimitive.Path ->
+                prim.gradient != null && (prim.d.contains(",0.0L") || prim.d.contains(",0L"))
+            is HorizonPackPrimitive.Ellipse -> prim.gradient?.isRadial == true
             else -> false
         }
     }
@@ -545,6 +565,7 @@ object HorizonFlattenedWorldPainter {
         layerOrder: List<String> = HorizonPlaceSceneStore.DEFAULT.layerOrder,
         includeSolarGlaze: Boolean = true,
         logicalWidthPx: Float = size.width,
+        skipSkyHazeBackdrop: Boolean = false,
     ) {
         val targetW = logicalWidthPx.coerceAtLeast(1f)
         val scalePx = viewport.scalePtPerUnit * pxPerPt
@@ -586,6 +607,19 @@ object HorizonFlattenedWorldPainter {
                 scale(scaleX = scalePx, scaleY = scalePx, pivot = Offset.Zero)
             }) {
                 for (prim in prims) {
+                    if (
+                        skipSkyHazeBackdrop &&
+                            isFullWidthSkyHazeBackdrop(layer, prim, scene.viewBoxW)
+                    ) {
+                        continue
+                    }
+                    if (
+                        skipSkyHazeBackdrop &&
+                            rawNightGlow >= 0.45f &&
+                            isNightSuppressedSkyGlow(layer, prim)
+                    ) {
+                        continue
+                    }
                     if (isTopClippedSunbeam(layer, prim, viewport.originYPt)) continue
                     drawPackPrimitive(prim, layerAlpha)
                 }
@@ -697,7 +731,7 @@ object HorizonFlattenedWorldPainter {
         index: Int,
         count: Int,
         totalWidthPx: Float,
-        overlapFraction: Float = 0.20f,
+        overlapFraction: Float = 0.36f,
     ): MultiBiomeSliceWindow {
         val safeCount = count.coerceAtLeast(1)
         val segW = totalWidthPx / safeCount.toFloat()
@@ -763,6 +797,7 @@ object HorizonFlattenedWorldPainter {
                         skyWash = skyWash,
                         aloneTimeActive = aloneTimeActive,
                         layerOrder = store.layerOrder,
+                        skipSkyHazeBackdrop = placeIds.size >= 2,
                     )
                 } else if (geo != null) {
                     drawGeoBiomeFallbackScene(
@@ -842,7 +877,9 @@ object HorizonFlattenedWorldPainter {
                 brush =
                     Brush.horizontalGradient(
                         0f to Color.Transparent,
+                        (endStop * 0.25f) to Color.White.copy(alpha = 0.146f),
                         (endStop * 0.5f) to Color.White.copy(alpha = 0.5f),
+                        (endStop * 0.75f) to Color.White.copy(alpha = 0.854f),
                         endStop to Color.White,
                         1f to Color.White,
                         startX = slice.leftPx,

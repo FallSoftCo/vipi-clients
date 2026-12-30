@@ -177,8 +177,6 @@ extension FriendConversationView {
                     CopyOriginalChoice.newestFirst(ui.messages, id: { $0.id.uuidString }, original: \.text),
                     autoplay: ui.autoplay, speech: ui.speech, reading: state.chatReading, fromMenu: true)
             }.disabled(ui.messages.isEmpty).accessibilityIdentifier("copy-original-picker")
-            Button("Message gestures", systemImage: "hand.tap") { ui.showGesturesGuide = true }
-                .accessibilityIdentifier("conversation-gestures-guide")
             Button("Verify encryption", systemImage: "lock.shield") { ui.showSecurityNumber = true }
             if ui.messages.contains(where: { !$0.outgoing && $0.state != "imported" }) {
                 Button("Report a message", systemImage: "flag") { ui.choosingReport = true }

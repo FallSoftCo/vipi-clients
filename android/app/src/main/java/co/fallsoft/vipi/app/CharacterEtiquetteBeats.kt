@@ -95,9 +95,9 @@ internal fun BeatSunAndMoonContent(
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Surface(
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(26.dp),
             border = BorderStroke(1.dp, palette.separator),
-            modifier = Modifier.fillMaxWidth().height(196.dp),
+            modifier = Modifier.fillMaxWidth().height(248.dp),
         ) {
             Canvas(
                 modifier =
@@ -288,9 +288,9 @@ internal fun BeatQuietHoldsContent(
     val wakeText = CelestialRhythmMath.formatMinute(state.wakeMin, locale, is24Hour)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Surface(
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(26.dp),
             border = BorderStroke(1.dp, palette.separator),
-            modifier = Modifier.fillMaxWidth().height(180.dp),
+            modifier = Modifier.fillMaxWidth().height(240.dp),
         ) {
             Canvas(Modifier.fillMaxSize()) {
                 drawRect(brush = Brush.verticalGradient(listOf(p.NightDeep, p.NightIndigo)))
@@ -386,9 +386,9 @@ internal fun BeatWhoCanKnockContent(
     val p = EtiquetteArtworkPalette
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Surface(
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(26.dp),
             border = BorderStroke(1.dp, palette.separator),
-            modifier = Modifier.fillMaxWidth().height(164.dp),
+            modifier = Modifier.fillMaxWidth().height(232.dp),
         ) {
             Canvas(Modifier.fillMaxSize()) {
                 drawRect(
@@ -466,9 +466,9 @@ internal fun BeatHorizonPreviewContent(
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Surface(
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(26.dp),
             border = BorderStroke(1.dp, palette.separator),
-            modifier = Modifier.fillMaxWidth().height(144.dp),
+            modifier = Modifier.fillMaxWidth().height(236.dp),
         ) {
             Box(Modifier.fillMaxSize()) {
                 Canvas(Modifier.fillMaxSize()) {
@@ -479,26 +479,36 @@ internal fun BeatHorizonPreviewContent(
                             )
                     )
                     drawHorizonMound(hillPath, Color(0xFF282E46).copy(alpha = 0.65f), 0.72f)
-                    drawCircle(p.SunGold, 16f, Offset(size.width * 0.22f, size.height * 0.36f))
-                    drawCircle(p.WarmCream, 12f, Offset(size.width * 0.80f, size.height * 0.32f))
-                    drawCircle(p.NightIndigo, 9f, Offset(size.width * 0.82f, size.height * 0.30f))
+                    drawCircle(p.SunGold, 22f, Offset(size.width * 0.22f, size.height * 0.34f))
+                    drawCircle(p.WarmCream, 16f, Offset(size.width * 0.80f, size.height * 0.30f))
+                    drawCircle(p.NightIndigo, 12f, Offset(size.width * 0.82f, size.height * 0.28f))
                 }
+                Box(
+                    Modifier.fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                0f to Color.Transparent,
+                                0.42f to Color.Transparent,
+                                1f to Color(0xFF1A1320).copy(alpha = 0.84f),
+                            )
+                        )
+                )
                 Column(
-                    modifier = Modifier.align(Alignment.BottomStart).padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    modifier = Modifier.align(Alignment.BottomStart).padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
                     Text(
                         "$wakeStr  →  $sleepStr",
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
-                        color = p.WarmCream,
+                        color = Color(0xFFFFFBF5),
                     )
                     Text(
                         if (activePause != null) "Paused tonight"
                         else if (state.serverQuietWindow) "Lantern quiet hold + coarse server hold"
                         else "Lantern quiet hold on-device",
                         style = MaterialTheme.typography.bodySmall,
-                        color = p.WarmCream.copy(alpha = 0.90f),
+                        color = Color(0xFFFFFBF5).copy(alpha = 0.90f),
                     )
                 }
             }

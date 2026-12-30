@@ -167,7 +167,7 @@ internal fun PaymentProfileSettingsSheet(
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold,
                     )
-                    Text(
+                    co.fallsoft.vipi.ui.VipiBrandText(
                         stringResource(R.string.payment_handles_subtitle),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -316,7 +316,7 @@ internal fun PaymentProfileSettingsSheet(
                     }
                 }
                 if (selectedKind.isPiiCopyOnly) {
-                    Text(
+                    co.fallsoft.vipi.ui.VipiBrandText(
                         stringResource(R.string.payment_pii_disclosure),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

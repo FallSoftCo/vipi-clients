@@ -30,7 +30,7 @@ internal fun GroupRecoveryCard(session: GroupsSession, group: UUID) {
     val available = session.recoveryAvailable(group)
     val cancelled = session.recoveryCancelled(group)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
+        co.fallsoft.vipi.ui.VipiBrandText(
             if (cancelled) stringResource(R.string.group_recovery_cancelled_detail)
             else stringResource(R.string.group_recovery_check_detail),
             style = MaterialTheme.typography.bodyLarge,

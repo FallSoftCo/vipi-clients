@@ -7,7 +7,7 @@ import XCTest
 
 /// Hardware & Simulator integration tests verifying Vipi's Live Root Spatial Shell
 /// (`-1 ↔ 0 ↔ +0.5 ↔ +1`), continuous pull-down physics, transient First-Friday Parcel gating,
-/// bottom-up `"Me"` escape hatch, LTR/RTL side-room isolation, all 9 `[ ⊞ ]` Capability Atlas
+/// bottom-up `"Me"` escape hatch, LTR/RTL side-room isolation, internal auxiliary routes,
 /// destinations, guest/signed-out guards, zero `.searchable` hijack, and atomic sign-out /
 /// account-deletion erasure across `MeSpaceStore`, `AloneTimeLocalStore`, `MirrorLocalVault`, and
 /// `BroadcastsLocalStore`.
@@ -91,8 +91,8 @@ final class SpatialShellHardwareTests: XCTestCase {
     func testBoundedSpatialFloorsExposeOnlyLiveAltitudesWithZeroPlus2OrPlus3Overflow() throws {
         try withCoordinator { harness in
             let shell = harness.shell
-            XCTAssertEqual(SpatialFloor.allCases.count, 4)
-            XCTAssertEqual(SpatialFloor.allCases.map(\.altitude), [-1.0, 0.0, 0.5, 1.0])
+            XCTAssertEqual(SpatialFloor.allCases.count, 6)
+            XCTAssertEqual(SpatialFloor.allCases.map(\.altitude), [-3.0, -2.0, -1.0, 0.0, 0.5, 1.0])
             XCTAssertEqual(shell.currentFloor, .zeroChats)
             XCTAssertFalse(shell.usesTopPullDownSearch)
 
@@ -119,15 +119,38 @@ final class SpatialShellHardwareTests: XCTestCase {
             XCTAssertEqual(shell.currentFloor, .plus05Horizon)
             shell.stepFloorVertically(deltaRank: -1)
             XCTAssertEqual(shell.currentFloor, .zeroChats)
-            shell.stepFloorVertically(deltaRank: -5)
+            shell.stepFloorVertically(deltaRank: -1)
             XCTAssertEqual(shell.currentFloor, .minus1Me)
+            shell.stepFloorVertically(deltaRank: -1)
+            XCTAssertEqual(shell.currentFloor, .minus2RoutineSounds)
+            shell.stepFloorVertically(deltaRank: -5)
+            XCTAssertEqual(shell.currentFloor, .minus3PrivacyAccount)
 
-            // Pulling UP (-220) on Floor -1 strictly clamps at -1 Me (never inverted).
+            // Pulling UP (-220) on Floor -3 strictly clamps at -3 Privacy & Account.
             XCTAssertFalse(
                 shell.onVerticalPullRelease(
                     pullDistancePt: -220,
                     flingVelocityPtPerSec: -900,
-                    gestureStartedAtTop: false
+                    gestureStartedAtTop: false,
+                    gestureStartedAtBottom: true
+                )
+            )
+            XCTAssertEqual(shell.currentFloor, .minus3PrivacyAccount)
+
+            // Pulling DOWN (+220) at top ascends -3 -> -2 -> -1 -> 0.
+            XCTAssertTrue(
+                shell.onVerticalPullRelease(
+                    pullDistancePt: 220,
+                    flingVelocityPtPerSec: 900,
+                    gestureStartedAtTop: true
+                )
+            )
+            XCTAssertEqual(shell.currentFloor, .minus2RoutineSounds)
+            XCTAssertTrue(
+                shell.onVerticalPullRelease(
+                    pullDistancePt: 220,
+                    flingVelocityPtPerSec: 900,
+                    gestureStartedAtTop: true
                 )
             )
             XCTAssertEqual(shell.currentFloor, .minus1Me)
@@ -491,11 +514,7 @@ final class SpatialShellHardwareTests: XCTestCase {
     func testAllNineCapabilityAtlasDestinationsAndOmnibarRoutesJumpDirectlyToLiveSurfaces() throws {
         try withCoordinator { harness in
             let shell = harness.shell
-            shell.omnibar.tapOpenAtlas()
-            XCTAssertTrue(shell.omnibar.isAtlasOpen)
-
             shell.routeAtlasDestination(.me)
-            XCTAssertFalse(shell.omnibar.isAtlasOpen)
             XCTAssertEqual(shell.currentFloor, .minus1Me)
             XCTAssertEqual(shell.minus1SideRoom, .centerMe)
 
@@ -658,7 +677,6 @@ final class SpatialShellHardwareTests: XCTestCase {
             XCTAssertTrue(shell.dismissedRitualMomentKeys.contains("2026-12-25:morning_sunrise"))
             XCTAssertTrue(shell.completedRitualMomentKeys.contains("2026-12-25:goodnight_lantern"))
             shell.updateSearchQuery("balcony")
-            shell.omnibar.tapOpenAtlas()
             XCTAssertEqual(shell.currentFloor, .plus1Broadcasts)
 
             shell.resetForSignOutOrErasure(
@@ -676,7 +694,6 @@ final class SpatialShellHardwareTests: XCTestCase {
             XCTAssertEqual(shell.horizonExpandFraction, 0, accuracy: 0.001)
             XCTAssertEqual(shell.inboxSearchQuery, "")
             XCTAssertEqual(shell.omnibar.query, "")
-            XCTAssertFalse(shell.omnibar.isAtlasOpen)
 
             XCTAssertTrue(shell.meStore.timeline.isEmpty)
             XCTAssertEqual(shell.meStore.activeTheme, .guavaCream)

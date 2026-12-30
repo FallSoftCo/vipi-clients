@@ -206,25 +206,36 @@ internal fun Modifier.topOuterReactionHint(outgoing: Boolean): Modifier =
  * The conversation row contract: hug the message, cap long text, and reserve the same reachable
  * trailing space for taps and replies.
  */
+internal data class MessageRowFlags(
+    val highlighted: Boolean = false,
+    val spotlight: Boolean = false,
+)
+
 @Composable
 internal fun ConversationMessageRow(
     outgoing: Boolean,
     modifier: Modifier = Modifier,
     bubbleModifier: Modifier = Modifier,
     bubblePinchModifier: Modifier = Modifier,
-    highlighted: Boolean = false,
-    spotlight: Boolean = false,
+    flags: MessageRowFlags = MessageRowFlags(),
     cornerOverlayModifier: Modifier = Modifier,
     topPadding: Dp = 12.dp,
     topOuterBadge: (@Composable () -> Unit)? = null,
     topOuterHint: (@Composable () -> Unit)? = null,
+    sideErrorIndicator: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
+    val highlighted = flags.highlighted
+    val spotlight = flags.spotlight
     Row(
         Modifier.fillMaxWidth().then(modifier),
         horizontalArrangement = if (outgoing) Arrangement.End else Arrangement.Start,
+        verticalAlignment = Alignment.Bottom,
     ) {
-        if (outgoing) Spacer(Modifier.width(44.dp))
+        if (outgoing) Spacer(Modifier.width(if (sideErrorIndicator != null) 8.dp else 44.dp))
+        if (outgoing && sideErrorIndicator != null) {
+            Box(Modifier.padding(end = 4.dp, bottom = 2.dp)) { sideErrorIndicator() }
+        }
         Box(Modifier.weight(1f, fill = false).widthIn(max = 520.dp).padding(top = topPadding)) {
             Box(bubbleModifier) {
                 Box(bubblePinchModifier) {
@@ -331,6 +342,88 @@ internal fun shouldShowMessageStatusText(
         state == "imported" ||
         (outgoing && state !in setOf("queued", "pending", "accepted", "delivered", "read"))
 
+internal fun shouldRenderInlineBubbleErrorText(
+    state: String,
+    hasSideErrorIndicator: Boolean,
+): Boolean = !hasSideErrorIndicator && state in setOf("failed", "expired", "cancelled")
+
+/**
+ * Calm circular status affordance placed beside (never jammed inside) an outgoing message bubble
+ * when delivery permanently failed or expired, supporting one-tap retry.
+ */
+@Composable
+internal fun FailedSendStatusIndicator(
+    state: String,
+    identifier: String,
+    onRetry: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    if (state !in setOf("failed", "expired", "cancelled")) return
+    val palette = vipiPalette()
+    val retryable = onRetry != null
+    val statusLabel = deliveryLabel(state, outgoing = true)
+    val actionLabel =
+        if (retryable) "$statusLabel. ${stringResource(R.string.chat_tap_to_retry)}"
+        else statusLabel
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier =
+            modifier
+                .size(48.dp)
+                .then(
+                    if (retryable) {
+                        Modifier.semantics {
+                                role = Role.Button
+                                contentDescription = actionLabel
+                            }
+                            .clickable(onClick = onRetry!!)
+                            .testTag("$identifier-retry")
+                    } else {
+                        Modifier.semantics { contentDescription = actionLabel }
+                            .testTag("$identifier-status-error")
+                    }
+                ),
+    ) {
+        Surface(
+            shape = androidx.compose.foundation.shape.CircleShape,
+            color = palette.failed.copy(alpha = 0.14f),
+            modifier = Modifier.size(26.dp),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector =
+                        if (retryable) Icons.Outlined.Refresh else Icons.Outlined.ErrorOutline,
+                    contentDescription = null,
+                    tint = palette.failed,
+                    modifier = Modifier.size(15.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun ChatMessageMetadata(
+    item: ChatItem,
+    locale: Locale,
+    saved: Boolean = false,
+    hasSideErrorIndicator: Boolean = false,
+    onRetry: (() -> Unit)? = null,
+) {
+    ChatMessageMetadata(
+        item.state,
+        item.createdAt,
+        item.outgoing,
+        locale,
+        "message-meta-${item.id}",
+        silent = item.silent,
+        saved = saved,
+        onRetry = onRetry,
+        etiquette = item.features.etiquette,
+        hasSideErrorIndicator = hasSideErrorIndicator,
+    )
+}
+
 @Composable
 internal fun ChatMessageMetadata(
     state: String,
@@ -342,6 +435,7 @@ internal fun ChatMessageMetadata(
     saved: Boolean = false,
     onRetry: (() -> Unit)? = null,
     etiquette: EtiquettePayload? = null,
+    hasSideErrorIndicator: Boolean = false,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val is24Hour = android.text.format.DateFormat.is24HourFormat(context)
@@ -350,10 +444,11 @@ internal fun ChatMessageMetadata(
     val status = deliveryLabel(state, outgoing)
     val time = DateFormat.getTimeInstance(DateFormat.SHORT, locale).format(Date(createdAt))
     val error = state in setOf("failed", "expired", "cancelled")
-    val retryAction = if (outgoing && state == "failed") onRetry else null
+    val showInlineError = shouldRenderInlineBubbleErrorText(state, hasSideErrorIndicator)
+    val retryAction = if (outgoing && state == "failed" && !hasSideErrorIndicator) onRetry else null
     val retryable = retryAction != null
     val palette = vipiPalette()
-    val ink = if (error) palette.failed else palette.secondary
+    val ink = if (error && !hasSideErrorIndicator) palette.failed else palette.secondary
     Row(
         Modifier.testTag(identifier)
             .then(
@@ -375,7 +470,9 @@ internal fun ChatMessageMetadata(
                 modifier = Modifier.testTag("$identifier-retry"),
             )
             Spacer(Modifier.width(8.dp))
-        } else if (shouldShowMessageStatusText(state, outgoing, error)) {
+        } else if (
+            shouldShowMessageStatusText(state, outgoing, error) && (!error || showInlineError)
+        ) {
             Text(status, fontSize = 12.sp, lineHeight = 16.sp, color = ink)
             Spacer(Modifier.width(8.dp))
         }
@@ -408,7 +505,10 @@ internal fun ChatMessageMetadata(
             Spacer(Modifier.width(4.dp))
         }
         Text(time, fontSize = 12.sp, lineHeight = 16.sp, color = ink)
-        if (outgoing) {
+        if (outgoing && !hasSideErrorIndicator) {
+            Spacer(Modifier.width(4.dp))
+            ChatDeliveryIcon(state, null)
+        } else if (outgoing && !error) {
             Spacer(Modifier.width(4.dp))
             ChatDeliveryIcon(state, null)
         }

@@ -59,7 +59,12 @@ struct GroupCreateView: View {
                     .accessibilityIdentifier("group-selection-count")
             } footer: {
                 if groups != nil {
-                    Text("Message text is end-to-end encrypted. Vipi can see the group name, people and invitations.")
+                    VipiBrandText(
+                        "Message text is end-to-end encrypted. Vipi can see the group name, people and invitations.",
+                        font: .footnote,
+                        baseFontSize: 13,
+                        foregroundColor: VipiDesign.secondary
+                    )
                 }
             }
             GroupPeoplePicker(

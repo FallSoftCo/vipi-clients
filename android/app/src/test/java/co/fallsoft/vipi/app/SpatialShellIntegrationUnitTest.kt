@@ -9,13 +9,14 @@ import co.fallsoft.vipi.broadcasts.BroadcastsLocalStore
 import co.fallsoft.vipi.broadcasts.BroadcastsPolicy
 import co.fallsoft.vipi.broadcasts.DecryptedBroadcastRecord
 import co.fallsoft.vipi.etiquette.RoutineWindowKind
-import co.fallsoft.vipi.horizon.HorizonAtlasDestination
 import co.fallsoft.vipi.horizon.HorizonParcelCardSpec
 import co.fallsoft.vipi.horizon.HorizonParcelSandboxKind
 import co.fallsoft.vipi.horizon.HorizonParcelSpec
 import co.fallsoft.vipi.horizon.HorizonZoomStage
 import co.fallsoft.vipi.horizon.LivingHorizonPhysics
+import co.fallsoft.vipi.horizon.OmnibarRouteKind
 import co.fallsoft.vipi.mebot.MeBotContact
+import co.fallsoft.vipi.mebot.MeDirectoryDestination
 import co.fallsoft.vipi.mebot.MeSpaceAppTheme
 import co.fallsoft.vipi.mebot.MeSpaceStore
 import co.fallsoft.vipi.mirror.MirrorIdentityMode
@@ -35,8 +36,8 @@ import org.junit.Test
  * Real JVM integration test suite verifying Vipi's Live Root Spatial Shell (`-1 ↔ 0 ↔ +0.5 ↔ +1`)
  * across real local stores (`MeSpaceStore`, `AloneTimeLocalStore`, `MirrorLocalVault`,
  * `BroadcastsLocalStore`), continuous pull-down physics, transient First-Friday Parcel gating,
- * bottom-up `"Me"` escape hatch, LTR/RTL side-room isolation, all 9 `[ ⊞ ]` Capability Atlas
- * routes, guest/signed-out guards, zero `.searchable` hijack, and atomic sign-out/erasure wipes.
+ * bottom-up `"Me"` escape hatch, LTR/RTL side-room isolation, `"Me"` directory and Omnibar routes,
+ * guest/signed-out guards, zero `.searchable` hijack, and atomic sign-out/erasure wipes.
  */
 class SpatialShellIntegrationUnitTest {
     private val sampleContacts =
@@ -56,12 +57,12 @@ class SpatialShellIntegrationUnitTest {
         )
 
     @Test
-    fun `bounded spatial floors expose only live altitudes with zero plus2 or plus3 overflow`() =
+    fun `bounded spatial floors expose unified six altitude stack with zero overflow`() =
         withSpatialFixture { fixture ->
             val shell = fixture.shell
-            assertEquals(4, SpatialFloor.entries.size)
+            assertEquals(6, SpatialFloor.entries.size)
             assertEquals(
-                listOf(-1.0, 0.0, 0.5, 1.0),
+                listOf(-3.0, -2.0, -1.0, 0.0, 0.5, 1.0),
                 SpatialFloor.entries.map { it.altitude },
             )
             assertEquals(SpatialFloor.ZERO_CHATS, shell.currentFloor)
@@ -86,19 +87,45 @@ class SpatialShellIntegrationUnitTest {
             )
             assertEquals(SpatialFloor.PLUS_1_BROADCASTS, shell.currentFloor)
 
-            // Stepping down and clamping at -1 Me: pulling UP (-220) clamps at -1; pulling DOWN
-            // (+220) at top ascends back to Floor 0 Chats.
+            // Stepping down sequentially traverses +1 -> +0.5 -> 0 -> -1 -> -2 -> -3.
             shell.stepFloorVertically(-1)
             assertEquals(SpatialFloor.PLUS_0_5_HORIZON, shell.currentFloor)
             shell.stepFloorVertically(-1)
             assertEquals(SpatialFloor.ZERO_CHATS, shell.currentFloor)
-            shell.stepFloorVertically(-5)
+            shell.stepFloorVertically(-1)
             assertEquals(SpatialFloor.MINUS_1_ME, shell.currentFloor)
+            shell.stepFloorVertically(-1)
+            assertEquals(SpatialFloor.MINUS_2_ROUTINE_SOUNDS, shell.currentFloor)
+            shell.stepFloorVertically(-1)
+            assertEquals(SpatialFloor.MINUS_3_PRIVACY_ACCOUNT, shell.currentFloor)
+
+            // Clamping at -3 Privacy & Account: pulling further UP stays on -3.
+            shell.stepFloorVertically(-5)
+            assertEquals(SpatialFloor.MINUS_3_PRIVACY_ACCOUNT, shell.currentFloor)
             assertFalse(
                 shell.onVerticalPullRelease(
                     pullDistancePt = -220,
                     flingVelocityPtPerSec = -900,
                     gestureStartedAtTop = false,
+                    gestureStartedAtBottom = true,
+                )
+            )
+            assertEquals(SpatialFloor.MINUS_3_PRIVACY_ACCOUNT, shell.currentFloor)
+
+            // Pulling DOWN at top ascends -3 -> -2 -> -1.
+            assertTrue(
+                shell.onVerticalPullRelease(
+                    pullDistancePt = 120,
+                    flingVelocityPtPerSec = 600,
+                    gestureStartedAtTop = true,
+                )
+            )
+            assertEquals(SpatialFloor.MINUS_2_ROUTINE_SOUNDS, shell.currentFloor)
+            assertTrue(
+                shell.onVerticalPullRelease(
+                    pullDistancePt = 120,
+                    flingVelocityPtPerSec = 600,
+                    gestureStartedAtTop = true,
                 )
             )
             assertEquals(SpatialFloor.MINUS_1_ME, shell.currentFloor)
@@ -547,48 +574,52 @@ class SpatialShellIntegrationUnitTest {
         }
 
     @Test
-    fun `all 9 capability atlas destinations and omnibar routes jump directly to live surfaces`() =
+    fun `me directory destinations and omnibar routes jump directly to live surfaces`() =
         withSpatialFixture { fixture ->
             val shell = fixture.shell
-            shell.omnibar.tapOpenAtlas()
-            assertTrue(shell.omnibar.isAtlasOpen)
-
-            shell.routeAtlasDestination(HorizonAtlasDestination.ME)
-            assertFalse(shell.omnibar.isAtlasOpen)
-            assertEquals(SpatialFloor.MINUS_1_ME, shell.currentFloor)
-            assertEquals(FloorMinus1SideRoom.CENTER_ME, shell.minus1SideRoom)
-
-            shell.routeAtlasDestination(HorizonAtlasDestination.MIRROR)
+            shell.routeMeDirectoryDestination(MeDirectoryDestination.MIRROR)
             assertEquals(SpatialFloor.MINUS_1_ME, shell.currentFloor)
             assertEquals(FloorMinus1SideRoom.LEADING_MIRROR, shell.minus1SideRoom)
 
-            shell.routeAtlasDestination(HorizonAtlasDestination.ALONE_TIME)
+            shell.routeMeDirectoryDestination(MeDirectoryDestination.ALONE_TIME)
             assertEquals(SpatialFloor.MINUS_1_ME, shell.currentFloor)
             assertEquals(FloorMinus1SideRoom.TRAILING_ALONE_TIME, shell.minus1SideRoom)
 
-            shell.routeAtlasDestination(HorizonAtlasDestination.BROADCASTS)
-            assertEquals(SpatialFloor.PLUS_1_BROADCASTS, shell.currentFloor)
-
-            shell.routeAtlasDestination(HorizonAtlasDestination.APP_THEMES)
-            assertEquals(SpatialFloor.MINUS_1_ME, shell.currentFloor)
-            assertEquals(FloorMinus1SideRoom.CENTER_ME, shell.minus1SideRoom)
+            shell.routeMeDirectoryDestination(MeDirectoryDestination.APP_THEMES)
             assertTrue(shell.meStore.isThemePickerOpen)
             shell.meStore.dismissThemePicker()
 
-            val expectedAux =
-                listOf(
-                    HorizonAtlasDestination.GRAMMAR to SpatialAuxiliaryDestination.GRAMMAR,
-                    HorizonAtlasDestination.CUSTOM_SOUNDS to
-                        SpatialAuxiliaryDestination.CUSTOM_SOUNDS,
-                    HorizonAtlasDestination.ETIQUETTE to SpatialAuxiliaryDestination.ETIQUETTE,
-                    HorizonAtlasDestination.SHARE_TARGET to
-                        SpatialAuxiliaryDestination.PLACE_RITUALS,
-                )
-            for ((atlasDest, auxDest) in expectedAux) {
-                shell.routeAtlasDestination(atlasDest)
-                assertEquals(auxDest, shell.consumePendingAuxiliaryDestination())
-                assertNull(shell.consumePendingAuxiliaryDestination())
-            }
+            // Directory destinations route directly into unified underground floors (-2 / -3).
+            shell.routeMeDirectoryDestination(MeDirectoryDestination.LEARNED_PHRASES)
+            assertEquals(
+                SpatialAuxiliaryDestination.GRAMMAR,
+                shell.consumePendingAuxiliaryDestination(),
+            )
+            assertNull(shell.consumePendingAuxiliaryDestination())
+
+            shell.routeMeDirectoryDestination(MeDirectoryDestination.CUSTOM_SOUNDS)
+            assertEquals(SpatialFloor.MINUS_2_ROUTINE_SOUNDS, shell.currentFloor)
+            assertTrue(shell.consumeOpenCustomSoundsOnFloor2())
+            assertFalse(shell.consumeOpenCustomSoundsOnFloor2())
+
+            shell.routeMeDirectoryDestination(MeDirectoryDestination.ROUTINE_AND_ETIQUETTE)
+            assertEquals(SpatialFloor.MINUS_2_ROUTINE_SOUNDS, shell.currentFloor)
+
+            shell.routeMeDirectoryDestination(MeDirectoryDestination.HISTORY_BACKUP)
+            assertEquals(
+                SpatialAuxiliaryDestination.BACKUP,
+                shell.consumePendingAuxiliaryDestination(),
+            )
+
+            shell.routeMeDirectoryDestination(MeDirectoryDestination.DELETE_ACCOUNT)
+            assertEquals(SpatialFloor.MINUS_3_PRIVACY_ACCOUNT, shell.currentFloor)
+
+            // Legacy "[atlas]" input stays on standard search without opening any drawer.
+            shell.updateSearchQuery("[atlas]")
+            assertEquals(
+                OmnibarRouteKind.SEARCH_PEOPLE_AND_MESSAGES,
+                shell.omnibar.routeDecision.kind,
+            )
 
             // Omnibar command execution in Me updates real MeSpaceStore vault & undo stack.
             shell.executeOmnibarCommandInMe("set downtime 23:00 to 07:00")
@@ -667,7 +698,7 @@ class SpatialShellIntegrationUnitTest {
                 shell.consumePendingAuxiliaryDestination(),
             )
 
-            shell.routeAtlasDestination(HorizonAtlasDestination.GRAMMAR)
+            shell.routeMeDirectoryDestination(MeDirectoryDestination.LEARNED_PHRASES)
             assertEquals(
                 SpatialAuxiliaryDestination.GRAMMAR,
                 shell.consumePendingAuxiliaryDestination(),
@@ -675,12 +706,11 @@ class SpatialShellIntegrationUnitTest {
 
             for (restricted in
                 listOf(
-                    HorizonAtlasDestination.BROADCASTS,
-                    HorizonAtlasDestination.CUSTOM_SOUNDS,
-                    HorizonAtlasDestination.ETIQUETTE,
-                    HorizonAtlasDestination.SHARE_TARGET,
+                    MeDirectoryDestination.CUSTOM_SOUNDS,
+                    MeDirectoryDestination.ROUTINE_AND_ETIQUETTE,
+                    MeDirectoryDestination.HISTORY_BACKUP,
                 )) {
-                shell.routeAtlasDestination(restricted)
+                shell.routeMeDirectoryDestination(restricted)
                 assertEquals(
                     SpatialAuxiliaryDestination.GUEST_CLAIM_ACCOUNT,
                     shell.consumePendingAuxiliaryDestination(),
@@ -733,10 +763,9 @@ class SpatialShellIntegrationUnitTest {
             )
             assertEquals(1, shell.broadcastsStore.localState.activePayloads.size)
 
-            // Leave shell on +1 Broadcasts with open Atlas and active search query.
+            // Leave shell on +1 Broadcasts with active search query.
             shell.openBroadcasts()
             shell.updateSearchQuery("balcony")
-            shell.omnibar.tapOpenAtlas()
             assertEquals(SpatialFloor.PLUS_1_BROADCASTS, shell.currentFloor)
 
             // Trigger atomic sign-out / erasure reset.
@@ -754,7 +783,6 @@ class SpatialShellIntegrationUnitTest {
             assertEquals(0f, shell.horizonExpandFraction, 0.001f)
             assertEquals("", shell.inboxSearchQuery)
             assertEquals("", shell.omnibar.query)
-            assertFalse(shell.omnibar.isAtlasOpen)
 
             // All 4 live store instances are wiped in memory AND zero files remain on disk.
             assertTrue(shell.meStore.timeline.isEmpty())

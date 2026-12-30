@@ -29,7 +29,6 @@ import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.BluetoothAudio
 import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.CallEnd
-import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.Headset
 import androidx.compose.material.icons.outlined.Mic
@@ -40,8 +39,6 @@ import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -539,8 +536,6 @@ internal fun IncomingCallActions(onDecline: () -> Unit, onAnswer: () -> Unit) {
 internal fun ActiveCallControls(
     call: ActiveVoiceCallState,
     controller: VoiceCallController,
-    chatComposeOpen: Boolean = false,
-    onToggleChatCompose: (() -> Unit)? = null,
 ) {
     val palette = vipiPalette()
     val neutralBorder = BorderStroke(1.dp, palette.outline.copy(alpha = 0.45f))
@@ -562,7 +557,7 @@ internal fun ActiveCallControls(
             CallAudioRoute.EARPIECE -> stringResource(R.string.call_action_earpiece)
         }
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().testTag("active-call-controls-row"),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -597,50 +592,14 @@ internal fun ActiveCallControls(
                     if (hasRoutePicker) showRoutePicker = true else controller.toggleSpeaker()
                 },
             )
-            DropdownMenu(
+            CallAudioRouteMenu(
                 expanded = showRoutePicker,
-                onDismissRequest = { showRoutePicker = false },
-                modifier = Modifier.testTag("call-route-picker-menu"),
-            ) {
-                for (route in call.availableRoutes) {
-                    val itemLabel =
-                        when (route) {
-                            CallAudioRoute.BLUETOOTH ->
-                                call.bluetoothDeviceName
-                                    ?: stringResource(R.string.call_action_bluetooth)
-                            CallAudioRoute.SPEAKER -> stringResource(R.string.call_action_speaker)
-                            CallAudioRoute.WIRED_HEADSET ->
-                                stringResource(R.string.call_action_headset)
-                            CallAudioRoute.EARPIECE -> stringResource(R.string.call_action_earpiece)
-                        }
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = itemLabel,
-                                fontWeight =
-                                    if (route == call.audioRoute) FontWeight.SemiBold
-                                    else FontWeight.Normal,
-                            )
-                        },
-                        onClick = {
-                            showRoutePicker = false
-                            controller.selectAudioRoute(route)
-                        },
-                        modifier = Modifier.testTag("call-route-option-${route.name.lowercase()}"),
-                    )
-                }
-            }
-        }
-        if (onToggleChatCompose != null) {
-            CallRoundControlButton(
-                icon = Icons.Outlined.ChatBubbleOutline,
-                label = "Chat",
-                containerColor = if (chatComposeOpen) palette.action else palette.surface,
-                contentColor = if (chatComposeOpen) palette.onAction else palette.ink,
-                border = if (chatComposeOpen) null else neutralBorder,
-                tag = "call-quick-chat-toggle",
-                modifier = Modifier.weight(1f),
-                onClick = onToggleChatCompose,
+                call = call,
+                onDismiss = { showRoutePicker = false },
+                onSelectRoute = { route ->
+                    showRoutePicker = false
+                    controller.selectAudioRoute(route)
+                },
             )
         }
         CallRoundControlButton(

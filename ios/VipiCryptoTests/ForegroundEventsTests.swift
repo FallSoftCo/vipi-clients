@@ -372,6 +372,36 @@ extension ForegroundEventsTests {
         XCTAssertEqual(second.refreshes, 1)
     }
 
+    func testWrongCell421And4421TriggerCallbackAndReconnectWithoutBlocking() async throws {
+        for code in [421, 4421] {
+            let first = Socket()
+            first.failImmediately = true
+            first.failureCode = code
+            let second = Socket()
+            var opens = 0
+            var wrongCellCalls = 0
+            var ended = 0
+            let events = ForegroundEvents(
+                connect: {
+                    opens += 1
+                    return opens == 1 ? first : second
+                },
+                hint: {},
+                authorizationEnded: { ended += 1 },
+                onWrongCell: { wrongCellCalls += 1 },
+                sleep: { _ in },
+                jitter: { 0 }
+            )
+            defer { events.stop() }
+            events.start()
+            try await until { second.waiting != nil }
+            XCTAssertFalse(events.blocked, "code \(code) must not block ForegroundEvents")
+            XCTAssertEqual(ended, 0, "code \(code) must not end authorization")
+            XCTAssertEqual(wrongCellCalls, 1, "code \(code) must invoke onWrongCell once")
+            XCTAssertEqual(opens, 2, "code \(code) must reconnect after onWrongCell")
+        }
+    }
+
     func testOutboxNetworkMonitorFiresOnlyOnRecoveryAndInterfaceSwitch() {
         let triggers = OSAllocatedUnfairLock(initialState: 0)
         let monitor = OutboxNetworkMonitor {

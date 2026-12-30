@@ -1,5 +1,4 @@
 import SwiftUI
-import UIKit
 import VipiCore
 
 enum DeveloperContactPolicy {
@@ -63,211 +62,178 @@ enum DeveloperContactPolicy {
                 return String(localized: "That’s your own account.")
             }
             if failure.code == "contact_blocked" {
-                return String(localized: "Unblock @rjuniyer in Settings to start a chat.")
+                return String(localized: "Unblock the developer in Settings to start a chat.")
             }
             if let shared = VipiErrorCopy.message(for: failure, context: .direct) {
                 return shared
             }
         }
-        return String(localized: "You appear to be offline. Check your connection and try again to reach @rjuniyer.")
+        return String(
+            localized: "You appear to be offline. Check your connection and try again to reach the developer.")
     }
 }
 
-struct DeveloperContactCard: View {
-    var busy = false
-    var errorMessage: String? = nil
-    let action: () -> Void
-    @Environment(\.colorScheme) private var colorScheme
+/// Visibility and plain-English copy policy for unified chat-style inbox prompt rows.
+enum HomeInboxPromptPolicy {
+    static let findFriendTitle = String(localized: "Find a friend")
+    static let findFriendSubtitle = String(localized: "Search by username or send an invite")
+    static let developerTitle = String(localized: "The developer")
+    static let developerSubtitle = String(localized: "Share feedback or say hi")
+    static let profileSetupTitle = String(localized: "Set up your profile")
+    static let profileSetupSubtitle = String(localized: "Choose your look and name")
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top, spacing: 12) {
-                Image(systemName: "bubble.left.and.text.bubble.right.fill")
-                    .font(.title3.weight(.semibold))
-                    .foregroundStyle(VipiDesign.highlight)
-                    .frame(width: 40, height: 40)
-                    .background(VipiDesign.highlight.opacity(0.14), in: Circle())
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Chat with @rjuniyer (developer)")
-                        .font(.headline)
-                        .foregroundStyle(VipiDesign.ink)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text(
-                        "Say hi, ask a question, or test end-to-end encrypted chat. Nothing is sent until you tap Send."
-                    )
-                    .font(.subheadline)
-                    .foregroundStyle(VipiDesign.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            if let errorMessage {
-                Text(errorMessage)
-                    .font(.footnote)
-                    .foregroundStyle(VipiDesign.destructiveText)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("developer-contact-error")
-            }
-            Button(action: action) {
-                HStack(spacing: 8) {
-                    if busy {
-                        ProgressView().controlSize(.small).tint(VipiDesign.onHighlight)
-                    } else {
-                        Image(systemName: "paperplane.fill")
-                            .font(.subheadline.weight(.semibold))
-                            .accessibilityHidden(true)
-                    }
-                    Text("Start chat")
-                        .font(.body.weight(.semibold))
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .foregroundStyle(VipiDesign.onHighlight)
-                .frame(maxWidth: .infinity, minHeight: 46)
-                .background(VipiDesign.highlight, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-            }
-            .buttonStyle(VipiPressStyle(scale: NavigationMotionMath.primaryPressScale))
-            .disabled(busy)
-            .accessibilityIdentifier("developer-contact-start")
-        }
-        .multilineTextAlignment(.leading)
-        .padding(16)
-        .frame(maxWidth: 420, alignment: .leading)
-        .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .strokeBorder(VipiDesign.highlight.opacity(colorScheme == .dark ? 0.36 : 0.24), lineWidth: 1)
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("developer-contact-card")
+    static func hasCustomizedProfileOrLook(
+        activeIdentity: MirrorIdentityDescriptor?,
+        hasCompletedMeWizard: Bool,
+        hasProfileAvatar: Bool
+    ) -> Bool {
+        if hasCompletedMeWizard || hasProfileAvatar { return true }
+        guard let identity = activeIdentity else { return false }
+        return identity.revision > 1 || !identity.parts.isEmpty || !identity.tints.isEmpty
+    }
+
+    static func shouldShowFindFriendRow(
+        isReady: Bool,
+        hasProfile: Bool,
+        isGuestAccount: Bool,
+        hasFriendChats: Bool,
+        searching: Bool,
+        selectionMode: Bool,
+        isAllFilter: Bool
+    ) -> Bool {
+        isReady && hasProfile && !isGuestAccount && !hasFriendChats && !searching && !selectionMode && isAllFilter
+    }
+
+    static func shouldShowDeveloperRow(
+        canShowDeveloperPolicy: Bool,
+        isDismissed: Bool,
+        showingPostClaimPrompt: Bool,
+        isReady: Bool,
+        hasProfile: Bool,
+        isGuestAccount: Bool,
+        searching: Bool,
+        selectionMode: Bool,
+        isAllFilter: Bool
+    ) -> Bool {
+        guard isReady, hasProfile, !isGuestAccount, !searching, !selectionMode, isAllFilter,
+            !isDismissed, !showingPostClaimPrompt
+        else { return false }
+        return canShowDeveloperPolicy
+    }
+
+    static func shouldShowProfileSetupRow(
+        isReady: Bool,
+        hasProfile: Bool,
+        isGuestAccount: Bool,
+        isDismissed: Bool,
+        activeIdentity: MirrorIdentityDescriptor?,
+        hasCompletedMeWizard: Bool,
+        hasProfileAvatar: Bool,
+        searching: Bool,
+        selectionMode: Bool,
+        isAllFilter: Bool
+    ) -> Bool {
+        guard isReady, hasProfile, !isGuestAccount, !searching, !selectionMode, isAllFilter,
+            !isDismissed
+        else { return false }
+        return !hasCustomizedProfileOrLook(
+            activeIdentity: activeIdentity,
+            hasCompletedMeWizard: hasCompletedMeWizard,
+            hasProfileAvatar: hasProfileAvatar
+        )
     }
 }
 
-struct EmptyInboxUsernameRow: View {
-    let username: String
-    @State private var copied = false
-    @State private var copyToken = UUID()
-
-    var body: some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Your username")
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(VipiDesign.secondary)
-                Text(verbatim: DeveloperContactPolicy.displayHandle(username))
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(VipiDesign.ink)
-                    .textSelection(.enabled)
-                    .accessibilityIdentifier("inbox-own-username")
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            Button {
-                guard let handle = DeveloperContactPolicy.copyableHandle(username) else { return }
-                UIPasteboard.general.string = handle
-                copied = true
-                copyToken = UUID()
-                UIAccessibility.post(notification: .announcement, argument: String(localized: "Username copied"))
-            } label: {
-                Label(copied ? "Copied" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc")
-                    .font(.subheadline.weight(.semibold))
-                    .padding(.horizontal, 12)
-                    .frame(minWidth: 44, minHeight: 44)
-                    .background(VipiDesign.highlight.opacity(0.14), in: Capsule())
-                    .foregroundStyle(VipiDesign.highlight)
-            }
-            .buttonStyle(.plain)
-            .sensoryFeedback(VipiHaptics.selection, trigger: copyToken)
-            .accessibilityIdentifier("inbox-copy-username")
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
-        .frame(maxWidth: 420)
-        .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(VipiDesign.bubbleBorder, lineWidth: 0.75)
-        }
-        .task(id: copyToken) {
-            guard copied else { return }
-            try? await Task.sleep(for: .seconds(2.5))
-            if !Task.isCancelled { copied = false }
-        }
-    }
-}
-
-struct EmptyInboxContentView: View {
-    let chat: ChatSession?
-    let showNotificationCard: Bool
-    let developerBusy: Bool
-    let developerError: String?
+/// Renders lightweight chat-style inbox prompt rows without boxed promo cards.
+struct HomeInboxPromptRowsView: View {
+    let showFindFriend: Bool
+    let showDeveloper: Bool
+    let showProfileSetup: Bool
+    var showNotifications: Bool = false
+    var developerBusy: Bool = false
+    var developerError: String? = nil
+    let onFindFriend: () -> Void
     let onStartDeveloperChat: () -> Void
-    let onInviteFriend: () -> Void
-    let onFindUsername: () -> Void
-    let onCreateGroup: () -> Void
+    let onDismissDeveloper: () -> Void
+    let onOpenProfileSetup: () -> Void
+    let onDismissProfileSetup: () -> Void
 
-    private var canCreateGroup: Bool {
-        chat?.groupComposeSession != nil && chat?.groupDraftStore != nil
+    private var hasAnyRow: Bool {
+        showFindFriend || showDeveloper || showProfileSetup || showNotifications
     }
 
     var body: some View {
-        VStack(alignment: .center, spacing: 20) {
-            if showNotificationCard {
-                EmptyInboxNotificationCard(coordinator: NotificationPromptCoordinator.shared)
-            }
-            Image(systemName: "bubble.left.and.bubble.right")
-                .font(.system(size: 40))
-                .foregroundStyle(VipiDesign.secondary)
-                .accessibilityHidden(true)
-            VStack(alignment: .center, spacing: 8) {
-                Text("Find a friend by username or send them an invite.")
-                    .font(.title2.weight(.semibold))
-                    .fixedSize(horizontal: false, vertical: true)
-                Text("Your friend can write in their own language—Vipi translates on your phone.")
-                    .font(.body)
-                    .foregroundStyle(VipiDesign.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            if let chat, chat.ready, let profile = chat.profile {
-                EmptyInboxUsernameRow(username: profile.username)
-                if DeveloperContactPolicy.shouldShow(for: chat) {
-                    DeveloperContactCard(
-                        busy: developerBusy,
-                        errorMessage: developerError,
-                        action: onStartDeveloperChat
-                    )
-                }
-                VStack(spacing: 10) {
-                    Button(action: onInviteFriend) {
-                        Label("Invite a friend", systemImage: "person.badge.plus")
-                            .font(.body.weight(.semibold))
-                            .frame(maxWidth: 280, minHeight: 48)
-                    }
-                    .buttonStyle(VipiProminentButtonStyle(cornerRadius: 14, verticalPadding: 0))
-                    .accessibilityIdentifier("inbox-invite-friend")
-
-                    Button(action: onFindUsername) {
-                        Label("Find by username", systemImage: "magnifyingglass")
-                            .font(.body.weight(.medium))
-                            .frame(maxWidth: 280, minHeight: 48)
-                    }
-                    .buttonStyle(.bordered)
-                    .accessibilityIdentifier("inbox-find-username")
-
-                    if canCreateGroup {
-                        Button(action: onCreateGroup) {
-                            Label("Create a group", systemImage: "person.3")
-                                .font(.body.weight(.medium))
-                                .frame(maxWidth: 280, minHeight: 48)
-                        }
-                        .buttonStyle(.bordered)
-                        .accessibilityIdentifier("inbox-create-group")
+        if hasAnyRow {
+            let items = activeItems
+            VStack(spacing: 0) {
+                ForEach(Array(items.enumerated()), id: \.element) { index, item in
+                    row(for: item)
+                    if index < items.count - 1 {
+                        Divider()
+                            .opacity(0.4)
+                            .padding(.leading, 60)
                     }
                 }
             }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("inbox-prompt-rows")
         }
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, showNotificationCard ? 16 : 48)
+    }
+
+    private enum PromptItem: Hashable {
+        case findFriend
+        case developer
+        case profileSetup
+        case notifications
+    }
+
+    private var activeItems: [PromptItem] {
+        var list: [PromptItem] = []
+        if showFindFriend { list.append(.findFriend) }
+        if showDeveloper { list.append(.developer) }
+        if showProfileSetup { list.append(.profileSetup) }
+        if showNotifications { list.append(.notifications) }
+        return list
+    }
+
+    @ViewBuilder
+    private func row(for item: PromptItem) -> some View {
+        switch item {
+        case .findFriend:
+            HomeInboxActionRow(
+                systemImage: "person.badge.plus",
+                title: HomeInboxPromptPolicy.findFriendTitle,
+                subtitle: HomeInboxPromptPolicy.findFriendSubtitle,
+                rowIdentifier: "inbox-find-friend-row",
+                action: onFindFriend
+            )
+        case .developer:
+            HomeInboxActionRow(
+                systemImage: "bubble.left.and.bubble.right",
+                title: HomeInboxPromptPolicy.developerTitle,
+                subtitle: HomeInboxPromptPolicy.developerSubtitle,
+                busy: developerBusy,
+                errorMessage: developerError,
+                rowIdentifier: "developer-contact-row",
+                dismissIdentifier: "developer-contact-dismiss",
+                action: onStartDeveloperChat,
+                onDismiss: onDismissDeveloper
+            )
+        case .profileSetup:
+            HomeInboxActionRow(
+                systemImage: "person.crop.circle",
+                title: HomeInboxPromptPolicy.profileSetupTitle,
+                subtitle: HomeInboxPromptPolicy.profileSetupSubtitle,
+                rowIdentifier: "inbox-setup-profile-row",
+                dismissIdentifier: "inbox-setup-profile-dismiss",
+                action: onOpenProfileSetup,
+                onDismiss: onDismissProfileSetup
+            )
+        case .notifications:
+            NotificationInboxRow(
+                coordinator: NotificationPromptCoordinator.shared,
+                surface: .emptyInbox
+            )
+        }
     }
 }

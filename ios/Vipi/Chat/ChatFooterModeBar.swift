@@ -344,6 +344,7 @@ struct ConversationFooterModeBarHost: View {
 extension FriendConversationView {
     var showDirectFooterModeBar: Bool {
         canOpenMediaDrawer && !ui.composing && !ui.keyboardObserver.isVisible && !ui.voice.active
+            && !InChatCallPolicy.isCallActiveInChat(controller: chat.voiceCalls, peer: peer)
     }
 
     @ViewBuilder var directFooterModeBar: some View {
@@ -364,6 +365,11 @@ extension FriendConversationView {
             allowArtifactPages: canOpenMediaDrawer
         ) {
             timeline
+                .overlay(alignment: .bottomTrailing) {
+                    directFloatingActionFABDock
+                        .padding(.trailing, 14)
+                        .padding(.bottom, 12)
+                }
                 .overlay(alignment: .bottom) {
                     LongPressDisambiguationTooltip(coach: state.gestureCoach, reading: state.chatReading)
                         .padding(.horizontal, 12)
@@ -474,6 +480,11 @@ extension GroupConversationView {
             allowArtifactPages: isActiveMember
         ) {
             conversationScroll
+                .overlay(alignment: .bottomTrailing) {
+                    groupFloatingActionFABDock
+                        .padding(.trailing, 14)
+                        .padding(.bottom, 12)
+                }
                 .overlay(alignment: .bottom) {
                     LongPressDisambiguationTooltip(coach: state.gestureCoach, reading: state.chatReading)
                         .padding(.horizontal, 12)
@@ -575,5 +586,149 @@ private struct ConversationMediaRadioCapsulesHeader: View {
         .padding(.horizontal, 16)
         .padding(.top, 8)
         .padding(.bottom, 4)
+    }
+}
+
+extension FriendConversationView {
+    @ViewBuilder fileprivate var directFloatingActionFABDock: some View {
+        let voiceCode = LocalLanguageCatalog.canonicalCode(languageSelection.target)
+        let neuralState = NeuralVoiceStore.shared.state(for: languageSelection.target)
+        let neuralFailed: Bool = {
+            if case .failed = neuralState { return true }
+            return false
+        }()
+        let neuralDownloading: Bool = {
+            if case .downloading = neuralState { return true }
+            return false
+        }()
+        let needsVoice =
+            ConversationFooterAlertPolicy.shouldSurfaceManualVoiceAction(
+                userRequestedVoiceAction: ui.userRequestedVoiceAction,
+                speechUnavailableOrErrored: ui.speech.state == .unavailable || ui.speech.error != nil,
+                neuralDownloadFailed: neuralFailed,
+                neuralDownloading: neuralDownloading
+            ) && !ui.dismissedNeuralVoiceLanguages.contains(voiceCode)
+        let items = ConversationFooterAlertPolicy.directActions(
+            changedIdentities: !blocked && chat.changedIdentities.contains(peer),
+            sendError: !blocked ? ui.error : nil,
+            needsRetryLoad: !ui.loaded,
+            needsManualVoiceAction: needsVoice,
+            showNotificationPrompt: shouldShowComposerNotificationPrompt,
+            micPermissionDenied: ui.voice.denied,
+            cameraPermissionDenied: ui.cameraNotice?.showSettings == true
+        )
+        ConversationFloatingActionFABDock(
+            items: items,
+            keyboardVisible: ui.keyboardObserver.isVisible,
+            composerFocused: ui.composing,
+            voiceRecorderActive: ui.voice.active,
+            activeCallDockOpen: InChatCallPolicy.isCallActiveInChat(
+                controller: chat.voiceCalls, peer: peer
+            ),
+            isSuppressedConversation: blocked || isMessageRequest,
+            onAction: { kind in
+                switch kind {
+                case .changedKeys:
+                    ui.showSecurityNumber = true
+                case .sendError:
+                    if !ui.loaded {
+                        Task { await retryDirectRefreshAfterError() }
+                    } else {
+                        ui.showMessageStatus = true
+                    }
+                case .missingVoice:
+                    ui.showVoiceHelp = true
+                case .notifications:
+                    enableReplyNotifications()
+                case .micPermission, .cameraPermission:
+                    if let url = URL(string: UIApplication.openSettingsURLString) {
+                        openURL(url)
+                    }
+                case .groupKeys, .groupSync:
+                    break
+                }
+            },
+            onDismiss: { kind in
+                if kind == .notifications {
+                    dismissReplyNotifications()
+                } else if kind == .missingVoice {
+                    withVipiAnimation(VipiMotion.exitFast, reduceMotion: reduceMotion) {
+                        _ = ui.dismissedNeuralVoiceLanguages.insert(voiceCode)
+                    }
+                }
+            }
+        )
+    }
+}
+
+extension GroupConversationView {
+    @ViewBuilder fileprivate var groupFloatingActionFABDock: some View {
+        let voiceCode = LocalLanguageCatalog.canonicalCode(languageSelection.target)
+        let neuralState = NeuralVoiceStore.shared.state(for: languageSelection.target)
+        let neuralFailed: Bool = {
+            if case .failed = neuralState { return true }
+            return false
+        }()
+        let neuralDownloading: Bool = {
+            if case .downloading = neuralState { return true }
+            return false
+        }()
+        let needsVoice =
+            ConversationFooterAlertPolicy.shouldSurfaceManualVoiceAction(
+                userRequestedVoiceAction: ui.userRequestedVoiceAction,
+                speechUnavailableOrErrored: ui.speech.state == .unavailable || ui.speech.error != nil,
+                neuralDownloadFailed: neuralFailed,
+                neuralDownloading: neuralDownloading
+            ) && !ui.dismissedNeuralVoiceLanguages.contains(voiceCode)
+        let showNotif =
+            ui.notificationPrompt != nil
+            && !PushNotifications.shared.canShowAlerts
+            && !ui.composing
+            && !ui.keyboardObserver.isVisible
+        let items = ConversationFooterAlertPolicy.groupActions(
+            isUnbootstrapped: isGroupUnbootstrapped,
+            isBootstrapPending: groups.v2.isBootstrapPending(groupID: groupID),
+            hasGroupNotice: !(groups.notice ?? "").isEmpty,
+            sendError: ui.error,
+            needsManualVoiceAction: needsVoice,
+            showNotificationPrompt: showNotif,
+            micPermissionDenied: ui.voice.denied,
+            cameraPermissionDenied: ui.cameraNotice?.showSettings == true
+        )
+        ConversationFloatingActionFABDock(
+            items: items,
+            keyboardVisible: ui.keyboardObserver.isVisible,
+            composerFocused: ui.composing,
+            voiceRecorderActive: ui.voice.active,
+            activeCallDockOpen: false,
+            isSuppressedConversation: !isActiveMember,
+            onAction: { kind in
+                switch kind {
+                case .groupKeys:
+                    ui.showInfo = true
+                case .groupSync, .sendError:
+                    ui.showGroupStatusSheet = true
+                case .missingVoice:
+                    ui.voiceHelp = true
+                case .notifications:
+                    enableGroupNotifications()
+                case .micPermission, .cameraPermission:
+                    if let url = URL(string: UIApplication.openSettingsURLString) {
+                        openURL(url)
+                    }
+                case .changedKeys:
+                    break
+                }
+            },
+            onDismiss: { kind in
+                if kind == .notifications {
+                    dismissGroupNotifications()
+                } else if kind == .missingVoice {
+                    withVipiAnimation(VipiMotion.exitFast, reduceMotion: reduceMotion) {
+                        _ = ui.dismissedNeuralVoiceLanguages.insert(voiceCode)
+                    }
+                }
+            }
+        )
     }
 }

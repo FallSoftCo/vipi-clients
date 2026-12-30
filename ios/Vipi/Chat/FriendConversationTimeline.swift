@@ -15,18 +15,6 @@ extension FriendConversationView {
     @ViewBuilder private var compactTopStatusPill: some View {
         if hasTopStatusItems {
             HStack(spacing: 12) {
-                if ui.immersion.availability == .downloadable {
-                    Button {
-                        ui.downloadCoordinator.request(
-                            languages: [state.knownLanguage, languageSelection.target],
-                            source: state.knownLanguage, target: languageSelection.target,
-                            sampleTexts: ui.messages.map(\.text))
-                    } label: {
-                        statusLabel("Translation downloads", symbol: "arrow.down.circle")
-                    }
-                    .disabled(ui.downloadCoordinator.busy)
-                    .accessibilityIdentifier("conversation-language-download")
-                }
                 if chat.changedIdentities.contains(peer) {
                     Button("Review changed keys", systemImage: "lock.trianglebadge.exclamationmark") {
                         ui.showSecurityNumber = true
@@ -39,13 +27,6 @@ extension FriendConversationView {
                     } label: {
                         statusLabel("Message status", symbol: "exclamationmark.circle")
                     }.accessibilityHint(notice).accessibilityIdentifier("conversation-notice")
-                }
-                if ui.speech.state != .unavailable, let notice = ui.speech.error {
-                    Button {
-                        ui.showVoiceHelp = true
-                    } label: {
-                        statusLabel("Audio", symbol: "speaker.badge.exclamationmark")
-                    }.accessibilityHint(notice)
                 }
             }
             .font(.subheadline)
@@ -78,20 +59,6 @@ extension FriendConversationView {
                 compactTopStatusPill
                 LanguageSwitchDownloadHost(coordinator: ui.downloadCoordinator)
                     .padding(.horizontal, 18)
-                if !isMessageRequest {
-                    DeepImmersionTooltipBanner(
-                        mode: state.immersionMode,
-                        onSwitchToShallow: {
-                            state.immersionMode = .incremental
-                        },
-                        onDismissed: {
-                            state.gestureCoach.markDeepImmersionTooltipDismissed()
-                        }
-                    )
-                    .padding(.horizontal, 18)
-                    .padding(.top, 8)
-                    .padding(.bottom, 10)
-                }
                 if let toast = ui.qolToast {
                     ConversationQoLToastBanner(
                         message: toast.message,
@@ -101,11 +68,6 @@ extension FriendConversationView {
                     .vipiBannerTransition()
                 } else if decisionPinActive {
                     directDecisionPinStrip
-                } else {
-                    if !isMessageRequest && !hasTopStatusItems {
-                        ConversationNeuralVoiceBanner(target: languageSelection.target, speech: ui.speech)
-                            .padding(.horizontal, 18)
-                    }
                 }
             }
         }
@@ -116,13 +78,82 @@ extension FriendConversationView {
     }
 
     var hasTopStatusItems: Bool {
-        ui.immersion.availability == .downloadable || chat.changedIdentities.contains(peer) || messageNotice != nil
-            || (ui.speech.state != .unavailable && ui.speech.error != nil)
+        chat.changedIdentities.contains(peer) || messageNotice != nil
+    }
+
+    var hasInlineStripBelowHorizon: Bool {
+        hasActiveCallMeBanner || hasTopStatusItems || hasVisibleDecisionPin
+            || ui.qolToast != nil || ui.voiceNotePlayback.activeAttachmentID != nil
     }
 
     private func requestDirectTranslationPairs(_ pairs: [TranslationPair]) {
         ui.bindDownloadCompletion()
         ui.downloadCoordinator.request(pairs: pairs)
+    }
+
+    var coachTargetMessageID: UUID? {
+        guard !isMessageRequest, !blocked else { return nil }
+        let isCrossLanguage =
+            SlangTranslationAugmenter.canonicalLanguage(state.knownLanguage)
+            != SlangTranslationAugmenter.canonicalLanguage(languageSelection.target)
+        guard isCrossLanguage else { return nil }
+        return ui.messages.last(where: {
+            !$0.outgoing && !$0.hasMediaOnlyPlaceholder
+                && $0.callMe == nil && $0.paymentRequest == nil && $0.collabObj == nil
+        })?.id
+    }
+
+    private func isDirectCoachSuppressed(hasVisibleForeignMessage: Bool) -> Bool {
+        ui.deepStuckTracker.suppressesCoachTooltip(
+            deepModeActive: state.immersionMode == .fullMessages,
+            dismissed: state.gestureCoach.deepImmersionTooltipDismissed
+                || DeepImmersionTooltipStore.isDismissed(),
+            blocked: blocked,
+            isMessageRequest: isMessageRequest,
+            hasVisibleForeignMessage: hasVisibleForeignMessage
+        )
+    }
+
+    private func grammarZoomLevel(for itemID: UUID, isInlineGrammarOpen: Bool) -> GrammarZoomLevel {
+        if ui.overlayRegistry.grammarSheet?.id == itemID { return .fullSheet }
+        return isInlineGrammarOpen ? .inlineGloss : .resting
+    }
+
+    private func directGrammarZoomModifier(
+        _ item: ChatItem,
+        resolvedGrammar: (text: String, language: GrammarLanguage)?,
+        isInlineGrammarOpen: Bool
+    ) -> GrammarPinchZoomModifier {
+        GrammarPinchZoomModifier(
+            level: grammarZoomLevel(for: item.id, isInlineGrammarOpen: isInlineGrammarOpen),
+            isAvailable: resolvedGrammar != nil,
+            onExpandInline: {
+                ui.overlayRegistry.inlineGrammarMessageID = item.id
+                state.gestureCoach.markLearnedPinchForGrammar()
+            },
+            onExpandFull: {
+                guard let resolved = resolvedGrammar else { return }
+                ui.overlayRegistry.inlineGrammarMessageID = item.id
+                state.gestureCoach.markLearnedPinchForGrammar()
+                ui.overlayRegistry.grammarSheet = GrammarSheetTarget(
+                    id: item.id,
+                    text: resolved.text,
+                    language: resolved.language.rawValue,
+                    speech: ui.speech,
+                    allowCellularDownloads: state.allowCellularDownloads
+                )
+            },
+            onCollapseInline: {
+                if ui.overlayRegistry.inlineGrammarMessageID == item.id {
+                    ui.overlayRegistry.inlineGrammarMessageID = nil
+                }
+            },
+            onCollapseFull: {
+                if ui.overlayRegistry.grammarSheet?.id == item.id {
+                    ui.overlayRegistry.grammarSheet = nil
+                }
+            }
+        )
     }
 
     var timeline: some View {
@@ -152,16 +183,7 @@ extension FriendConversationView {
                 }
                 let dayStarts = TimelineDayGrouping.dividerIDs(for: ui.messages, id: \.id, date: messageDate)
                 let restingHintID = restingReactionCornerMessageID
-                let isCrossLanguageChat =
-                    SlangTranslationAugmenter.canonicalLanguage(state.knownLanguage)
-                    != SlangTranslationAugmenter.canonicalLanguage(languageSelection.target)
-                let coachTargetMessageID =
-                    !isMessageRequest && !blocked && isCrossLanguageChat
-                    ? ui.messages.last(where: {
-                        !$0.outgoing && !$0.hasMediaOnlyPlaceholder
-                            && $0.callMe == nil && $0.paymentRequest == nil && $0.collabObj == nil
-                    })?.id
-                    : nil
+                let activeCoachTargetID = coachTargetMessageID
                 ForEach(ui.messages) { item in
                     let reactionEntries = messageReactions(item)
                     let hasReactions = reactionEntries.contains { $0.emoji != nil }
@@ -189,13 +211,9 @@ extension FriendConversationView {
                                 showingMeaning: state.chatReading.showingMeaning)
                         }
                         let directGrammar =
-                            (!isMessageRequest && !item.hasMediaOnlyPlaceholder)
-                            ? resolvedDirectGrammar(item) : nil
+                            !isMessageRequest ? resolvedDirectGrammar(item) : nil
                         let isInlineGrammarOpen =
                             ui.overlayRegistry.inlineGrammarMessageID == item.id && directGrammar != nil
-                        let isFullGrammarOpen = ui.overlayRegistry.grammarSheet?.id == item.id
-                        let grammarZoomLevel: GrammarZoomLevel =
-                            isFullGrammarOpen ? .fullSheet : (isInlineGrammarOpen ? .inlineGloss : .resting)
                         MessageBubbleRow(
                             outgoing: item.outgoing,
                             highlighted: ui.highlightedMessage == item.id,
@@ -228,7 +246,8 @@ extension FriendConversationView {
                                         targetID: item.id, account: chat.profile?.id ?? UUID(),
                                         entries: reactionEntries, allowReaction: canReact,
                                         name: authorName,
-                                        onOpenBar: { if !isMessageRequest { ui.selectedActions = item.id } })) : nil
+                                        onOpenBar: { if !isMessageRequest { ui.selectedActions = item.id } })) : nil,
+                            leadingSideAccessory: outgoingDeliveryRetrySideIndicator(for: item)
                         ) {
                             BubbleFooterColumnLayout(outgoing: item.outgoing, spacing: 2) {
                                 if let reply = item.features?.reply {
@@ -238,13 +257,20 @@ extension FriendConversationView {
                                 VStack(alignment: .leading, spacing: 6) {
                                     linkDecoration(item)
                                     directAttachmentsSection(item)
-                                    directMessageBodyContent(item, resolvedGrammar: directGrammar)
+                                    if item.hasVoiceOnlyPlaceholder {
+                                        directVoiceCaptionSection(item, resolvedGrammar: directGrammar)
+                                    } else {
+                                        directVoiceCaptionSection(item, resolvedGrammar: nil)
+                                        directMessageBodyContent(item, resolvedGrammar: directGrammar)
+                                    }
                                 }
+                                .frame(maxWidth: isInlineGrammarOpen ? .infinity : nil, alignment: .leading)
+                                .layoutValue(key: BubbleStretchesWidthKey.self, value: isInlineGrammarOpen)
                                 Group {
                                     if isMessageRequest {
                                         rowMetadata(item)
                                     } else if item.hasVoiceOnlyPlaceholder {
-                                        voiceNoteMetadata(item)
+                                        voiceNoteMetadata(item, resolvedGrammar: directGrammar)
                                     } else {
                                         actionMetadata(item, resolvedGrammar: directGrammar)
                                     }
@@ -252,36 +278,11 @@ extension FriendConversationView {
                                 .padding(.leading, 12).padding(.trailing, 10).padding(.bottom, 6)
                             }
                         }
+                        .vipiAnimation(VipiMotion.smooth, reduced: VipiMotion.reducedFade, value: isInlineGrammarOpen)
                         .contentShape(Rectangle())
-                        .grammarPinchZoom(
-                            level: grammarZoomLevel,
-                            isAvailable: directGrammar != nil,
-                            onExpandInline: {
-                                ui.overlayRegistry.inlineGrammarMessageID = item.id
-                                state.gestureCoach.markLearnedPinchForGrammar()
-                            },
-                            onExpandFull: {
-                                guard let resolved = directGrammar else { return }
-                                ui.overlayRegistry.inlineGrammarMessageID = item.id
-                                state.gestureCoach.markLearnedPinchForGrammar()
-                                ui.overlayRegistry.grammarSheet = GrammarSheetTarget(
-                                    id: item.id,
-                                    text: resolved.text,
-                                    language: resolved.language.rawValue,
-                                    speech: ui.speech,
-                                    allowCellularDownloads: state.allowCellularDownloads
-                                )
-                            },
-                            onCollapseInline: {
-                                if ui.overlayRegistry.inlineGrammarMessageID == item.id {
-                                    ui.overlayRegistry.inlineGrammarMessageID = nil
-                                }
-                            },
-                            onCollapseFull: {
-                                if ui.overlayRegistry.grammarSheet?.id == item.id {
-                                    ui.overlayRegistry.grammarSheet = nil
-                                }
-                            }
+                        .modifier(
+                            directGrammarZoomModifier(
+                                item, resolvedGrammar: directGrammar, isInlineGrammarOpen: isInlineGrammarOpen)
                         )
                         .modifier(
                             MessageSwipeActions(
@@ -330,7 +331,8 @@ extension FriendConversationView {
                             if item.id == ui.textSizeAnchorID { textSizeAnchorFrame = frame }
                         }
                         directRowBottomAccessories(for: item)
-                        if item.id == coachTargetMessageID {
+                        if item.id == activeCoachTargetID {
+                            let suppressed = isDirectCoachSuppressed(hasVisibleForeignMessage: true)
                             AnchoredGestureTooltip(
                                 coach: state.gestureCoach,
                                 reading: state.chatReading,
@@ -338,7 +340,7 @@ extension FriendConversationView {
                                 nativeLanguageCode: state.knownLanguage,
                                 composing: ui.composing,
                                 voiceActive: ui.voice.active,
-                                onOpenGuide: { ui.showGesturesGuide = true }
+                                suppressedByHeaderTooltip: suppressed
                             )
                         }
                     }
@@ -381,6 +383,13 @@ extension FriendConversationView {
                     || ui.quoteJump != nil
             ).padding(.top, 10).frame(maxWidth: VipiDesign.conversationWidth).frame(maxWidth: .infinity)
         }.contentMargins(.horizontal, 18, for: .scrollContent)
+            .contentMargins(
+                .top,
+                hasInlineStripBelowHorizon ? 0 : ParticipantChatHorizonPolicy.messageFadeOverlapPt,
+                for: .scrollContent
+            )
+            .padding(.top, hasInlineStripBelowHorizon ? 0 : -ParticipantChatHorizonPolicy.messageFadeOverlapPt)
+            .mask(HorizonMessageFadeMask())
             .clipped()
             .scrollDismissesKeyboard(.interactively)
             .accessibilityIdentifier("conversation-timeline")
@@ -417,6 +426,7 @@ extension FriendConversationView {
                     recordReadingAnchorsIfAvailable()
                 }
                 if phase == .tracking || phase == .interacting {
+                    ui.horizonCollapseSignal &+= 1
                     state.chatReading.setCornerArmingMessage(nil)
                     cancelPageRestoration()
                     ui.viewportRestore?.cancel()
@@ -692,10 +702,31 @@ extension FriendConversationView {
             .map(\.text).joined()
     }
     func resolvedDirectGrammar(_ item: ChatItem) -> (text: String, language: GrammarLanguage)? {
-        let cached = ui.immersion.cachedTranslation(item.text, messageID: item.id.uuidString)
+        let sourceText: String
+        let lookupID: String
+        if item.hasVoiceOnlyPlaceholder {
+            guard !isMessageRequest, !blocked, !chat.changedIdentities.contains(peer),
+                chat.isTrustedLive(peer), state.voiceNoteCaptionsEnabled,
+                let voice = item.attachments.first(where: { $0.kind == .voice })
+            else { return nil }
+            let caption =
+                ui.voiceCaptionTexts[voice.id]
+                ?? VoiceNoteTranscriptCore.sanitizeTranscriptPreview(voice.transcript_preview)
+            guard let caption, !caption.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                return nil
+            }
+            sourceText = caption
+            lookupID = "voice-\(voice.id)"
+        } else if !item.hasMediaOnlyPlaceholder {
+            sourceText = item.text
+            lookupID = item.id.uuidString
+        } else {
+            return nil
+        }
+        let cached = ui.immersion.cachedTranslation(sourceText, messageID: lookupID)
         return ui.directGrammarCache.resolve(
             messageID: item.id,
-            rawText: item.text,
+            rawText: sourceText,
             cachedPracticeText: cached?.practiceText,
             cachedPracticeLanguage: cached?.practiceLanguage,
             cachedInputLanguage: cached?.inputLanguage,
@@ -703,7 +734,7 @@ extension FriendConversationView {
             knownLanguage: state.knownLanguage
         ) {
             GrammarLanguageDetector.resolveTarget(
-                rawText: item.text,
+                rawText: sourceText,
                 cachedPracticeText: cached?.practiceText,
                 cachedPracticeLanguage: cached?.practiceLanguage,
                 cachedInputLanguage: cached?.inputLanguage,
@@ -744,6 +775,7 @@ extension FriendConversationView {
                 ui.collab.showTabSplitSheet = true
             },
             loadPhotoThumbnail: { photo in await chat.loadPhotoThumbnail(photo, peer: peer) },
+            loadVideoThumbnail: { video in await chat.loadVideoThumbnail(video, peer: peer) },
             viewPhoto: { photo in try await chat.viewPhoto(photo, peer: peer) },
             openMedia: { attachment in try await chat.openMedia(attachment, peer: peer) }
         )
@@ -773,35 +805,59 @@ extension FriendConversationView {
                     messageID: item.id.uuidString,
                     speech: ui.speech,
                     allowCellularDownloads: state.allowCellularDownloads,
+                    inBubble: true,
                     onExpandFull: {
-                        ui.overlayRegistry.grammarSheet = GrammarSheetTarget(
-                            id: item.id,
-                            text: gText,
-                            language: gLang,
-                            speech: ui.speech,
-                            allowCellularDownloads: state.allowCellularDownloads
-                        )
+                        withVipiAnimation(
+                            VipiMotion.smooth, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade
+                        ) {
+                            ui.overlayRegistry.grammarSheet = GrammarSheetTarget(
+                                id: item.id,
+                                text: gText,
+                                language: gLang,
+                                speech: ui.speech,
+                                allowCellularDownloads: state.allowCellularDownloads
+                            )
+                        }
                     },
                     onCollapse: {
-                        withVipiAnimation(VipiMotion.snappy, reduceMotion: reduceMotion) {
+                        withVipiAnimation(
+                            VipiMotion.smooth, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade
+                        ) {
                             ui.overlayRegistry.inlineGrammarMessageID = nil
                         }
                     }
                 )
+                .environment(\.vipiOutgoingMessage, item.outgoing)
                 .padding(.horizontal, 6).padding(.top, 6)
+                .transition(
+                    reduceMotion
+                        ? .opacity
+                        : .opacity.combined(
+                            with: .scale(
+                                scale: 0.96,
+                                anchor: item.outgoing ? .bottomTrailing : .bottomLeading
+                            )
+                        )
+                )
             } else {
                 ConversationImmersionText(
                     text: item.text, id: item.id.uuidString, immersion: ui.immersion,
                     speech: ui.speech,
                     paused: ui.scrolling || (ui.composing && !ui.text.isEmpty),
-                    metadata: nil, onVoiceHelp: { ui.showVoiceHelp = true },
+                    metadata: nil,
+                    onVoiceHelp: {
+                        ui.userRequestedVoiceAction = true
+                        ui.showVoiceHelp = true
+                    },
                     onTranslationSetup: { pair in
                         requestDirectTranslationPairs([pair])
                     },
                     onReport: !item.outgoing && item.state != "imported"
                         ? { ui.reporting = HumanReportSelection(message: item) } : nil,
                     playback: ui.autoplay,
-                    accessibilityMessageContext: messageAccessibilityContext(item))
+                    accessibilityMessageContext: messageAccessibilityContext(item)
+                )
+                .transition(.opacity)
             }
         }
     }
@@ -829,8 +885,14 @@ extension FriendConversationView {
                 onPinDecision: !isMessageRequest && !blocked && item.collabObj == nil
                     && !item.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                     ? { ui.collab.beginPinDecision(from: item.text, messageID: item.id) } : nil,
-                onGrammar: !isMessageRequest && !item.hasMediaOnlyPlaceholder && resolvedGrammar != nil
-                    ? { ui.overlayRegistry.inlineGrammarMessageID = item.id } : nil,
+                onGrammar: !isMessageRequest && resolvedGrammar != nil
+                    ? {
+                        withVipiAnimation(
+                            VipiMotion.smooth, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade
+                        ) {
+                            ui.overlayRegistry.inlineGrammarMessageID = item.id
+                        }
+                    } : nil,
                 overlayRegistry: ui.overlayRegistry,
                 reply: { startReply(item) },
                 react: { emoji in

@@ -62,6 +62,7 @@ import co.fallsoft.vipi.crypto.MessageVault
 import co.fallsoft.vipi.media.VoiceCaptionOptInPrefs
 import co.fallsoft.vipi.media.VoiceCaptionsOptInDialog
 import co.fallsoft.vipi.media.VoiceTranscriptMetadata
+import co.fallsoft.vipi.ui.VipiBrandText
 import co.fallsoft.vipi.ui.vipiPalette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -302,12 +303,10 @@ private fun PaymentHandlesCard(chat: ChatSession, vault: MessageVault) {
                     fontWeight = FontWeight.Medium,
                     color = palette.ink,
                 )
-                Text(
+                VipiBrandText(
                     stringResource(R.string.payment_handles_subtitle),
                     style = MaterialTheme.typography.bodySmall,
                     color = palette.secondary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
             Surface(shape = RoundedCornerShape(10.dp), color = palette.subdued) {
@@ -387,12 +386,10 @@ private fun PrivacyToggleCard(
                         fontWeight = FontWeight.Medium,
                         color = palette.ink,
                     )
-                    Text(
+                    VipiBrandText(
                         subtitle,
                         style = MaterialTheme.typography.bodySmall,
                         color = palette.secondary,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 Switch(checked, onCheckedChange = null, enabled = enabled)

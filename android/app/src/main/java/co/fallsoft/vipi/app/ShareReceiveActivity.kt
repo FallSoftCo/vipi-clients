@@ -405,13 +405,13 @@ private fun ShareSheetBody(
             state.stageFailed -> Text(stringResource(R.string.share_stage_failed))
             state.staged == null -> Text(stringResource(R.string.share_preparing))
             state.routing.rejectedReason == "signed_out" ->
-                Text(stringResource(R.string.share_signed_out_prompt))
+                co.fallsoft.vipi.ui.VipiBrandText(stringResource(R.string.share_signed_out_prompt))
             state.routing.rejectedReason == "guest_media_not_allowed" ->
                 Text(stringResource(R.string.share_guest_media_blocked))
             state.routing.rejectedReason == "file_too_large" ->
                 Text(stringResource(R.string.share_file_too_large))
             state.staged.acceptedDescriptors().isEmpty() ->
-                Text(stringResource(R.string.share_unsupported_file))
+                co.fallsoft.vipi.ui.VipiBrandText(stringResource(R.string.share_unsupported_file))
             else -> {
                 ShareRoutingNotices(staged = state.staged, routing = state.routing)
                 ShareActionChipRow(
@@ -455,7 +455,7 @@ private fun ShareSheetHeader(onDismiss: () -> Unit) {
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
+        co.fallsoft.vipi.ui.VipiBrandText(
             text = stringResource(R.string.share_sheet_title),
             style = MaterialTheme.typography.titleMedium,
         )

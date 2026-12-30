@@ -52,6 +52,7 @@ import co.fallsoft.vipi.immersion.NativePronunciationStore
 import co.fallsoft.vipi.immersion.rememberPracticeOptions
 import co.fallsoft.vipi.immersion.translationLanguages
 import co.fallsoft.vipi.ui.PrimaryButton
+import co.fallsoft.vipi.ui.VipiBrandText
 import co.fallsoft.vipi.ui.VipiHaptics
 import co.fallsoft.vipi.ui.VipiMotion
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
@@ -60,9 +61,9 @@ import java.util.Locale
 @Composable
 private fun Heading(title: String, detail: String) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text(title, fontSize = 34.sp, lineHeight = 39.sp, fontWeight = FontWeight.Bold)
+        VipiBrandText(title, fontSize = 34.sp, lineHeight = 39.sp, fontWeight = FontWeight.Bold)
         if (detail.isNotBlank())
-            Text(
+            VipiBrandText(
                 detail,
                 fontSize = 18.sp,
                 lineHeight = 27.sp,

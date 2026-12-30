@@ -533,7 +533,6 @@ fun DrawScope.drawPromenadeFriendCharacter(
         )
     }
 
-    val ensemble = HorizonFlattenedWorldPainter.promenadeEnsembleForSlot(orb.avatarSlot)
     val qMs = MirrorRenderCache.PROMENADE_QUANTIZE_MS
     val quantizedMs =
         if (layout.reduceMotion) 0L else (((ripplePhase * 1100f).toLong() / qMs) * qMs)
@@ -548,12 +547,7 @@ fun DrawScope.drawPromenadeFriendCharacter(
             walkFacingRight = pose.facingRight,
             ambientMotionActive = ambientMotionActive,
         )
-    val identity =
-        MirrorIdentityDescriptor(
-            revision = 1L,
-            speciesId = ensemble.speciesId,
-            parts = ensemble.parts,
-        )
+    val identity = resolvePromenadeIdentity(orb)
     val sprite =
         MirrorRenderCache.getOrRenderPromenadeSprite(
             identity = identity,
@@ -588,6 +582,18 @@ fun DrawScope.drawPromenadeFriendCharacter(
         drawCircle(Color(0xFFFFFCF6L).copy(alpha = 0.95f), br, bc)
         drawCircle(ink.copy(alpha = 0.42f), br, bc, style = Stroke(0.9.dp.toPx()))
     }
+}
+
+private fun resolvePromenadeIdentity(orb: HorizonPeerOrbLayout): MirrorIdentityDescriptor {
+    orb.mirrorIdentity?.let {
+        return it
+    }
+    val ensemble = HorizonFlattenedWorldPainter.promenadeEnsembleForSlot(orb.avatarSlot)
+    return MirrorIdentityDescriptor(
+        revision = 1L,
+        speciesId = ensemble.speciesId,
+        parts = ensemble.parts,
+    )
 }
 
 private val PROMENADE_WALK_CLIPS =

@@ -385,6 +385,7 @@ extension ChatSession {
             guard !isSilentControl, inserted || notificationArrival else { return }
             peerNotices.removeValue(forKey: sender)
             activity?.event(.typing(sender, false))
+            scheduleGuestProfileRefreshIfNeeded(sender)
             if isPendingRequest {
                 pendingRequestPeers.insert(sender)
             } else if isTrustedPeer {
@@ -441,11 +442,12 @@ extension ChatSession {
         let pendingSealedReceipts = try await pendingSealedDeliveryReceiptsAsync(core: core)
         guard !pendingSealedReceipts.isEmpty else { return true }
         let hasTrustedLivePending = pendingSealedReceipts.keys.contains { peer in
-            !blockedPeers.contains(peer) && !changedIdentities.contains(peer) && isTrustedLive(peer)
+            !blockedPeers.contains(peer) && !changedIdentities.contains(peer) && !isGuestPeer(peer)
+                && isTrustedLive(peer)
         }
         guard hasTrustedLivePending else {
             for (peer, ids) in pendingSealedReceipts
-            where blockedPeers.contains(peer) || changedIdentities.contains(peer) {
+            where blockedPeers.contains(peer) || changedIdentities.contains(peer) || isGuestPeer(peer) {
                 try await clearSealedReceiptsAndCacheAsync(core: core, peer: peer, deliveryIDs: ids)
             }
             return true
@@ -474,7 +476,7 @@ extension ChatSession {
     private func sendSingleSealedDeliveryReceipt(
         core: MessagingCore, peer: UUID, ids: [UUID]
     ) async throws -> (completed: Bool, shouldBreak: Bool) {
-        if blockedPeers.contains(peer) || changedIdentities.contains(peer) {
+        if blockedPeers.contains(peer) || changedIdentities.contains(peer) || isGuestPeer(peer) {
             try await clearSealedReceiptsAndCacheAsync(core: core, peer: peer, deliveryIDs: ids)
             return (true, false)
         }
@@ -708,7 +710,8 @@ extension ChatSession {
         if deliverablePending { return true }
         let deliverableSealedReceipts =
             (try? core.journal.pendingSealedDeliveryReceipts().keys.contains { peer in
-                !blockedPeers.contains(peer) && !changedIdentities.contains(peer) && isTrustedLive(peer)
+                !blockedPeers.contains(peer) && !changedIdentities.contains(peer) && !isGuestPeer(peer)
+                    && isTrustedLive(peer)
             }) == true
         return deliverableSealedReceipts
     }

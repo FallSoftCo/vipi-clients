@@ -11,6 +11,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -28,7 +29,9 @@ import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -213,25 +216,12 @@ fun WalkieSwipeChatRow(
                         coordinatesProvider = { coordinates },
                     )
         ) {
-            if (showLeadingBackdrop) {
-                val showCallMeTray =
-                    swipeConfig.effectiveSupportsCallMe &&
-                        (controller.gestureState.phase == ChatRowSwipePhase.CALL_ME_PEEK ||
-                            controller.gestureState.phase == ChatRowSwipePhase.CALL_ME_ARMED)
-                if (showCallMeTray) {
-                    CallMeLeadingTrayButton(
+            if (showLeadingBackdrop || showTrailingBackdrop) {
+                WalkieRowSwipeBackdrop(
+                    WalkieBackdropParams(
+                        showLeading = showLeadingBackdrop,
+                        swipeConfig = swipeConfig,
                         threadId = state.threadId,
-                        armed = controller.gestureState.phase == ChatRowSwipePhase.CALL_ME_ARMED,
-                        palette = palette,
-                        onTap = {
-                            controller.closeSettledTray()
-                            onOpenRowIdChange(null)
-                            actions.onCallMeTap()
-                        },
-                        modifier = Modifier.align(Alignment.CenterStart).fillMaxHeight(),
-                    )
-                } else {
-                    ExpressLeadingBackdrop(
                         phase = controller.gestureState.phase,
                         countdown = countdown,
                         audioLevel = state.liveAudioLevel,
@@ -239,20 +229,17 @@ fun WalkieSwipeChatRow(
                         transcriptPreview = activeCapture?.liveTranscriptPreview.orEmpty(),
                         reduceMotion = reduceMotion,
                         palette = palette,
-                        modifier = Modifier.align(Alignment.CenterStart).fillMaxSize(),
+                        onCallMeTap = {
+                            controller.closeSettledTray()
+                            onOpenRowIdChange(null)
+                            actions.onCallMeTap()
+                        },
+                        onTriageAction = { kind ->
+                            controller.closeSettledTray()
+                            onOpenRowIdChange(null)
+                            actions.onTriageAction(kind)
+                        },
                     )
-                }
-            } else if (showTrailingBackdrop) {
-                TriageTrailingTray(
-                    threadId = state.threadId,
-                    swipeConfig = swipeConfig,
-                    palette = palette,
-                    onSelectAction = { kind ->
-                        controller.closeSettledTray()
-                        onOpenRowIdChange(null)
-                        actions.onTriageAction(kind)
-                    },
-                    modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
                 )
             }
 
@@ -289,12 +276,107 @@ fun WalkieSwipeChatRow(
             }
         }
 
-        if (morphVisual.showMorphingVideoCircle && countdown != null) {
+        WalkieRowVideoCircleSync(
+            ownerKey = state.threadId,
+            visualState = morphVisual,
+            countdown = countdown,
+            palette = palette,
+            swipePhase = controller.gestureState.phase,
+            cameraPreviewContent = cameraPreviewContent,
+        )
+    }
+}
+
+private data class WalkieBackdropParams(
+    val showLeading: Boolean,
+    val swipeConfig: ChatRowSwipeConfig,
+    val threadId: String,
+    val phase: ChatRowSwipePhase,
+    val countdown: ExpressCaptureCountdown?,
+    val audioLevel: Float,
+    val captionsEnabled: Boolean,
+    val transcriptPreview: String,
+    val reduceMotion: Boolean,
+    val palette: co.fallsoft.vipi.ui.VipiPalette,
+    val onCallMeTap: () -> Unit,
+    val onTriageAction: (co.fallsoft.vipi.walkieflow.TriageActionKind) -> Unit,
+)
+
+@Composable
+private fun BoxScope.WalkieRowSwipeBackdrop(params: WalkieBackdropParams) {
+    if (params.showLeading) {
+        val showCallMeTray =
+            params.swipeConfig.effectiveSupportsCallMe &&
+                (params.phase == ChatRowSwipePhase.CALL_ME_PEEK ||
+                    params.phase == ChatRowSwipePhase.CALL_ME_ARMED)
+        if (showCallMeTray) {
+            CallMeLeadingTrayButton(
+                threadId = params.threadId,
+                armed = params.phase == ChatRowSwipePhase.CALL_ME_ARMED,
+                palette = params.palette,
+                onTap = params.onCallMeTap,
+                modifier = Modifier.align(Alignment.CenterStart).fillMaxHeight(),
+            )
+        } else {
+            ExpressLeadingBackdrop(
+                phase = params.phase,
+                countdown = params.countdown,
+                audioLevel = params.audioLevel,
+                captionsEnabled = params.captionsEnabled,
+                transcriptPreview = params.transcriptPreview,
+                reduceMotion = params.reduceMotion,
+                palette = params.palette,
+                modifier = Modifier.align(Alignment.CenterStart).fillMaxSize(),
+            )
+        }
+    } else {
+        TriageTrailingTray(
+            threadId = params.threadId,
+            swipeConfig = params.swipeConfig,
+            palette = params.palette,
+            onSelectAction = params.onTriageAction,
+            modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
+        )
+    }
+}
+
+@Composable
+private fun WalkieRowVideoCircleSync(
+    ownerKey: String,
+    visualState: WalkieMorphingCircleVisualState,
+    countdown: ExpressCaptureCountdown?,
+    palette: co.fallsoft.vipi.ui.VipiPalette,
+    swipePhase: ChatRowSwipePhase,
+    cameraPreviewContent: (@Composable () -> Unit)?,
+) {
+    val overlayHost = LocalVideoCircleOverlayHost.current
+    val shouldShowCircle = visualState.showMorphingVideoCircle && countdown != null
+    if (overlayHost != null) {
+        SideEffect {
+            if (shouldShowCircle && countdown != null) {
+                overlayHost.publish(
+                    VideoCircleOverlayPayload(
+                        ownerKey = ownerKey,
+                        visualState = visualState,
+                        countdown = countdown,
+                        swipePhase = swipePhase,
+                        cameraPreviewContent = cameraPreviewContent,
+                    )
+                )
+            } else {
+                overlayHost.clearIfOwner(ownerKey)
+            }
+        }
+        DisposableEffect(overlayHost, ownerKey) {
+            onDispose { overlayHost.clearIfOwner(ownerKey) }
+        }
+    } else if (shouldShowCircle && countdown != null) {
+        Box(Modifier.fillMaxWidth()) {
             WalkieMorphingVideoCircleOverlay(
-                visualState = morphVisual,
+                visualState = visualState,
                 countdown = countdown,
                 palette = palette,
-                swipePhase = controller.gestureState.phase,
+                swipePhase = swipePhase,
                 cameraPreviewContent = cameraPreviewContent,
             )
         }

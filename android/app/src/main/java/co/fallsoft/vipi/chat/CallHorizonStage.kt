@@ -284,17 +284,27 @@ internal fun CallHorizonStage(
                     modifier = Modifier.size(13.dp),
                 )
                 val sas = call.dtlsFingerprintPrefix
-                val pillText = if (sas != null) "$statusText · $sas" else statusText
                 Text(
-                    text = pillText,
+                    text = statusText,
                     color = Color(0xFFFFF6ECL),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
-                    fontFamily = if (sas != null) FontFamily.Monospace else null,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.testTag("call-dtls-sas-code"),
+                    modifier = Modifier.testTag("call-status-line"),
                 )
+                if (sas != null) {
+                    Text(
+                        text = "· $sas",
+                        color = Color(0xFFFFF6ECL),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        fontFamily = FontFamily.Monospace,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.testTag("call-dtls-sas-code"),
+                    )
+                }
             }
             Text(
                 text = call.peerName,

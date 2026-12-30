@@ -6,6 +6,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import co.fallsoft.vipi.ui.ConversationWallpaper
+import co.fallsoft.vipi.ui.MamboWallpaperPolicy
+import co.fallsoft.vipi.ui.VipiThemeId
 import java.io.File
 import java.io.FileOutputStream
 import java.lang.ref.WeakReference
@@ -39,6 +42,16 @@ class MeSpaceStore(
 
     var activeTheme by mutableStateOf(MeSpaceAppTheme.GUAVA_CREAM)
         private set
+
+    var wallpaperOverride by mutableStateOf<ConversationWallpaper?>(null)
+        private set
+
+    internal val activeWallpaper: ConversationWallpaper
+        get() =
+            MamboWallpaperPolicy.resolveEffectiveWallpaper(
+                themeId = activeTheme.themeId,
+                wallpaperOverride = wallpaperOverride,
+            )
 
     var composerMode by mutableStateOf(MeComposerMode.NOTE)
         private set
@@ -195,9 +208,14 @@ class MeSpaceStore(
         nowMs: Long = clockMs(),
         appendReceipt: Boolean = true,
     ) {
-        val changed = activeTheme != theme
+        val changed = activeTheme != theme || wallpaperOverride != null
         activeTheme = theme
-        prefs?.edit()?.putString(PREF_ACTIVE_THEME, theme.wireId)?.apply()
+        wallpaperOverride = null
+        prefs
+            ?.edit()
+            ?.putString(PREF_ACTIVE_THEME, theme.wireId)
+            ?.remove(PREF_WALLPAPER_OVERRIDE)
+            ?.apply()
         if (changed && appendReceipt) {
             appendEntry(
                 MeTimelineEntry(
@@ -208,6 +226,28 @@ class MeSpaceStore(
                     intentWire = "app_theme_switch",
                 )
             )
+        }
+        persistToDisk()
+    }
+
+    internal fun selectThemeId(
+        themeId: VipiThemeId,
+        nowMs: Long = clockMs(),
+        appendReceipt: Boolean = true,
+    ) =
+        selectTheme(
+            MeSpaceAppTheme.fromThemeId(themeId),
+            nowMs = nowMs,
+            appendReceipt = appendReceipt,
+        )
+
+    internal fun selectWallpaper(wallpaper: ConversationWallpaper) {
+        val nextOverride = wallpaper.takeUnless { it == activeTheme.defaultWallpaper }
+        wallpaperOverride = nextOverride
+        prefs?.edit()?.let { editor ->
+            if (nextOverride == null) editor.remove(PREF_WALLPAPER_OVERRIDE)
+            else editor.putString(PREF_WALLPAPER_OVERRIDE, nextOverride.wireId)
+            editor.apply()
         }
         persistToDisk()
     }
@@ -563,6 +603,7 @@ class MeSpaceStore(
         engine.clearForSignOutOrErasure()
         timelineUndoSnapshots.clear()
         activeTheme = MeSpaceAppTheme.GUAVA_CREAM
+        wallpaperOverride = null
         composerMode = MeComposerMode.NOTE
         timeline = emptyList()
         vaultState = engine.vault
@@ -592,6 +633,7 @@ class MeSpaceStore(
             JSONObject()
                 .put("version", SCHEMA_VERSION)
                 .put("active_theme", activeTheme.wireId)
+                .put("wallpaper_override", wallpaperOverride?.wireId ?: JSONObject.NULL)
                 .put("next_seq", nextEntrySeq)
                 .put("wizard_completed", hasCompletedFirstRunWizard)
                 .put("horizon_rhythm", MeSpaceJsonCodec.serializeRhythmJson(horizonRhythm))
@@ -620,6 +662,11 @@ class MeSpaceStore(
     private fun loadFromDisk() {
         val prefTheme = prefs?.getString(PREF_ACTIVE_THEME, null)
         if (prefTheme != null) activeTheme = MeSpaceAppTheme.fromWire(prefTheme)
+        val hasPrefWallpaper = prefs?.contains(PREF_WALLPAPER_OVERRIDE) == true
+        if (hasPrefWallpaper) {
+            wallpaperOverride =
+                ConversationWallpaper.fromWire(prefs?.getString(PREF_WALLPAPER_OVERRIDE, null))
+        }
         if (prefs?.getBoolean(PREF_WIZARD_COMPLETED, false) == true) {
             hasCompletedFirstRunWizard = true
         }
@@ -634,6 +681,13 @@ class MeSpaceStore(
         if (root.optInt("version", 0) != SCHEMA_VERSION) return
         if (prefTheme == null) {
             activeTheme = MeSpaceAppTheme.fromWire(root.optString("active_theme", ""))
+        }
+        if (!hasPrefWallpaper) {
+            val rawWallpaper =
+                root.optString("wallpaper_override", "").takeIf {
+                    it.isNotEmpty() && it != "null"
+                }
+            wallpaperOverride = ConversationWallpaper.fromWire(rawWallpaper)
         }
         hasCompletedFirstRunWizard =
             hasCompletedFirstRunWizard || root.optBoolean("wizard_completed", false)
@@ -660,6 +714,7 @@ class MeSpaceStore(
         const val STATE_FILE_NAME = "me-space-state-v1.json"
         const val PREFS_NAME = "me_space_prefs"
         const val PREF_ACTIVE_THEME = "active_theme"
+        const val PREF_WALLPAPER_OVERRIDE = "wallpaper_override"
         const val PREF_WIZARD_COMPLETED = "wizard_completed_v1"
         private const val SCHEMA_VERSION = 1
         private const val MAX_TIMELINE_ENTRIES = 250

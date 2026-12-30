@@ -22,9 +22,7 @@ func resolveGroupHorizonInputs(
         nowMs: Int64(nowDate.timeIntervalSince1970 * 1_000),
         activeOverride: meStore?.activeDailyOverride
     )
-    let selfIdentity =
-        MirrorLocalVault.shared.state.activeIdentity
-        ?? MirrorLocalVault.shared.loadOrDefaultIdentity()
+    let selfIdentity = MirrorLocalVault.shared.currentOrRandomIdentity()
     let selfId = (selfAccount ?? chat.profile?.id)?.uuidString.lowercased() ?? "self"
     let rawSelfName = chat.profile?.display_name ?? ""
     let selfName = rawSelfName.isEmpty ? "You" : rawSelfName

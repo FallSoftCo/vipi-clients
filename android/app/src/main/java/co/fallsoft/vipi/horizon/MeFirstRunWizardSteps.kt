@@ -19,8 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
@@ -41,7 +39,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import co.fallsoft.vipi.R
@@ -95,16 +92,17 @@ internal fun MeWizardStep3PlaceHorizon(
         Box(
             modifier =
                 Modifier.fillMaxWidth()
-                    .height(156.dp)
-                    .clip(RoundedCornerShape(24.dp))
-                    .border(1.dp, colors.separator, RoundedCornerShape(24.dp))
+                    .height(232.dp)
+                    .clip(RoundedCornerShape(26.dp))
+                    .border(1.dp, colors.separator, RoundedCornerShape(26.dp))
                     .testTag("me-wizard-step3-horizon-preview")
         ) {
             LivingHorizonCanvas(
                 state =
                     LivingHorizonUiState(
-                        expandFraction = 0.72f,
-                        fullFillHeightDp = 196f,
+                        expandFraction = 0.80f,
+                        fullFillHeightDp = 232f,
+                        fixedHeightPt = 232f,
                         localMinuteOfDay = 1050,
                         showInSpaceBroadcastStrip = false,
                         placeId = activePlaceId,
@@ -163,23 +161,23 @@ internal fun MeWizardStep3PlaceHorizon(
             }
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (place in places) {
-                val isSelected = store.horizonRhythm.primaryPlaceId == place.id
-                val hasChildren = MeRoutinePlacementResolver.hasChildPlaces(place.id, atlas)
-                Surface(
-                    color = colors.surface,
-                    shape = RoundedCornerShape(16.dp),
-                    border =
-                        BorderStroke(
-                            width = if (isSelected) 2.dp else 1.dp,
-                            color = if (isSelected) colors.accentSwatch else colors.separator,
-                        ),
-                    modifier =
-                        Modifier.fillMaxWidth()
-                            .defaultMinSize(minHeight = 52.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                            .clickable {
+        // Illustrated 2-column Visual Horizon Place grid (#35)
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            places.chunked(2).forEach { pair ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    pair.forEach { place ->
+                        val isSelected = store.horizonRhythm.primaryPlaceId == place.id
+                        val hasChildren = MeRoutinePlacementResolver.hasChildPlaces(place.id, atlas)
+                        VisualHorizonPlaceTile(
+                            place = place,
+                            isSelected = isSelected,
+                            hasChildren = hasChildren && searchQuery.isBlank(),
+                            colors = colors,
+                            modifier = Modifier.weight(1f),
+                            onClick = {
                                 VipiHaptics.selectionTick(view)
                                 store.updateHorizonRhythm(
                                     store.horizonRhythm.copy(primaryPlaceId = place.id)
@@ -188,43 +186,10 @@ internal fun MeWizardStep3PlaceHorizon(
                                     activeParentId = place.id
                                 }
                             },
-                ) {
-                    Row(
-                        modifier =
-                            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = place.name,
-                                color = colors.ink,
-                                fontSize = 15.5.sp,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                            Text(
-                                text = place.breadcrumb.joinToString(" → "),
-                                color = colors.secondaryInk,
-                                fontSize = 12.5.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        if (isSelected) {
-                            Icon(
-                                imageVector = Icons.Outlined.Check,
-                                contentDescription = null,
-                                tint = colors.accentSwatch,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        } else if (hasChildren && searchQuery.isBlank()) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                                contentDescription = null,
-                                tint = colors.secondaryInk,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
+                        )
+                    }
+                    if (pair.size == 1) {
+                        Spacer(Modifier.weight(1f))
                     }
                 }
             }
@@ -352,16 +317,17 @@ private fun MeRhythmDayScrubPreviewCard(
         Box(
             modifier =
                 Modifier.fillMaxWidth()
-                    .height(148.dp)
-                    .clip(RoundedCornerShape(22.dp))
-                    .border(1.dp, colors.separator, RoundedCornerShape(22.dp))
+                    .height(228.dp)
+                    .clip(RoundedCornerShape(26.dp))
+                    .border(1.dp, colors.separator, RoundedCornerShape(26.dp))
                     .testTag("me-wizard-step4-day-scrub-horizon")
         ) {
             LivingHorizonCanvas(
                 state =
                     LivingHorizonUiState(
-                        expandFraction = 0.68f,
-                        fullFillHeightDp = 188f,
+                        expandFraction = 0.78f,
+                        fullFillHeightDp = 228f,
+                        fixedHeightPt = 228f,
                         localMinuteOfDay = scrubStop.minuteOfDay,
                         aloneTimeActive = placement.dimmedLantern,
                         showInSpaceBroadcastStrip = false,

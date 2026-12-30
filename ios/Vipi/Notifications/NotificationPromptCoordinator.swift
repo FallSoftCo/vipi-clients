@@ -155,6 +155,17 @@ import UserNotifications
     func recordConversationHandled() {
         dismiss(.conversation)
     }
+
+    nonisolated static func clearPersistedState(defaults: UserDefaults = .standard) {
+        defaults.removeObject(forKey: Surface.emptyInbox.rawValue)
+        defaults.removeObject(forKey: Surface.populatedInbox.rawValue)
+        defaults.removeObject(forKey: Surface.conversation.rawValue)
+    }
+
+    func reset() {
+        Self.clearPersistedState(defaults: defaults)
+        revision += 1
+    }
 }
 
 @MainActor func openNotificationSettings(using openURL: OpenURLAction) {

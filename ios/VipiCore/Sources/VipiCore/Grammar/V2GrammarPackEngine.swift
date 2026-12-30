@@ -581,6 +581,55 @@ final class V2GrammarPackHelper {
         )
     }
 
+    private static let archaicGlossRegex = try! NSRegularExpression(
+        pattern:
+            #"^(?:obsolete|archaic|dated|rare)\b|\b(?:obsolete spelling|obsolete form|archaic form|archaic spelling)\b|^the name of\b"#,
+        options: [.caseInsensitive]
+    )
+
+    static func isArchaicOrObsoleteGloss(_ gloss: String) -> Bool {
+        let clean = gloss.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty else { return true }
+        return containsMatch(clean, regex: archaicGlossRegex)
+    }
+
+    static func cleanPrimaryGloss(_ rawGloss: String, senses: String = "", maxLen: Int = 24) -> String {
+        let trimmed = collapseWhitespace(rawGloss)
+        let firstSense =
+            senses.components(separatedBy: " | ")
+            .map { collapseWhitespace($0) }
+            .first { !$0.isEmpty && !isArchaicOrObsoleteGloss($0) } ?? ""
+        let candidate: String
+        if trimmed.isEmpty {
+            candidate = firstSense
+        } else if !firstSense.isEmpty,
+            (15...20).contains(trimmed.count),
+            firstSense.lowercased().hasPrefix(trimmed.lowercased()),
+            firstSense.count > trimmed.count
+        {
+            candidate = firstSense
+        } else {
+            candidate = trimmed
+        }
+        guard !candidate.isEmpty else { return "" }
+        let trimSet = CharacterSet(charactersIn: ",:- ")
+        let clauseRaw =
+            candidate.components(separatedBy: ";").first
+            .flatMap { $0.components(separatedBy: " — ").first }
+            .flatMap { $0.components(separatedBy: " (").first } ?? candidate
+        let clause = clauseRaw.trimmingCharacters(in: trimSet)
+        let resolved = clause.isEmpty ? candidate : clause
+        if resolved.count <= maxLen { return resolved }
+        let head = (resolved.components(separatedBy: ",").first ?? resolved).trimmingCharacters(in: .whitespaces)
+        if head.count >= 2 && head.count <= maxLen { return head }
+        let prefix = String(resolved.prefix(maxLen))
+        if let spaceIdx = prefix.lastIndex(of: " ") {
+            let cut = String(prefix[..<spaceIdx]).trimmingCharacters(in: trimSet)
+            if !cut.isEmpty { return cut }
+        }
+        return resolved.split(separator: " ").first.map(String.init) ?? resolved
+    }
+
     static func splitSenses(_ raw: String, limit: Int = 3) -> [String] {
         Array(raw.components(separatedBy: " | ").filter { !$0.isEmpty }.prefix(limit))
     }

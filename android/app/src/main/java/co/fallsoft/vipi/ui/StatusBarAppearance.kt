@@ -9,6 +9,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import java.util.WeakHashMap
 
@@ -88,12 +89,13 @@ internal fun StatusBarHeaderAppearanceEffect(isDarkHeader: Boolean, window: Wind
     val resolvedWindow =
         window
             ?: remember(view) {
-                generateSequence(view.context) { context ->
-                        (context as? ContextWrapper)?.baseContext?.takeIf { it !== context }
-                    }
-                    .filterIsInstance<Activity>()
-                    .firstOrNull()
-                    ?.window
+                (view.parent as? DialogWindowProvider)?.window
+                    ?: generateSequence(view.context) { context ->
+                            (context as? ContextWrapper)?.baseContext?.takeIf { it !== context }
+                        }
+                        .filterIsInstance<Activity>()
+                        .firstOrNull()
+                        ?.window
             }
     val ownerToken = remember(resolvedWindow) { Any() }
 
