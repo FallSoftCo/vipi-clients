@@ -6,9 +6,12 @@ import androidx.test.platform.app.InstrumentationRegistry
 import co.fallsoft.vipi.chat.GentleRecastStore
 import co.fallsoft.vipi.chat.PeerLearningContextStore
 import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.pronunciation.PronunciationV3Core
 import co.fallsoft.vipi.pronunciation.ProsodyMirrorCore
 import co.fallsoft.vipi.speech.DualHeadPackFiles
+import co.fallsoft.vipi.speech.HeadCPackFiles
 import co.fallsoft.vipi.speech.PronunciationDualHeadOnnx
+import co.fallsoft.vipi.speech.PronunciationHeadCOnnx
 import java.io.File
 import java.io.FileOutputStream
 import java.nio.ByteBuffer
@@ -307,7 +310,82 @@ class LanguageProductionWave1DeviceTest {
 
             assertFalse(PronunciationDualHeadOnnx.evictIfIdle(nowMs = 130_000L))
             assertTrue(PronunciationDualHeadOnnx.evictIfIdle(nowMs = 160_000L))
+
+            // Also exercise single-pass encodeRaw (Head-D 64-dim clip_embed) + real Head-C ONNX on
+            // arm64
+            val rawPass = runBlocking {
+                PronunciationDualHeadOnnx.encodeRaw(
+                    context = context,
+                    samples = wav,
+                    sampleRate = 16_000,
+                    packOverride = pack,
+                    nowMsProvider = { 200_000L },
+                )
+            }
+            assertTrue("Expected non-empty logProbs", rawPass.logProbs.size > 15)
+            assertEquals(rawPass.logProbs.size, rawPass.rawProsody.size)
+            assertTrue(
+                "Expected Head-D 64-dim clip_embed on v3 pack",
+                rawPass.clipEmbed.isNotEmpty(),
+            )
+            assertEquals(PronunciationV3Core.HEAD_D_EMBED_DIM, rawPass.clipEmbed[0].size)
+
+            val headCFile = File(packDir, "headc.onnx")
+            if (headCFile.isFile) {
+                val hcSha = PronunciationDualHeadOnnx.computeSha256Hex(headCFile)!!
+                val hcPack =
+                    HeadCPackFiles(
+                        id = "hw-headc-v3-test",
+                        modelFile = headCFile,
+                        expectedSha256 = hcSha,
+                        expectedBytes = headCFile.length(),
+                    )
+                val targetId = rawPass.tokenToId["a"] ?: 1
+                val batch =
+                    PronunciationV3Core.buildHeadCFeatures(
+                        logProbs = rawPass.logProbs.toTypedArray(),
+                        prosody = rawPass.rawProsody.toTypedArray(),
+                        clipEmbed = rawPass.clipEmbed.toTypedArray(),
+                        xRms = rawPass.xRms,
+                        targetGroups = listOf(intArrayOf(targetId)),
+                        wordInitialFlags = booleanArrayOf(true),
+                    )
+                val scores = runBlocking {
+                    PronunciationHeadCOnnx.score(
+                        context = context,
+                        batch = batch,
+                        packOverride = hcPack,
+                        nowMsProvider = { 200_000L },
+                    )
+                }
+                assertNotNull("Expected real Head-C ONNX scores on arm64", scores)
+                assertEquals(1, scores!!.phoneAccuracy.size)
+                assertTrue(scores.phoneAccuracy[0] in 0.0..2.0)
+                assertTrue(scores.sentenceAccuracy in 0.0..10.0)
+                assertTrue(scores.sentenceFluency in 0.0..10.0)
+                assertTrue(scores.sentenceTotal in 0.0..10.0)
+                // Fail-closed NSE & tampered SHA-256 guards
+                val blockedNse = runBlocking {
+                    PronunciationHeadCOnnx.score(
+                        context = context,
+                        batch = batch,
+                        isNotificationServiceExtension = true,
+                        packOverride = hcPack,
+                    )
+                }
+                assertEquals(null, blockedNse)
+                val blockedTamper = runBlocking {
+                    PronunciationHeadCOnnx.score(
+                        context = context,
+                        batch = batch,
+                        packOverride = hcPack.copy(expectedSha256 = "0".repeat(64)),
+                    )
+                }
+                assertEquals(null, blockedTamper)
+                assertTrue(PronunciationHeadCOnnx.evictIfIdle(nowMs = 260_000L))
+            }
         } finally {
+            PronunciationHeadCOnnx.clear()
             PronunciationDualHeadOnnx.clear()
         }
     }
