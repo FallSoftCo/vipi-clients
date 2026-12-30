@@ -51,6 +51,17 @@ final class PronunciationDualHeadOnnxTests: XCTestCase {
         }
     }
 
+    func testParsesBothSingleColumnAndKaldiTokenIdFormats() {
+        XCTAssertEqual(
+            PronunciationDualHeadOnnx.parseTokens("<blk> 0\na 1\ntʃ 40\ndʱ 9\n"),
+            ["<blk>", "a", "tʃ", "dʱ"]
+        )
+        XCTAssertEqual(
+            PronunciationDualHeadOnnx.parseTokens("<blk>\na\nb\n"),
+            ["<blk>", "a", "b"]
+        )
+    }
+
     func testDecodesProsodyHeadAndFusesVietnameseCreakyNgaContrast() throws {
         let creakyFrame = PronunciationDualHeadOnnx.decodeProsodyFrame([0.25, 0.5, -1.0, 3.0, -1.0, 4.0])
         XCTAssertEqual(creakyFrame.pitchSemitones, 3.0, accuracy: 1e-4)
@@ -152,6 +163,7 @@ final class PronunciationDualHeadOnnxTests: XCTestCase {
         )
         XCTAssertGreaterThan(result.frameCount, 15)
         XCTAssertGreaterThan(result.vocabSize, 50)
+        XCTAssertEqual(result.alignedPhones.count, 1)
         XCTAssertGreaterThan(result.meanVoicedProb, 0.5)
         XCTAssertGreaterThan(result.pitchSlopeSemitones, 1.5, "Rising tone should yield positive Head-B pitch slope")
         XCTAssertFalse(result.consumesImmersionQuota)

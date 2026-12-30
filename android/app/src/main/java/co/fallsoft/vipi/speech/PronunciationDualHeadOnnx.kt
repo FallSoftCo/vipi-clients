@@ -371,7 +371,15 @@ internal object PronunciationDualHeadOnnx {
     }
 
     internal fun parseTokens(text: String): List<String> =
-        text.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.toList()
+        text
+            .lineSequence()
+            .map { line ->
+                val trimmed = line.trim()
+                val ws = trimmed.indexOfFirst { it.isWhitespace() }
+                if (ws > 0) trimmed.substring(0, ws) else trimmed
+            }
+            .filter { it.isNotEmpty() }
+            .toList()
 
     internal fun decodeProsodyFrame(raw: FloatArray): DualHeadProsodyFrame {
         if (raw.size < 6) {

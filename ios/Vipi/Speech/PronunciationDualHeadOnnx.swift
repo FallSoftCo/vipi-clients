@@ -402,8 +402,11 @@ final class PronunciationDualHeadOnnx: @unchecked Sendable {
 
     static func parseTokens(_ text: String) -> [String] {
         text.split(whereSeparator: \.isNewline)
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .filter { !$0.isEmpty }
+            .compactMap { raw -> String? in
+                let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !trimmed.isEmpty else { return nil }
+                return trimmed.split(whereSeparator: \.isWhitespace).first.map(String.init)
+            }
     }
 
     static func decodeProsodyFrame(_ raw: [Float]) -> DualHeadProsodyFrame {

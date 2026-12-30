@@ -90,6 +90,18 @@ class PronunciationDualHeadOnnxUnitTest {
     }
 
     @Test
+    fun parsesBothSingleColumnAndKaldiTokenIdFormats() {
+        assertEquals(
+            listOf("<blk>", "a", "tʃ", "dʱ"),
+            PronunciationDualHeadOnnx.parseTokens("<blk> 0\na 1\ntʃ 40\ndʱ 9\n"),
+        )
+        assertEquals(
+            listOf("<blk>", "a", "b"),
+            PronunciationDualHeadOnnx.parseTokens("<blk>\na\nb\n"),
+        )
+    }
+
+    @Test
     fun decodesProsodyHeadAndFusesVietnameseCreakyNgaContrast() {
         val creakyFrame =
             PronunciationDualHeadOnnx.decodeProsodyFrame(
