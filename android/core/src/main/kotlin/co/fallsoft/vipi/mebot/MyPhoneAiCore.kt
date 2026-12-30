@@ -137,12 +137,36 @@ enum class MyPhoneAiRole(val wireValue: String) {
     }
 }
 
+/** Kind of locally attached multimodal media stored inside the encrypted `"My Phone"` thread. */
+enum class MyPhoneAiAttachmentKind(val wireValue: String, val displayLabel: String) {
+    PHOTO("photo", "Photo"),
+    VOICE_NOTE("voice_note", "Voice note"),
+    VIDEO("video", "Video"),
+    VIDEO_CIRCLE("video_circle", "Video circle");
+
+    companion object {
+        fun fromWire(value: String?): MyPhoneAiAttachmentKind? = entries.firstOrNull {
+            it.wireValue == value
+        }
+    }
+}
+
+/** Encrypted local media attachment descriptor persisted alongside a `"My Phone"` message. */
+data class MyPhoneAiAttachment(
+    val kind: MyPhoneAiAttachmentKind,
+    val relativePath: String,
+    val mimeType: String,
+    val durationMs: Long? = null,
+    val extractedContext: String? = null,
+)
+
 /** Single local message stored inside the encrypted `"My Phone"` thread. */
 data class MyPhoneAiMessage(
     val id: String,
     val role: MyPhoneAiRole,
     val text: String,
     val timestampMs: Long,
+    val attachment: MyPhoneAiAttachment? = null,
 )
 
 /** Classified non-UI-leaking failure kinds returned by the local on-device model. */
@@ -184,6 +208,51 @@ object MyPhoneAiPromptPolicy {
     const val MAX_OUTPUT_TOKENS = 512
     const val MAX_PERSISTED_MESSAGES = 200
     const val SCHEMA_VERSION = 1
+    private const val MAX_ATTACHMENT_FILENAME_LEN = 128
+
+    /** Validates that an encrypted attachment name is a strict safe basename with no traversal. */
+    fun isSafeAttachmentRelativePath(path: String): Boolean {
+        if (path.isEmpty() || path.length > MAX_ATTACHMENT_FILENAME_LEN) return false
+        if (path.trim() != path) return false
+        if (path == "." || path == ".." || path.contains("..")) return false
+        return path.none { ch ->
+            ch == '/' || ch == '\\' || ch == '\u0000' || ch.code < 0x20 || ch.code == 0x7F
+        }
+    }
+
+    /** Formats a single user/assistant turn including any local photo/voice/video context. */
+    fun formatMultimodalTurn(userText: String, attachment: MyPhoneAiAttachment?): String {
+        val cleanedText = userText.trim()
+        if (attachment == null) return cleanedText
+        val durationSuffix =
+            if (
+                attachment.kind != MyPhoneAiAttachmentKind.PHOTO &&
+                    attachment.durationMs != null &&
+                    attachment.durationMs > 0L
+            ) {
+                " (${formatShortDuration(attachment.durationMs)})"
+            } else {
+                ""
+            }
+        val tag = "[${attachment.kind.displayLabel}$durationSuffix]"
+        val context = attachment.extractedContext?.trim().orEmpty()
+        return buildString {
+            append(tag)
+            if (context.isNotEmpty()) {
+                append(' ').append(context)
+            }
+            if (cleanedText.isNotEmpty()) {
+                append(if (context.isNotEmpty()) '\n' else ' ').append(cleanedText)
+            }
+        }
+    }
+
+    private fun formatShortDuration(durationMs: Long): String {
+        val totalSeconds = (durationMs.coerceAtLeast(0L) / 1_000L).toInt()
+        val minutes = totalSeconds / 60
+        val seconds = totalSeconds % 60
+        return String.format(Locale.ROOT, "%d:%02d", minutes, seconds)
+    }
 
     fun buildSystemInstructions(
         knownLanguage: String,
@@ -213,14 +282,14 @@ object MyPhoneAiPromptPolicy {
         maxChars: Int = MAX_CONTEXT_CHARS,
     ): List<MyPhoneAiMessage> {
         if (history.isEmpty() || maxTurns <= 0 || maxChars <= 0) return emptyList()
-        val nonBlank = history.filter { it.text.isNotBlank() }
+        val nonBlank = history.filter { it.text.isNotBlank() || it.attachment != null }
         if (nonBlank.isEmpty()) return emptyList()
         val bounded = if (nonBlank.size > maxTurns) nonBlank.takeLast(maxTurns) else nonBlank
         val selected = ArrayDeque<MyPhoneAiMessage>()
         var totalChars = 0
         for (index in bounded.indices.reversed()) {
             val message = bounded[index]
-            val cost = message.text.length
+            val cost = formatMultimodalTurn(message.text, message.attachment).length
             if (selected.isNotEmpty() && totalChars + cost > maxChars) break
             selected.addFirst(message)
             totalChars += cost
@@ -239,15 +308,19 @@ object MyPhoneAiPromptPolicy {
     fun formatConversationTranscript(
         priorTurns: List<MyPhoneAiMessage>,
         latestUserText: String,
+        latestAttachment: MyPhoneAiAttachment? = null,
     ): String {
-        val cleanedLatest = latestUserText.trim()
-        if (priorTurns.isEmpty()) return cleanedLatest
+        val formattedLatest = formatMultimodalTurn(latestUserText, latestAttachment)
+        if (priorTurns.isEmpty()) return formattedLatest
         val sb = StringBuilder()
         for (turn in priorTurns) {
             val roleLabel = if (turn.role == MyPhoneAiRole.USER) "User" else "Assistant"
-            sb.append(roleLabel).append(": ").append(turn.text.trim()).append('\n')
+            sb.append(roleLabel)
+                .append(": ")
+                .append(formatMultimodalTurn(turn.text, turn.attachment))
+                .append('\n')
         }
-        sb.append("User: ").append(cleanedLatest).append('\n')
+        sb.append("User: ").append(formattedLatest).append('\n')
         sb.append("Assistant:")
         return sb.toString()
     }
@@ -260,8 +333,10 @@ object MyPhoneAiPromptPolicy {
         val tokens = trimmed.split(Regex("\\s+")).filter { it.isNotEmpty() }
         if (tokens.isNotEmpty() && tokens.all { title.contains(it) }) return true
         return messages.any { message ->
-            val lower = message.text.lowercase(Locale.ROOT)
-            tokens.all { lower.contains(it) }
+            val lowerText = message.text.lowercase(Locale.ROOT)
+            val lowerContext =
+                message.attachment?.extractedContext?.lowercase(Locale.ROOT).orEmpty()
+            tokens.all { lowerText.contains(it) || lowerContext.contains(it) }
         }
     }
 
@@ -298,17 +373,71 @@ object MyPhoneAiCodec {
         root["messages"] =
             CollabJsonValue.Arr(
                 trimmedMessages.map { message ->
-                    CollabJsonValue.Obj(
-                        linkedMapOf(
+                    val entry =
+                        linkedMapOf<String, CollabJsonValue>(
                             "id" to CollabJsonValue.Str(message.id),
                             "role" to CollabJsonValue.Str(message.role.wireValue),
                             "text" to CollabJsonValue.Str(message.text),
                             "timestampMs" to CollabJsonValue.IntNum(message.timestampMs),
                         )
-                    )
+                    message.attachment?.let { att -> entry["attachment"] = encodeAttachment(att) }
+                    CollabJsonValue.Obj(entry)
                 }
             )
         return CollabJsonValue.Obj(root).toCanonicalJson()
+    }
+
+    private fun encodeAttachment(att: MyPhoneAiAttachment): CollabJsonValue.Obj {
+        require(MyPhoneAiPromptPolicy.isSafeAttachmentRelativePath(att.relativePath)) {
+            "Unsafe MyPhoneAi attachment relativePath"
+        }
+        val map =
+            linkedMapOf<String, CollabJsonValue>(
+                "kind" to CollabJsonValue.Str(att.kind.wireValue),
+                "relativePath" to CollabJsonValue.Str(att.relativePath),
+                "mimeType" to CollabJsonValue.Str(att.mimeType),
+                "durationMs" to
+                    (att.durationMs?.let { CollabJsonValue.IntNum(it) } ?: CollabJsonValue.Null),
+                "extractedContext" to
+                    (att.extractedContext?.let { CollabJsonValue.Str(it) } ?: CollabJsonValue.Null),
+            )
+        return CollabJsonValue.Obj(map)
+    }
+
+    private fun decodeAttachment(value: CollabJsonValue?): Pair<Boolean, MyPhoneAiAttachment?> {
+        if (value == null || value is CollabJsonValue.Null) return true to null
+        val obj = value as? CollabJsonValue.Obj ?: return false to null
+        val kind =
+            MyPhoneAiAttachmentKind.fromWire(obj.entries["kind"]?.asStringOrNull())
+                ?: return false to null
+        val relativePath = obj.entries["relativePath"]?.asStringOrNull() ?: return false to null
+        if (!MyPhoneAiPromptPolicy.isSafeAttachmentRelativePath(relativePath)) return false to null
+        val mimeType =
+            obj.entries["mimeType"]?.asStringOrNull()?.takeIf { it.isNotBlank() }
+                ?: return false to null
+        val rawDuration = obj.entries["durationMs"]
+        val durationMs =
+            when (rawDuration) {
+                null,
+                is CollabJsonValue.Null -> null
+                else -> rawDuration.asLongOrNull()?.takeIf { it >= 0L } ?: return false to null
+            }
+        val rawContext = obj.entries["extractedContext"]
+        val extractedContext =
+            when (rawContext) {
+                null,
+                is CollabJsonValue.Null -> null
+                is CollabJsonValue.Str -> rawContext.value
+                else -> return false to null
+            }
+        return true to
+            MyPhoneAiAttachment(
+                kind = kind,
+                relativePath = relativePath,
+                mimeType = mimeType,
+                durationMs = durationMs,
+                extractedContext = extractedContext,
+            )
     }
 
     fun decode(rawJson: String): MyPhoneAiThreadRecord? {
@@ -327,8 +456,16 @@ object MyPhoneAiCodec {
             val role = MyPhoneAiRole.fromWire(obj.entries["role"]?.asStringOrNull()) ?: return null
             val text = obj.entries["text"]?.asStringOrNull() ?: return null
             val ts = obj.entries["timestampMs"]?.asLongOrNull() ?: return null
+            val (attachmentOk, attachment) = decodeAttachment(obj.entries["attachment"])
+            if (!attachmentOk) return null
             parsedMessages.add(
-                MyPhoneAiMessage(id = id, role = role, text = text, timestampMs = ts)
+                MyPhoneAiMessage(
+                    id = id,
+                    role = role,
+                    text = text,
+                    timestampMs = ts,
+                    attachment = attachment,
+                )
             )
         }
         val capped =

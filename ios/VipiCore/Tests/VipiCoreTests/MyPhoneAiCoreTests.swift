@@ -18,13 +18,41 @@ final class MyPhoneAiCoreTests: XCTestCase {
         return try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
     }
 
+    private func parseAttachment(_ obj: [String: Any]) throws -> MyPhoneAiAttachment {
+        let kindRaw = try XCTUnwrap(obj["kind"] as? String)
+        let kind = try XCTUnwrap(MyPhoneAiAttachmentKind(rawValue: kindRaw))
+        let relativePath = try XCTUnwrap(obj["relativePath"] as? String)
+        let mimeType = try XCTUnwrap(obj["mimeType"] as? String)
+        let durationMs = (obj["durationMs"] as? NSNumber)?.int64Value
+        let extractedContext = obj["extractedContext"] as? String
+        return MyPhoneAiAttachment(
+            kind: kind,
+            relativePath: relativePath,
+            mimeType: mimeType,
+            durationMs: durationMs,
+            extractedContext: extractedContext
+        )
+    }
+
     private func parseMessage(_ obj: [String: Any]) throws -> MyPhoneAiMessage {
         let id = try XCTUnwrap(obj["id"] as? String)
         let roleRaw = try XCTUnwrap(obj["role"] as? String)
         let role = try XCTUnwrap(MyPhoneAiRole(rawValue: roleRaw))
         let text = try XCTUnwrap(obj["text"] as? String)
         let timestampMs = try XCTUnwrap((obj["timestampMs"] as? NSNumber)?.int64Value)
-        return MyPhoneAiMessage(id: id, role: role, text: text, timestampMs: timestampMs)
+        let attachment: MyPhoneAiAttachment?
+        if let rawAttachment = obj["attachment"] as? [String: Any] {
+            attachment = try parseAttachment(rawAttachment)
+        } else {
+            attachment = nil
+        }
+        return MyPhoneAiMessage(
+            id: id,
+            role: role,
+            text: text,
+            timestampMs: timestampMs,
+            attachment: attachment
+        )
     }
 
     func testDefaultsMatchSharedVectors() throws {
@@ -249,5 +277,90 @@ final class MyPhoneAiCoreTests: XCTestCase {
                 )
             }
         }
+    }
+
+    func testAttachmentValidationMultimodalPromptsAndCodecMatchSharedVectors() throws {
+        let root = try loadVectors()
+        let validationCases = try XCTUnwrap(root["attachmentValidationCases"] as? [[String: Any]])
+        for obj in validationCases {
+            let path = try XCTUnwrap(obj["relativePath"] as? String)
+            let expected = try XCTUnwrap(obj["valid"] as? Bool)
+            XCTAssertEqual(
+                MyPhoneAiPromptPolicy.isSafeAttachmentRelativePath(path),
+                expected,
+                "path validation mismatch for \(path)"
+            )
+        }
+        for unsafe in ["bad\\file.jpg", "nul\0.jpg", ".hidden.jpg", "dir/../escape.mp4", "has space.jpg"] {
+            XCTAssertFalse(
+                MyPhoneAiPromptPolicy.isSafeAttachmentRelativePath(unsafe),
+                "expected unsafe path rejection for \(unsafe)"
+            )
+        }
+
+        let promptCases = try XCTUnwrap(root["multimodalPromptCases"] as? [[String: Any]])
+        for obj in promptCases {
+            let name = try XCTUnwrap(obj["name"] as? String)
+            let userText = try XCTUnwrap(obj["userText"] as? String)
+            let attachment = try parseAttachment(try XCTUnwrap(obj["attachment"] as? [String: Any]))
+            let mustContainAll = try XCTUnwrap(obj["mustContainAll"] as? [String])
+            let formatted = MyPhoneAiPromptPolicy.formatMultimodalTurn(
+                userText: userText,
+                attachment: attachment
+            )
+            for token in mustContainAll {
+                XCTAssertTrue(formatted.contains(token), "\(name): expected '\(token)' in '\(formatted)'")
+            }
+        }
+
+        let roundTripRaw = try XCTUnwrap(root["attachmentCodecRoundTripMessage"] as? [String: Any])
+        let roundTripMsg = try parseMessage(roundTripRaw)
+        XCTAssertNotNil(roundTripMsg.attachment)
+        let record = MyPhoneAiThreadRecord(messages: [roundTripMsg])
+        let encoded = try MyPhoneAiCodec.encode(record)
+        let decoded = try XCTUnwrap(MyPhoneAiCodec.decode(encoded))
+        XCTAssertEqual(decoded.messages, [roundTripMsg])
+
+        // Multi-turn transcript retains attachment context from prior turns & empty-caption voice notes.
+        let voiceTurn = MyPhoneAiMessage(
+            id: "v1",
+            role: .user,
+            text: "",
+            timestampMs: 10,
+            attachment: MyPhoneAiAttachment(
+                kind: .voiceNote,
+                relativePath: "voice_01.m4a",
+                mimeType: "audio/mp4",
+                durationMs: 4_200,
+                extractedContext: "Necesito un café"
+            )
+        )
+        let selected = MyPhoneAiPromptPolicy.selectContextTurns(history: [voiceTurn])
+        XCTAssertEqual(selected.map(\.id), ["v1"])
+        XCTAssertTrue(MyPhoneAiPromptPolicy.matchesSearchQuery(query: "café", messages: [voiceTurn]))
+        let transcript = MyPhoneAiPromptPolicy.formatConversationTranscript(
+            priorTurns: [voiceTurn],
+            latestUserText: "How do I say it politely?",
+            latestAttachment: nil
+        )
+        XCTAssertTrue(transcript.contains("[Voice note"))
+        XCTAssertTrue(transcript.contains("Necesito un café"))
+        XCTAssertTrue(transcript.contains("How do I say it politely?"))
+
+        // Backward compatibility: legacy JSON without attachment field decodes cleanly as nil.
+        let legacyJSON = Data(
+            #"{"version":1,"messages":[{"id":"legacy","role":"user","text":"Hola","timestampMs":5}]}"#.utf8
+        )
+        let legacyDecoded = try XCTUnwrap(MyPhoneAiCodec.decode(legacyJSON))
+        XCTAssertNil(legacyDecoded.messages.first?.attachment)
+
+        // Tampered attachment path traversal inside persisted JSON must be rejected.
+        let traversalJSON = Data(
+            """
+            {"version":1,"messages":[{"id":"bad","role":"user","text":"hi","timestampMs":5,\
+            "attachment":{"kind":"photo","relativePath":"../secret.jpg","mimeType":"image/jpeg"}}]}
+            """.utf8
+        )
+        XCTAssertNil(MyPhoneAiCodec.decode(traversalJSON))
     }
 }

@@ -90,7 +90,6 @@ internal fun buildFriendTopBarMenuActions(
 internal data class DirectBottomBarExtras(
     val imeVisible: Boolean,
     val compact: Boolean,
-    val notificationEducation: ReplyNotificationEducation?,
     val plans: CollabPlanSheetState?,
     val voiceCallController: VoiceCallController? = null,
     val inChatCall: ActiveVoiceCallState? = null,
@@ -128,7 +127,6 @@ internal fun DirectChatBottomBar(
                 composerLayout.copy(imeVisible = extras.imeVisible),
                 inputActions,
                 navActions,
-                extras.notificationEducation,
                 extras.plans,
             )
         }
@@ -421,6 +419,8 @@ internal data class DirectFloatingActionEnv(
     val blocked: Boolean,
     val isMessageRequest: Boolean,
     val imeVisible: Boolean,
+    val notificationEducation: ReplyNotificationEducation? = null,
+    val onNotificationPermission: () -> Unit = {},
     val onBack: () -> Unit,
     val onShowSecurityNumber: () -> Unit,
     val onClearError: () -> Unit,
@@ -428,6 +428,19 @@ internal data class DirectFloatingActionEnv(
 
 @Composable
 internal fun rememberDirectFloatingChatAction(env: DirectFloatingActionEnv): FloatingChatAction? {
+    val eligible =
+        shouldOfferDirectReplyNotificationPrompt(
+            blocked = env.blocked,
+            isMessageRequest = env.isMessageRequest,
+            isGuest = env.chat.isGuest,
+        )
+    val notificationAction =
+        rememberNotificationPromptFloatingAction(
+            coordinator = env.notificationEducation?.coordinator,
+            showSenderAndMessage = env.chat.notificationPreviews,
+            eligible = eligible,
+            onPermissionChanged = env.onNotificationPermission,
+        )
     if (env.blocked || env.isMessageRequest) return null
     val context = androidx.compose.ui.platform.LocalContext.current
     val warmups = remember(env.source, env.target) { mapOf(env.source to "1", env.target to "1") }
@@ -453,6 +466,7 @@ internal fun rememberDirectFloatingChatAction(env: DirectFloatingActionEnv): Flo
             translationRetryNeeded = translationRetry,
             voiceSettingsNeeded = voiceSettingsNeeded,
             hasNoticeError = distinctNotices.isNotEmpty(),
+            notificationsPromptActive = notificationAction != null,
         ) ?: return null
     return when (kind) {
         FloatingChatIssueKind.DEVICE_RECOVERY ->
@@ -538,5 +552,6 @@ internal fun rememberDirectFloatingChatAction(env: DirectFloatingActionEnv): Flo
                 isError = true,
                 onPrimary = env.onClearError,
             )
+        FloatingChatIssueKind.NOTIFICATIONS -> notificationAction
     }
 }

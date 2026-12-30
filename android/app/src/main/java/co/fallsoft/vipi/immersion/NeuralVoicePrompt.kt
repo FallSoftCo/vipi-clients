@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,12 +14,16 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.RecordVoiceOver
+import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.rounded.PriorityHigh
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -41,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -290,50 +297,69 @@ internal fun FloatingNaturalVoicePill(
                 VoiceBannerKind.GoogleInstall -> openGoogleVoiceInstaller(context)
             }
         }
+        val isRetry = banner is VoiceBannerKind.Retry
         val tint =
-            if (banner is VoiceBannerKind.Retry) MaterialTheme.colorScheme.error
-            else MaterialTheme.colorScheme.primary
-        Surface(
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
-            contentColor = tint,
-            shadowElevation = 4.dp,
-            border =
-                BorderStroke(
-                    1.dp,
-                    if (banner is VoiceBannerKind.Retry)
-                        MaterialTheme.colorScheme.error.copy(alpha = 0.45f)
-                    else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.75f),
-                ),
-            modifier = Modifier.size(44.dp).testTag("floating-natural-voice-pill"),
-        ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier =
-                    Modifier.clip(CircleShape)
-                        .semantics {
-                            role = Role.Button
-                            contentDescription = label
-                        }
-                        .clickable(
-                            enabled = !isDownloading,
-                            role = Role.Button,
-                            onClick = onTap,
-                        )
-                        .testTag(tag),
+            if (isRetry) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+        val badgeColor =
+            if (isRetry) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+        Box(contentAlignment = Alignment.Center) {
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
+                contentColor = tint,
+                shadowElevation = 5.dp,
+                border = BorderStroke(1.25.dp, badgeColor.copy(alpha = 0.65f)),
+                modifier = Modifier.size(44.dp).testTag("floating-natural-voice-pill"),
             ) {
-                if (isDownloading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(18.dp),
-                        strokeWidth = 2.dp,
-                        color = tint,
-                    )
-                } else {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier =
+                        Modifier.clip(CircleShape)
+                            .semantics {
+                                role = Role.Button
+                                contentDescription = label
+                            }
+                            .clickable(
+                                enabled = !isDownloading,
+                                role = Role.Button,
+                                onClick = onTap,
+                            )
+                            .testTag(tag),
+                ) {
+                    if (isDownloading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                            color = tint,
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Outlined.VolumeUp,
+                            contentDescription = null,
+                            tint = tint,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+            }
+            if (!isDownloading) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier =
+                        Modifier.align(Alignment.TopEnd)
+                            .offset(x = 3.dp, y = (-3).dp)
+                            .size(18.dp)
+                            .background(badgeColor, CircleShape)
+                            .border(1.5.dp, MaterialTheme.colorScheme.surface, CircleShape)
+                            .testTag("floating-natural-voice-badge"),
+                ) {
                     Icon(
-                        imageVector = Icons.Outlined.RecordVoiceOver,
+                        imageVector =
+                            if (isRetry) Icons.Rounded.PriorityHigh
+                            else Icons.Rounded.ArrowDownward,
                         contentDescription = null,
-                        tint = tint,
-                        modifier = Modifier.size(20.dp),
+                        tint = Color.White,
+                        modifier = Modifier.size(11.dp),
                     )
                 }
             }

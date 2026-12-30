@@ -528,6 +528,33 @@ internal fun GroupConversationScreen(
                             deepHeaderTooltip.visible &&
                                 !imeVisible &&
                                 pagerState.currentPage == ChatArtifactPage.CHAT.index
+                        val groupRail =
+                            rememberGroupFloatingRailBundle(
+                                env =
+                                    GroupFloatingActionEnv(
+                                        session,
+                                        safetyNotice,
+                                        actionError,
+                                        composerIssue,
+                                        source,
+                                        target,
+                                        translation,
+                                        switcher,
+                                        speech,
+                                        downloadsEnabled,
+                                        voiceHelp,
+                                        warmups,
+                                        imeVisible,
+                                        scope,
+                                        isActiveMember,
+                                        notificationPrompts,
+                                        notificationPreviews,
+                                        onNotificationPermission,
+                                        { safetyNotice = null },
+                                        { actionError = false },
+                                    ),
+                                suppressed = !onChatPage,
+                            )
                         Box(
                             Modifier.weight(1f)
                                 .fillMaxWidth()
@@ -631,6 +658,7 @@ internal fun GroupConversationScreen(
                                                 },
                                             )
                                         ),
+                                        bottomPadding = groupRail.timelineBottomPadding,
                                     )
                                 },
                                 plansContent = {
@@ -664,26 +692,10 @@ internal fun GroupConversationScreen(
                                 },
                             )
                             GroupFloatingActionRailHost(
-                                env =
-                                    GroupFloatingActionEnv(
-                                        session = session,
-                                        safetyNotice = safetyNotice,
-                                        actionError = actionError,
-                                        composerIssue = composerIssue,
-                                        source = source,
-                                        target = target,
-                                        translation = translation,
-                                        switcher = switcher,
-                                        speech = speech,
-                                        downloadsEnabled = downloadsEnabled,
-                                        voiceHelp = voiceHelp,
-                                        warmups = warmups,
-                                        imeVisible = imeVisible,
-                                        scope = scope,
-                                        onClearSafetyNotice = { safetyNotice = null },
-                                        onClearActionError = { actionError = false },
-                                    ),
+                                env = groupRail.env,
                                 suppressed = !onChatPage,
+                                action = groupRail.action,
+                                usePrecomputedAction = true,
                                 modifier =
                                     Modifier.align(Alignment.BottomEnd)
                                         .padding(
@@ -735,8 +747,6 @@ internal fun GroupConversationScreen(
                                         warmups,
                                         actionError,
                                         notificationPrompts,
-                                        notificationPreviews,
-                                        onNotificationPermission,
                                         {
                                             if (audio.enabled || audio.manualMessage != null)
                                                 audio.stopPlayback()

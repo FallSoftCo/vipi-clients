@@ -518,10 +518,8 @@ internal fun FriendConversationScreen(
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val viewDensity = LocalDensity.current
             val keyboardInsets = WindowInsets.ime
-            val hasReplyInvitation =
-                hasDirectReplyInvitation(canOfferReplyNotification, notificationEducation)
             val bubbleFailures = audio?.failures?.values?.toList().orEmpty()
-            val hasStatus = hasReplyInvitation || rejectedDraftEdit || messageTooLong
+            val hasStatus = rejectedDraftEdit || messageTooLong
             fun acceptRequest() {
                 chat.acceptMessageRequest(peer)
                 refresh()
@@ -531,9 +529,9 @@ internal fun FriendConversationScreen(
                     maxHeight,
                     topBarHeightPx,
                     messages.isNotEmpty(),
-                    hasReplyInvitation,
-                    hasStatus,
-                    maxWidth,
+                    hasReplyInvitation = false,
+                    hasStatus = hasStatus,
+                    maxWidth = maxWidth,
                 )
             val finishDirectSend: suspend () -> Unit = {
                 finishDirectSendAndReveal(chat::requestSynchronize, scope, list) {
@@ -656,7 +654,6 @@ internal fun FriendConversationScreen(
                             audio = audio,
                             artifactsEnabled = artifactsEnabled,
                             imeVisible = imeVisible,
-                            notificationEducation = notificationEducation,
                             voiceCallController = voiceCallController,
                             inChatCall = inChatCall?.call,
                         )
@@ -765,6 +762,8 @@ internal fun FriendConversationScreen(
                                 downloadsEnabled,
                                 errorText = error,
                                 showVoiceHelp = dialogs.showVoiceHelp,
+                                notificationEducation = notificationEducation,
+                                onNotificationPermission = onNotificationPermission,
                                 onClearError = { error = null },
                             ),
                         timelineData =
@@ -1024,7 +1023,6 @@ private data class DirectBottomBarHostInput(
     val audio: co.fallsoft.vipi.speech.ConversationAutoplay?,
     val artifactsEnabled: Boolean,
     val imeVisible: Boolean,
-    val notificationEducation: ReplyNotificationEducation?,
     val voiceCallController: VoiceCallController,
     val inChatCall: ActiveVoiceCallState?,
 )
@@ -1105,7 +1103,6 @@ private fun DirectConversationBottomBarHost(p: DirectBottomBarHostInput) {
             DirectBottomBarExtras(
                 imeVisible = p.imeVisible,
                 compact = p.metrics.landscapeCompact,
-                notificationEducation = p.notificationEducation,
                 plans = if (p.artifactsEnabled) p.dialogs.plans else null,
                 voiceCallController = p.voiceCallController,
                 inChatCall = p.inChatCall,
@@ -1232,6 +1229,8 @@ private data class DirectMainPanePager(
     val downloadsEnabled: Boolean,
     val errorText: String? = null,
     val showVoiceHelp: Boolean = false,
+    val notificationEducation: ReplyNotificationEducation? = null,
+    val onNotificationPermission: () -> Unit = {},
     val onClearError: () -> Unit = {},
 )
 
@@ -1318,6 +1317,8 @@ private fun BoxScope.DirectConversationMainPane(
                         blocked = timelineState.blocked,
                         isMessageRequest = timelineState.isMessageRequest,
                         imeVisible = tooltipState.imeVisible,
+                        notificationEducation = pager.notificationEducation,
+                        onNotificationPermission = pager.onNotificationPermission,
                         onBack = topBar.actions.onBack,
                         onShowSecurityNumber = timelineActions.onOpenSecurityNumber,
                         onClearError = pager.onClearError,

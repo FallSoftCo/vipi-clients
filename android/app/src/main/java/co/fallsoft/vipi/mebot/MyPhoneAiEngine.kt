@@ -1,11 +1,13 @@
 package co.fallsoft.vipi.mebot
 
+import android.graphics.Bitmap
 import com.google.mlkit.genai.common.DownloadStatus
 import com.google.mlkit.genai.common.FeatureStatus
 import com.google.mlkit.genai.common.GenAiException
 import com.google.mlkit.genai.prompt.GenerateContentRequest
 import com.google.mlkit.genai.prompt.Generation
 import com.google.mlkit.genai.prompt.GenerativeModel
+import com.google.mlkit.genai.prompt.ImagePart
 import com.google.mlkit.genai.prompt.SystemInstruction
 import com.google.mlkit.genai.prompt.TextPart
 import kotlinx.coroutines.CancellationException
@@ -14,6 +16,42 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+
+/** Optional visual payload forwarded natively via ML Kit GenAI Prompt `ImagePart`. */
+internal class MyPhoneAiImagePayload(
+    val bitmap: Bitmap? = null,
+    val jpegBytes: ByteArray? = null,
+)
+
+/** Extracted duration and keyframe metadata from a local video or video circle. */
+internal data class MyPhoneAiVideoMetadata(
+    val keyframe: Bitmap? = null,
+    val durationMs: Long? = null,
+)
+
+/**
+ * On-device preprocessing boundary implemented outside `:mebot` (in `:chat`) so the 14-subsystem
+ * DAG stays strictly acyclic while reusing Vipi's real OCR and offline STT pipelines.
+ */
+internal interface MyPhoneAiMediaPreprocessor {
+    suspend fun decodeAndScalePhoto(bytes: ByteArray, maxDimension: Int = 1024): Bitmap?
+
+    suspend fun extractPhotoContext(
+        bitmap: Bitmap,
+        knownLanguage: String,
+        targetLanguage: String,
+    ): String?
+
+    suspend fun transcribeMedia(
+        bytes: ByteArray,
+        mimeType: String,
+        durationMs: Long,
+        knownLanguage: String,
+        targetLanguage: String,
+    ): String?
+
+    suspend fun extractVideoMetadata(bytes: ByteArray, mimeType: String): MyPhoneAiVideoMetadata
+}
 
 /** Progress and terminal states emitted during an explicit user-triggered model download. */
 sealed interface MyPhoneAiDownloadEvent {
@@ -33,7 +71,10 @@ sealed interface MyPhoneAiReplyResult {
     data class Failure(val kind: MyPhoneAiFailureKind) : MyPhoneAiReplyResult
 }
 
-internal class MyPhoneAiBackendException(val kind: MyPhoneAiFailureKind) : RuntimeException()
+internal class MyPhoneAiBackendException(
+    val kind: MyPhoneAiFailureKind,
+    val imageAttemptFailed: Boolean = false,
+) : RuntimeException()
 
 /** Swappable backend boundary around ML Kit GenAI Prompt (`Generation.getClient()`). */
 internal interface MyPhoneAiBackend : AutoCloseable {
@@ -47,6 +88,7 @@ internal interface MyPhoneAiBackend : AutoCloseable {
         systemInstructions: String,
         prompt: String,
         maxOutputTokens: Int,
+        image: MyPhoneAiImagePayload? = null,
     ): Flow<String>
 }
 
@@ -120,6 +162,7 @@ private class MlKitMyPhoneAiBackend : MyPhoneAiBackend {
         systemInstructions: String,
         prompt: String,
         maxOutputTokens: Int,
+        image: MyPhoneAiImagePayload?,
     ): Flow<String> = flow {
         val client =
             clientOrNull() ?: throw MyPhoneAiBackendException(MyPhoneAiFailureKind.UNAVAILABLE)
@@ -154,31 +197,83 @@ private class MlKitMyPhoneAiBackend : MyPhoneAiBackend {
             } catch (_: Throwable) {
                 false
             }
-        val builder =
-            if (useSystemInstruction && systemInstructions.isNotBlank()) {
-                GenerateContentRequest.Builder(
-                    SystemInstruction(systemInstructions),
-                    TextPart(prompt),
-                )
-            } else {
-                val folded =
-                    if (systemInstructions.isBlank()) prompt else "$systemInstructions\n\n$prompt"
-                GenerateContentRequest.Builder(TextPart(folded))
-            }
-        builder.temperature = 0.7f
-        builder.candidateCount = 1
-        builder.maxOutputTokens = maxOutputTokens
-        builder.enableThinking = false
+        val imagePart = resolveImagePart(image)
+        val request =
+            buildGenerateRequest(
+                systemInstructions = systemInstructions,
+                prompt = prompt,
+                maxOutputTokens = maxOutputTokens,
+                useSystemInstruction = useSystemInstruction,
+                imagePart = imagePart,
+            )
         try {
-            client.generateContentStream(builder.build()).collect { response ->
+            client.generateContentStream(request).collect { response ->
                 val delta = response.candidates.firstOrNull()?.text.orEmpty()
                 if (delta.isNotEmpty()) emit(delta)
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
+        } catch (error: GenAiException) {
+            val kind = classifyGenAiError(error)
+            throw MyPhoneAiBackendException(
+                kind = kind,
+                imageAttemptFailed = imagePart != null && kind != MyPhoneAiFailureKind.CANCELLED,
+            )
         } catch (error: Throwable) {
-            throw MyPhoneAiBackendException(classifyThrowable(error))
+            throw MyPhoneAiBackendException(
+                kind = classifyThrowable(error),
+                imageAttemptFailed = imagePart != null,
+            )
         }
+    }
+
+    private fun resolveImagePart(image: MyPhoneAiImagePayload?): ImagePart? {
+        if (image == null) return null
+        val bmp = image.bitmap
+        if (bmp != null && !bmp.isRecycled) {
+            return ImagePart(bmp)
+        }
+        val bytes = image.jpegBytes
+        if (bytes != null && bytes.isNotEmpty()) {
+            return try {
+                ImagePart(bytes)
+            } catch (_: IllegalArgumentException) {
+                null
+            }
+        }
+        return null
+    }
+
+    private fun buildGenerateRequest(
+        systemInstructions: String,
+        prompt: String,
+        maxOutputTokens: Int,
+        useSystemInstruction: Boolean,
+        imagePart: ImagePart?,
+    ): GenerateContentRequest {
+        val hasSys = useSystemInstruction && systemInstructions.isNotBlank()
+        val folded = if (systemInstructions.isBlank()) prompt else "$systemInstructions\n\n$prompt"
+        val builder =
+            when {
+                hasSys && imagePart != null ->
+                    GenerateContentRequest.Builder(
+                        SystemInstruction(systemInstructions),
+                        imagePart,
+                        TextPart(prompt),
+                    )
+                imagePart != null -> GenerateContentRequest.Builder(imagePart, TextPart(folded))
+                hasSys ->
+                    GenerateContentRequest.Builder(
+                        SystemInstruction(systemInstructions),
+                        TextPart(prompt),
+                    )
+                else -> GenerateContentRequest.Builder(TextPart(folded))
+            }
+        builder.temperature = 0.7f
+        builder.candidateCount = 1
+        builder.maxOutputTokens = maxOutputTokens
+        builder.enableThinking = false
+        return builder.build()
     }
 
     override fun close() {
@@ -282,19 +377,27 @@ internal class MyPhoneAiEngine(
         systemInstructions: String,
         priorTurns: List<MyPhoneAiMessage>,
         userText: String,
+        attachment: MyPhoneAiAttachment? = null,
+        image: MyPhoneAiImagePayload? = null,
         onPartial: suspend (String) -> Unit,
     ): MyPhoneAiReplyResult = inferenceMutex.withLock {
         val client =
             activeBackend()
                 ?: return@withLock MyPhoneAiReplyResult.Failure(MyPhoneAiFailureKind.UNAVAILABLE)
         val cleanedUser = userText.trim()
-        if (cleanedUser.isEmpty()) {
+        if (cleanedUser.isEmpty() && attachment == null) {
             return@withLock MyPhoneAiReplyResult.Failure(MyPhoneAiFailureKind.OTHER)
         }
         var turns = MyPhoneAiPromptPolicy.selectContextTurns(priorTurns)
         var trimmedContext = turns.size < priorTurns.size
+        var activeImage = image
         while (true) {
-            val prompt = MyPhoneAiPromptPolicy.formatConversationTranscript(turns, cleanedUser)
+            val prompt =
+                MyPhoneAiPromptPolicy.formatConversationTranscript(
+                    priorTurns = turns,
+                    latestUserText = cleanedUser,
+                    latestAttachment = attachment,
+                )
             val accumulated = StringBuilder()
             try {
                 client
@@ -302,6 +405,7 @@ internal class MyPhoneAiEngine(
                         systemInstructions = systemInstructions,
                         prompt = prompt,
                         maxOutputTokens = MyPhoneAiPromptPolicy.MAX_OUTPUT_TOKENS,
+                        image = activeImage,
                     )
                     .collect { delta ->
                         accumulated.append(delta)
@@ -326,10 +430,29 @@ internal class MyPhoneAiEngine(
                         continue
                     }
                 }
+                if (shouldFallbackFromImageToText(error, kind, activeImage)) {
+                    activeImage = null
+                    if (accumulated.isNotEmpty()) onPartial("")
+                    continue
+                }
                 return@withLock MyPhoneAiReplyResult.Failure(kind)
             }
         }
         @Suppress("UNREACHABLE_CODE") MyPhoneAiReplyResult.Failure(MyPhoneAiFailureKind.OTHER)
+    }
+
+    private fun shouldFallbackFromImageToText(
+        error: Throwable,
+        kind: MyPhoneAiFailureKind,
+        activeImage: MyPhoneAiImagePayload?,
+    ): Boolean {
+        if (activeImage == null || kind == MyPhoneAiFailureKind.CANCELLED) return false
+        val flagged = (error as? MyPhoneAiBackendException)?.imageAttemptFailed == true
+        return flagged ||
+            kind == MyPhoneAiFailureKind.UNAVAILABLE ||
+            kind == MyPhoneAiFailureKind.CONTEXT_WINDOW_EXCEEDED ||
+            kind == MyPhoneAiFailureKind.OTHER ||
+            kind == MyPhoneAiFailureKind.UNSUPPORTED_LANGUAGE
     }
 
     override fun close() {

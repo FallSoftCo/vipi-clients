@@ -369,7 +369,7 @@ enum AppAppearance: String, CaseIterable, Identifiable {
     ) {
         let services = translationServices ?? MessageTranslationServices()
         self.translationServices = services
-        self.myPhoneAi = myPhoneAi ?? MyPhoneAiStore()
+        self.myPhoneAi = myPhoneAi ?? MyPhoneAiStore(mediaAnalyzer: MyPhoneAiAppAnalyzerFactory.make())
         onboardingLanguagePreparation = services.makePreparation()
         chatReading = ChatReadingState(defaults: defaults)
         gestureCoach = GestureDiscoveryCoach(defaults: defaults)

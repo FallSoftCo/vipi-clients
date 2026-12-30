@@ -320,14 +320,283 @@ final class MyPhoneAiStoreAndEngineTests: XCTestCase {
             contentsOf: repoRoot.appendingPathComponent("ios/Vipi/App/MyPhoneAiViews.swift"),
             encoding: .utf8
         )
+        let chromeSource = try String(
+            contentsOf: repoRoot.appendingPathComponent("ios/Vipi/App/MyPhoneAiSheetsAndChrome.swift"),
+            encoding: .utf8
+        )
+        let mediaViewsSource = try String(
+            contentsOf: repoRoot.appendingPathComponent("ios/Vipi/App/MyPhoneAiMediaViews.swift"),
+            encoding: .utf8
+        )
         XCTAssertFalse(viewsSource.contains(#"Image(systemName: "iphone")"#))
+        XCTAssertFalse(chromeSource.contains(#"Image(systemName: "iphone")"#))
+        XCTAssertFalse(mediaViewsSource.contains(#"Image(systemName: "iphone")"#))
         XCTAssertTrue(viewsSource.contains("ParticipantChatHorizonHeaderView("))
         XCTAssertTrue(viewsSource.contains("ConversationWallpaperBackdropView("))
-        XCTAssertTrue(viewsSource.contains("my-phone-immersion-mode"))
+        XCTAssertTrue(viewsSource.contains("MyPhoneAiHorizonTrailingControls("))
+        XCTAssertTrue(chromeSource.contains("my-phone-immersion-mode"))
         XCTAssertTrue(viewsSource.contains("MyPhoneAiPlatformCharacter.ios"))
+        XCTAssertTrue(chromeSource.contains("MyPhoneAiPlatformCharacter.ios"))
         XCTAssertTrue(viewsSource.contains("ConversationImmersionText("))
         XCTAssertTrue(viewsSource.contains("ConversationTranslationTask("))
         XCTAssertTrue(viewsSource.contains("GrammarZoomInlineView("))
         XCTAssertTrue(viewsSource.contains("LiveComposerLensInput("))
+        XCTAssertTrue(viewsSource.contains("MyPhoneAiComposerAttachMenu("))
+        XCTAssertTrue(viewsSource.contains("MyPhoneAiComposerTrailingButton("))
+        XCTAssertTrue(viewsSource.contains(".photosPicker("))
+        XCTAssertTrue(mediaViewsSource.contains("ConversationPhotoButton("))
+        XCTAssertTrue(mediaViewsSource.contains("InlineVoiceNote("))
+        XCTAssertTrue(mediaViewsSource.contains("InlineVideoCirclePlayer("))
+        XCTAssertTrue(mediaViewsSource.contains("InlineRegularVideoPlayer("))
+        XCTAssertTrue(mediaViewsSource.contains("VoiceMessageRecorder()"))
+    }
+
+    @MainActor
+    func testEncryptedMediaStoreRoundTripPermissionsTraversalAndWipes() throws {
+        let dir = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let keyProvider = InMemoryMyPhoneAiKeyProvider()
+        let store = MyPhoneAiStore(
+            baseDirectory: dir,
+            keyProvider: keyProvider,
+            engine: MyPhoneAiEngine(backend: ScriptedMyPhoneAiBackend())
+        )
+
+        let secretBytes = Data("PRIVATE-LOCAL-MENU-BYTES-123456".utf8)
+        try store.writeEncryptedMediaBlob(data: secretBytes, relativePath: "photo_secret.jpg")
+
+        let blobURL = store.mediaDirectoryURL.appendingPathComponent("photo_secret.jpg")
+        let diskBytes = try Data(contentsOf: blobURL)
+        XCTAssertNotEqual(diskBytes, secretBytes)
+        XCTAssertFalse(String(decoding: diskBytes, as: UTF8.self).contains("PRIVATE-LOCAL-MENU"))
+
+        let attrs = try FileManager.default.attributesOfItem(atPath: blobURL.path)
+        let posix = (attrs[.posixPermissions] as? NSNumber)?.intValue
+        XCTAssertEqual(posix, 0o600)
+        let resourceValues = try blobURL.resourceValues(forKeys: [.isExcludedFromBackupKey])
+        XCTAssertEqual(resourceValues.isExcludedFromBackup, true)
+
+        let decrypted = try store.readEncryptedMediaBlob(relativePath: "photo_secret.jpg")
+        XCTAssertEqual(decrypted, secretBytes)
+
+        let wrongStore = MyPhoneAiStore(
+            baseDirectory: dir,
+            keyProvider: InMemoryMyPhoneAiKeyProvider(),
+            engine: MyPhoneAiEngine(backend: ScriptedMyPhoneAiBackend())
+        )
+        XCTAssertThrowsError(try wrongStore.readEncryptedMediaBlob(relativePath: "photo_secret.jpg"))
+
+        for badPath in ["../escape.jpg", "sub/nested.jpg", "", ".dotfile.jpg", "a\\b.jpg", "bad\0.jpg"] {
+            XCTAssertThrowsError(
+                try store.writeEncryptedMediaBlob(data: secretBytes, relativePath: badPath),
+                "Expected traversal rejection on write for \(badPath)"
+            )
+            XCTAssertThrowsError(
+                try store.readEncryptedMediaBlob(relativePath: badPath),
+                "Expected traversal rejection on read for \(badPath)"
+            )
+        }
+
+        // clearChat() wipes all media blobs while keeping thread store valid.
+        store.clearChat()
+        let remainingAfterClear =
+            (try? FileManager.default.contentsOfDirectory(atPath: store.mediaDirectoryURL.path)) ?? []
+        XCTAssertTrue(remainingAfterClear.isEmpty)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: blobURL.path))
+
+        // Re-write and verify full wipeAllLocalData() removes entire MyPhoneLocalAI directory + key.
+        try store.writeEncryptedMediaBlob(data: secretBytes, relativePath: "voice_01.m4a")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: store.mediaDirectoryURL.path))
+        MyPhoneAiStore.wipeAllLocalData(baseDirectory: dir, keyProvider: keyProvider)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: store.storageDirectoryURL.path))
+        XCTAssertNil(keyProvider.loadKey())
+    }
+
+    func testRealVisionOcrExtractsReadableTextFromRenderedSignImage() throws {
+        let size = CGSize(width: 640, height: 220)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        let image = UIGraphicsImageRenderer(size: size, format: format).image { ctx in
+            UIColor.white.setFill()
+            ctx.fill(CGRect(origin: .zero, size: size))
+            let attrs: [NSAttributedString.Key: Any] = [
+                .font: UIFont.boldSystemFont(ofSize: 58),
+                .foregroundColor: UIColor.black
+            ]
+            NSString(string: "CAFE MENU 250").draw(at: CGPoint(x: 42, y: 74), withAttributes: attrs)
+        }
+        let cgImage = try XCTUnwrap(image.cgImage)
+        let context = DefaultMyPhoneAiMediaAnalyzer.analyzeCGImage(cgImage, preferredLanguages: ["en"])
+        let extracted = try XCTUnwrap(context, "Expected Vision OCR to extract text from rendered sign")
+        let upper = extracted.uppercased()
+        XCTAssertTrue(
+            upper.contains("CAFE") || upper.contains("MENU") || upper.contains("250"),
+            "Unexpected Vision OCR context: \(extracted)"
+        )
+    }
+
+    @MainActor
+    func testMultimodalPhotoVoiceAndVideoCircleFlowsAndClearRaceSafety() async throws {
+        let dir = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let keyProvider = InMemoryMyPhoneAiKeyProvider()
+
+        actor PromptRecorder {
+            var prompts: [String] = []
+            func record(_ p: String) { prompts.append(p) }
+            func all() -> [String] { prompts }
+        }
+        struct StubAnalyzer: MyPhoneAiMediaAnalyzing {
+            let delayNs: UInt64
+            func analyzePhoto(
+                data: Data,
+                mimeType: String,
+                preferredLanguages: [String]
+            ) async -> MyPhoneAiMediaAnalysis {
+                if delayNs > 0 { try? await Task.sleep(nanoseconds: delayNs) }
+                return MyPhoneAiMediaAnalysis(extractedContext: "Text: Tostada €3.00")
+            }
+            func analyzeVoiceNote(
+                url: URL,
+                durationMs: Int64?,
+                preferredLanguages: [String]
+            ) async -> MyPhoneAiMediaAnalysis {
+                if delayNs > 0 { try? await Task.sleep(nanoseconds: delayNs) }
+                return MyPhoneAiMediaAnalysis(
+                    extractedContext: "¿Cómo pido la cuenta?",
+                    durationMs: 4_200
+                )
+            }
+            func analyzeVideo(
+                url: URL,
+                isVideoCircle: Bool,
+                durationMs: Int64?,
+                preferredLanguages: [String]
+            ) async -> MyPhoneAiMediaAnalysis {
+                if delayNs > 0 { try? await Task.sleep(nanoseconds: delayNs) }
+                return MyPhoneAiMediaAnalysis(
+                    extractedContext: "Audio: Nos vemos pronto. Visual: plaza",
+                    durationMs: 6_000
+                )
+            }
+        }
+
+        let recorder = PromptRecorder()
+        let backend = ScriptedMyPhoneAiBackend { _, _, prompt, onPartial in
+            await recorder.record(prompt)
+            await onPartial("Listo")
+            return "Listo"
+        }
+        let store = MyPhoneAiStore(
+            baseDirectory: dir,
+            keyProvider: keyProvider,
+            engine: MyPhoneAiEngine(backend: backend),
+            mediaAnalyzer: StubAnalyzer(delayNs: 0),
+            clockMs: { 1_735_489_470_000 }
+        )
+
+        // 1. Photo message with caption
+        let photoBytes = try XCTUnwrap(
+            UIGraphicsImageRenderer(size: CGSize(width: 16, height: 16)).image { ctx in
+                UIColor.orange.setFill()
+                ctx.fill(CGRect(x: 0, y: 0, width: 16, height: 16))
+            }.jpegData(compressionQuality: 0.8)
+        )
+        XCTAssertTrue(
+            store.sendPhotoMessage(
+                data: photoBytes,
+                caption: "What is on this menu?",
+                knownLanguage: "en",
+                defaultTargetLanguage: "es",
+                immersionEnabled: true
+            )
+        )
+        await store.waitForGenerationForTests()
+
+        // 2. Voice note with empty caption
+        let voiceFile = dir.appendingPathComponent("sample.m4a")
+        try Data("fake-m4a-bytes".utf8).write(to: voiceFile)
+        XCTAssertTrue(
+            store.sendVoiceNoteMessage(
+                audioURL: voiceFile,
+                durationMs: 4_200,
+                knownLanguage: "en",
+                defaultTargetLanguage: "es",
+                immersionEnabled: true,
+                deleteSourceOnFinish: true
+            )
+        )
+        await store.waitForGenerationForTests()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: voiceFile.path))
+
+        // 3. Video circle message
+        let circleFile = dir.appendingPathComponent("sample-circle.mp4")
+        try Data("fake-mp4-bytes".utf8).write(to: circleFile)
+        XCTAssertTrue(
+            store.sendVideoMessage(
+                videoURL: circleFile,
+                isVideoCircle: true,
+                durationMs: 6_000,
+                caption: "Translate this",
+                knownLanguage: "en",
+                defaultTargetLanguage: "es",
+                immersionEnabled: true,
+                deleteSourceOnFinish: true
+            )
+        )
+        await store.waitForGenerationForTests()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: circleFile.path))
+
+        // Verify exact prompts & multi-turn context retention
+        let prompts = await recorder.all()
+        XCTAssertEqual(prompts.count, 3)
+        XCTAssertTrue(prompts[0].contains("[Photo]"))
+        XCTAssertTrue(prompts[0].contains("Tostada €3.00"))
+        XCTAssertTrue(prompts[0].contains("What is on this menu?"))
+        XCTAssertTrue(prompts[1].contains("[Voice note"))
+        XCTAssertTrue(prompts[1].contains("¿Cómo pido la cuenta?"))
+        XCTAssertTrue(prompts[2].contains("[Video circle"))
+        XCTAssertTrue(prompts[2].contains("Nos vemos pronto"))
+        XCTAssertTrue(prompts[2].contains("¿Cómo pido la cuenta?"))
+
+        // Verify persistence across reload + UI hosting for every bubble kind
+        let reloaded = MyPhoneAiStore(
+            baseDirectory: dir,
+            keyProvider: keyProvider,
+            engine: MyPhoneAiEngine(backend: backend),
+            mediaAnalyzer: StubAnalyzer(delayNs: 0)
+        )
+        XCTAssertEqual(reloaded.messages.count, 6)
+        let suiteName = "co.fallsoft.vipi.myphone.mediaui.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let appState = AppState(defaults: defaults, myPhoneAi: reloaded)
+        let host = UIHostingController(rootView: MyPhoneAiConversationView(store: reloaded).environment(appState))
+        host.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        host.view.layoutIfNeeded()
+        XCTAssertGreaterThan(host.sizeThatFits(in: CGSize(width: 390, height: 844)).height, 0)
+
+        // Verify clearChat() removes all persisted media files and prevents mid-flight resurrection
+        let slowStore = MyPhoneAiStore(
+            baseDirectory: dir,
+            keyProvider: keyProvider,
+            engine: MyPhoneAiEngine(backend: backend),
+            mediaAnalyzer: StubAnalyzer(delayNs: 200_000_000)
+        )
+        XCTAssertTrue(
+            slowStore.sendPhotoMessage(
+                data: photoBytes,
+                caption: "Should vanish",
+                knownLanguage: "en",
+                defaultTargetLanguage: "es",
+                immersionEnabled: true
+            )
+        )
+        slowStore.clearChat()
+        try await Task.sleep(nanoseconds: 250_000_000)
+        XCTAssertTrue(slowStore.messages.isEmpty)
+        let leftovers = (try? FileManager.default.contentsOfDirectory(atPath: slowStore.mediaDirectoryURL.path)) ?? []
+        XCTAssertTrue(leftovers.isEmpty, "Expected no orphaned blobs after clearChat, got \(leftovers)")
     }
 }

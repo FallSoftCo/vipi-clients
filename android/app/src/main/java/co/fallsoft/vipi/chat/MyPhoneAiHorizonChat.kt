@@ -3,9 +3,9 @@ package co.fallsoft.vipi.chat
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -24,30 +24,17 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Send
-import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -56,14 +43,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDirection
@@ -73,13 +57,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import co.fallsoft.vipi.R
-import co.fallsoft.vipi.broadcasts.ParticipantChatHorizonHeader
 import co.fallsoft.vipi.broadcasts.ParticipantChatHorizonPolicy
-import co.fallsoft.vipi.broadcasts.ParticipantHorizonHeaderSlots
-import co.fallsoft.vipi.broadcasts.ParticipantHorizonMember
-import co.fallsoft.vipi.broadcasts.ParticipantHorizonSelfInfo
 import co.fallsoft.vipi.broadcasts.topEdgeVerticalFade
-import co.fallsoft.vipi.horizon.MeRoutinePlacementResolver
 import co.fallsoft.vipi.immersion.AmbientChromeLocale
 import co.fallsoft.vipi.immersion.ConversationTranslation
 import co.fallsoft.vipi.immersion.FullMessageBubble
@@ -97,14 +76,9 @@ import co.fallsoft.vipi.immersion.grammarBubbleSizeSpring
 import co.fallsoft.vipi.immersion.grammarPinchZoom
 import co.fallsoft.vipi.immersion.registerBubblePlayback
 import co.fallsoft.vipi.immersion.translationCodes
-import co.fallsoft.vipi.mebot.MeHorizonRhythmConfig
-import co.fallsoft.vipi.mebot.MeSpaceStore
-import co.fallsoft.vipi.mebot.MyPhoneAiCharacterProfile
 import co.fallsoft.vipi.mebot.MyPhoneAiMessage
-import co.fallsoft.vipi.mebot.MyPhoneAiPromptPolicy
 import co.fallsoft.vipi.mebot.MyPhoneAiRole
 import co.fallsoft.vipi.mebot.MyPhoneAiStore
-import co.fallsoft.vipi.mirror.MirrorLocalVault
 import co.fallsoft.vipi.speech.ConversationAutoplay
 import co.fallsoft.vipi.speech.SpeechPlayback
 import co.fallsoft.vipi.ui.ConversationWallpaperBackdrop
@@ -113,8 +87,6 @@ import co.fallsoft.vipi.ui.prefersIncreasedContrast
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import co.fallsoft.vipi.ui.vipiPalette
 import co.fallsoft.vipi.ui.vipiTextFieldColors
-import java.time.LocalDate
-import java.time.LocalTime
 import java.util.Locale
 
 /**
@@ -192,6 +164,13 @@ internal fun MyPhoneAiConversationScreen(
             translation?.let { ConversationAutoplay(it, speech, scope) {} }
         }
 
+    val mediaProcessor = remember(context) { MyPhoneAiMediaProcessor(context.applicationContext) }
+    DisposableEffect(store, mediaProcessor) {
+        store.setMediaPreprocessor(mediaProcessor)
+        onDispose { store.setMediaPreprocessor(null) }
+    }
+    var mediaNotice by remember { mutableStateOf<String?>(null) }
+
     LaunchedEffect(gestures, mode) { gestures.mode = mode }
     LaunchedEffect(speech, effectiveTarget) { speech.prepare(mapOf(effectiveTarget to "1")) }
     LaunchedEffect(store) { store.refreshAvailability() }
@@ -219,266 +198,190 @@ internal fun MyPhoneAiConversationScreen(
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets.systemBars.only(ConversationWindowInsets.scaffoldSides),
         bottomBar = {
-            MyPhoneAiComposerBar(
+            MyPhoneAiComposerBarHost(
+                store = store,
                 draft = draft,
-                targetLanguage = effectiveTarget,
-                isDeepMode = canImmerse && mode == ImmersionMode.FULL_MESSAGES,
-                enabled = store.availability.canSendMessage,
-                isGenerating = store.isGenerating,
+                effectiveTarget = effectiveTarget,
+                knownLanguage = knownLanguage,
+                defaultTargetLanguage = defaultTargetLanguage,
+                canImmerse = canImmerse,
+                mode = mode,
+                mediaNotice = mediaNotice,
                 onDraftChange = { draft = it },
-                onSend = {
-                    val sent =
-                        store.sendMessage(
-                            rawText = draft,
-                            knownLanguage = knownLanguage,
-                            defaultTargetLanguage = defaultTargetLanguage,
-                            immersionEnabled = canImmerse,
-                        )
-                    if (sent) draft = ""
-                },
-                onStop = store::cancelGeneration,
+                onMediaNotice = { mediaNotice = it },
             )
         },
     ) { padding ->
-        Box(modifier = Modifier.fillMaxSize().padding(bottom = padding.calculateBottomPadding())) {
-            MyPhoneAiHorizonHeader(
-                selfUserId = selfUserId,
-                selfDisplayName = selfDisplayName,
-                headerState =
-                    MyPhoneAiHeaderState(
-                        source = knownLanguage,
-                        target = effectiveTarget,
-                        defaultTarget = defaultTargetLanguage,
-                        usesDefault = store.practiceLanguageOverride == null,
-                        mode = mode,
-                        hasContent = store.messages.isNotEmpty() || store.isGenerating,
-                        showMenu = showMenu,
-                        collapseTrigger = horizonCollapseTrigger,
-                    ),
-                actions =
-                    MyPhoneAiHeaderActions(
-                        onBack = onBack,
-                        onOpenLanguageDialog = { showLanguageDialog = true },
-                        onSelectLanguage = { selected ->
-                            immersionEnabled = true
-                            store.updatePracticeLanguageOverride(selected)
-                        },
-                        onUseDefaultLanguage = {
-                            immersionEnabled = true
-                            store.updatePracticeLanguageOverride(null)
-                        },
-                        onToggleMode = {
-                            updateMode(
-                                if (mode == ImmersionMode.FULL_MESSAGES) ImmersionMode.NEW_WORD
-                                else ImmersionMode.FULL_MESSAGES
-                            )
-                        },
-                        onMenuToggle = { showMenu = it },
-                        onRequestClear = {
-                            showMenu = false
-                            showClearConfirm = true
-                        },
-                        onHeightChanged = { topBarHeightPx = it },
-                    ),
-                modifier = Modifier.align(Alignment.TopCenter).zIndex(0f),
+        val hState =
+            MyPhoneAiHeaderState(
+                knownLanguage,
+                effectiveTarget,
+                defaultTargetLanguage,
+                store.practiceLanguageOverride == null,
+                mode,
+                store.messages.isNotEmpty() || store.isGenerating,
+                showMenu,
+                horizonCollapseTrigger,
             )
-            MyPhoneAiTimelinePane(
-                store = store,
-                timeline =
-                    MyPhoneAiTimelineState(
-                        listState = listState,
-                        translation = translation,
-                        gestures = gestures,
-                        audio = audio,
-                        fallbackLanguage = effectiveTarget,
-                        mode = mode,
-                        waterClock = waterClock,
-                        motionEnabled = motionEnabled,
-                        inlineGrammarId = inlineGrammarId,
-                    ),
-                onSetInlineGrammar = { id, expanded ->
-                    inlineGrammarId = if (expanded) id else null
+        val hActions =
+            MyPhoneAiHeaderActions(
+                onBack,
+                { showLanguageDialog = true },
+                {
+                    immersionEnabled = true
+                    store.updatePracticeLanguageOverride(it)
                 },
-                onOpenFullGrammar = { fullGrammarTarget = it },
-                modifier = Modifier.fillMaxSize().padding(top = overlapTopDp).zIndex(1f),
+                {
+                    immersionEnabled = true
+                    store.updatePracticeLanguageOverride(null)
+                },
+                {
+                    updateMode(
+                        if (mode == ImmersionMode.FULL_MESSAGES) ImmersionMode.NEW_WORD
+                        else ImmersionMode.FULL_MESSAGES
+                    )
+                },
+                { showMenu = it },
+                {
+                    showMenu = false
+                    showClearConfirm = true
+                },
+                { topBarHeightPx = it },
             )
-        }
+        val tState =
+            MyPhoneAiTimelineState(
+                listState,
+                translation,
+                gestures,
+                audio,
+                effectiveTarget,
+                mode,
+                waterClock,
+                motionEnabled,
+                inlineGrammarId,
+            )
+        MyPhoneAiMainContent(
+            store,
+            selfUserId,
+            selfDisplayName,
+            hState,
+            hActions,
+            tState,
+            overlapTopDp,
+            padding.calculateBottomPadding(),
+            { id, expanded -> inlineGrammarId = if (expanded) id else null },
+            { fullGrammarTarget = it },
+        )
     }
 
     MyPhoneAiOverlays(
         env =
             MyPhoneAiOverlayEnv(
-                store = store,
-                knownLanguage = knownLanguage,
-                defaultTargetLanguage = defaultTargetLanguage,
-                effectiveTarget = effectiveTarget,
-                immersionEnabled = immersionEnabled,
-                mode = mode,
-                showClearConfirm = showClearConfirm,
-                showLanguageDialog = showLanguageDialog,
-                fullGrammarTarget = fullGrammarTarget,
-                speech = speech,
-                audio = audio,
+                store,
+                knownLanguage,
+                defaultTargetLanguage,
+                effectiveTarget,
+                immersionEnabled,
+                mode,
+                showClearConfirm,
+                showLanguageDialog,
+                fullGrammarTarget,
+                speech,
+                audio,
             ),
         actions =
             MyPhoneAiOverlayActions(
-                onDismissClear = { showClearConfirm = false },
-                onCleared = {
+                { showClearConfirm = false },
+                {
                     showClearConfirm = false
                     inlineGrammarId = null
                     fullGrammarTarget = null
                 },
-                onImmersionEnabledChange = { immersionEnabled = it },
-                onModeChange = updateMode,
-                onDismissLanguage = { showLanguageDialog = false },
-                onDismissGrammar = { fullGrammarTarget = null },
+                { immersionEnabled = it },
+                updateMode,
+                { showLanguageDialog = false },
+                { fullGrammarTarget = null },
             ),
     )
 }
 
-private data class MyPhoneAiHeaderState(
-    val source: String,
-    val target: String,
-    val defaultTarget: String,
-    val usesDefault: Boolean,
-    val mode: ImmersionMode,
-    val hasContent: Boolean,
-    val showMenu: Boolean,
-    val collapseTrigger: Int,
-)
-
-private data class MyPhoneAiHeaderActions(
-    val onBack: () -> Unit,
-    val onOpenLanguageDialog: () -> Unit,
-    val onSelectLanguage: (String) -> Unit,
-    val onUseDefaultLanguage: () -> Unit,
-    val onToggleMode: () -> Unit,
-    val onMenuToggle: (Boolean) -> Unit,
-    val onRequestClear: () -> Unit,
-    val onHeightChanged: (Int) -> Unit,
-)
+@Composable
+private fun MyPhoneAiComposerBarHost(
+    store: MyPhoneAiStore,
+    draft: String,
+    effectiveTarget: String,
+    knownLanguage: String,
+    defaultTargetLanguage: String,
+    canImmerse: Boolean,
+    mode: ImmersionMode,
+    mediaNotice: String?,
+    onDraftChange: (String) -> Unit,
+    onMediaNotice: (String?) -> Unit,
+) {
+    MyPhoneAiComposerBar(
+        state =
+            MyPhoneAiComposerUiState(
+                draft = draft,
+                targetLanguage = effectiveTarget,
+                isDeepMode = canImmerse && mode == ImmersionMode.FULL_MESSAGES,
+                enabled = store.availability.canSendMessage,
+                isGenerating = store.isGenerating,
+                isPreparingMedia = store.isPreparingMedia,
+                mediaNotice = mediaNotice,
+            ),
+        callbacks =
+            MyPhoneAiComposerCallbacks(
+                onDismissMediaNotice = { onMediaNotice(null) },
+                onDraftChange = onDraftChange,
+                onSend = {
+                    if (
+                        store.sendMessage(draft, knownLanguage, defaultTargetLanguage, canImmerse)
+                    ) {
+                        onDraftChange("")
+                    }
+                },
+                onStop = store::cancelGeneration,
+            ),
+        mediaActions =
+            buildMyPhoneAiMediaActions(
+                store,
+                { draft },
+                { onDraftChange("") },
+                knownLanguage,
+                defaultTargetLanguage,
+                canImmerse,
+                onMediaNotice,
+            ),
+    )
+}
 
 @Composable
-private fun MyPhoneAiHorizonHeader(
+private fun MyPhoneAiMainContent(
+    store: MyPhoneAiStore,
     selfUserId: String,
     selfDisplayName: String,
     headerState: MyPhoneAiHeaderState,
-    actions: MyPhoneAiHeaderActions,
-    modifier: Modifier = Modifier,
+    headerActions: MyPhoneAiHeaderActions,
+    timeline: MyPhoneAiTimelineState,
+    overlapTopDp: androidx.compose.ui.unit.Dp,
+    bottomPadding: androidx.compose.ui.unit.Dp,
+    onSetInlineGrammar: (String, Boolean) -> Unit,
+    onOpenFullGrammar: (GrammarSheetTarget) -> Unit,
 ) {
-    val context = LocalContext.current
-    val meStore = MeSpaceStore.activeInstanceOrNull()
-    val rhythm = meStore?.horizonRhythm ?: MeHorizonRhythmConfig()
-    val now = LocalTime.now()
-    val isoDay = LocalDate.now().dayOfWeek.value
-    val selfRoutine =
-        MeRoutinePlacementResolver.resolve(
-            config = rhythm,
-            dayOfWeekIso1To7 = isoDay,
-            localMinuteOfDay = now.hour * 60 + now.minute,
-            nowMs = System.currentTimeMillis(),
-            activeOverride = meStore?.activeDailyOverride,
+    Box(modifier = Modifier.fillMaxSize().padding(bottom = bottomPadding)) {
+        MyPhoneAiHorizonHeaderView(
+            selfUserId = selfUserId,
+            selfDisplayName = selfDisplayName,
+            headerState = headerState,
+            actions = headerActions,
+            modifier = Modifier.align(Alignment.TopCenter).zIndex(0f),
         )
-    val mirrorVault = remember(context) { MirrorLocalVault.instance(context) }
-    val vaultState by mirrorVault.stateFlow.collectAsState()
-    val selfIdentity =
-        vaultState.activeIdentity ?: remember(mirrorVault) { mirrorVault.loadOrDefaultIdentity() }
-    val androidPhoneIdentity = remember { MyPhoneAiCharacterProfile.android.toMirrorIdentity() }
-    val participants =
-        remember(selfRoutine.neighborhoodId, androidPhoneIdentity) {
-            listOf(
-                ParticipantHorizonMember(
-                    userId = MyPhoneAiCharacterProfile.PEER_ID,
-                    displayName = MyPhoneAiPromptPolicy.DEFAULT_DISPLAY_NAME,
-                    explicitPlaceId = selfRoutine.neighborhoodId,
-                    mirrorIdentity = androidPhoneIdentity,
-                )
-            )
-        }
-    Box(modifier = modifier.fillMaxWidth().onSizeChanged { actions.onHeightChanged(it.height) }) {
-        ParticipantChatHorizonHeader(
-            self =
-                ParticipantHorizonSelfInfo(
-                    userId = selfUserId,
-                    displayName = selfDisplayName,
-                    placeId = selfRoutine.neighborhoodId,
-                    activeBuildingId = selfRoutine.buildingId,
-                    mirrorIdentity = selfIdentity,
-                ),
-            participants = participants,
-            minContentHeightPt = ParticipantChatHorizonPolicy.HEADER_CONTENT_HEIGHT_PT,
-            collapseTrigger = headerState.collapseTrigger,
-            slots =
-                ParticipantHorizonHeaderSlots(
-                    backControl = { HorizonBackPillButton(actions.onBack) },
-                    identityControl = {
-                        HorizonIdentityPillContent(
-                            name = MyPhoneAiPromptPolicy.DEFAULT_DISPLAY_NAME,
-                            peerId = MY_PHONE_PEER_UUID,
-                            onClick = actions.onOpenLanguageDialog,
-                            clickLabel = "Language and immersion",
-                            avatar = { MyPhoneAiAvatar(size = 28.dp) },
-                        )
-                    },
-                    trailingControls = {
-                        HorizonCompactThreadControls(
-                            language =
-                                HorizonLanguageControlsState(
-                                    source = headerState.source,
-                                    target = headerState.target,
-                                    defaultTarget = headerState.defaultTarget,
-                                    usesDefault = headerState.usesDefault,
-                                    onLanguage = actions.onSelectLanguage,
-                                    onUseDefaultLanguage = actions.onUseDefaultLanguage,
-                                ),
-                            mode = headerState.mode,
-                            onMode = actions.onToggleMode,
-                            autoplay = false,
-                            audioAvailable = false,
-                            onAutoplay = {},
-                        )
-                        Box {
-                            IconButton(
-                                onClick = { actions.onMenuToggle(true) },
-                                modifier = Modifier.size(32.dp).testTag("my-phone-more-button"),
-                            ) {
-                                Icon(
-                                    Icons.Outlined.MoreVert,
-                                    contentDescription =
-                                        stringResource(R.string.chat_options_content_desc),
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
-                            DropdownMenu(
-                                expanded = headerState.showMenu,
-                                onDismissRequest = { actions.onMenuToggle(false) },
-                            ) {
-                                DropdownMenuItem(
-                                    text = { Text("Language & immersion") },
-                                    leadingIcon = {
-                                        Icon(Icons.Outlined.Language, contentDescription = null)
-                                    },
-                                    modifier = Modifier.testTag("my-phone-language-button"),
-                                    onClick = {
-                                        actions.onMenuToggle(false)
-                                        actions.onOpenLanguageDialog()
-                                    },
-                                )
-                                DropdownMenuItem(
-                                    text = { Text("Clear chat") },
-                                    leadingIcon = {
-                                        Icon(
-                                            Icons.Outlined.DeleteOutline,
-                                            contentDescription = null,
-                                        )
-                                    },
-                                    enabled = headerState.hasContent,
-                                    onClick = actions.onRequestClear,
-                                )
-                            }
-                        }
-                    },
-                ),
+        MyPhoneAiTimelinePane(
+            store = store,
+            timeline = timeline,
+            onSetInlineGrammar = onSetInlineGrammar,
+            onOpenFullGrammar = onOpenFullGrammar,
+            modifier = Modifier.fillMaxSize().padding(top = overlapTopDp).zIndex(1f),
         )
     }
 }
@@ -562,6 +465,7 @@ private fun MyPhoneAiTimelinePane(
             items(store.messages, key = { it.id }) { message ->
                 ConversationTranscriptItem(blur.rowModifier) {
                     MyPhoneAiMessageRow(
+                        store = store,
                         message = message,
                         locale = locale,
                         translation = timeline.translation,
@@ -616,6 +520,7 @@ private fun MyPhoneAiLifecycleEffect(
 
 @Composable
 private fun MyPhoneAiMessageRow(
+    store: MyPhoneAiStore,
     message: MyPhoneAiMessage,
     locale: Locale,
     translation: ConversationTranslation?,
@@ -628,7 +533,9 @@ private fun MyPhoneAiMessageRow(
     onOpenFullGrammar: (GrammarSheetTarget) -> Unit,
 ) {
     val outgoing = message.role == MyPhoneAiRole.USER
-    val translationState = translation?.state(message.id, message.text)
+    val attachment = message.attachment
+    val hasText = message.text.isNotBlank()
+    val translationState = if (hasText) translation?.state(message.id, message.text) else null
     val grammarTarget =
         remember(message.id, message.text, translation, translationState?.value, fallbackLanguage) {
             buildGrammarSheetTarget(
@@ -648,67 +555,84 @@ private fun MyPhoneAiMessageRow(
             Modifier.registerBubblePlayback(gestures, message.id)
                 .testTag("message-row-${message.id}"),
         bubblePinchModifier =
-            Modifier.animateContentSize(animationSpec = grammarBubbleSizeSpring(motionEnabled))
-                .grammarPinchZoom(
-                    currentLevel = zoomLevel,
-                    enabled = true,
-                    accessibilityLabel = stringResource(R.string.grammar_menu_action),
-                    onZoomLevelChange = { next ->
-                        when (next) {
-                            GrammarZoomLevel.RESTING.value -> onSetInline(false)
-                            GrammarZoomLevel.INLINE.value -> onSetInline(true)
-                            else -> onOpenFullGrammar(grammarTarget)
-                        }
-                    },
-                ),
+            if (hasText) {
+                Modifier.animateContentSize(animationSpec = grammarBubbleSizeSpring(motionEnabled))
+                    .grammarPinchZoom(
+                        currentLevel = zoomLevel,
+                        enabled = true,
+                        accessibilityLabel = stringResource(R.string.grammar_menu_action),
+                        onZoomLevelChange = { next ->
+                            when (next) {
+                                GrammarZoomLevel.RESTING.value -> onSetInline(false)
+                                GrammarZoomLevel.INLINE.value -> onSetInline(true)
+                                else -> onOpenFullGrammar(grammarTarget)
+                            }
+                        },
+                    )
+            } else {
+                Modifier
+            },
     ) {
         val bubblePalette = vipiPalette()
         val bubbleBackdrop = if (outgoing) bubblePalette.outgoing else bubblePalette.incoming
         BubbleFooterColumn(
             body = {
-                AnimatedContent(
-                    targetState = inlineExpanded,
-                    transitionSpec = { grammarBubbleMorphTransition(motionEnabled) },
-                    label = "my-phone-grammar-morph",
-                ) { expanded ->
-                    if (expanded) {
-                        CompositionLocalProvider(
-                            LocalGrammarInlineBubbleStyle provides
-                                GrammarInlineBubbleStyle(
-                                    backdrop = bubbleBackdrop,
-                                    showTopDivider = false,
+                Column {
+                    if (attachment != null) {
+                        MyPhoneAiAttachmentBubbleContent(
+                            store = store,
+                            attachment = attachment,
+                            caption = message.text,
+                        )
+                    }
+                    if (hasText) {
+                        AnimatedContent(
+                            targetState = inlineExpanded,
+                            transitionSpec = { grammarBubbleMorphTransition(motionEnabled) },
+                            label = "my-phone-grammar-morph",
+                        ) { expanded ->
+                            if (expanded) {
+                                CompositionLocalProvider(
+                                    LocalGrammarInlineBubbleStyle provides
+                                        GrammarInlineBubbleStyle(
+                                            backdrop = bubbleBackdrop,
+                                            showTopDivider = attachment != null,
+                                        )
+                                ) {
+                                    GrammarZoomInlineSection(
+                                        target = grammarTarget,
+                                        onExpandFull = { tokIdx ->
+                                            onOpenFullGrammar(
+                                                grammarTarget.copy(initialTokIdx = tokIdx)
+                                            )
+                                        },
+                                        onCollapse = { onSetInline(false) },
+                                        conversationSpeech = audio?.speech,
+                                        conversationTarget = fallbackLanguage,
+                                    )
+                                }
+                            } else if (translation != null && audio != null) {
+                                FullMessageBubble(
+                                    text = message.text,
+                                    id = message.id,
+                                    translation = translation,
+                                    gestures = gestures,
+                                    audio = audio,
+                                    metadata = {},
                                 )
-                        ) {
-                            GrammarZoomInlineSection(
-                                target = grammarTarget,
-                                onExpandFull = { tokIdx ->
-                                    onOpenFullGrammar(grammarTarget.copy(initialTokIdx = tokIdx))
-                                },
-                                onCollapse = { onSetInline(false) },
-                                conversationSpeech = audio?.speech,
-                                conversationTarget = fallbackLanguage,
-                            )
+                            } else {
+                                Text(
+                                    text = message.text,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = bubblePalette.ink,
+                                    modifier =
+                                        Modifier.padding(
+                                            horizontal = 15.dp,
+                                            vertical = EmbeddedMessageVerticalPadding,
+                                        ),
+                                )
+                            }
                         }
-                    } else if (translation != null && audio != null) {
-                        FullMessageBubble(
-                            text = message.text,
-                            id = message.id,
-                            translation = translation,
-                            gestures = gestures,
-                            audio = audio,
-                            metadata = {},
-                        )
-                    } else {
-                        Text(
-                            text = message.text,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = bubblePalette.ink,
-                            modifier =
-                                Modifier.padding(
-                                    horizontal = 15.dp,
-                                    vertical = EmbeddedMessageVerticalPadding,
-                                ),
-                        )
                     }
                 }
             },
@@ -760,27 +684,93 @@ private fun MyPhoneAiStreamingRow(streamingText: String) {
     }
 }
 
+private data class MyPhoneAiComposerUiState(
+    val draft: String,
+    val targetLanguage: String,
+    val isDeepMode: Boolean,
+    val enabled: Boolean,
+    val isGenerating: Boolean,
+    val isPreparingMedia: Boolean,
+    val mediaNotice: String?,
+)
+
+private data class MyPhoneAiComposerCallbacks(
+    val onDismissMediaNotice: () -> Unit,
+    val onDraftChange: (String) -> Unit,
+    val onSend: () -> Unit,
+    val onStop: () -> Unit,
+)
+
+private fun buildMyPhoneAiMediaActions(
+    store: MyPhoneAiStore,
+    draftProvider: () -> String,
+    clearDraft: () -> Unit,
+    knownLanguage: String,
+    defaultTargetLanguage: String,
+    canImmerse: Boolean,
+    onError: (String) -> Unit,
+): MyPhoneAiComposerMediaActions =
+    MyPhoneAiComposerMediaActions(
+        onSendPhotoBytes = { bytes, mime ->
+            val sent =
+                store.sendPhotoMessage(
+                    rawBytes = bytes,
+                    mimeType = mime,
+                    caption = draftProvider(),
+                    knownLanguage = knownLanguage,
+                    defaultTargetLanguage = defaultTargetLanguage,
+                    immersionEnabled = canImmerse,
+                )
+            if (sent) clearDraft()
+        },
+        onSendVoiceFile = { file, durationMs ->
+            store.sendVoiceNoteMessage(
+                audioFile = file,
+                durationMs = durationMs,
+                knownLanguage = knownLanguage,
+                defaultTargetLanguage = defaultTargetLanguage,
+                immersionEnabled = canImmerse,
+                deleteSourceFile = true,
+            )
+        },
+        onSendVideoFile = { file, isCircle, durationHint ->
+            val caption = if (isCircle) "" else draftProvider()
+            val sent =
+                store.sendVideoMessage(
+                    videoFile = file,
+                    isVideoCircle = isCircle,
+                    durationMsHint = durationHint,
+                    caption = caption,
+                    knownLanguage = knownLanguage,
+                    defaultTargetLanguage = defaultTargetLanguage,
+                    immersionEnabled = canImmerse,
+                    deleteSourceFile = true,
+                )
+            if (sent && !isCircle) clearDraft()
+        },
+        onReportError = onError,
+    )
+
 @Composable
 private fun MyPhoneAiComposerBar(
-    draft: String,
-    targetLanguage: String,
-    isDeepMode: Boolean,
-    enabled: Boolean,
-    isGenerating: Boolean,
-    onDraftChange: (String) -> Unit,
-    onSend: () -> Unit,
-    onStop: () -> Unit,
+    state: MyPhoneAiComposerUiState,
+    callbacks: MyPhoneAiComposerCallbacks,
+    mediaActions: MyPhoneAiComposerMediaActions,
 ) {
     val fallbackHint = stringResource(R.string.message_hint)
     val placeholderText =
-        remember(targetLanguage, isDeepMode, fallbackHint) {
+        remember(state.targetLanguage, state.isDeepMode, fallbackHint) {
             AmbientChromeLocale.resolveComposerPlaceholder(
-                targetLanguage = targetLanguage,
-                isDeepMode = isDeepMode,
+                targetLanguage = state.targetLanguage,
+                isDeepMode = state.isDeepMode,
                 fallback = fallbackHint,
             )
         }
-    Row(
+    var recordingVoice by remember { mutableStateOf(false) }
+    var recordingVideoCircle by remember { mutableStateOf(false) }
+    val composerEnabled = state.enabled && !state.isGenerating && !state.isPreparingMedia
+
+    Column(
         modifier =
             Modifier.fillMaxWidth()
                 .background(MaterialTheme.colorScheme.background)
@@ -788,62 +778,81 @@ private fun MyPhoneAiComposerBar(
                 .navigationBarsPadding()
                 .imePadding()
                 .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.Bottom,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        OutlinedTextField(
-            value = draft,
-            onValueChange = onDraftChange,
-            enabled = enabled,
-            maxLines = 6,
-            shape = RoundedCornerShape(24.dp),
-            colors = vipiTextFieldColors(),
-            textStyle =
-                MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
-            placeholder = { Text(placeholderText) },
-            modifier =
-                Modifier.weight(1f)
-                    .heightIn(min = OutlinedTextFieldDefaults.MinHeight)
-                    .testTag("my-phone-composer-input"),
-        )
-        if (isGenerating) {
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-                modifier =
-                    Modifier.size(48.dp)
-                        .clip(CircleShape)
-                        .clickable(role = Role.Button, onClick = onStop)
-                        .testTag("my-phone-stop-button"),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.Stop, contentDescription = "Stop reply")
-                }
-            }
-        } else {
-            val canSend = enabled && draft.isNotBlank()
-            Surface(
-                shape = CircleShape,
-                color =
-                    if (canSend) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
-                contentColor =
-                    if (canSend) MaterialTheme.colorScheme.onPrimary
-                    else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
-                modifier =
-                    Modifier.size(48.dp)
-                        .clip(CircleShape)
-                        .clickable(enabled = canSend, role = Role.Button, onClick = onSend)
-                        .testTag("my-phone-send-button"),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        Icons.AutoMirrored.Rounded.Send,
-                        contentDescription = stringResource(R.string.send_message),
+        if (state.mediaNotice != null) {
+            MyPhoneAiStatusBanner(
+                notice = state.mediaNotice,
+                onDismiss = callbacks.onDismissMediaNotice,
+            )
+        }
+        when {
+            recordingVideoCircle ->
+                MyPhoneAiVideoCircleRecorder(
+                    onCaptured = { file, dur ->
+                        recordingVideoCircle = false
+                        mediaActions.onSendVideoFile(file, true, dur)
+                    },
+                    onCancel = { recordingVideoCircle = false },
+                    onError = {
+                        recordingVideoCircle = false
+                        mediaActions.onReportError(it)
+                    },
+                )
+            recordingVoice ->
+                MyPhoneAiVoiceRecordingStrip(
+                    onFinished = { file, dur ->
+                        recordingVoice = false
+                        mediaActions.onSendVoiceFile(file, dur)
+                    },
+                    onCancel = { recordingVoice = false },
+                    onSwitchToVideoCircle = {
+                        recordingVoice = false
+                        recordingVideoCircle = true
+                    },
+                    onError = {
+                        recordingVoice = false
+                        mediaActions.onReportError(it)
+                    },
+                )
+            else ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.Bottom,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    MyPhoneAiLeadingMediaControls(
+                        enabled = composerEnabled,
+                        actions = mediaActions,
+                        onOpenVideoCircle = { recordingVideoCircle = true },
+                    )
+                    OutlinedTextField(
+                        value = state.draft,
+                        onValueChange = callbacks.onDraftChange,
+                        enabled = state.enabled,
+                        maxLines = 6,
+                        shape = RoundedCornerShape(24.dp),
+                        colors = vipiTextFieldColors(),
+                        textStyle =
+                            MaterialTheme.typography.bodyLarge.copy(
+                                textDirection = TextDirection.Content
+                            ),
+                        placeholder = { Text(placeholderText) },
+                        modifier =
+                            Modifier.weight(1f)
+                                .heightIn(min = OutlinedTextFieldDefaults.MinHeight)
+                                .testTag("my-phone-composer-input"),
+                    )
+                    MyPhoneAiTrailingActionButton(
+                        draftNotBlank = state.draft.isNotBlank(),
+                        enabled = composerEnabled,
+                        isGenerating = state.isGenerating,
+                        isPreparingMedia = state.isPreparingMedia,
+                        onSend = callbacks.onSend,
+                        onStop = callbacks.onStop,
+                        onStartVoice = { recordingVoice = true },
                     )
                 }
-            }
         }
     }
 }

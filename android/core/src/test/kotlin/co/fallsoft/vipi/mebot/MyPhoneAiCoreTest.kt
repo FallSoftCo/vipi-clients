@@ -6,6 +6,7 @@ import co.fallsoft.vipi.mirror.MirrorLayerGraph
 import co.fallsoft.vipi.mirror.MirrorV3CatalogCodec
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -36,12 +37,33 @@ class MyPhoneAiCoreTest {
             )
     }
 
+    private fun parseAttachment(obj: CollabJsonValue.Obj?): MyPhoneAiAttachment? {
+        if (obj == null) return null
+        val duration =
+            obj.entries["durationMs"]
+                ?.let { if (it is CollabJsonValue.Null) null else it }
+                ?.asLongOrNull()
+        val ctx =
+            obj.entries["extractedContext"]
+                ?.let { if (it is CollabJsonValue.Null) null else it }
+                ?.asStringOrNull()
+        return MyPhoneAiAttachment(
+            kind =
+                MyPhoneAiAttachmentKind.fromWire(obj.entries.getValue("kind").asStringOrNull())!!,
+            relativePath = obj.entries.getValue("relativePath").asStringOrNull()!!,
+            mimeType = obj.entries.getValue("mimeType").asStringOrNull()!!,
+            durationMs = duration,
+            extractedContext = ctx,
+        )
+    }
+
     private fun parseMessage(obj: CollabJsonValue.Obj): MyPhoneAiMessage =
         MyPhoneAiMessage(
             id = obj.entries.getValue("id").asStringOrNull()!!,
             role = MyPhoneAiRole.fromWire(obj.entries.getValue("role").asStringOrNull())!!,
             text = obj.entries.getValue("text").asStringOrNull()!!,
             timestampMs = obj.entries.getValue("timestampMs").asLongOrNull()!!,
+            attachment = parseAttachment(obj.entries["attachment"] as? CollabJsonValue.Obj),
         )
 
     @Test
@@ -340,5 +362,110 @@ class MyPhoneAiCoreTest {
                 assertEquals(false, scene.usedAngleFallback)
             }
         }
+    }
+
+    @Test
+    fun attachmentValidationMatchesSharedVectorsAndRejectsControlChars() {
+        val cases = root.entries.getValue("attachmentValidationCases") as CollabJsonValue.Arr
+        for (item in cases.items) {
+            val obj = item as CollabJsonValue.Obj
+            val relativePath = obj.entries.getValue("relativePath").asStringOrNull()!!
+            val expected = obj.entries.getValue("valid").asBoolOrNull()!!
+            assertEquals(
+                "attachmentValidation mismatch for '$relativePath'",
+                expected,
+                MyPhoneAiPromptPolicy.isSafeAttachmentRelativePath(relativePath),
+            )
+        }
+        assertFalse(MyPhoneAiPromptPolicy.isSafeAttachmentRelativePath("dir\\secret.jpg"))
+        assertFalse(MyPhoneAiPromptPolicy.isSafeAttachmentRelativePath("bad\u0000.jpg"))
+        assertFalse(MyPhoneAiPromptPolicy.isSafeAttachmentRelativePath("bad\nname.jpg"))
+        assertFalse(MyPhoneAiPromptPolicy.isSafeAttachmentRelativePath(".."))
+        assertFalse(MyPhoneAiPromptPolicy.isSafeAttachmentRelativePath("."))
+        assertFalse(MyPhoneAiPromptPolicy.isSafeAttachmentRelativePath(" lead.jpg"))
+    }
+
+    @Test
+    fun multimodalPromptsAndTranscriptsMatchSharedVectors() {
+        val cases = root.entries.getValue("multimodalPromptCases") as CollabJsonValue.Arr
+        for (item in cases.items) {
+            val obj = item as CollabJsonValue.Obj
+            val name = obj.entries.getValue("name").asStringOrNull()!!
+            val userText = obj.entries.getValue("userText").asStringOrNull()!!
+            val attachment = parseAttachment(obj.entries["attachment"] as CollabJsonValue.Obj)!!
+            val mustContainAll =
+                (obj.entries.getValue("mustContainAll") as CollabJsonValue.Arr).items.map {
+                    it.asStringOrNull()!!
+                }
+            val formatted = MyPhoneAiPromptPolicy.formatMultimodalTurn(userText, attachment)
+            for (token in mustContainAll) {
+                assertTrue(
+                    "Expected '$token' in multimodal turn for '$name': '$formatted'",
+                    formatted.contains(token),
+                )
+            }
+            val priorTurn =
+                MyPhoneAiMessage("p1", MyPhoneAiRole.USER, userText, 1L, attachment = attachment)
+            val transcript =
+                MyPhoneAiPromptPolicy.formatConversationTranscript(
+                    priorTurns = listOf(priorTurn),
+                    latestUserText = "Tell me more",
+                )
+            for (token in mustContainAll) {
+                assertTrue(
+                    "Expected prior-turn '$token' preserved in transcript '$transcript'",
+                    transcript.contains(token),
+                )
+            }
+            assertTrue(transcript.contains("User: Tell me more"))
+        }
+        val voiceOnly =
+            MyPhoneAiMessage(
+                id = "v1",
+                role = MyPhoneAiRole.USER,
+                text = "",
+                timestampMs = 1L,
+                attachment =
+                    MyPhoneAiAttachment(
+                        kind = MyPhoneAiAttachmentKind.VOICE_NOTE,
+                        relativePath = "voice_1.m4a",
+                        mimeType = "audio/mp4",
+                        durationMs = 3000L,
+                        extractedContext = "Hola mundo",
+                    ),
+            )
+        assertEquals(
+            listOf("v1"),
+            MyPhoneAiPromptPolicy.selectContextTurns(listOf(voiceOnly)).map { it.id },
+        )
+        assertTrue(MyPhoneAiPromptPolicy.matchesSearchQuery("hola", listOf(voiceOnly)))
+    }
+
+    @Test
+    fun attachmentCodecRoundTripMatchesSharedVectorAndRejectsTraversal() {
+        val msgObj = root.entries.getValue("attachmentCodecRoundTripMessage") as CollabJsonValue.Obj
+        val expectedMsg = parseMessage(msgObj)
+        assertNotNull(expectedMsg.attachment)
+        val record = MyPhoneAiThreadRecord(version = 1, messages = listOf(expectedMsg))
+        val encoded = MyPhoneAiCodec.encode(record)
+        val decoded = MyPhoneAiCodec.decode(encoded)
+        assertNotNull(decoded)
+        assertEquals(record, decoded)
+
+        assertNull(
+            MyPhoneAiCodec.decode(
+                """{"version":1,"messages":[{"id":"m1","role":"user","text":"x","timestampMs":1,"attachment":{"kind":"photo","relativePath":"../escape.jpg","mimeType":"image/jpeg"}}]}"""
+            )
+        )
+        assertNull(
+            MyPhoneAiCodec.decode(
+                """{"version":1,"messages":[{"id":"m1","role":"user","text":"x","timestampMs":1,"attachment":{"kind":"hologram","relativePath":"a.bin","mimeType":"application/octet-stream"}}]}"""
+            )
+        )
+        assertNull(
+            MyPhoneAiCodec.decode(
+                """{"version":1,"messages":[{"id":"m1","role":"user","text":"x","timestampMs":1,"attachment":{"kind":"voice_note","relativePath":"a.m4a","mimeType":"audio/mp4","durationMs":-5}}]}"""
+            )
+        )
     }
 }

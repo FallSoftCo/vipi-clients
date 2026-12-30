@@ -2,19 +2,25 @@ package co.fallsoft.vipi.chat
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.Devices
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.GppMaybe
-import androidx.compose.material.icons.outlined.RecordVoiceOver
+import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material.icons.outlined.Translate
+import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.rounded.PriorityHigh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -30,14 +36,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import co.fallsoft.vipi.R
 import co.fallsoft.vipi.immersion.FloatingNaturalVoicePill
+import co.fallsoft.vipi.notifications.ConversationPromptTarget
+import co.fallsoft.vipi.notifications.ConversationPromptTrigger
+import co.fallsoft.vipi.notifications.NotificationPromptCoordinator
+import co.fallsoft.vipi.notifications.ObserveNotificationAvailability
+import co.fallsoft.vipi.notifications.rememberNotificationEnableAction
+import co.fallsoft.vipi.notifications.shouldOpenNotificationSettings
 import co.fallsoft.vipi.speech.SpeechPlayback
 import co.fallsoft.vipi.ui.VipiMotion
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
@@ -47,6 +62,11 @@ import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
  * user intervention is genuinely required (and the soft keyboard is closed). Replaces bulky
  * multi-line alert walls inside the 1:1 and Group chat footers.
  */
+internal enum class FloatingChatActionBadge {
+    DOWNLOAD,
+    CAUTION,
+}
+
 @Immutable
 internal data class FloatingChatAction(
     val id: String,
@@ -55,11 +75,14 @@ internal data class FloatingChatAction(
     val dialogDetail: String,
     val primaryLabel: String? = null,
     val secondaryLabel: String? = null,
+    val dismissLabel: String? = null,
     val isError: Boolean = false,
     val isProgress: Boolean = false,
     val icon: ImageVector = Icons.Outlined.ErrorOutline,
+    val badge: FloatingChatActionBadge? = null,
     val onPrimary: (() -> Unit)? = null,
     val onSecondary: (() -> Unit)? = null,
+    val onDismissAction: (() -> Unit)? = null,
     val onDirectTap: (() -> Unit)? = null,
 )
 
@@ -70,6 +93,7 @@ internal enum class FloatingChatIssueKind {
     DOWNLOAD_LANGUAGES,
     VOICE_SETTINGS,
     NOTICE_ERROR,
+    NOTIFICATIONS,
 }
 
 /**
@@ -83,6 +107,7 @@ internal fun selectPriorityFloatingIssue(
     translationRetryNeeded: Boolean = false,
     voiceSettingsNeeded: Boolean = false,
     hasNoticeError: Boolean = false,
+    notificationsPromptActive: Boolean = false,
 ): FloatingChatIssueKind? =
     when {
         needsDeviceRecovery -> FloatingChatIssueKind.DEVICE_RECOVERY
@@ -91,6 +116,7 @@ internal fun selectPriorityFloatingIssue(
         translationRetryNeeded -> FloatingChatIssueKind.DOWNLOAD_LANGUAGES
         voiceSettingsNeeded -> FloatingChatIssueKind.VOICE_SETTINGS
         hasNoticeError -> FloatingChatIssueKind.NOTICE_ERROR
+        notificationsPromptActive -> FloatingChatIssueKind.NOTIFICATIONS
         else -> null
     }
 
@@ -125,9 +151,158 @@ internal fun floatingChatActionIcon(kind: FloatingChatIssueKind): ImageVector =
         FloatingChatIssueKind.SECURITY_CHANGED -> Icons.Outlined.GppMaybe
         FloatingChatIssueKind.GROUP_RESYNC -> Icons.Outlined.Sync
         FloatingChatIssueKind.DOWNLOAD_LANGUAGES -> Icons.Outlined.Translate
-        FloatingChatIssueKind.VOICE_SETTINGS -> Icons.Outlined.RecordVoiceOver
+        FloatingChatIssueKind.VOICE_SETTINGS -> Icons.AutoMirrored.Outlined.VolumeUp
         FloatingChatIssueKind.NOTICE_ERROR -> Icons.Outlined.ErrorOutline
+        FloatingChatIssueKind.NOTIFICATIONS -> Icons.Outlined.NotificationsActive
     }
+
+internal data class NotificationPromptActionSpec(
+    val titleRes: Int,
+    val titleArg: String?,
+    val detailRes: Int,
+    val detailArg: String?,
+    val primaryRes: Int,
+    val dismissRes: Int,
+    val directTap: Boolean,
+)
+
+internal fun resolveNotificationPromptActionSpec(
+    prompt: ConversationPromptTarget,
+    showSenderAndMessage: Boolean,
+    useSettings: Boolean,
+): NotificationPromptActionSpec {
+    val hasTitle = prompt.title.isNotBlank()
+    val (titleRes, titleArg, detailRes, detailArg) =
+        when {
+            prompt.isGroup ->
+                NotificationPromptSpecText(
+                    titleRes =
+                        if (hasTitle) R.string.notification_prompt_group_title
+                        else R.string.notification_prompt_group_title_fallback,
+                    titleArg = prompt.title.takeIf { hasTitle },
+                    detailRes =
+                        when {
+                            !showSenderAndMessage ->
+                                R.string.notification_prompt_received_body_private
+                            hasTitle -> R.string.notification_prompt_group_body
+                            else -> R.string.notification_prompt_group_body_fallback
+                        },
+                    detailArg = prompt.title.takeIf { showSenderAndMessage && hasTitle },
+                )
+            prompt.trigger == ConversationPromptTrigger.RECEIVED_MESSAGE ->
+                NotificationPromptSpecText(
+                    titleRes =
+                        if (hasTitle) R.string.notification_prompt_received_title
+                        else R.string.notification_prompt_received_title_fallback,
+                    titleArg = prompt.title.takeIf { hasTitle },
+                    detailRes =
+                        when {
+                            !showSenderAndMessage ->
+                                R.string.notification_prompt_received_body_private
+                            hasTitle -> R.string.notification_prompt_received_body
+                            else -> R.string.notification_prompt_received_body_fallback
+                        },
+                    detailArg = prompt.title.takeIf { showSenderAndMessage && hasTitle },
+                )
+            else ->
+                NotificationPromptSpecText(
+                    titleRes = R.string.notification_prompt_inbox_title,
+                    titleArg = null,
+                    detailRes =
+                        if (showSenderAndMessage) R.string.notification_reply_prompt
+                        else R.string.notification_reply_prompt_private,
+                    detailArg = prompt.title,
+                )
+        }
+    return NotificationPromptActionSpec(
+        titleRes = titleRes,
+        titleArg = titleArg,
+        detailRes = detailRes,
+        detailArg = detailArg,
+        primaryRes =
+            if (useSettings) R.string.notification_open_settings_button
+            else R.string.notification_turn_on_short,
+        dismissRes = R.string.notification_reply_later,
+        directTap = !useSettings,
+    )
+}
+
+private data class NotificationPromptSpecText(
+    val titleRes: Int,
+    val titleArg: String?,
+    val detailRes: Int,
+    val detailArg: String?,
+)
+
+internal fun buildNotificationPromptFloatingAction(
+    context: android.content.Context,
+    prompt: ConversationPromptTarget,
+    showSenderAndMessage: Boolean,
+    useSettings: Boolean,
+    onEnable: () -> Unit,
+    onDismiss: () -> Unit,
+): FloatingChatAction {
+    val spec = resolveNotificationPromptActionSpec(prompt, showSenderAndMessage, useSettings)
+    val title =
+        if (spec.titleArg != null) context.getString(spec.titleRes, spec.titleArg)
+        else context.getString(spec.titleRes)
+    val detail =
+        if (spec.detailArg != null) context.getString(spec.detailRes, spec.detailArg)
+        else context.getString(spec.detailRes)
+    return FloatingChatAction(
+        id = "chat-notifications-prompt-${prompt.isGroup}-${prompt.trigger}-${useSettings}",
+        contentDescription = context.getString(R.string.notification_prompt_inbox_title),
+        dialogTitle = title,
+        dialogDetail = detail,
+        primaryLabel = context.getString(spec.primaryRes),
+        dismissLabel = context.getString(spec.dismissRes),
+        icon = floatingChatActionIcon(FloatingChatIssueKind.NOTIFICATIONS),
+        onPrimary = onEnable,
+        onDismissAction = onDismiss,
+        onDirectTap = if (spec.directTap) onEnable else null,
+    )
+}
+
+@Composable
+internal fun rememberNotificationPromptFloatingAction(
+    coordinator: NotificationPromptCoordinator?,
+    showSenderAndMessage: Boolean,
+    eligible: Boolean,
+    onPermissionChanged: () -> Unit,
+): FloatingChatAction? {
+    if (coordinator == null) return null
+    val context = LocalContext.current
+    coordinator.stateRevision
+    ObserveNotificationAvailability(coordinator, onPermissionChanged)
+    val enableNotifications = rememberNotificationEnableAction(coordinator, onPermissionChanged)
+    if (!eligible || coordinator.notificationsAllowed) return null
+    val prompt = coordinator.activeConversationPrompt
+    if (prompt == null && coordinator.settingsUnavailable) {
+        return FloatingChatAction(
+            id = "chat-notifications-settings-unavailable",
+            contentDescription = context.getString(R.string.notification_open_settings_button),
+            dialogTitle = context.getString(R.string.notification_open_settings_button),
+            dialogDetail = context.getString(R.string.notification_open_android_settings_hint),
+            primaryLabel = context.getString(android.R.string.ok),
+            isError = true,
+            icon = floatingChatActionIcon(FloatingChatIssueKind.NOTIFICATIONS),
+            onPrimary = { coordinator.clearSettingsUnavailable() },
+        )
+    }
+    val activePrompt = prompt ?: return null
+    val useSettings = shouldOpenNotificationSettings(context, coordinator.permissionAsked)
+    return buildNotificationPromptFloatingAction(
+        context = context,
+        prompt = activePrompt,
+        showSenderAndMessage = showSenderAndMessage,
+        useSettings = useSettings,
+        onEnable = {
+            coordinator.dismissConversationPrompt(recordCooldown = true)
+            enableNotifications()
+        },
+        onDismiss = { coordinator.dismissConversationPrompt(recordCooldown = true) },
+    )
+}
 
 /**
  * Trailing-edge frosted `44dp` icon-circle rail anchored above the 1:1 / Group chat composer.
@@ -207,7 +382,18 @@ internal fun FloatingChatActionRail(
                 }
             },
             dismissButton = {
-                if (action.onPrimary != null) {
+                val customDismiss = action.dismissLabel
+                val onCustomDismiss = action.onDismissAction
+                if (customDismiss != null && onCustomDismiss != null) {
+                    TextButton(
+                        onClick = {
+                            showDetailDialog = false
+                            onCustomDismiss.invoke()
+                        }
+                    ) {
+                        Text(customDismiss)
+                    }
+                } else if (action.onPrimary != null) {
                     TextButton(onClick = { showDetailDialog = false }) { Text("Close") }
                 }
             },
@@ -220,42 +406,76 @@ private fun FloatingChatActionButton(
     action: FloatingChatAction,
     onClick: () -> Unit,
 ) {
+    val resolvedBadge =
+        action.badge
+            ?: when {
+                action.isError -> FloatingChatActionBadge.CAUTION
+                action.icon == Icons.Outlined.Translate ||
+                    action.icon == Icons.AutoMirrored.Outlined.VolumeUp ->
+                    FloatingChatActionBadge.DOWNLOAD
+                else -> FloatingChatActionBadge.CAUTION
+            }
     val tint =
         if (action.isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
-    Surface(
-        onClick = onClick,
-        enabled = !action.isProgress,
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
-        contentColor = tint,
-        shadowElevation = 4.dp,
-        border =
-            BorderStroke(
-                1.dp,
-                if (action.isError) MaterialTheme.colorScheme.error.copy(alpha = 0.45f)
-                else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.75f),
-            ),
-        modifier =
-            Modifier.size(FLOATING_CHAT_RAIL_BUTTON_SIZE_DP.dp)
-                .semantics {
-                    role = Role.Button
-                    contentDescription = action.contentDescription
+    val badgeColor =
+        when {
+            resolvedBadge == FloatingChatActionBadge.DOWNLOAD -> MaterialTheme.colorScheme.primary
+            action.isError -> MaterialTheme.colorScheme.error
+            else -> Color(0xFFD97706)
+        }
+    Box(contentAlignment = Alignment.Center) {
+        Surface(
+            onClick = onClick,
+            enabled = !action.isProgress,
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
+            contentColor = tint,
+            shadowElevation = 5.dp,
+            border = BorderStroke(1.25.dp, badgeColor.copy(alpha = 0.65f)),
+            modifier =
+                Modifier.size(FLOATING_CHAT_RAIL_BUTTON_SIZE_DP.dp)
+                    .semantics {
+                        role = Role.Button
+                        contentDescription = action.contentDescription
+                    }
+                    .testTag("floating-chat-action-button"),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                if (action.isProgress) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp,
+                        color = tint,
+                    )
+                } else {
+                    Icon(
+                        imageVector = action.icon,
+                        contentDescription = null,
+                        tint = tint,
+                        modifier = Modifier.size(20.dp),
+                    )
                 }
-                .testTag("floating-chat-action-button"),
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            if (action.isProgress) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(18.dp),
-                    strokeWidth = 2.dp,
-                    color = tint,
-                )
-            } else {
+            }
+        }
+        if (!action.isProgress) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier =
+                    Modifier.align(Alignment.TopEnd)
+                        .offset(x = 3.dp, y = (-3).dp)
+                        .size(18.dp)
+                        .background(badgeColor, CircleShape)
+                        .border(1.5.dp, MaterialTheme.colorScheme.surface, CircleShape)
+                        .testTag("floating-chat-action-badge"),
+            ) {
                 Icon(
-                    imageVector = action.icon,
+                    imageVector =
+                        if (resolvedBadge == FloatingChatActionBadge.DOWNLOAD)
+                            Icons.Rounded.ArrowDownward
+                        else Icons.Rounded.PriorityHigh,
                     contentDescription = null,
-                    tint = tint,
-                    modifier = Modifier.size(20.dp),
+                    tint = Color.White,
+                    modifier = Modifier.size(11.dp),
                 )
             }
         }

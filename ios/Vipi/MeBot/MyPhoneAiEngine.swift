@@ -2,7 +2,7 @@ import Foundation
 import VipiCore
 
 #if canImport(FoundationModels)
-    import FoundationModels
+import FoundationModels
 #endif
 
 /// Result of a single local `"My Phone"` reply attempt (after bounded context trimming).
@@ -31,20 +31,20 @@ protocol MyPhoneAiBackend: Sendable {
 struct FoundationModelsMyPhoneAiBackend: MyPhoneAiBackend {
     func availability() -> MyPhoneAiAvailability {
         #if canImport(FoundationModels)
-            if #available(iOS 26.0, *) {
-                switch SystemLanguageModel.default.availability {
-                case .available:
-                    return .available
-                case .unavailable(.deviceNotEligible):
-                    return .unavailable
-                case .unavailable(.appleIntelligenceNotEnabled):
-                    return .appleIntelligenceDisabled
-                case .unavailable(.modelNotReady):
-                    return .modelNotReady
-                @unknown default:
-                    return .unavailable
-                }
+        if #available(iOS 26.0, *) {
+            switch SystemLanguageModel.default.availability {
+            case .available:
+                return .available
+            case .unavailable(.deviceNotEligible):
+                return .unavailable
+            case .unavailable(.appleIntelligenceNotEnabled):
+                return .appleIntelligenceDisabled
+            case .unavailable(.modelNotReady):
+                return .modelNotReady
+            @unknown default:
+                return .unavailable
             }
+        }
         #endif
         return .unavailable
     }
@@ -56,66 +56,66 @@ struct FoundationModelsMyPhoneAiBackend: MyPhoneAiBackend {
         onPartial: @Sendable (String) async -> Void
     ) async throws -> String {
         #if canImport(FoundationModels)
-            if #available(iOS 26.0, *) {
-                let current = availability()
-                guard current == .available else {
-                    throw MyPhoneAiBackendError(
-                        kind: current == .modelNotReady ? .notReady : .unavailable
-                    )
+        if #available(iOS 26.0, *) {
+            let current = availability()
+            guard current == .available else {
+                throw MyPhoneAiBackendError(
+                    kind: current == .modelNotReady ? .notReady : .unavailable
+                )
+            }
+            let session = LanguageModelSession(instructions: systemInstructions)
+            let options = GenerationOptions(maximumResponseTokens: maxOutputTokens)
+            var latestText = ""
+            do {
+                let stream = session.streamResponse(to: prompt, options: options)
+                for try await snapshot in stream {
+                    try Task.checkCancellation()
+                    latestText = snapshot.content
+                    if !latestText.isEmpty {
+                        await onPartial(latestText)
+                    }
                 }
-                let session = LanguageModelSession(instructions: systemInstructions)
-                let options = GenerationOptions(maximumResponseTokens: maxOutputTokens)
-                var latestText = ""
-                do {
-                    let stream = session.streamResponse(to: prompt, options: options)
-                    for try await snapshot in stream {
-                        try Task.checkCancellation()
-                        latestText = snapshot.content
-                        if !latestText.isEmpty {
-                            await onPartial(latestText)
-                        }
-                    }
-                    let finalText = latestText.trimmingCharacters(in: .whitespacesAndNewlines)
-                    guard !finalText.isEmpty else {
-                        throw MyPhoneAiBackendError(kind: .other)
-                    }
-                    return finalText
-                } catch is CancellationError {
-                    throw MyPhoneAiBackendError(kind: .cancelled)
-                } catch let error as MyPhoneAiBackendError {
-                    throw error
-                } catch let error as LanguageModelSession.GenerationError {
-                    throw MyPhoneAiBackendError(kind: Self.classifyGenerationError(error))
-                } catch {
+                let finalText = latestText.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !finalText.isEmpty else {
                     throw MyPhoneAiBackendError(kind: .other)
                 }
+                return finalText
+            } catch is CancellationError {
+                throw MyPhoneAiBackendError(kind: .cancelled)
+            } catch let error as MyPhoneAiBackendError {
+                throw error
+            } catch let error as LanguageModelSession.GenerationError {
+                throw MyPhoneAiBackendError(kind: Self.classifyGenerationError(error))
+            } catch {
+                throw MyPhoneAiBackendError(kind: .other)
             }
+        }
         #endif
         throw MyPhoneAiBackendError(kind: .unavailable)
     }
 
     #if canImport(FoundationModels)
-        @available(iOS 26.0, *)
-        private static func classifyGenerationError(
-            _ error: LanguageModelSession.GenerationError
-        ) -> MyPhoneAiFailureKind {
-            switch error {
-            case .exceededContextWindowSize:
-                return .contextWindowExceeded
-            case .assetsUnavailable:
-                return .notReady
-            case .guardrailViolation, .refusal:
-                return .safetyRefusal
-            case .unsupportedLanguageOrLocale:
-                return .unsupportedLanguage
-            case .rateLimited, .concurrentRequests:
-                return .busyOrRateLimited
-            case .decodingFailure, .unsupportedGuide:
-                return .other
-            @unknown default:
-                return .other
-            }
+    @available(iOS 26.0, *)
+    private static func classifyGenerationError(
+        _ error: LanguageModelSession.GenerationError
+    ) -> MyPhoneAiFailureKind {
+        switch error {
+        case .exceededContextWindowSize:
+            return .contextWindowExceeded
+        case .assetsUnavailable:
+            return .notReady
+        case .guardrailViolation, .refusal:
+            return .safetyRefusal
+        case .unsupportedLanguageOrLocale:
+            return .unsupportedLanguage
+        case .rateLimited, .concurrentRequests:
+            return .busyOrRateLimited
+        case .decodingFailure, .unsupportedGuide:
+            return .other
+        @unknown default:
+            return .other
         }
+    }
     #endif
 }
 
@@ -138,10 +138,11 @@ actor MyPhoneAiEngine {
         systemInstructions: String,
         priorTurns: [MyPhoneAiMessage],
         userText: String,
+        attachment: MyPhoneAiAttachment? = nil,
         onPartial: @Sendable (String) async -> Void
     ) async -> MyPhoneAiReplyResult {
         let cleanedUser = userText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !cleanedUser.isEmpty else {
+        guard !cleanedUser.isEmpty || attachment != nil else {
             return .failure(.other)
         }
         var turns = MyPhoneAiPromptPolicy.selectContextTurns(history: priorTurns)
@@ -152,7 +153,8 @@ actor MyPhoneAiEngine {
             }
             let prompt = MyPhoneAiPromptPolicy.formatConversationTranscript(
                 priorTurns: turns,
-                latestUserText: cleanedUser
+                latestUserText: cleanedUser,
+                latestAttachment: attachment
             )
             do {
                 let text = try await backend.generateStream(

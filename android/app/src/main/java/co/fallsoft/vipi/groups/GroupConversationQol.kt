@@ -516,6 +516,10 @@ internal data class GroupFloatingActionEnv(
     val warmups: Map<String, String>,
     val imeVisible: Boolean,
     val scope: kotlinx.coroutines.CoroutineScope,
+    val isActiveMember: Boolean = true,
+    val notificationPrompts: co.fallsoft.vipi.notifications.NotificationPromptCoordinator? = null,
+    val notificationPreviews: Boolean = true,
+    val onNotificationPermission: () -> Unit = {},
     val onClearSafetyNotice: () -> Unit,
     val onClearActionError: () -> Unit,
 )
@@ -524,6 +528,13 @@ internal data class GroupFloatingActionEnv(
 internal fun rememberGroupFloatingChatAction(
     env: GroupFloatingActionEnv
 ): co.fallsoft.vipi.chat.FloatingChatAction? {
+    val notificationAction =
+        co.fallsoft.vipi.chat.rememberNotificationPromptFloatingAction(
+            coordinator = env.notificationPrompts,
+            showSenderAndMessage = env.notificationPreviews,
+            eligible = env.isActiveMember,
+            onPermissionChanged = env.onNotificationPermission,
+        )
     val context = LocalContext.current
     val translationRetry =
         env.switcher.errorNotice != null ||
@@ -553,6 +564,7 @@ internal fun rememberGroupFloatingChatAction(
             translationRetryNeeded = translationRetry,
             voiceSettingsNeeded = voiceSettingsNeeded,
             hasNoticeError = distinctNotices.isNotEmpty(),
+            notificationsPromptActive = notificationAction != null,
         ) ?: return null
     return when (kind) {
         co.fallsoft.vipi.chat.FloatingChatIssueKind.GROUP_RESYNC -> {
@@ -641,7 +653,65 @@ internal fun rememberGroupFloatingChatAction(
                     env.onClearActionError()
                 },
             )
+        co.fallsoft.vipi.chat.FloatingChatIssueKind.NOTIFICATIONS -> notificationAction
     }
+}
+
+@Composable
+internal fun rememberGroupFloatingTimelineClearanceDp(
+    action: co.fallsoft.vipi.chat.FloatingChatAction?,
+    targetLanguage: String,
+    speech: co.fallsoft.vipi.speech.SpeechPlayback,
+    downloadsEnabled: Boolean,
+    suppressed: Boolean,
+    imeVisible: Boolean,
+): androidx.compose.ui.unit.Dp {
+    val actionVisible =
+        co.fallsoft.vipi.chat.shouldShowFloatingChatAction(
+            actionPresent = action != null,
+            suppressed = suppressed,
+            imeVisible = imeVisible,
+        )
+    val voicePillVisible =
+        co.fallsoft.vipi.immersion.rememberFloatingNaturalVoicePillVisible(
+            target = targetLanguage,
+            speech = speech,
+            downloadsEnabled = downloadsEnabled,
+            suppressed = suppressed,
+            imeVisible = imeVisible,
+        )
+    return androidx.compose.ui.unit.Dp(
+        co.fallsoft.vipi.chat
+            .floatingChatRailBottomClearanceDp(
+                actionVisible = actionVisible,
+                voicePillVisible = voicePillVisible,
+            )
+            .toFloat()
+    )
+}
+
+internal data class GroupFloatingRailBundle(
+    val env: GroupFloatingActionEnv,
+    val action: co.fallsoft.vipi.chat.FloatingChatAction?,
+    val timelineBottomPadding: androidx.compose.ui.unit.Dp,
+)
+
+@Composable
+internal fun rememberGroupFloatingRailBundle(
+    env: GroupFloatingActionEnv,
+    suppressed: Boolean,
+): GroupFloatingRailBundle {
+    val action = rememberGroupFloatingChatAction(env)
+    val padding =
+        rememberGroupFloatingTimelineClearanceDp(
+            action = action,
+            targetLanguage = env.target,
+            speech = env.speech,
+            downloadsEnabled = env.downloadsEnabled,
+            suppressed = suppressed,
+            imeVisible = env.imeVisible,
+        )
+    return GroupFloatingRailBundle(env = env, action = action, timelineBottomPadding = padding)
 }
 
 @Composable
@@ -649,9 +719,12 @@ internal fun GroupFloatingActionRailHost(
     env: GroupFloatingActionEnv,
     suppressed: Boolean,
     modifier: Modifier = Modifier,
+    action: co.fallsoft.vipi.chat.FloatingChatAction? = null,
+    usePrecomputedAction: Boolean = false,
 ) {
+    val resolvedAction = if (usePrecomputedAction) action else rememberGroupFloatingChatAction(env)
     co.fallsoft.vipi.chat.FloatingChatActionRail(
-        action = rememberGroupFloatingChatAction(env),
+        action = resolvedAction,
         targetLanguage = env.target,
         speech = env.speech,
         downloadsEnabled = env.downloadsEnabled,

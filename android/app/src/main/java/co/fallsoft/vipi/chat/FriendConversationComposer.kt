@@ -39,8 +39,6 @@ import co.fallsoft.vipi.immersion.FullMessageTranslation
 import co.fallsoft.vipi.immersion.PracticeLanguageSwitcher
 import co.fallsoft.vipi.media.AttachmentManifest
 import co.fallsoft.vipi.media.AttachmentRepository
-import co.fallsoft.vipi.notifications.ReplyNotificationCard
-import co.fallsoft.vipi.notifications.ReplyNotificationEducation
 import co.fallsoft.vipi.speech.SpeechPlayback
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import java.util.UUID
@@ -163,7 +161,6 @@ internal fun FriendConversationComposer(
     layout: FriendComposerLayout,
     inputActions: FriendComposerInputActions,
     navActions: FriendComposerNavActions,
-    notificationEducation: ReplyNotificationEducation?,
     plans: CollabPlanSheetState? = null,
 ) {
     val chat = composerContext.chat
@@ -203,7 +200,6 @@ internal fun FriendConversationComposer(
     val onComposingChange = inputActions.onComposingChange
     val sendMedia = inputActions.sendMedia
     val onSendText = inputActions.onSendText
-    val onNotificationPermission = navActions.onNotificationPermission
     val onAcceptRequest = navActions.onAcceptRequest
     val onConfirmBlock = navActions.onConfirmBlock
     val onShowSecurityNumber = navActions.onShowSecurityNumber
@@ -282,18 +278,6 @@ internal fun FriendConversationComposer(
                 }
                 ActionComposer(draftActions, text, autoLinksEnabled, author, shown)
             }
-            if (
-                shouldOfferDirectReplyNotificationPrompt(
-                    blocked,
-                    isMessageRequest,
-                    chat.isGuest,
-                ) && notificationEducation != null
-            )
-                ReplyNotificationCard(
-                    notificationEducation,
-                    chat.notificationPreviews,
-                    onNotificationPermission,
-                )
             VipiComposerLengthNotice(rejectedDraftEdit, messageTooLong)
         }
         FriendComposerGuestHeader(

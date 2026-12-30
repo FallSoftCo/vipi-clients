@@ -14,6 +14,19 @@ enum ConversationFloatingActionKind: String, Equatable, Sendable {
     case cameraPermission
 }
 
+/// Eye-catching corner status badge communicating why a floating action FAB invites a tap.
+enum ConversationFloatingActionBadge: String, Equatable, Sendable {
+    case download
+    case caution
+
+    var symbolName: String {
+        switch self {
+        case .download: "arrow.down"
+        case .caution: "exclamationmark"
+        }
+    }
+}
+
 /// Compact descriptor for a single trailing-edge floating action FAB (`44pt` hit target, 0–1 short word).
 struct ConversationFloatingActionItem: Identifiable, Equatable, Sendable {
     var id: String { kind.rawValue }
@@ -22,6 +35,7 @@ struct ConversationFloatingActionItem: Identifiable, Equatable, Sendable {
     let shortLabel: String
     let accessibilityLabel: String
     let accessibilityIdentifier: String
+    var badge: ConversationFloatingActionBadge = .caution
     var isAlert: Bool = false
     var isDismissible: Bool = false
 }
@@ -106,10 +120,11 @@ enum ConversationFooterAlertPolicy: Sendable {
             items.append(
                 ConversationFloatingActionItem(
                     kind: .missingVoice,
-                    symbolName: "speaker.badge.exclamationmark",
+                    symbolName: "speaker.wave.2.fill",
                     shortLabel: String(localized: "Voice"),
                     accessibilityLabel: String(localized: "Prepare spoken voice"),
-                    accessibilityIdentifier: "chat-voice-recovery"
+                    accessibilityIdentifier: "chat-voice-recovery",
+                    badge: .download
                 )
             )
         }
@@ -202,10 +217,11 @@ enum ConversationFooterAlertPolicy: Sendable {
             items.append(
                 ConversationFloatingActionItem(
                     kind: .missingVoice,
-                    symbolName: "speaker.badge.exclamationmark",
+                    symbolName: "speaker.wave.2.fill",
                     shortLabel: String(localized: "Voice"),
                     accessibilityLabel: String(localized: "Prepare spoken voice"),
-                    accessibilityIdentifier: "group-voice-recovery-fab"
+                    accessibilityIdentifier: "group-voice-recovery-fab",
+                    badge: .download
                 )
             )
         }
@@ -294,6 +310,10 @@ struct ConversationFloatingActionFABDock: View {
     @ViewBuilder
     private func fabControl(item: ConversationFloatingActionItem, circleOnly: Bool) -> some View {
         let tint: Color = item.isAlert ? VipiDesign.destructiveText : VipiDesign.highlight
+        let badgeColor: Color =
+            item.badge == .download
+            ? VipiDesign.highlight
+            : (item.isAlert ? VipiDesign.destructiveText : Color(red: 0.85, green: 0.45, blue: 0.08))
         let minSize = ConversationFooterAlertPolicy.fabMinSizePt
 
         HStack(spacing: 4) {
@@ -346,14 +366,25 @@ struct ConversationFloatingActionFABDock: View {
                 .accessibilityIdentifier("reply-notification-defer")
             }
         }
+        .background(tint.opacity(0.11), in: Capsule())
         .background(.ultraThinMaterial, in: Capsule())
-        .background(VipiDesign.surface.opacity(0.92), in: Capsule())
+        .background(VipiDesign.surface.opacity(0.95), in: Capsule())
         .overlay(
             Capsule().strokeBorder(
-                item.isAlert ? tint.opacity(0.38) : VipiDesign.outline.opacity(0.65),
-                lineWidth: 0.8
+                badgeColor.opacity(0.60),
+                lineWidth: 1.25
             )
         )
-        .shadow(color: Color.black.opacity(0.10), radius: 8, y: 3)
+        .overlay(alignment: .topTrailing) {
+            Image(systemName: item.badge.symbolName)
+                .font(.system(size: 9, weight: .heavy))
+                .foregroundStyle(.white)
+                .frame(width: 18, height: 18)
+                .background(badgeColor, in: Circle())
+                .overlay(Circle().strokeBorder(VipiDesign.surface, lineWidth: 1.5))
+                .offset(x: 3, y: -4)
+                .accessibilityHidden(true)
+        }
+        .shadow(color: badgeColor.opacity(0.22), radius: 9, y: 3)
     }
 }

@@ -1,5 +1,8 @@
 package co.fallsoft.vipi.chat
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.NotificationsActive
+import co.fallsoft.vipi.R
 import co.fallsoft.vipi.app.OnboardingPage
 import co.fallsoft.vipi.app.shouldSuppressOnboardingFishCanvas
 import co.fallsoft.vipi.groups.GroupWalkieInlinePolicy
@@ -7,6 +10,8 @@ import co.fallsoft.vipi.immersion.VoiceBannerKind
 import co.fallsoft.vipi.immersion.shouldShowConversationVoiceUpgradeBanner
 import co.fallsoft.vipi.immersion.shouldShowFloatingNaturalVoicePill
 import co.fallsoft.vipi.immersion.shouldShowSpeechPreparationHelp
+import co.fallsoft.vipi.notifications.ConversationPromptTarget
+import co.fallsoft.vipi.notifications.ConversationPromptTrigger
 import co.fallsoft.vipi.speech.NeuralVoiceState
 import co.fallsoft.vipi.speech.SpeechState
 import java.io.File
@@ -221,10 +226,100 @@ class Cp5KeyboardReflowAndInsetsUnitTest {
             selectPriorityFloatingIssue(
                 voiceSettingsNeeded = true,
                 hasNoticeError = true,
+                notificationsPromptActive = true,
             ),
         )
+        assertEquals(
+            FloatingChatIssueKind.NOTICE_ERROR,
+            selectPriorityFloatingIssue(
+                hasNoticeError = true,
+                notificationsPromptActive = true,
+            ),
+        )
+        assertEquals(
+            FloatingChatIssueKind.NOTIFICATIONS,
+            selectPriorityFloatingIssue(notificationsPromptActive = true),
+        )
+        assertEquals(
+            Icons.Outlined.NotificationsActive,
+            floatingChatActionIcon(FloatingChatIssueKind.NOTIFICATIONS),
+        )
 
-        // Structural verification: zero bulky text-alert banners inside DM or Group footers.
+        // Notification prompt FAB routes to direct OS permission when askable, or concise
+        // confirmation dialog when settings-only, honoring privacy and group/direct copy.
+        val directPostSend =
+            resolveNotificationPromptActionSpec(
+                prompt =
+                    ConversationPromptTarget(
+                        title = "Sofía",
+                        trigger = ConversationPromptTrigger.POST_SEND,
+                        isGroup = false,
+                    ),
+                showSenderAndMessage = true,
+                useSettings = false,
+            )
+        assertTrue(directPostSend.directTap)
+        assertEquals(R.string.notification_turn_on_short, directPostSend.primaryRes)
+        assertEquals(R.string.notification_reply_later, directPostSend.dismissRes)
+        assertEquals(R.string.notification_reply_prompt, directPostSend.detailRes)
+        assertEquals("Sofía", directPostSend.detailArg)
+
+        val directPrivateSettings =
+            resolveNotificationPromptActionSpec(
+                prompt =
+                    ConversationPromptTarget(
+                        title = "Sofía",
+                        trigger = ConversationPromptTrigger.POST_SEND,
+                        isGroup = false,
+                    ),
+                showSenderAndMessage = false,
+                useSettings = true,
+            )
+        assertFalse(directPrivateSettings.directTap)
+        assertEquals(R.string.notification_open_settings_button, directPrivateSettings.primaryRes)
+        assertEquals(R.string.notification_reply_prompt_private, directPrivateSettings.detailRes)
+
+        val groupNamedSettings =
+            resolveNotificationPromptActionSpec(
+                prompt =
+                    ConversationPromptTarget(
+                        title = "Surf Club",
+                        trigger = ConversationPromptTrigger.RECEIVED_MESSAGE,
+                        isGroup = true,
+                    ),
+                showSenderAndMessage = true,
+                useSettings = true,
+            )
+        assertFalse(groupNamedSettings.directTap)
+        assertEquals(R.string.notification_prompt_group_title, groupNamedSettings.titleRes)
+        assertEquals("Surf Club", groupNamedSettings.titleArg)
+        assertEquals(R.string.notification_prompt_group_body, groupNamedSettings.detailRes)
+
+        val groupBlankPrivate =
+            resolveNotificationPromptActionSpec(
+                prompt =
+                    ConversationPromptTarget(
+                        title = "",
+                        trigger = ConversationPromptTrigger.RECEIVED_MESSAGE,
+                        isGroup = true,
+                    ),
+                showSenderAndMessage = false,
+                useSettings = false,
+            )
+        assertTrue(groupBlankPrivate.directTap)
+        assertEquals(
+            R.string.notification_prompt_group_title_fallback,
+            groupBlankPrivate.titleRes,
+        )
+        assertNull(groupBlankPrivate.titleArg)
+        assertEquals(
+            R.string.notification_prompt_received_body_private,
+            groupBlankPrivate.detailRes,
+        )
+        assertNull(groupBlankPrivate.detailArg)
+
+        // Structural verification: zero bulky text-alert banners or notification cards inside
+        // DM or Group footers.
         val dmComposer =
             appSource("src/main/java/co/fallsoft/vipi/chat/FriendConversationComposer.kt")
                 .readText()
@@ -233,6 +328,12 @@ class Cp5KeyboardReflowAndInsetsUnitTest {
         assertFalse(dmComposer.contains("downloading_named_languages"))
         assertFalse(dmComposer.contains("device_recovery_connect_action"))
         assertFalse(dmComposer.contains("security_review_changed_action"))
+        assertFalse(dmComposer.contains("ReplyNotificationCard"))
+        assertFalse(dmComposer.contains("ConversationNotificationPromptCard"))
+
+        val dmScreen =
+            appSource("src/main/java/co/fallsoft/vipi/chat/FriendConversationScreen.kt").readText()
+        assertTrue(dmScreen.contains("hasReplyInvitation = false"))
 
         val groupComposer =
             appSource("src/main/java/co/fallsoft/vipi/groups/GroupConversationComposer.kt")
@@ -241,21 +342,34 @@ class Cp5KeyboardReflowAndInsetsUnitTest {
         assertFalse(groupComposer.contains("VipiSpeechStatusNotice"))
         assertFalse(groupComposer.contains("GroupUnbootstrappedComposerBanner"))
         assertFalse(groupComposer.contains("group-unbootstrapped-composer-banner"))
+        assertFalse(groupComposer.contains("ConversationNotificationPromptCard"))
+        assertFalse(groupComposer.contains("ReplyNotificationCard"))
 
         val groupScreen =
             appSource("src/main/java/co/fallsoft/vipi/groups/GroupConversationScreen.kt").readText()
         assertFalse(groupScreen.contains("GroupConversationStatusBanners("))
         assertTrue(groupScreen.contains("GroupFloatingActionRailHost("))
         assertTrue(groupScreen.contains("Alignment.BottomEnd"))
+        assertTrue(groupScreen.contains("rememberGroupFloatingRailBundle("))
+        assertTrue(groupScreen.contains("bottomPadding = groupRail.timelineBottomPadding"))
         val groupQol =
             appSource("src/main/java/co/fallsoft/vipi/groups/GroupConversationQol.kt").readText()
         assertTrue(groupQol.contains("FloatingChatActionRail("))
+        assertTrue(groupQol.contains("rememberNotificationPromptFloatingAction("))
+        assertTrue(groupQol.contains("FloatingChatIssueKind.NOTIFICATIONS"))
+        assertTrue(groupQol.contains("rememberGroupFloatingTimelineClearanceDp("))
+        val groupTimeline =
+            appSource("src/main/java/co/fallsoft/vipi/groups/GroupConversationTimeline.kt")
+                .readText()
+        assertTrue(groupTimeline.contains("bottom = bottomPadding"))
 
         val dmSlots =
             appSource("src/main/java/co/fallsoft/vipi/chat/FriendConversationHostSlots.kt")
                 .readText()
         assertTrue(dmSlots.contains("FloatingChatActionRail("))
         assertTrue(dmSlots.contains("Alignment.BottomEnd"))
+        assertTrue(dmSlots.contains("rememberNotificationPromptFloatingAction("))
+        assertTrue(dmSlots.contains("FloatingChatIssueKind.NOTIFICATIONS"))
 
         // Compact 44dp frosted icon circle for FloatingNaturalVoicePill (never wide text pill).
         val voicePrompt =

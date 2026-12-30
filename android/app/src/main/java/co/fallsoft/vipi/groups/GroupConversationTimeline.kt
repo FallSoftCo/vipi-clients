@@ -33,6 +33,7 @@ import androidx.compose.ui.zIndex
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.broadcasts.ParticipantChatHorizonPolicy
 import co.fallsoft.vipi.broadcasts.topEdgeVerticalFade
+import co.fallsoft.vipi.chat.BASE_TIMELINE_BOTTOM_PADDING_DP
 import co.fallsoft.vipi.chat.BottomAnchoredTimeline
 import co.fallsoft.vipi.chat.ChatProfile
 import co.fallsoft.vipi.chat.ChatSession
@@ -148,6 +149,7 @@ internal fun BoxScope.GroupConversationTimeline(
     host: GroupTimelineHost,
     actions: GroupTimelineActions,
     qolActions: GroupTimelineQolActions = GroupTimelineQolActions(),
+    bottomPadding: Dp = BASE_TIMELINE_BOTTOM_PADDING_DP.dp,
 ) {
     val session = data.session
     val groupID = data.groupID
@@ -259,7 +261,7 @@ internal fun BoxScope.GroupConversationTimeline(
                             start = 18.dp,
                             end = 18.dp,
                             top = ParticipantChatHorizonPolicy.TIMELINE_OVERLAP_DP.dp + 12.dp,
-                            bottom = 16.dp,
+                            bottom = bottomPadding,
                         ),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {

@@ -44,7 +44,6 @@ import co.fallsoft.vipi.media.AttachmentManifest
 import co.fallsoft.vipi.media.AttachmentRepository
 import co.fallsoft.vipi.media.VoiceDrafts
 import co.fallsoft.vipi.media.mediaLabel
-import co.fallsoft.vipi.notifications.ConversationNotificationPromptCard
 import co.fallsoft.vipi.notifications.NotificationPromptCoordinator
 import co.fallsoft.vipi.speech.SpeechPlayback
 import java.time.Instant
@@ -77,8 +76,6 @@ internal data class GroupComposerChromeState(
     val warmups: Map<String, String>,
     val actionError: Boolean,
     val notificationPrompts: NotificationPromptCoordinator? = null,
-    val notificationPreviews: Boolean = true,
-    val onNotificationPermission: () -> Unit = {},
     val onBeforeSpeak: () -> Unit = {},
     val onOpenTabSplit: (() -> Unit)? = null,
     val plans: CollabPlanSheetState? = null,
@@ -314,16 +311,6 @@ private fun GroupComposerBodySlot(
 ) {
     if (body.composerReady && body.isMember) {
         val groupDensity = LocalDensity.current
-        if (
-            chrome.notificationPrompts != null &&
-                !(groupDensity.fontScale >= 1.5f && body.composerFocused)
-        ) {
-            ConversationNotificationPromptCard(
-                coordinator = chrome.notificationPrompts,
-                showSenderAndMessage = chrome.notificationPreviews,
-                onPermissionChanged = chrome.onNotificationPermission,
-            )
-        }
         val pad = OutlinedTextFieldDefaults.contentPadding()
         val minHeight =
             maxOf(

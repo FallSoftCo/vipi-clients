@@ -79,6 +79,9 @@ class MyPhoneAiImmersionUiContractTest {
     fun myPhoneViewsAndHorizonChatReuseRealImmersiveChatChrome() {
         val views = locateChatFile("MyPhoneAiViews.kt").readText(Charsets.UTF_8)
         val screen = locateChatFile("MyPhoneAiHorizonChat.kt").readText(Charsets.UTF_8)
+        val mediaViews = locateChatFile("MyPhoneAiMediaViews.kt").readText(Charsets.UTF_8)
+        val mediaComposer = locateChatFile("MyPhoneAiMediaComposer.kt").readText(Charsets.UTF_8)
+        val combined = "$screen\n$views"
 
         assertTrue(
             "MyPhoneAiAvatar must render MirrorAvatarCanvas",
@@ -113,11 +116,27 @@ class MyPhoneAiImmersionUiContractTest {
                 "AmbientChromeLocale.resolveComposerPlaceholder(",
                 "vipiTextFieldColors()",
             )) {
-            assertTrue("Expected $required in MyPhoneAiHorizonChat.kt", screen.contains(required))
+            assertTrue(
+                "Expected $required in MyPhoneAiHorizonChat/MyPhoneAiViews",
+                combined.contains(required),
+            )
         }
         assertFalse(
             "MyPhoneAiHorizonChat must use ConversationWallpaperBackdrop rather than hardcoded ConversationWaterScene",
             screen.contains("ConversationWaterScene("),
+        )
+        assertTrue(
+            "MyPhoneAi media bubbles must reuse InlineVoicePlayer",
+            mediaViews.contains("InlineVoicePlayer("),
+        )
+        assertTrue(
+            "MyPhoneAi video circle bubbles must reuse InlineCircularVideoPlayer",
+            mediaViews.contains("InlineCircularVideoPlayer("),
+        )
+        assertTrue(
+            "MyPhoneAi composer must reuse CameraCaptureOverlay and PickVisualMedia",
+            mediaComposer.contains("CameraCaptureOverlay(") &&
+                mediaComposer.contains("PickVisualMedia("),
         )
     }
 }

@@ -18,10 +18,16 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -29,22 +35,36 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import co.fallsoft.vipi.R
+import co.fallsoft.vipi.broadcasts.ParticipantChatHorizonHeader
+import co.fallsoft.vipi.broadcasts.ParticipantChatHorizonPolicy
+import co.fallsoft.vipi.broadcasts.ParticipantHorizonHeaderSlots
+import co.fallsoft.vipi.broadcasts.ParticipantHorizonMember
+import co.fallsoft.vipi.broadcasts.ParticipantHorizonSelfInfo
+import co.fallsoft.vipi.horizon.MeRoutinePlacementResolver
 import co.fallsoft.vipi.immersion.GrammarOverlayHost
 import co.fallsoft.vipi.immersion.GrammarSheetTarget
 import co.fallsoft.vipi.immersion.ImmersionMode
 import co.fallsoft.vipi.immersion.VipiLanguage
 import co.fallsoft.vipi.immersion.languageName
 import co.fallsoft.vipi.immersion.translationLanguages
+import co.fallsoft.vipi.mebot.MeHorizonRhythmConfig
+import co.fallsoft.vipi.mebot.MeSpaceStore
 import co.fallsoft.vipi.mebot.MyPhoneAiAvailability
 import co.fallsoft.vipi.mebot.MyPhoneAiCharacterProfile
 import co.fallsoft.vipi.mebot.MyPhoneAiPromptPolicy
@@ -52,11 +72,14 @@ import co.fallsoft.vipi.mebot.MyPhoneAiStore
 import co.fallsoft.vipi.mirror.MirrorAvatarCanvas
 import co.fallsoft.vipi.mirror.MirrorAvatarStageOptions
 import co.fallsoft.vipi.mirror.MirrorFraming
+import co.fallsoft.vipi.mirror.MirrorLocalVault
 import co.fallsoft.vipi.mirror.MirrorRenderSurface
 import co.fallsoft.vipi.speech.ConversationAutoplay
 import co.fallsoft.vipi.speech.SpeechPlayback
 import co.fallsoft.vipi.ui.vipiPalette
 import java.text.DateFormat
+import java.time.LocalDate
+import java.time.LocalTime
 import java.util.Date
 import java.util.UUID
 
@@ -97,7 +120,17 @@ internal fun MyPhoneAiInboxRow(
 ) {
     val palette = vipiPalette()
     val latest = store.latestMessage
-    val preview = latest?.text?.takeIf { it.isNotBlank() } ?: store.availability.inboxSubtitle
+    val preview =
+        when {
+            latest == null -> store.availability.inboxSubtitle
+            latest.text.isNotBlank() -> latest.text
+            latest.attachment != null -> {
+                val att = latest.attachment!!
+                val ctx = att.extractedContext?.takeIf { it.isNotBlank() }
+                if (ctx != null) "${att.kind.displayLabel}: $ctx" else att.kind.displayLabel
+            }
+            else -> store.availability.inboxSubtitle
+        }
     val timeLabel =
         remember(latest?.timestampMs) {
             latest?.timestampMs?.let { ts ->
@@ -419,4 +452,151 @@ internal fun MyPhoneAiOverlays(env: MyPhoneAiOverlayEnv, actions: MyPhoneAiOverl
         conversationSpeech = env.audio?.speech,
         conversationTarget = env.effectiveTarget,
     )
+}
+
+internal data class MyPhoneAiHeaderState(
+    val source: String,
+    val target: String,
+    val defaultTarget: String,
+    val usesDefault: Boolean,
+    val mode: ImmersionMode,
+    val hasContent: Boolean,
+    val showMenu: Boolean,
+    val collapseTrigger: Int,
+)
+
+internal data class MyPhoneAiHeaderActions(
+    val onBack: () -> Unit,
+    val onOpenLanguageDialog: () -> Unit,
+    val onSelectLanguage: (String) -> Unit,
+    val onUseDefaultLanguage: () -> Unit,
+    val onToggleMode: () -> Unit,
+    val onMenuToggle: (Boolean) -> Unit,
+    val onRequestClear: () -> Unit,
+    val onHeightChanged: (Int) -> Unit,
+)
+
+@Composable
+internal fun MyPhoneAiHorizonHeaderView(
+    selfUserId: String,
+    selfDisplayName: String,
+    headerState: MyPhoneAiHeaderState,
+    actions: MyPhoneAiHeaderActions,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val meStore = MeSpaceStore.activeInstanceOrNull()
+    val rhythm = meStore?.horizonRhythm ?: MeHorizonRhythmConfig()
+    val now = LocalTime.now()
+    val isoDay = LocalDate.now().dayOfWeek.value
+    val selfRoutine =
+        MeRoutinePlacementResolver.resolve(
+            config = rhythm,
+            dayOfWeekIso1To7 = isoDay,
+            localMinuteOfDay = now.hour * 60 + now.minute,
+            nowMs = System.currentTimeMillis(),
+            activeOverride = meStore?.activeDailyOverride,
+        )
+    val mirrorVault = remember(context) { MirrorLocalVault.instance(context) }
+    val vaultState by mirrorVault.stateFlow.collectAsState()
+    val selfIdentity =
+        vaultState.activeIdentity ?: remember(mirrorVault) { mirrorVault.loadOrDefaultIdentity() }
+    val androidPhoneIdentity = remember { MyPhoneAiCharacterProfile.android.toMirrorIdentity() }
+    val participants =
+        remember(selfRoutine.neighborhoodId, androidPhoneIdentity) {
+            listOf(
+                ParticipantHorizonMember(
+                    userId = MyPhoneAiCharacterProfile.PEER_ID,
+                    displayName = MyPhoneAiPromptPolicy.DEFAULT_DISPLAY_NAME,
+                    explicitPlaceId = selfRoutine.neighborhoodId,
+                    mirrorIdentity = androidPhoneIdentity,
+                )
+            )
+        }
+    Box(modifier = modifier.fillMaxWidth().onSizeChanged { actions.onHeightChanged(it.height) }) {
+        ParticipantChatHorizonHeader(
+            self =
+                ParticipantHorizonSelfInfo(
+                    userId = selfUserId,
+                    displayName = selfDisplayName,
+                    placeId = selfRoutine.neighborhoodId,
+                    activeBuildingId = selfRoutine.buildingId,
+                    mirrorIdentity = selfIdentity,
+                ),
+            participants = participants,
+            minContentHeightPt = ParticipantChatHorizonPolicy.HEADER_CONTENT_HEIGHT_PT,
+            collapseTrigger = headerState.collapseTrigger,
+            slots =
+                ParticipantHorizonHeaderSlots(
+                    backControl = { HorizonBackPillButton(actions.onBack) },
+                    identityControl = {
+                        HorizonIdentityPillContent(
+                            name = MyPhoneAiPromptPolicy.DEFAULT_DISPLAY_NAME,
+                            peerId = MY_PHONE_PEER_UUID,
+                            onClick = actions.onOpenLanguageDialog,
+                            clickLabel = "Language and immersion",
+                            avatar = { MyPhoneAiAvatar(size = 28.dp) },
+                        )
+                    },
+                    trailingControls = {
+                        HorizonCompactThreadControls(
+                            language =
+                                HorizonLanguageControlsState(
+                                    source = headerState.source,
+                                    target = headerState.target,
+                                    defaultTarget = headerState.defaultTarget,
+                                    usesDefault = headerState.usesDefault,
+                                    onLanguage = actions.onSelectLanguage,
+                                    onUseDefaultLanguage = actions.onUseDefaultLanguage,
+                                ),
+                            mode = headerState.mode,
+                            onMode = actions.onToggleMode,
+                            autoplay = false,
+                            audioAvailable = false,
+                            onAutoplay = {},
+                        )
+                        Box {
+                            IconButton(
+                                onClick = { actions.onMenuToggle(true) },
+                                modifier = Modifier.size(32.dp).testTag("my-phone-more-button"),
+                            ) {
+                                Icon(
+                                    Icons.Outlined.MoreVert,
+                                    contentDescription =
+                                        stringResource(R.string.chat_options_content_desc),
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                            DropdownMenu(
+                                expanded = headerState.showMenu,
+                                onDismissRequest = { actions.onMenuToggle(false) },
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text("Language & immersion") },
+                                    leadingIcon = {
+                                        Icon(Icons.Outlined.Language, contentDescription = null)
+                                    },
+                                    modifier = Modifier.testTag("my-phone-language-button"),
+                                    onClick = {
+                                        actions.onMenuToggle(false)
+                                        actions.onOpenLanguageDialog()
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Clear chat") },
+                                    leadingIcon = {
+                                        Icon(
+                                            Icons.Outlined.DeleteOutline,
+                                            contentDescription = null,
+                                        )
+                                    },
+                                    enabled = headerState.hasContent,
+                                    onClick = actions.onRequestClear,
+                                )
+                            }
+                        }
+                    },
+                ),
+        )
+    }
 }

@@ -199,5 +199,63 @@
         "prop_hand": "open_book"
       }
     }
+  },
+  "attachmentValidationCases": [
+    { "relativePath": "photo_01.jpg", "valid": true },
+    { "relativePath": "voice-9a8b.m4a", "valid": true },
+    { "relativePath": "../secret.jpg", "valid": false },
+    { "relativePath": "sub/photo.jpg", "valid": false },
+    { "relativePath": "", "valid": false }
+  ],
+  "multimodalPromptCases": [
+    {
+      "name": "photo_with_caption_and_visual_context",
+      "userText": "What does this menu say?",
+      "attachment": {
+        "kind": "photo",
+        "relativePath": "menu_01.jpg",
+        "mimeType": "image/jpeg",
+        "durationMs": null,
+        "extractedContext": "Café con leche €2.50, Tostada con tomate €3.00"
+      },
+      "mustContainAll": ["[Photo]", "Café con leche", "What does this menu say?"]
+    },
+    {
+      "name": "voice_note_with_transcript",
+      "userText": "",
+      "attachment": {
+        "kind": "voice_note",
+        "relativePath": "voice_01.m4a",
+        "mimeType": "audio/mp4",
+        "durationMs": 4200,
+        "extractedContext": "¿Cómo pido la cuenta de forma educada?"
+      },
+      "mustContainAll": ["[Voice note", "¿Cómo pido la cuenta de forma educada?"]
+    },
+    {
+      "name": "video_circle_with_frame_and_transcript",
+      "userText": "Translate this",
+      "attachment": {
+        "kind": "video_circle",
+        "relativePath": "circle_01.mp4",
+        "mimeType": "video/mp4",
+        "durationMs": 6000,
+        "extractedContext": "Audio: Nos vemos en la plaza. Visual: sunny plaza sign"
+      },
+      "mustContainAll": ["[Video", "Nos vemos en la plaza", "Translate this"]
+    }
+  ],
+  "attachmentCodecRoundTripMessage": {
+    "id": "m-photo-1",
+    "role": "user",
+    "text": "What is this?",
+    "timestampMs": 1735489470000,
+    "attachment": {
+      "kind": "photo",
+      "relativePath": "cafe_01.jpg",
+      "mimeType": "image/jpeg",
+      "durationMs": null,
+      "extractedContext": "Sign: Panadería Artesanal"
+    }
   }
 }

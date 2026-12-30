@@ -1,6 +1,149 @@
 import SwiftUI
 import VipiCore
 
+/// Circular character portrait for `"My Phone"` rendering the bespoke iOS `snow_leopard`
+/// companion via `MirrorAvatarCanvas` (matching friend avatars in the inbox and Horizon header).
+struct MyPhoneAiAvatar: View {
+    var size: CGFloat = 46
+    var surface: MirrorRenderSurface = .chatList
+    var activeClips: [MirrorActiveClipInstance] = MirrorVectorGraphics.defaultIdleClips
+
+    var body: some View {
+        MirrorAvatarCanvas(
+            identity: MyPhoneAiPlatformCharacter.ios.toMirrorIdentityDescriptor(),
+            surface: surface,
+            activeClips: activeClips,
+            monogramText: "MP"
+        )
+        .frame(width: size, height: size)
+        .clipShape(Circle())
+        .overlay(Circle().strokeBorder(VipiDesign.bubbleBorder, lineWidth: 0.75))
+        .accessibilityHidden(true)
+    }
+}
+
+/// Natural inbox row for the local on-device `"My Phone"` chat contact.
+struct MyPhoneAiInboxRow: View {
+    let store: MyPhoneAiStore
+    let onOpen: () -> Void
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    private var previewText: String {
+        if let latest = store.latestMessage {
+            if !latest.text.isEmpty { return latest.text }
+            if let attachment = latest.attachment { return attachment.kind.previewLabel }
+        }
+        return store.availability.inboxSubtitle
+    }
+
+    var body: some View {
+        Button(action: onOpen) {
+            HStack(spacing: 14) {
+                MyPhoneAiAvatar(size: 46, surface: .chatList)
+                VStack(alignment: .leading, spacing: 5) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(MyPhoneAiPromptPolicy.defaultDisplayName)
+                            .font(.body.weight(.medium))
+                            .foregroundStyle(VipiDesign.ink)
+                            .lineLimit(textSize.isAccessibilitySize ? 2 : 1)
+                            .layoutPriority(1)
+                        Spacer(minLength: 0)
+                        if !textSize.isAccessibilitySize, let latest = store.latestMessage {
+                            MyPhoneTimestamp(milliseconds: latest.timestampMs).fixedSize()
+                        }
+                    }
+                    if textSize.isAccessibilitySize, let latest = store.latestMessage {
+                        MyPhoneTimestamp(milliseconds: latest.timestampMs)
+                    }
+                    Text(previewText)
+                        .font(.subheadline)
+                        .foregroundStyle(VipiDesign.secondary)
+                        .lineLimit(textSize.isAccessibilitySize ? 3 : 2)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("inbox-my-phone-row")
+        .accessibilityHint("Opens your private on-device chat.")
+    }
+}
+
+private struct MyPhoneTimestamp: View {
+    let milliseconds: Int64
+    private var date: Date { Date(timeIntervalSince1970: Double(milliseconds) / 1_000) }
+    private var dateText: String {
+        if Calendar.current.isDateInToday(date) {
+            return date.formatted(date: .omitted, time: .shortened)
+        }
+        return date.formatted(.dateTime.month(.abbreviated).day())
+    }
+    var body: some View {
+        Text(dateText).font(.caption).foregroundStyle(VipiDesign.secondary).lineLimit(1)
+    }
+}
+
+/// Trailing Horizon control cluster for `"My Phone"` (language badge, immersion toggle, menu).
+struct MyPhoneAiHorizonTrailingControls: View {
+    let effectiveTarget: String
+    let immersionActive: Bool
+    let localMode: ImmersionMode
+    let canClear: Bool
+    let onOpenLanguage: () -> Void
+    let onToggleImmersion: () -> Void
+    let onRequestClear: () -> Void
+
+    var body: some View {
+        Button(action: onOpenLanguage) {
+            Text(effectiveTarget.prefix(2).uppercased())
+                .font(.system(size: 11, weight: .bold))
+                .foregroundStyle(VipiDesign.ink)
+                .frame(width: 28, height: 32)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Practice language")
+        .accessibilityIdentifier("my-phone-language-button")
+
+        Button(action: onToggleImmersion) {
+            Image(
+                systemName: (immersionActive && localMode == .fullMessages)
+                    ? "water.waves" : "circle.dotted"
+            )
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(VipiDesign.ink)
+            .frame(width: 28, height: 32)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(
+            (immersionActive && localMode == .fullMessages) ? "Full messages" : "New words"
+        )
+        .accessibilityIdentifier("my-phone-immersion-mode")
+
+        Menu {
+            Button(action: onOpenLanguage) {
+                Label("Language & immersion", systemImage: "globe")
+            }
+            Button(role: .destructive, action: onRequestClear) {
+                Label("Clear chat", systemImage: "trash")
+            }
+            .disabled(!canClear)
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(VipiDesign.ink)
+                .frame(width: 28, height: 32)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel("More options")
+        .accessibilityIdentifier("my-phone-more-button")
+    }
+}
+
 /// Centered empty-state card matching `VipiEmptyTimelineCard`, anchored by the iOS `snow_leopard` companion.
 struct MyPhoneAiEmptyState: View {
     var body: some View {

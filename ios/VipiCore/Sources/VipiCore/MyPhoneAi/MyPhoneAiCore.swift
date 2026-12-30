@@ -72,18 +72,66 @@ public enum MyPhoneAiRole: String, Sendable, Codable, Equatable {
     case assistant
 }
 
+/// Supported local multimodal attachment kinds in `"My Phone"`.
+public enum MyPhoneAiAttachmentKind: String, Sendable, Codable, Equatable, CaseIterable {
+    case photo
+    case voiceNote = "voice_note"
+    case video
+    case videoCircle = "video_circle"
+
+    public var previewLabel: String {
+        switch self {
+        case .photo: return "Photo"
+        case .voiceNote: return "Voice message"
+        case .video: return "Video"
+        case .videoCircle: return "Video circle"
+        }
+    }
+}
+
+/// Encrypted local attachment metadata associated with a `"My Phone"` message.
+public struct MyPhoneAiAttachment: Sendable, Codable, Equatable {
+    public let kind: MyPhoneAiAttachmentKind
+    public let relativePath: String
+    public let mimeType: String
+    public let durationMs: Int64?
+    public let extractedContext: String?
+
+    public init(
+        kind: MyPhoneAiAttachmentKind,
+        relativePath: String,
+        mimeType: String,
+        durationMs: Int64? = nil,
+        extractedContext: String? = nil
+    ) {
+        self.kind = kind
+        self.relativePath = relativePath
+        self.mimeType = mimeType
+        self.durationMs = durationMs
+        self.extractedContext = extractedContext
+    }
+}
+
 /// Single local message stored inside the encrypted `"My Phone"` thread.
 public struct MyPhoneAiMessage: Sendable, Codable, Equatable, Identifiable {
     public let id: String
     public let role: MyPhoneAiRole
     public let text: String
     public let timestampMs: Int64
+    public let attachment: MyPhoneAiAttachment?
 
-    public init(id: String, role: MyPhoneAiRole, text: String, timestampMs: Int64) {
+    public init(
+        id: String,
+        role: MyPhoneAiRole,
+        text: String,
+        timestampMs: Int64,
+        attachment: MyPhoneAiAttachment? = nil
+    ) {
         self.id = id
         self.role = role
         self.text = text
         self.timestampMs = timestampMs
+        self.attachment = attachment
     }
 }
 
@@ -158,19 +206,66 @@ public enum MyPhoneAiPromptPolicy {
             + languageClause
     }
 
+    public static func isSafeAttachmentRelativePath(_ path: String) -> Bool {
+        guard !path.isEmpty, path.utf8.count <= 128 else { return false }
+        if path == "." || path.hasPrefix(".") || path.contains("..") { return false }
+        if path.contains("/") || path.contains("\\") || path.contains("\0") { return false }
+        return path.unicodeScalars.allSatisfy { scalar in
+            let v = scalar.value
+            if v < 0x20 || v == 0x7F { return false }
+            let isAlpha = (v >= 65 && v <= 90) || (v >= 97 && v <= 122)
+            let isDigit = v >= 48 && v <= 57
+            return isAlpha || isDigit || v == 46 || v == 95 || v == 45
+        }
+    }
+
+    public static func formatMultimodalTurn(
+        userText: String,
+        attachment: MyPhoneAiAttachment?
+    ) -> String {
+        let cleanedText = userText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let attachment else { return cleanedText }
+        let tag = attachmentTag(for: attachment)
+        let context = attachment.extractedContext?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let header = context.isEmpty ? tag : "\(tag) \(context)"
+        return cleanedText.isEmpty ? header : "\(header)\n\(cleanedText)"
+    }
+
+    private static func attachmentTag(for attachment: MyPhoneAiAttachment) -> String {
+        let durationSuffix: String
+        if let ms = attachment.durationMs, ms > 0 {
+            let seconds = max(1, Int((Double(ms) / 1_000.0).rounded()))
+            durationSuffix = ", \(seconds)s"
+        } else {
+            durationSuffix = ""
+        }
+        switch attachment.kind {
+        case .photo:
+            return "[Photo]"
+        case .voiceNote:
+            return "[Voice note\(durationSuffix)]"
+        case .video:
+            return "[Video\(durationSuffix)]"
+        case .videoCircle:
+            return "[Video circle\(durationSuffix)]"
+        }
+    }
+
     public static func selectContextTurns(
         history: [MyPhoneAiMessage],
         maxTurns: Int = maxContextTurns,
         maxChars: Int = maxContextChars
     ) -> [MyPhoneAiMessage] {
         guard !history.isEmpty, maxTurns > 0, maxChars > 0 else { return [] }
-        let nonBlank = history.filter { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        let nonBlank = history.filter {
+            !formatMultimodalTurn(userText: $0.text, attachment: $0.attachment).isEmpty
+        }
         guard !nonBlank.isEmpty else { return [] }
         let bounded = nonBlank.count > maxTurns ? Array(nonBlank.suffix(maxTurns)) : nonBlank
         var selected: [MyPhoneAiMessage] = []
         var totalChars = 0
         for message in bounded.reversed() {
-            let cost = message.text.utf16.count
+            let cost = formatMultimodalTurn(userText: message.text, attachment: message.attachment).utf16.count
             if !selected.isEmpty && totalChars + cost > maxChars {
                 break
             }
@@ -192,13 +287,29 @@ public enum MyPhoneAiPromptPolicy {
         priorTurns: [MyPhoneAiMessage],
         latestUserText: String
     ) -> String {
-        let cleanedLatest = latestUserText.trimmingCharacters(in: .whitespacesAndNewlines)
+        formatConversationTranscript(
+            priorTurns: priorTurns,
+            latestUserText: latestUserText,
+            latestAttachment: nil
+        )
+    }
+
+    public static func formatConversationTranscript(
+        priorTurns: [MyPhoneAiMessage],
+        latestUserText: String,
+        latestAttachment: MyPhoneAiAttachment?
+    ) -> String {
+        let cleanedLatest = formatMultimodalTurn(
+            userText: latestUserText,
+            attachment: latestAttachment
+        )
         guard !priorTurns.isEmpty else { return cleanedLatest }
         var lines: [String] = []
         lines.reserveCapacity(priorTurns.count + 2)
         for turn in priorTurns {
             let roleLabel = turn.role == .user ? "User" : "Assistant"
-            lines.append("\(roleLabel): \(turn.text.trimmingCharacters(in: .whitespacesAndNewlines))")
+            let content = formatMultimodalTurn(userText: turn.text, attachment: turn.attachment)
+            lines.append("\(roleLabel): \(content)")
         }
         lines.append("User: \(cleanedLatest)")
         lines.append("Assistant:")
@@ -213,7 +324,8 @@ public enum MyPhoneAiPromptPolicy {
         let tokens = trimmed.split(whereSeparator: { $0.isWhitespace }).map(String.init)
         if !tokens.isEmpty && tokens.allSatisfy({ title.contains($0) }) { return true }
         return messages.contains { message in
-            let lower = message.text.lowercased()
+            let context = message.attachment?.extractedContext ?? ""
+            let lower = "\(message.text) \(context)".lowercased()
             return tokens.allSatisfy { lower.contains($0) }
         }
     }
@@ -279,6 +391,11 @@ public enum MyPhoneAiCodec {
         }
         for message in decoded.messages {
             guard !message.id.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                return nil
+            }
+            if let attachment = message.attachment,
+                !MyPhoneAiPromptPolicy.isSafeAttachmentRelativePath(attachment.relativePath)
+            {
                 return nil
             }
         }
