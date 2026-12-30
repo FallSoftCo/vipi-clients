@@ -2300,4 +2300,20 @@
     <string name="gentle_recast_chip_title" formatted="false">温和表达建议</string>
     <string name="gentle_recast_dismiss" formatted="false">关闭建议</string>
     <string name="gentle_recast_practice_action" formatted="false">练习</string>
+    <string name="viewport_mirror_prompt">说出屏幕上的任意词句</string>
+    <string name="viewport_mirror_listening_short">正在聆听…</string>
+    <string name="viewport_mirror_open_studio">声镜</string>
+    <string name="prosody_mirror_listen_only">聆听</string>
+    <string name="prosody_mirror_legend_native">母语</string>
+    <string name="prosody_mirror_legend_you">你</string>
+    <string name="prosody_mirror_glottal_short">喉塞声调</string>
+    <string name="prosody_mirror_voice_flow_match">语流与原声非常贴合</string>
+    <string name="prosody_mirror_tap_orb_hint">轻点圆钮，大声说出来</string>
+    <string name="coach_tip_clear_native_ear">母语者听来很清晰</string>
+    <string name="coach_tip_natural_rhythm">节奏很自然</string>
+    <string name="coach_tip_glottal_creak">在「%1$s」处加上短暂喉塞顿挫</string>
+    <string name="coach_tip_tone_contour">贴合「%1$s」的声调起伏</string>
+    <string name="coach_tip_length_hold">把「%1$s」里的音稍微拖长一拍</string>
+    <string name="coach_tip_polish_word">「%1$s」里有一个音可以再润色</string>
+    <string name="coach_tip_speak_closer">凑近一点再试一次</string>
 </resources>

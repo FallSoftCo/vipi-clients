@@ -2300,4 +2300,20 @@
     <string name="gentle_recast_chip_title" formatted="false">やさしい言い換えヒント</string>
     <string name="gentle_recast_dismiss" formatted="false">ヒントを閉じる</string>
     <string name="gentle_recast_practice_action" formatted="false">練習する</string>
+    <string name="viewport_mirror_prompt">画面の文字を声に出してみてください</string>
+    <string name="viewport_mirror_listening_short">聞き取り中…</string>
+    <string name="viewport_mirror_open_studio">ミラー</string>
+    <string name="prosody_mirror_listen_only">聴く</string>
+    <string name="prosody_mirror_legend_native">ネイティブ</string>
+    <string name="prosody_mirror_legend_you">あなた</string>
+    <string name="prosody_mirror_glottal_short">声門音調</string>
+    <string name="prosody_mirror_voice_flow_match">話し方の流れがネイティブにとても近いです</string>
+    <string name="prosody_mirror_tap_orb_hint">円をタップして声に出してみてください</string>
+    <string name="coach_tip_clear_native_ear">ネイティブにもはっきり伝わります</string>
+    <string name="coach_tip_natural_rhythm">自然なリズムです</string>
+    <string name="coach_tip_glottal_creak">「%1$s」に短い声門の区切りを入れてみましょう</string>
+    <string name="coach_tip_tone_contour">「%1$s」の抑揚に合わせてみましょう</string>
+    <string name="coach_tip_length_hold">「%1$s」の音を少し長めに伸ばしてみましょう</string>
+    <string name="coach_tip_polish_word">「%1$s」の1音を少し整えてみましょう</string>
+    <string name="coach_tip_speak_closer">もう少し近づけて話してみてください</string>
 </resources>

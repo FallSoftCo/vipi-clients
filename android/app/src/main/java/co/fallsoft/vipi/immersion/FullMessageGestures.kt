@@ -33,11 +33,14 @@ import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.chat.TranscriptActions
 import co.fallsoft.vipi.chat.transcriptSwipes
+import co.fallsoft.vipi.pronunciation.ViewportSpeechMatcherCore
 import co.fallsoft.vipi.quota.ImmersionInteractionEvent
 import co.fallsoft.vipi.ui.VipiHaptics
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import kotlin.math.abs
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * One state for the whole conversation content. Native inputs/navigation sit outside this gesture
@@ -467,6 +470,8 @@ private fun Modifier.transcriptTapGestures(
     val view = LocalView.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val density = LocalDensity.current
+    val scope = rememberCoroutineScope()
+    var pendingDoubleTap by remember(state) { mutableStateOf<Job?>(null) }
     return this.pointerInput(state, rtl, state.canSwitchScript, state.canToggleLanguage) {
         val doubleTapEnabled = state.canSwitchScript || state.canToggleLanguage
         detectTapGestures(
@@ -522,16 +527,25 @@ private fun Modifier.transcriptTapGestures(
                         ) {
                             return@detectTapGestures
                         }
-                        val switched =
-                            if (windowPoint != null) state.performDoubleTap(windowPoint)
-                            else if (state.canSwitchScript) {
-                                state.toggleScript()
-                                true
-                            } else false
-                        if (switched) VipiHaptics.scriptSwitchDoubleTap(view)
+                        // Wait the marginal triple-tap window so triple-tapping never flickers
+                        // script.
+                        pendingDoubleTap?.cancel()
+                        pendingDoubleTap = scope.launch {
+                            delay(ViewportSpeechMatcherCore.TRIPLE_TAP_WINDOW_MS)
+                            if (ViewportVoiceMirrorController.isActive()) return@launch
+                            val switched =
+                                if (windowPoint != null) state.performDoubleTap(windowPoint)
+                                else if (state.canSwitchScript) {
+                                    state.toggleScript()
+                                    true
+                                } else false
+                            if (switched) VipiHaptics.scriptSwitchDoubleTap(view)
+                        }
                     }
                 } else null,
             onTap = { point ->
+                pendingDoubleTap?.cancel()
+                pendingDoubleTap = null
                 if (state.multiTouchActive) return@detectTapGestures
                 val windowPoint =
                     coordinatesProvider()?.takeIf { it.isAttached }?.localToWindow(point)

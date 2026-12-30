@@ -2317,4 +2317,20 @@
     <string name="gentle_recast_chip_title" formatted="false">Conseil de formulation</string>
     <string name="gentle_recast_dismiss" formatted="false">Fermer le conseil</string>
     <string name="gentle_recast_practice_action" formatted="false">Pratiquer</string>
+    <string name="viewport_mirror_prompt">Dites ce qui s’affiche à l’écran</string>
+    <string name="viewport_mirror_listening_short">Écoute…</string>
+    <string name="viewport_mirror_open_studio">Miroir</string>
+    <string name="prosody_mirror_listen_only">Écouter</string>
+    <string name="prosody_mirror_legend_native">Natif</string>
+    <string name="prosody_mirror_legend_you">Vous</string>
+    <string name="prosody_mirror_glottal_short">Ton glottal</string>
+    <string name="prosody_mirror_voice_flow_match">Votre rythme suit fidèlement le locuteur</string>
+    <string name="prosody_mirror_tap_orb_hint">Touchez le cercle et dites-le à voix haute</string>
+    <string name="coach_tip_clear_native_ear">Clair pour une oreille native</string>
+    <string name="coach_tip_natural_rhythm">Rythme naturel</string>
+    <string name="coach_tip_glottal_creak">Ajoutez une brève coupure glottale sur %1$s</string>
+    <string name="coach_tip_tone_contour">Suivez la mélodie sur %1$s</string>
+    <string name="coach_tip_length_hold">Tenez le son dans %1$s un instant de plus</string>
+    <string name="coach_tip_polish_word">Un son à affiner dans %1$s</string>
+    <string name="coach_tip_speak_closer">Parlez un peu plus près pour réessayer</string>
 </resources>

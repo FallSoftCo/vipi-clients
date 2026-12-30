@@ -2317,4 +2317,20 @@
     <string name="gentle_recast_chip_title" formatted="false">Suggerimento gentile di fraseggio</string>
     <string name="gentle_recast_dismiss" formatted="false">Chiudi suggerimento</string>
     <string name="gentle_recast_practice_action" formatted="false">Pratica</string>
+    <string name="viewport_mirror_prompt">Pronuncia ciò che vedi sullo schermo</string>
+    <string name="viewport_mirror_listening_short">In ascolto…</string>
+    <string name="viewport_mirror_open_studio">Specchio</string>
+    <string name="prosody_mirror_listen_only">Ascolta</string>
+    <string name="prosody_mirror_legend_native">Madrelingua</string>
+    <string name="prosody_mirror_legend_you">Tu</string>
+    <string name="prosody_mirror_glottal_short">Tono glottidale</string>
+    <string name="prosody_mirror_voice_flow_match">Il tuo ritmo è molto vicino a quello della voce</string>
+    <string name="prosody_mirror_tap_orb_hint">Tocca il cerchio e pronuncialo ad alta voce</string>
+    <string name="coach_tip_clear_native_ear">Chiaro per un madrelingua</string>
+    <string name="coach_tip_natural_rhythm">Ritmo naturale</string>
+    <string name="coach_tip_glottal_creak">Aggiungi una breve pausa glottidale su %1$s</string>
+    <string name="coach_tip_tone_contour">Segui la melodia su %1$s</string>
+    <string name="coach_tip_length_hold">Tieni il suono in %1$s un attimo in più</string>
+    <string name="coach_tip_polish_word">Un suono da rifinire in %1$s</string>
+    <string name="coach_tip_speak_closer">Parla un po’ più vicino e riprova</string>
 </resources>

@@ -80,6 +80,7 @@ import VipiCore
                 } else {
                     QualificationLaunch.rootView(state: state)
                         .transition(.opacity)
+                    ViewportVoiceMirrorHost()
                 }
             }
             .background(VipiDesign.canvas.ignoresSafeArea())
@@ -89,6 +90,8 @@ import VipiCore
                 if let pair = state.onboardingDownloadPair {
                     _ = NativePronunciationStore.shared.startCorePackDownload(
                         for: pair.target, allowCellular: state.allowCellularDownloads)
+                    PronunciationPackStore.shared.prefetchBestEffort(
+                        allowCellular: state.allowCellularDownloads)
                     await state.onboardingLanguagePreparation.downloadSelectedPair(pair)
                 }
             }
@@ -178,6 +181,7 @@ import VipiCore
             ) { _ in
                 NeuralSpeech.shared.clear()
                 PronunciationDualHeadOnnx.shared.clear()
+                PronunciationHeadCOnnx.shared.clear()
                 NeuralVoiceStore.shared.handleMemoryWarning()
                 NativePronunciationStore.shared.evictInMemoryBucketReaders()
                 ConversationImmersion.evictActiveMemoryCaches()

@@ -2317,4 +2317,20 @@
     <string name="gentle_recast_chip_title" formatted="false">Kidokezo cha upole cha usemi</string>
     <string name="gentle_recast_dismiss" formatted="false">Funga kidokezo</string>
     <string name="gentle_recast_practice_action" formatted="false">Fanya mazoezi</string>
+    <string name="viewport_mirror_prompt">Sema chochote kinachoonekana skrini</string>
+    <string name="viewport_mirror_listening_short">Inasikiliza…</string>
+    <string name="viewport_mirror_open_studio">Kioo</string>
+    <string name="prosody_mirror_listen_only">Sikiliza</string>
+    <string name="prosody_mirror_legend_native">Mzawa</string>
+    <string name="prosody_mirror_legend_you">Wewe</string>
+    <string name="prosody_mirror_glottal_short">Toni ya koo</string>
+    <string name="prosody_mirror_voice_flow_match">Mtiririko wa sauti yako unalingana vizuri</string>
+    <string name="prosody_mirror_tap_orb_hint">Gusa duara na useme kwa sauti</string>
+    <string name="coach_tip_clear_native_ear">Wazi kwa sikio la mzawa</string>
+    <string name="coach_tip_natural_rhythm">Mdundo wa asili</string>
+    <string name="coach_tip_glottal_creak">Ongeza kituo kifupi cha koo kwenye %1$s</string>
+    <string name="coach_tip_tone_contour">Linganisha sauti kwenye %1$s</string>
+    <string name="coach_tip_length_hold">Shikilia sauti katika %1$s muda kidogo zaidi</string>
+    <string name="coach_tip_polish_word">Sauti moja ya kuboresha katika %1$s</string>
+    <string name="coach_tip_speak_closer">Sema karibu zaidi ujaribu tena</string>
 </resources>

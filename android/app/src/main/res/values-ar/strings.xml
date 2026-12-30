@@ -2389,4 +2389,20 @@
     <string name="gentle_recast_chip_title" formatted="false">نصيحة لطيفة للصياغة</string>
     <string name="gentle_recast_dismiss" formatted="false">إغلاق النصيحة</string>
     <string name="gentle_recast_practice_action" formatted="false">تدرّب</string>
+    <string name="viewport_mirror_prompt">قل أي شيء ظاهر على الشاشة</string>
+    <string name="viewport_mirror_listening_short">جارٍ الاستماع…</string>
+    <string name="viewport_mirror_open_studio">مرآة</string>
+    <string name="prosody_mirror_listen_only">استمع</string>
+    <string name="prosody_mirror_legend_native">أصلي</string>
+    <string name="prosody_mirror_legend_you">أنت</string>
+    <string name="prosody_mirror_glottal_short">نبرة حنجرية</string>
+    <string name="prosody_mirror_voice_flow_match">إيقاع صوتك قريب جداً من المتحدث</string>
+    <string name="prosody_mirror_tap_orb_hint">اضغط على الدائرة وانطقها بصوت عالٍ</string>
+    <string name="coach_tip_clear_native_ear">واضح لأذن المتحدث الأصلي</string>
+    <string name="coach_tip_natural_rhythm">إيقاع طبيعي</string>
+    <string name="coach_tip_glottal_creak">أضف وقفة حنجرية خفيفة على %1$s</string>
+    <string name="coach_tip_tone_contour">طابق نغمة %1$s</string>
+    <string name="coach_tip_length_hold">مدّ الصوت في %1$s قليلاً</string>
+    <string name="coach_tip_polish_word">صوت واحد للتحسين في %1$s</string>
+    <string name="coach_tip_speak_closer">تحدث أقرب قليلاً وحاول مجدداً</string>
 </resources>

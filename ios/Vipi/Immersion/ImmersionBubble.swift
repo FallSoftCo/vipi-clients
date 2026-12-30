@@ -350,6 +350,17 @@ struct ImmersionBubble: View {
         return outgoingMessage ? 0.08 : 0.06
     }
 
+    private var mirrorAccentColor: Color? {
+        guard let active = ViewportVoiceMirrorController.shared.activeHighlight,
+            active.candidateID == messageID
+        else { return nil }
+        switch active.feedback.tone {
+        case .polishOne: return Color(red: 0.85, green: 0.54, blue: 0.17)
+        case .clear: return Color(red: 0.30, green: 0.60, blue: 0.42)
+        case .retryQuiet: return nil
+        }
+    }
+
     private var styledBubble: some View {
         columnContainer
             .fixedSize(horizontal: false, vertical: true)
@@ -364,11 +375,29 @@ struct ImmersionBubble: View {
                         .allowsHitTesting(false)
                 }
             }
+            .overlay {
+                if let mirrorAccentColor {
+                    RoundedRectangle(cornerRadius: 18)
+                        .fill(mirrorAccentColor.opacity(0.11))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 18)
+                                .strokeBorder(mirrorAccentColor.opacity(0.75), lineWidth: 1.5)
+                        )
+                        .allowsHitTesting(false)
+                }
+            }
             .animation(reduceMotion || voiceOver ? nil : VipiMotion.inkCrossfade, value: transitionFace)
     }
 
     var body: some View {
         styledBubble
+            .viewportSpeechCandidate(
+                id: messageID,
+                text: practice,
+                language: targetLanguage,
+                readingHint: fullReading,
+                onReplay: { _ = play(start: true) }
+            )
             .onGeometryChange(for: CGRect.self) {
                 $0.frame(in: .global)
             } action: {

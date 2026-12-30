@@ -2300,4 +2300,20 @@
     <string name="gentle_recast_chip_title" formatted="false">부드러운 표현 팁</string>
     <string name="gentle_recast_dismiss" formatted="false">팁 닫기</string>
     <string name="gentle_recast_practice_action" formatted="false">연습하기</string>
+    <string name="viewport_mirror_prompt">화면의 말을 소리 내어 읽어 보세요</string>
+    <string name="viewport_mirror_listening_short">듣는 중…</string>
+    <string name="viewport_mirror_open_studio">미러</string>
+    <string name="prosody_mirror_listen_only">듣기</string>
+    <string name="prosody_mirror_legend_native">원어민</string>
+    <string name="prosody_mirror_legend_you">나</string>
+    <string name="prosody_mirror_glottal_short">성문 성조</string>
+    <string name="prosody_mirror_voice_flow_match">목소리 흐름이 원어민과 매우 가깝습니다</string>
+    <string name="prosody_mirror_tap_orb_hint">원을 탭하고 소리 내어 말해 보세요</string>
+    <string name="coach_tip_clear_native_ear">원어민 귀에도 또렷하게 들려요</string>
+    <string name="coach_tip_natural_rhythm">자연스러운 리듬이에요</string>
+    <string name="coach_tip_glottal_creak">%1$s에서 짧은 성문 끊김을 넣어 보세요</string>
+    <string name="coach_tip_tone_contour">%1$s의 억양을 맞춰 보세요</string>
+    <string name="coach_tip_length_hold">%1$s의 소리를 조금 더 길게 끌어 보세요</string>
+    <string name="coach_tip_polish_word">%1$s에서 한 소리를 다듬어 보세요</string>
+    <string name="coach_tip_speak_closer">조금 더 가까이에서 다시 말해 보세요</string>
 </resources>

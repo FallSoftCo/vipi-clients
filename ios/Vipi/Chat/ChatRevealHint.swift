@@ -278,6 +278,7 @@ struct ChatGesturesGuideSheet: View {
         case hear
         case peek
         case grammar
+        case speak
         case reactReply
     }
 
@@ -307,6 +308,14 @@ struct ChatGesturesGuideSheet: View {
                 outcome: String(localized: "Grammar"),
                 hint: String(localized: "Zoom into inline 1× grammar notes."),
                 previewKind: .grammar
+            ),
+            .init(
+                id: "speak",
+                symbol: "waveform",
+                gesture: String(localized: "Triple-tap anywhere"),
+                outcome: String(localized: "Practice speaking"),
+                hint: String(localized: "Speak any word or phrase visible on screen."),
+                previewKind: .speak
             ),
             .init(
                 id: "react",
@@ -371,6 +380,22 @@ struct ChatGesturesGuideSheet: View {
                     .font(.caption)
                     .foregroundStyle(VipiDesign.secondary)
                 Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 7)
+            .background(VipiDesign.canvas, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        case .speak:
+            HStack(spacing: 6) {
+                Circle()
+                    .fill(Color(red: 0.30, green: 0.60, blue: 0.42))
+                    .frame(width: 8, height: 8)
+                Text(String(localized: "Clear to a native ear"))
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(VipiDesign.ink)
+                Spacer(minLength: 0)
+                Image(systemName: "waveform")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(VipiDesign.highlight)
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 7)

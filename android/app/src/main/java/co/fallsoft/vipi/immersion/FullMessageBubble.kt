@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.boundsInWindow
@@ -257,9 +258,25 @@ internal fun FullMessageBubble(
             animationSpec = VipiMotion.inkCrossfadeSpec(motionEnabled),
             label = "Immersion press tint",
         )
+    val mirrorHighlight =
+        ViewportVoiceMirrorController.activeHighlight?.takeIf { it.candidateId == id }
+    val mirrorTint =
+        when (mirrorHighlight?.feedback?.tone) {
+            co.fallsoft.vipi.pronunciation.PronunciationV3Core.CoachTone.POLISH_ONE ->
+                Color(0xFFD98A2B)
+            co.fallsoft.vipi.pronunciation.PronunciationV3Core.CoachTone.CLEAR -> Color(0xFF4D9A6A)
+            else -> null
+        }
     Box(Modifier.widthIn(max = 520.dp)) {
         Column(
             Modifier.widthIn(max = 520.dp)
+                .registerViewportSpeech(
+                    id = id,
+                    text = face?.practiceText ?: text,
+                    language = face?.practiceLanguage ?: translation.target,
+                    readingHint = face?.practiceReading,
+                    onReplay = { play() },
+                )
                 .onGloballyPositioned {
                     gestures.registerAt(id, it.boundsInWindow()) { tapPos -> playAt(tapPos) }
                 }
@@ -273,6 +290,15 @@ internal fun FullMessageBubble(
                     drawContent()
                     if (pressTintAlpha > 0.001f) {
                         drawRect(palette.ink.copy(alpha = pressTintAlpha))
+                    }
+                    if (mirrorTint != null) {
+                        drawRect(mirrorTint.copy(alpha = 0.11f))
+                        drawLine(
+                            mirrorTint.copy(alpha = 0.85f),
+                            Offset(15.dp.toPx(), size.height - 3.dp.toPx()),
+                            Offset(size.width - 15.dp.toPx(), size.height - 3.dp.toPx()),
+                            2.5.dp.toPx(),
+                        )
                     }
                     if (speech.activeMessage == id || audio.manualMessage == id)
                         drawLine(

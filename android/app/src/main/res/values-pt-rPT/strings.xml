@@ -2317,4 +2317,20 @@
     <string name="gentle_recast_chip_title" formatted="false">Dica gentil de expressão</string>
     <string name="gentle_recast_dismiss" formatted="false">Dispensar dica</string>
     <string name="gentle_recast_practice_action" formatted="false">Praticar</string>
+    <string name="viewport_mirror_prompt">Diga qualquer frase no ecrã</string>
+    <string name="viewport_mirror_listening_short">A ouvir…</string>
+    <string name="viewport_mirror_open_studio">Espelho</string>
+    <string name="prosody_mirror_listen_only">Ouvir</string>
+    <string name="prosody_mirror_legend_native">Nativo</string>
+    <string name="prosody_mirror_legend_you">Tu</string>
+    <string name="prosody_mirror_glottal_short">Tom glotal</string>
+    <string name="prosody_mirror_voice_flow_match">O fluxo da tua voz está muito próximo do falante</string>
+    <string name="prosody_mirror_tap_orb_hint">Toca no círculo e diz em voz alta</string>
+    <string name="coach_tip_clear_native_ear">Claro para um ouvido nativo</string>
+    <string name="coach_tip_natural_rhythm">Ritmo natural</string>
+    <string name="coach_tip_glottal_creak">Adiciona uma breve pausa glotal em %1$s</string>
+    <string name="coach_tip_tone_contour">Acompanha a melodia em %1$s</string>
+    <string name="coach_tip_length_hold">Mantém o som em %1$s um pouco mais</string>
+    <string name="coach_tip_polish_word">Um som para polir em %1$s</string>
+    <string name="coach_tip_speak_closer">Fala um pouco mais perto para tentar novamente</string>
 </resources>

@@ -117,6 +117,16 @@ struct VoiceNoteTranscriptRow: View {
         return VoiceNoteTranscriptCore.sanitizeTranscriptPreview(manifest.transcript_preview)
     }
 
+    private var viewportSpeechTextAndLang: (text: String, lang: String) {
+        if case .ready(let metadata) = controller.uiState {
+            return (metadata.fullText, metadata.languageCode)
+        }
+        if let preview = instantCaptionPreview {
+            return (preview, targetLanguage)
+        }
+        return ("", targetLanguage)
+    }
+
     var body: some View {
         let preview = instantCaptionPreview
         VStack(alignment: outgoing ? .trailing : .leading, spacing: 0) {
@@ -174,6 +184,15 @@ struct VoiceNoteTranscriptRow: View {
         .onDisappear {
             controller.cancel()
         }
+        .viewportSpeechCandidate(
+            id: "voice-note-\(manifest.id)",
+            text: viewportSpeechTextAndLang.text,
+            language: viewportSpeechTextAndLang.lang,
+            sourceKind: .voiceNoteCaption,
+            hasReferenceAudio: true,
+            loadReferenceAudio: load,
+            onPracticed: { practiced in onPracticedShadow?(practiced) }
+        )
         .sheet(
             isPresented: Binding(
                 get: { shadowMetadata != nil },

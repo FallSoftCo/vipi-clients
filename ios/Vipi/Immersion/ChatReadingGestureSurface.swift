@@ -228,6 +228,7 @@ struct ChatReadingGestureSurface: UIViewRepresentable {
         private lazy var press = TouchPressRecognizer()
         private lazy var single = UITapGestureRecognizer(target: self, action: #selector(tapped(_:)))
         private lazy var double = UITapGestureRecognizer(target: self, action: #selector(doubleTapped(_:)))
+        private lazy var triple = UITapGestureRecognizer(target: self, action: #selector(tripleTapped(_:)))
         private lazy var hold = UILongPressGestureRecognizer(target: self, action: #selector(held(_:)))
         init(reading: ChatReadingState) {
             self.reading = reading
@@ -240,6 +241,7 @@ struct ChatReadingGestureSurface: UIViewRepresentable {
             detach()
             guard let window else { return }
             double.numberOfTapsRequired = 2
+            triple.numberOfTapsRequired = 3
             hold.minimumPressDuration = 0.35
             hold.allowableMovement = 10
             multiTouch.delaysTouchesBegan = false
@@ -274,7 +276,7 @@ struct ChatReadingGestureSurface: UIViewRepresentable {
                     self.reading.releaseHold()
                 }
             }
-            for recognizer in [multiTouch, press, single, double, hold] {
+            for recognizer in [multiTouch, press, single, double, triple, hold] {
                 recognizer.delegate = self
                 recognizer.cancelsTouchesInView = false
                 window.addGestureRecognizer(recognizer)
@@ -282,7 +284,7 @@ struct ChatReadingGestureSurface: UIViewRepresentable {
             installedWindow = window
         }
         func detach() {
-            for recognizer in [multiTouch, press, single, double, hold] {
+            for recognizer in [multiTouch, press, single, double, triple, hold] {
                 installedWindow?.removeGestureRecognizer(recognizer)
             }
             installedWindow = nil
@@ -300,6 +302,9 @@ struct ChatReadingGestureSurface: UIViewRepresentable {
             if otherGestureRecognizer === hold { return true }
             if gestureRecognizer === single && otherGestureRecognizer === double {
                 return lastTouchRequiresDoubleTapFailure
+            }
+            if gestureRecognizer === double && otherGestureRecognizer === triple {
+                return true
             }
             return false
         }
@@ -349,7 +354,7 @@ struct ChatReadingGestureSurface: UIViewRepresentable {
             if gestureRecognizer === hold {
                 return !multiTouch.isMultiTouchActive && gestureRecognizer.numberOfTouches == 1
             }
-            if gestureRecognizer === single || gestureRecognizer === double {
+            if gestureRecognizer === single || gestureRecognizer === double || gestureRecognizer === triple {
                 return !multiTouch.isMultiTouchActive
             }
             return true
@@ -389,6 +394,19 @@ struct ChatReadingGestureSurface: UIViewRepresentable {
                     VipiHaptics.scriptSwitchDoubleTap()
                 }
                 reading.doubleTap(at: point)
+            }
+        }
+        @objc private func tripleTapped(_ gesture: UITapGestureRecognizer) {
+            if multiTouch.isMultiTouchActive
+                || ProcessInfo.processInfo.systemUptime - multiTouch.lastMultiTouchAt < 0.25
+            {
+                return
+            }
+            if gesture.state == .ended, let window {
+                let point = gesture.location(in: window)
+                let h = max(1.0, Double(window.bounds.height))
+                VipiHaptics.scriptSwitchDoubleTap()
+                ViewportVoiceMirrorController.shared.toggleFromTripleTap(anchorYNormalized: Double(point.y) / h)
             }
         }
         @objc private func held(_ gesture: UILongPressGestureRecognizer) {

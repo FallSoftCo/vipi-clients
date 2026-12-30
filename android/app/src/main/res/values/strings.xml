@@ -2398,4 +2398,20 @@
     <string name="gentle_recast_chip_title" formatted="false">Gentle phrasing tip</string>
     <string name="gentle_recast_dismiss" formatted="false">Dismiss tip</string>
     <string name="gentle_recast_practice_action" formatted="false">Practice</string>
+    <string name="viewport_mirror_prompt">Say anything on screen</string>
+    <string name="viewport_mirror_listening_short">Listening…</string>
+    <string name="viewport_mirror_open_studio">Mirror</string>
+    <string name="prosody_mirror_listen_only">Listen</string>
+    <string name="prosody_mirror_legend_native">Native</string>
+    <string name="prosody_mirror_legend_you">You</string>
+    <string name="prosody_mirror_glottal_short">Glottal tone</string>
+    <string name="prosody_mirror_voice_flow_match">Voice flow matches the speaker closely</string>
+    <string name="prosody_mirror_tap_orb_hint">Tap the orb and say it aloud</string>
+    <string name="coach_tip_clear_native_ear">Clear to a native ear</string>
+    <string name="coach_tip_natural_rhythm">Natural rhythm</string>
+    <string name="coach_tip_glottal_creak">Add a brief glottal break on %1$s</string>
+    <string name="coach_tip_tone_contour">Match the melody on %1$s</string>
+    <string name="coach_tip_length_hold">Hold the sound in %1$s a beat longer</string>
+    <string name="coach_tip_polish_word">One sound to polish in %1$s</string>
+    <string name="coach_tip_speak_closer">Speak a little closer to try again</string>
 </resources>

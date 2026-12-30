@@ -78,6 +78,7 @@ import co.fallsoft.vipi.immersion.LocalImmersionQuotaController
 import co.fallsoft.vipi.immersion.LocalLanguageDownloadScope
 import co.fallsoft.vipi.immersion.LocalPracticeLanguageSwitcherHost
 import co.fallsoft.vipi.immersion.fullMessageGestures
+import co.fallsoft.vipi.immersion.globalTripleTapVoiceMirror
 import co.fallsoft.vipi.media.LocalMediaComposerHost
 import co.fallsoft.vipi.media.LocalSwipeExclusionRegistry
 import co.fallsoft.vipi.media.SwipeExclusionRegistry
@@ -250,6 +251,10 @@ private fun VipiAppContent(model: VipiModel) {
     LaunchedEffect(model.targetLanguage, model.authentication.userID) {
         if (model.authentication.userID != null) {
             WarmTtsPool.prewarm(model.getApplication(), model.targetLanguage)
+            co.fallsoft.vipi.speech.PronunciationPackStore.prefetchBestEffort(
+                context = model.getApplication(),
+                allowCellular = model.allowCellularDownloads,
+            )
         }
     }
     val largeText = LocalDensity.current.fontScale >= 1.5f
@@ -277,7 +282,7 @@ private fun VipiAppContent(model: VipiModel) {
             peer = if (displayedScreen == Screen.CONVERSATION) model.selectedPeer else null,
             depth = currentDepth,
         )
-    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().globalTripleTapVoiceMirror(enabled = !model.deletion.active)) {
         AnimatedContent(
             targetState = destination,
             modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
@@ -501,6 +506,10 @@ private fun VipiAppContent(model: VipiModel) {
         )
         VoiceCallOverlayHost(model.chat)
         ShareHostOverlayHost(model)
+        co.fallsoft.vipi.immersion.ViewportVoiceMirrorHost(
+            enabled = !model.deletion.active,
+            modifier = Modifier.fillMaxSize(),
+        )
     }
 }
 

@@ -2317,4 +2317,20 @@
     <string name="gentle_recast_chip_title" formatted="false">Sanfter Formulierungstipp</string>
     <string name="gentle_recast_dismiss" formatted="false">Tipp schließen</string>
     <string name="gentle_recast_practice_action" formatted="false">Üben</string>
+    <string name="viewport_mirror_prompt">Sprich etwas auf dem Bildschirm aus</string>
+    <string name="viewport_mirror_listening_short">Hört zu…</string>
+    <string name="viewport_mirror_open_studio">Spiegel</string>
+    <string name="prosody_mirror_listen_only">Anhören</string>
+    <string name="prosody_mirror_legend_native">Muttersprache</string>
+    <string name="prosody_mirror_legend_you">Du</string>
+    <string name="prosody_mirror_glottal_short">Glottalton</string>
+    <string name="prosody_mirror_voice_flow_match">Dein Sprachfluss passt sehr gut zum Original</string>
+    <string name="prosody_mirror_tap_orb_hint">Tippe auf den Kreis und sprich es laut aus</string>
+    <string name="coach_tip_clear_native_ear">Für Muttersprachler klar verständlich</string>
+    <string name="coach_tip_natural_rhythm">Natürlicher Rhythmus</string>
+    <string name="coach_tip_glottal_creak">Füge bei %1$s einen kurzen Glottisschlag hinzu</string>
+    <string name="coach_tip_tone_contour">Folge der Tonmelodie bei %1$s</string>
+    <string name="coach_tip_length_hold">Halte den Laut in %1$s etwas länger</string>
+    <string name="coach_tip_polish_word">Ein Laut zum Verfeinern in %1$s</string>
+    <string name="coach_tip_speak_closer">Sprich etwas näher und versuch es noch einmal</string>
 </resources>

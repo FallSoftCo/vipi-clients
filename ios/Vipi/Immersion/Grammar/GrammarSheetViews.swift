@@ -50,6 +50,15 @@ struct GrammarSheetView: View {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 14) {
                             heroSentenceStage(analysis)
+                                .viewportSpeechCandidate(
+                                    id: "grammar-hero-\(messageID)",
+                                    text: text,
+                                    language: canonicalLang,
+                                    sourceKind: .grammarStage,
+                                    onReplay: speech.map { sp in
+                                        { sp.cycleTap(message: messageID, spans: [(text, canonicalLang)]) }
+                                    }
+                                )
                             if !analysis.constructions.isEmpty || !analysis.phrases.isEmpty {
                                 clauseAndPhraseStrip(analysis)
                             }
