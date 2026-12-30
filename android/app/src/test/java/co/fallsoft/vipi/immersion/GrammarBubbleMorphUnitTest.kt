@@ -278,6 +278,7 @@ class GrammarBubbleMorphUnitTest {
         assertFalse(zoomView.contains("GrammarSheetHeader"))
         assertTrue(zoomView.contains("usePlatformDefaultWidth = false"))
         assertTrue(zoomView.contains("decorFitsSystemWindows = false"))
+        assertTrue(zoomView.contains("StatusBarHeaderAppearanceEffect("))
         assertTrue(zoomView.contains(".statusBarsPadding()"))
         assertTrue(zoomView.contains(".navigationBarsPadding()"))
         assertTrue(

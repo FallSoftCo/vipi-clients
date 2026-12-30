@@ -57,6 +57,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
@@ -536,6 +537,9 @@ internal fun GrammarOverlayHost(
         properties =
             DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
+        co.fallsoft.vipi.ui.StatusBarHeaderAppearanceEffect(
+            isDarkHeader = palette.surface.luminance() < 0.5f
+        )
         val state = session.loadState
         if (state is GrammarLoadState.Ready) {
             GrammarFullScreenPane(

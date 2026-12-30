@@ -114,7 +114,7 @@ internal fun MyPhoneAiInboxRow(
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        MyPhoneAiAvatar(size = 46.dp)
+        MyPhoneAiAvatar(size = 54.dp)
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
