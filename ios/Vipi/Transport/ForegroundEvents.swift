@@ -74,11 +74,11 @@ final class EventSocketSessionDelegate: NSObject, URLSessionWebSocketDelegate, @
         if let recorded, priorityCodes.contains(recorded) {
             return recorded
         }
-        if let httpStatus, [401, 403].contains(httpStatus) {
+        if let httpStatus, [401, 403, 421].contains(httpStatus) {
             return httpStatus
         }
         let closeCode = task.closeCode.rawValue
-        if [4401, 4403].contains(closeCode) {
+        if [4401, 4403, 4421].contains(closeCode) {
             return closeCode
         }
         if let recorded, recorded != 0 {
@@ -162,7 +162,7 @@ final class EventSocketSessionDelegate: NSObject, URLSessionWebSocketDelegate, @
         if let delegate { return delegate.failureCode(for: task) }
         let code = task.closeCode.rawValue
         let httpStatus = (task.response as? HTTPURLResponse)?.statusCode
-        if let httpStatus, [401, 403].contains(httpStatus), ![4401, 4403].contains(code) {
+        if let httpStatus, [401, 403, 421].contains(httpStatus), ![4401, 4403, 4421].contains(code) {
             return httpStatus
         }
         return code == 0 ? (httpStatus ?? 0) : code

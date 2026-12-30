@@ -474,6 +474,7 @@ internal class ForegroundInboxEvents(
             openedForMs: Long,
             wasPinned: Boolean,
         ): Boolean {
+            if (code == 4421) return true
             if (openedForMs > 0L) return false
             return code == 421 || (wasPinned && (code == 401 || code == 404))
         }

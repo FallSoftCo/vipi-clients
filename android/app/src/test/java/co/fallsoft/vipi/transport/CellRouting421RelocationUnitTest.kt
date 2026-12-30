@@ -570,4 +570,355 @@ class CellRouting421RelocationUnitTest {
             scope.cancel()
         }
     }
+
+    @Test
+    fun openWebSocketClose4421RefreshesHomeCellAndReconnectsWithoutDelayOrRevocation() {
+        assertEquals(
+            ForegroundInboxEvents.CloseAction.RECONNECT,
+            ForegroundInboxEvents.classifyCloseCode(4421),
+        )
+        assertTrue(
+            ForegroundInboxEvents.shouldRefreshHomeCell(
+                4421,
+                openedForMs = 60_000L,
+                wasPinned = true,
+            )
+        )
+        assertTrue(
+            ForegroundInboxEvents.shouldRefreshHomeCell(
+                4421,
+                openedForMs = 500L,
+                wasPinned = false,
+            )
+        )
+        assertTrue(
+            ForegroundInboxEvents.shouldRefreshHomeCell(4421, openedForMs = 0L, wasPinned = true)
+        )
+        assertTrue(
+            ForegroundInboxEvents.shouldRefreshHomeCell(4421, openedForMs = 0L, wasPinned = false)
+        )
+
+        val nowMs = AtomicLong(100_000L)
+        val refreshCount = AtomicInteger(0)
+        val revokedCount = AtomicInteger(0)
+        val retryDelays = CopyOnWriteArrayList<Long>()
+        val hosts = CopyOnWriteArrayList<String>()
+        val switchedToEu = CountDownLatch(1)
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val device = DeviceCredential(UUID.randomUUID(), "dev-secret")
+        CellRoutingStore.setActivePinnedUrl("https://ash.api.mambovipi.app")
+        val fakeSockets =
+            object : WebSocket.Factory {
+                override fun newWebSocket(
+                    request: Request,
+                    listener: WebSocketListener,
+                ): WebSocket {
+                    hosts.add(request.url.host)
+                    val ws =
+                        object : WebSocket {
+                            override fun request() = request
+
+                            override fun queueSize() = 0L
+
+                            override fun send(text: String) = false
+
+                            override fun send(bytes: okio.ByteString) = false
+
+                            override fun close(code: Int, reason: String?) = true
+
+                            override fun cancel() = Unit
+                        }
+                    if (request.url.host == "eu.api.mambovipi.app") {
+                        switchedToEu.countDown()
+                    } else {
+                        val openResponse =
+                            Response.Builder()
+                                .request(request)
+                                .protocol(okhttp3.Protocol.HTTP_1_1)
+                                .code(101)
+                                .message("Switching Protocols")
+                                .build()
+                        listener.onOpen(ws, openResponse)
+                        nowMs.addAndGet(60_000L)
+                        listener.onClosing(ws, 4421, "cell_moved")
+                    }
+                    return ws
+                }
+            }
+        val events =
+            ForegroundInboxEvents(
+                scope = scope,
+                accessToken = { "tok" },
+                device = { device },
+                synchronize = {},
+                sockets = fakeSockets,
+                retryPause = { delayMs ->
+                    retryDelays.add(delayMs)
+                    kotlinx.coroutines.awaitCancellation()
+                },
+                onDeviceRevoked = { revokedCount.incrementAndGet() },
+                assertMainThread = {},
+                clockMs = { nowMs.get() },
+                onRefreshHomeCell = {
+                    refreshCount.incrementAndGet()
+                    CellRoutingStore.setActivePinnedUrl("https://eu.api.mambovipi.app")
+                },
+            )
+        try {
+            events.start()
+            assertTrue(
+                "Expected open WS receiving 4421 to reconnect to eu cell",
+                switchedToEu.await(5, TimeUnit.SECONDS),
+            )
+            assertEquals(1, refreshCount.get())
+            assertEquals(0, revokedCount.get())
+            assertTrue("Expected immediate reconnect without retryPause", retryDelays.isEmpty())
+            assertEquals(
+                listOf("ash.api.mambovipi.app", "eu.api.mambovipi.app"),
+                hosts.toList(),
+            )
+        } finally {
+            events.stop()
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun immediateClose4421WithZeroOpenDurationRefreshesHomeCell() {
+        val nowMs = AtomicLong(200_000L)
+        val refreshCount = AtomicInteger(0)
+        val hosts = CopyOnWriteArrayList<String>()
+        val switchedToEu = CountDownLatch(1)
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val device = DeviceCredential(UUID.randomUUID(), "dev-secret")
+        val fakeSockets =
+            object : WebSocket.Factory {
+                override fun newWebSocket(
+                    request: Request,
+                    listener: WebSocketListener,
+                ): WebSocket {
+                    hosts.add(request.url.host)
+                    val ws =
+                        object : WebSocket {
+                            override fun request() = request
+
+                            override fun queueSize() = 0L
+
+                            override fun send(text: String) = false
+
+                            override fun send(bytes: okio.ByteString) = false
+
+                            override fun close(code: Int, reason: String?) = true
+
+                            override fun cancel() = Unit
+                        }
+                    if (request.url.host == "eu.api.mambovipi.app") {
+                        switchedToEu.countDown()
+                    } else {
+                        listener.onClosed(ws, 4421, "cell_moved")
+                    }
+                    return ws
+                }
+            }
+        val events =
+            ForegroundInboxEvents(
+                scope = scope,
+                accessToken = { "tok" },
+                device = { device },
+                synchronize = {},
+                sockets = fakeSockets,
+                retryPause = { kotlinx.coroutines.awaitCancellation() },
+                assertMainThread = {},
+                clockMs = { nowMs.get() },
+                onRefreshHomeCell = {
+                    refreshCount.incrementAndGet()
+                    CellRoutingStore.setActivePinnedUrl("https://eu.api.mambovipi.app")
+                },
+            )
+        try {
+            events.start()
+            assertTrue(
+                "Expected immediate WS 4421 to reconnect to eu cell",
+                switchedToEu.await(5, TimeUnit.SECONDS),
+            )
+            assertEquals(1, refreshCount.get())
+            assertEquals("eu.api.mambovipi.app", hosts.last())
+        } finally {
+            events.stop()
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun normalCloseCodesNeverSpuriouslyRefreshHomeCell() {
+        for (code in listOf(1000, 1001, 1006)) {
+            assertFalse(
+                "code $code (open 60s, pinned) must not refresh",
+                ForegroundInboxEvents.shouldRefreshHomeCell(
+                    code,
+                    openedForMs = 60_000L,
+                    wasPinned = true,
+                ),
+            )
+            assertFalse(
+                "code $code (open 0s, pinned) must not refresh",
+                ForegroundInboxEvents.shouldRefreshHomeCell(
+                    code,
+                    openedForMs = 0L,
+                    wasPinned = true,
+                ),
+            )
+        }
+
+        val nowMs = AtomicLong(300_000L)
+        val refreshCount = AtomicInteger(0)
+        val closeCodes = listOf(1000, 1001, 1006)
+        val attempt = AtomicInteger(0)
+        val done = CountDownLatch(1)
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val device = DeviceCredential(UUID.randomUUID(), "dev-secret")
+        CellRoutingStore.setActivePinnedUrl("https://ash.api.mambovipi.app")
+        val fakeSockets =
+            object : WebSocket.Factory {
+                override fun newWebSocket(
+                    request: Request,
+                    listener: WebSocketListener,
+                ): WebSocket {
+                    val ws =
+                        object : WebSocket {
+                            override fun request() = request
+
+                            override fun queueSize() = 0L
+
+                            override fun send(text: String) = false
+
+                            override fun send(bytes: okio.ByteString) = false
+
+                            override fun close(code: Int, reason: String?) = true
+
+                            override fun cancel() = Unit
+                        }
+                    val idx = attempt.getAndIncrement()
+                    if (idx < closeCodes.size) {
+                        val openResponse =
+                            Response.Builder()
+                                .request(request)
+                                .protocol(okhttp3.Protocol.HTTP_1_1)
+                                .code(101)
+                                .message("Switching Protocols")
+                                .build()
+                        listener.onOpen(ws, openResponse)
+                        nowMs.addAndGet(60_000L)
+                        listener.onClosing(ws, closeCodes[idx], "")
+                    } else {
+                        done.countDown()
+                    }
+                    return ws
+                }
+            }
+        val events =
+            ForegroundInboxEvents(
+                scope = scope,
+                accessToken = { "tok" },
+                device = { device },
+                synchronize = {},
+                sockets = fakeSockets,
+                retryPause = { nowMs.addAndGet(1_000L) },
+                assertMainThread = {},
+                clockMs = { nowMs.get() },
+                onRefreshHomeCell = { refreshCount.incrementAndGet() },
+            )
+        try {
+            events.start()
+            assertTrue(done.await(5, TimeUnit.SECONDS))
+            assertEquals(0, refreshCount.get())
+        } finally {
+            events.stop()
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun repeated4421WithFailingOrUnchangedRefreshBacksOffAndThrottles() {
+        val nowMs = AtomicLong(400_000L)
+        val refreshCount = AtomicInteger(0)
+        val attempt = AtomicInteger(0)
+        val retryDelays = CopyOnWriteArrayList<Long>()
+        val fourPauses = CountDownLatch(4)
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val device = DeviceCredential(UUID.randomUUID(), "dev-secret")
+        CellRoutingStore.setActivePinnedUrl("https://ash.api.mambovipi.app")
+        val fakeSockets =
+            object : WebSocket.Factory {
+                override fun newWebSocket(
+                    request: Request,
+                    listener: WebSocketListener,
+                ): WebSocket {
+                    val ws =
+                        object : WebSocket {
+                            override fun request() = request
+
+                            override fun queueSize() = 0L
+
+                            override fun send(text: String) = false
+
+                            override fun send(bytes: okio.ByteString) = false
+
+                            override fun close(code: Int, reason: String?) = true
+
+                            override fun cancel() = Unit
+                        }
+                    val idx = attempt.getAndIncrement()
+                    if (idx == 0) {
+                        val openResponse =
+                            Response.Builder()
+                                .request(request)
+                                .protocol(okhttp3.Protocol.HTTP_1_1)
+                                .code(101)
+                                .message("Switching Protocols")
+                                .build()
+                        listener.onOpen(ws, openResponse)
+                        nowMs.addAndGet(60_000L)
+                        listener.onClosing(ws, 4421, "cell_moved")
+                    } else {
+                        listener.onClosed(ws, 4421, "cell_moved")
+                    }
+                    return ws
+                }
+            }
+        val events =
+            ForegroundInboxEvents(
+                scope = scope,
+                accessToken = { "tok" },
+                device = { device },
+                synchronize = {},
+                sockets = fakeSockets,
+                retryPause = { delayMs ->
+                    retryDelays.add(delayMs)
+                    nowMs.addAndGet(5_000L)
+                    fourPauses.countDown()
+                    if (retryDelays.size >= 4) kotlinx.coroutines.awaitCancellation()
+                },
+                assertMainThread = {},
+                randomLong = { _, until -> until - 1L },
+                clockMs = { nowMs.get() },
+                onRefreshHomeCell = {
+                    val call = refreshCount.incrementAndGet()
+                    if (call == 1) throw java.io.IOException("cell lookup failed")
+                },
+            )
+        try {
+            events.start()
+            assertTrue(fourPauses.await(5, TimeUnit.SECONDS))
+            // Only 1 refresh attempt within 30s throttle window (45s+ elapsed after 4th pause,
+            // only 15s elapsed between attempts 1..4).
+            assertEquals(1, refreshCount.get())
+            // Attempt 0 was open 60s -> healthy spread max (15s); attempts 1..3 were immediate
+            // 4421s -> exponential backoff max (2s, 4s, 8s).
+            assertEquals(listOf(15_000L, 2_000L, 4_000L, 8_000L), retryDelays.toList())
+        } finally {
+            events.stop()
+            scope.cancel()
+        }
+    }
 }

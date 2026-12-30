@@ -1096,7 +1096,7 @@ internal constructor(
                 onHello = current::wsHelloEvent,
                 onDeliveryStatus = current::deliveryStatusEvent,
                 onRefreshHomeCell = {
-                    refreshHomeCellAffinityBestEffort(current, ignoreCooldown = false)
+                    refreshHomeCellAffinityBestEffort(current, ignoreCooldown = true)
                 },
             )
 
