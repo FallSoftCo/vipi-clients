@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.pronunciation.ViewportSpeechMatcherCore
 import co.fallsoft.vipi.ui.VipiHaptics
 import co.fallsoft.vipi.ui.VipiMotion
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
@@ -186,6 +187,14 @@ internal fun PhotoVisionFloatingPin(
             Modifier.offset { IntOffset(pin.left.roundToInt(), pin.top.roundToInt()) }
                 .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                 .onSizeChanged(onMeasured)
+                .registerViewportSpeech(
+                    id = "photo-pin:${pin.id}",
+                    text = if (resolved.targetText == "•••") "" else resolved.targetText,
+                    language = resolved.speakLanguage,
+                    readingHint = resolved.readingText,
+                    sourceKind = ViewportSpeechMatcherCore.SourceKind.PHOTO_VISION_TAG,
+                    onReplay = if (resolved.targetText == "•••") null else ({ currentTap() }),
+                )
                 .graphicsLayer {
                     val combinedScale = bloomScale * holdScale
                     scaleX = combinedScale

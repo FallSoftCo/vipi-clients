@@ -193,6 +193,7 @@ struct ViewportVoiceMirrorHost: View {
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
         .animation(reduceMotion ? .easeInOut(duration: 0.18) : VipiMotion.snappy, value: isVisible)
         .sheet(
             isPresented: Binding(

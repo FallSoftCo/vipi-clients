@@ -700,6 +700,14 @@ struct PhotoVisionOverlay: View {
                 model.toggleAccessiblePeek(tag)
             }
         )
+        .viewportSpeechCandidate(
+            id: "photo-pin:\(tag.id)",
+            text: blurred ? "" : resolved.targetText,
+            language: resolved.speakLanguage,
+            readingHint: blurred ? nil : resolved.reading,
+            sourceKind: .photoVisionTag,
+            onReplay: blurred ? nil : { @MainActor in model.handleTap(tag) }
+        )
         .position(x: CGFloat(placement.pillCenter.x), y: CGFloat(placement.pillCenter.y))
     }
 

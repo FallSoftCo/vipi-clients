@@ -21,6 +21,7 @@ internal data class ResolvedPhotoTag(
     val readingText: String?,
     val targetTranslated: Boolean,
     val knownTranslated: Boolean,
+    val speakLanguage: String = sourceLanguage,
 ) {
     val hasAlternateReading: Boolean
         get() = !readingText.isNullOrBlank() && readingText != targetText
@@ -160,6 +161,7 @@ internal object PhotoTagImmersion {
                         readingText = readingText,
                         targetTranslated = targetTranslated,
                         knownTranslated = knownTranslated,
+                        speakLanguage = speakLanguage,
                     )
                 }
             } finally {

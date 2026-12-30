@@ -55,6 +55,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.pronunciation.ViewportSpeechMatcherCore
 import co.fallsoft.vipi.ui.VipiHaptics
 import co.fallsoft.vipi.ui.VipiMotion
 import co.fallsoft.vipi.ui.VipiPalette
@@ -77,6 +78,7 @@ internal fun ImmersionReaderView(
     onTouchRevealedChange: (Boolean) -> Unit,
     onAccessibilityRevealedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    targetLanguage: String = "",
 ) {
     val palette = vipiPalette()
     val view = LocalView.current
@@ -166,6 +168,7 @@ internal fun ImmersionReaderView(
                     revealAlpha = revealAlpha,
                     effectiveRevealed = effectiveRevealed,
                     palette = palette,
+                    targetLanguage = targetLanguage,
                 )
             }
         }
@@ -293,12 +296,107 @@ private fun ReaderParagraphBlock(
     revealAlpha: Float,
     effectiveRevealed: Boolean,
     palette: VipiPalette,
+    targetLanguage: String,
 ) {
     val isPending = entry.status == ReaderParagraphStatus.PENDING
     val pendingInk = palette.ink.copy(alpha = 0.72f)
-    when (entry.paragraph.kind) {
-        ReaderParagraphKind.HEADING -> {
-            Box(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+    Box(
+        modifier =
+            Modifier.fillMaxWidth()
+                .registerViewportSpeech(
+                    id = "reader:${entry.paragraph.id}",
+                    text = entry.translatedText ?: entry.paragraph.text,
+                    language = targetLanguage,
+                    sourceKind = ViewportSpeechMatcherCore.SourceKind.READER_PARAGRAPH,
+                )
+    ) {
+        when (entry.paragraph.kind) {
+            ReaderParagraphKind.HEADING -> {
+                Box(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                    StableRevealText(
+                        original = entry.paragraph.text,
+                        translated = entry.translatedText,
+                        isPending = isPending,
+                        revealAlpha = revealAlpha,
+                        effectiveRevealed = effectiveRevealed,
+                        style =
+                            MaterialTheme.typography.titleMedium.copy(
+                                fontSize = 19.sp,
+                                lineHeight = 27.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            ),
+                        color = palette.ink,
+                        pendingColor = pendingInk,
+                    )
+                }
+            }
+            ReaderParagraphKind.QUOTE -> {
+                Row(
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(palette.surface)
+                            .border(1.dp, palette.separator, RoundedCornerShape(10.dp))
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    Box(
+                        Modifier.padding(top = 3.dp)
+                            .width(3.dp)
+                            .height(22.dp)
+                            .background(palette.action, RoundedCornerShape(2.dp))
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Box(Modifier.weight(1f)) {
+                        StableRevealText(
+                            original = entry.paragraph.text,
+                            translated = entry.translatedText,
+                            isPending = isPending,
+                            revealAlpha = revealAlpha,
+                            effectiveRevealed = effectiveRevealed,
+                            style =
+                                MaterialTheme.typography.bodyLarge.copy(
+                                    fontSize = 17.sp,
+                                    lineHeight = 27.sp,
+                                    fontStyle = FontStyle.Italic,
+                                ),
+                            color = palette.ink,
+                            pendingColor = pendingInk,
+                        )
+                    }
+                }
+            }
+            ReaderParagraphKind.LIST_ITEM -> {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(start = 6.dp),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    Box(
+                        Modifier.padding(top = 11.dp)
+                            .size(6.dp)
+                            .clip(CircleShape)
+                            .background(palette.action)
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Box(Modifier.weight(1f)) {
+                        StableRevealText(
+                            original = entry.paragraph.text,
+                            translated = entry.translatedText,
+                            isPending = isPending,
+                            revealAlpha = revealAlpha,
+                            effectiveRevealed = effectiveRevealed,
+                            style =
+                                MaterialTheme.typography.bodyLarge.copy(
+                                    fontSize = 17.sp,
+                                    lineHeight = 28.sp,
+                                ),
+                            color = palette.ink,
+                            pendingColor = pendingInk,
+                        )
+                    }
+                }
+            }
+            ReaderParagraphKind.PARAGRAPH -> {
                 StableRevealText(
                     original = entry.paragraph.text,
                     translated = entry.translatedText,
@@ -306,94 +404,14 @@ private fun ReaderParagraphBlock(
                     revealAlpha = revealAlpha,
                     effectiveRevealed = effectiveRevealed,
                     style =
-                        MaterialTheme.typography.titleMedium.copy(
-                            fontSize = 19.sp,
-                            lineHeight = 27.sp,
-                            fontWeight = FontWeight.SemiBold,
+                        MaterialTheme.typography.bodyLarge.copy(
+                            fontSize = 18.sp,
+                            lineHeight = 29.sp,
                         ),
                     color = palette.ink,
                     pendingColor = pendingInk,
                 )
             }
-        }
-        ReaderParagraphKind.QUOTE -> {
-            Row(
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(palette.surface)
-                        .border(1.dp, palette.separator, RoundedCornerShape(10.dp))
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.Top,
-            ) {
-                Box(
-                    Modifier.padding(top = 3.dp)
-                        .width(3.dp)
-                        .height(22.dp)
-                        .background(palette.action, RoundedCornerShape(2.dp))
-                )
-                Spacer(Modifier.width(12.dp))
-                Box(Modifier.weight(1f)) {
-                    StableRevealText(
-                        original = entry.paragraph.text,
-                        translated = entry.translatedText,
-                        isPending = isPending,
-                        revealAlpha = revealAlpha,
-                        effectiveRevealed = effectiveRevealed,
-                        style =
-                            MaterialTheme.typography.bodyLarge.copy(
-                                fontSize = 17.sp,
-                                lineHeight = 27.sp,
-                                fontStyle = FontStyle.Italic,
-                            ),
-                        color = palette.ink,
-                        pendingColor = pendingInk,
-                    )
-                }
-            }
-        }
-        ReaderParagraphKind.LIST_ITEM -> {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(start = 6.dp),
-                verticalAlignment = Alignment.Top,
-            ) {
-                Box(
-                    Modifier.padding(top = 11.dp)
-                        .size(6.dp)
-                        .clip(CircleShape)
-                        .background(palette.action)
-                )
-                Spacer(Modifier.width(12.dp))
-                Box(Modifier.weight(1f)) {
-                    StableRevealText(
-                        original = entry.paragraph.text,
-                        translated = entry.translatedText,
-                        isPending = isPending,
-                        revealAlpha = revealAlpha,
-                        effectiveRevealed = effectiveRevealed,
-                        style =
-                            MaterialTheme.typography.bodyLarge.copy(
-                                fontSize = 17.sp,
-                                lineHeight = 28.sp,
-                            ),
-                        color = palette.ink,
-                        pendingColor = pendingInk,
-                    )
-                }
-            }
-        }
-        ReaderParagraphKind.PARAGRAPH -> {
-            StableRevealText(
-                original = entry.paragraph.text,
-                translated = entry.translatedText,
-                isPending = isPending,
-                revealAlpha = revealAlpha,
-                effectiveRevealed = effectiveRevealed,
-                style =
-                    MaterialTheme.typography.bodyLarge.copy(fontSize = 18.sp, lineHeight = 29.sp),
-                color = palette.ink,
-                pendingColor = pendingInk,
-            )
         }
     }
 }

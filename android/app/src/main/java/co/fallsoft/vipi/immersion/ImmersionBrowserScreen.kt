@@ -1043,6 +1043,7 @@ internal fun ImmersionBrowserSheet(
                                 readerTouchRevealed = it
                             },
                             onAccessibilityRevealedChange = { readerA11yRevealed = it },
+                            targetLanguage = targetLanguage,
                         )
                     }
 

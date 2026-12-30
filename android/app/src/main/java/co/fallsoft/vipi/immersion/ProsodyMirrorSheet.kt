@@ -51,6 +51,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -439,8 +440,10 @@ internal fun ProsodyMirrorPracticeSheet(
         }
     }
 
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        sheetState = sheetState,
         containerColor = palette.canvas,
         dragHandle = null,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
@@ -463,8 +466,15 @@ internal fun ProsodyMirrorPracticeSheet(
                 referenceAnalysis?.let(ProsodyComparisonResult::normalizedCurve).orEmpty()
             val userCurve = activeLearner?.let(ProsodyComparisonResult::normalizedCurve).orEmpty()
             val hasCreak =
-                activeLearner?.hasGlottalCreak == true || referenceAnalysis?.hasGlottalCreak == true
-            val diverged = comparison?.let { it.pitchMatch < 0.62 } ?: false
+                activeLearner?.hasGlottalCreak == true ||
+                    referenceAnalysis?.hasGlottalCreak == true ||
+                    coachFeedback?.tipKind ==
+                        PronunciationV3Core.ArticulatoryTipKind.GLOTTAL_CREAK_ADD ||
+                    coachFeedback?.tipKind ==
+                        PronunciationV3Core.ArticulatoryTipKind.GLOTTAL_CREAK_SOFTEN
+            val diverged =
+                comparison?.let { it.pitchMatch < 0.62 }
+                    ?: (coachFeedback?.tone == PronunciationV3Core.CoachTone.POLISH_ONE)
             CalligraphicContourRibbon(
                 referenceCurve = refCurve,
                 learnerCurve = userCurve,
@@ -772,19 +782,15 @@ private fun EditorialPhraseHero(
     feedback: PronunciationV3Core.CoachFeedback?,
 ) {
     val palette = vipiPalette()
-    val tokens =
-        remember(phraseText, targetLanguage) {
-            ViewportSpeechMatcherCore.tokenizeWithIpa(phraseText, targetLanguage)
-        }
     val statuses = feedback?.wordStatuses.orEmpty()
-    if (tokens.isNotEmpty() && statuses.size == tokens.size) {
+    if (statuses.isNotEmpty()) {
         FlowRow(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
             horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            tokens.forEachIndexed { idx, tok ->
-                val st = statuses[idx].status
+            statuses.forEach { word ->
+                val st = word.status
                 val isPolish = st == PronunciationV3Core.WordVisualStatus.POLISH
                 val isClear = st == PronunciationV3Core.WordVisualStatus.CLEAR
                 val bg =
@@ -794,7 +800,7 @@ private fun EditorialPhraseHero(
                         else -> Color.Transparent
                     }
                 Text(
-                    text = tok.surface,
+                    text = word.text,
                     color = palette.ink,
                     fontFamily = FontFamily.Serif,
                     fontSize = 23.sp,
@@ -846,7 +852,7 @@ private fun CalligraphicContourRibbon(
                 drawNativeWashCurve(referenceCurve, referenceColor)
             }
             if (learnerCurve.size >= 2) {
-                drawLearnerBrushCurve(learnerCurve, learnerColor, hasGlottalCreak)
+                drawLearnerBrushCurve(learnerCurve, referenceCurve, learnerColor, hasGlottalCreak)
             }
         }
         Spacer(Modifier.height(6.dp))
@@ -858,6 +864,7 @@ private fun CalligraphicContourRibbon(
                 RibbonLegendTick(
                     color = referenceColor.copy(alpha = 0.55f),
                     label = stringResource(R.string.prosody_mirror_legend_native),
+                    dashed = true,
                 )
             }
             if (learnerCurve.size >= 2) {
@@ -884,13 +891,20 @@ private fun CalligraphicContourRibbon(
 }
 
 @Composable
-private fun RibbonLegendTick(color: Color, label: String) {
+private fun RibbonLegendTick(color: Color, label: String, dashed: Boolean = false) {
     val palette = vipiPalette()
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
-        Box(Modifier.width(12.dp).height(2.5.dp).clip(CircleShape).background(color))
+        if (dashed) {
+            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                Box(Modifier.width(5.dp).height(2.5.dp).clip(CircleShape).background(color))
+                Box(Modifier.width(5.dp).height(2.5.dp).clip(CircleShape).background(color))
+            }
+        } else {
+            Box(Modifier.width(12.dp).height(2.5.dp).clip(CircleShape).background(color))
+        }
         Text(text = label, color = palette.secondary, fontSize = 11.sp)
     }
 }
@@ -963,6 +977,7 @@ private fun DrawScope.drawNativeWashCurve(curve: List<Double>, color: Color) {
 
 private fun DrawScope.drawLearnerBrushCurve(
     curve: List<Double>,
+    referenceCurve: List<Double>,
     color: Color,
     hasGlottalCreak: Boolean,
 ) {
@@ -979,14 +994,22 @@ private fun DrawScope.drawLearnerBrushCurve(
         style = Stroke(width = 8f, cap = StrokeCap.Round, join = StrokeJoin.Round),
     )
     if (hasGlottalCreak) {
-        val mid = pts[pts.size / 2]
+        val refPts = if (referenceCurve.size >= 5) mapCurvePoints(referenceCurve) else pts
+        val lo = refPts.size / 5
+        val hi = (refPts.size - lo).coerceAtLeast(lo + 1)
+        val anchor = refPts.subList(lo, hi).maxByOrNull { it.y } ?: pts[pts.size / 2]
         drawCircle(
-            MIRROR_AMBER.copy(alpha = 0.65f),
-            radius = 11f,
-            center = mid,
-            style = Stroke(2.5f),
+            MIRROR_AMBER.copy(alpha = 0.78f),
+            radius = 15f,
+            center = anchor,
+            style = Stroke(3.5f),
         )
-        drawCircle(MIRROR_AMBER.copy(alpha = 0.35f), radius = 21f, center = mid, style = Stroke(2f))
+        drawCircle(
+            MIRROR_AMBER.copy(alpha = 0.45f),
+            radius = 30f,
+            center = anchor,
+            style = Stroke(3f),
+        )
     }
 }
 

@@ -76,6 +76,7 @@ import co.fallsoft.vipi.immersion.VoiceTranscriptImmersion
 import co.fallsoft.vipi.immersion.VoiceTranscriptTranslationResult
 import co.fallsoft.vipi.immersion.VoiceTranscriptTranslationStatus
 import co.fallsoft.vipi.immersion.languageName
+import co.fallsoft.vipi.immersion.registerViewportSpeech
 import co.fallsoft.vipi.media.AndroidOfflineVoiceTranscriber
 import co.fallsoft.vipi.media.VoiceCaptionOptInPrefs
 import co.fallsoft.vipi.media.VoiceCaptionOptInStore
@@ -86,6 +87,7 @@ import co.fallsoft.vipi.media.VoiceTranscriptMetadata
 import co.fallsoft.vipi.media.VoiceTranscriptSync
 import co.fallsoft.vipi.media.VoiceTranscriptUiState
 import co.fallsoft.vipi.media.sanitizeTranscriptPreview
+import co.fallsoft.vipi.pronunciation.ViewportSpeechMatcherCore
 import co.fallsoft.vipi.ui.VipiHaptics
 import co.fallsoft.vipi.ui.VipiMotion
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
@@ -423,6 +425,30 @@ private fun VoiceNoteTranscriptCard(
 }
 
 @Composable
+private fun Modifier.voiceCaptionViewportSpeech(
+    attachmentId: String,
+    metadata: VoiceTranscriptMetadata,
+    showingTranslated: Boolean,
+    translated: VoiceTranscriptTranslationResult?,
+    openAudio: suspend () -> ParcelFileDescriptor,
+): Modifier {
+    val translatedBody = if (showingTranslated) translated?.translatedText else null
+    val language =
+        if (showingTranslated && translated != null) translated.targetLanguage
+        else metadata.languageCode
+    val readingHint = if (showingTranslated) translated?.readingText else null
+    return registerViewportSpeech(
+        id = "vn:$attachmentId",
+        text = translatedBody ?: metadata.fullText,
+        language = language,
+        readingHint = readingHint,
+        sourceKind = ViewportSpeechMatcherCore.SourceKind.VOICE_NOTE_CAPTION,
+        hasReferenceAudio = true,
+        loadReferencePfd = { openAudio() },
+    )
+}
+
+@Composable
 private fun VoiceTranscriptReadyContent(
     controller: VoiceNoteTranscriptController,
     metadata: VoiceTranscriptMetadata,
@@ -625,6 +651,13 @@ private fun VoiceTranscriptReadyContent(
                     }
                 )
                 .padding(horizontal = 10.dp, vertical = 8.dp)
+                .voiceCaptionViewportSpeech(
+                    attachmentId = controller.attachmentId,
+                    metadata = metadata,
+                    showingTranslated = showingTranslated,
+                    translated = translated,
+                    openAudio = openAudio,
+                )
                 .testTag("voice-captions-body")
     ) {
         AnimatedContent(

@@ -71,6 +71,7 @@ import androidx.compose.ui.window.DialogProperties
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.core.SpeechSpan
 import co.fallsoft.vipi.media.LocalSwipeExclusionRegistry
+import co.fallsoft.vipi.pronunciation.ViewportSpeechMatcherCore
 import co.fallsoft.vipi.speech.ConversationSpeech
 import co.fallsoft.vipi.speech.SpeechPlayback
 import co.fallsoft.vipi.ui.VipiPalette
@@ -304,6 +305,13 @@ internal fun GrammarZoomInlineSection(
                     }
                 }
                 .animateContentSize(spring(stiffness = Spring.StiffnessMediumLow))
+                .registerViewportSpeech(
+                    id = "grammar-inline:${target.messageId}",
+                    text = target.text,
+                    language = session.activeLang,
+                    sourceKind = ViewportSpeechMatcherCore.SourceKind.GRAMMAR_STAGE,
+                    onReplay = { session.onSpeak(target.text, session.activeLang) },
+                )
                 .testTag("grammar-inline-card-${target.messageId}"),
     ) {
         Column(

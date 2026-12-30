@@ -56,7 +56,8 @@ struct GrammarSheetView: View {
                                     language: canonicalLang,
                                     sourceKind: .grammarStage,
                                     onReplay: speech.map { sp in
-                                        { sp.cycleTap(message: messageID, spans: [(text, canonicalLang)]) }
+                                        { @MainActor in sp.cycleTap(message: messageID, spans: [(text, canonicalLang)])
+                                        }
                                     }
                                 )
                             if !analysis.constructions.isEmpty || !analysis.phrases.isEmpty {

@@ -24,6 +24,12 @@ struct ImmersionReaderView: View {
                             translatedText: model.readerParagraphTranslations[paragraph.id],
                             showingOriginal: model.readerRevealingOriginal
                         )
+                        .viewportSpeechCandidate(
+                            id: "reader:\(paragraph.id)",
+                            text: model.readerParagraphTranslations[paragraph.id] ?? paragraph.text,
+                            language: model.targetLanguage,
+                            sourceKind: .readerParagraph
+                        )
                         .onScrollVisibilityChange(threshold: 0.1) { visible in
                             model.setReaderParagraphVisible(paragraph.id, visible: visible)
                             if visible {

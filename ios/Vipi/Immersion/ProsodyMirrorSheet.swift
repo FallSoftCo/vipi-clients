@@ -100,6 +100,7 @@ private final class RamPcm16Recorder: @unchecked Sendable {
         let outCap = AVAudioFrameCount(max(64, Int(Double(buffer.frameLength) * ratio) + 32))
         guard let outBuf = AVAudioPCMBuffer(pcmFormat: targetFormat, frameCapacity: outCap) else { return }
         nonisolated(unsafe) var supplied = false
+        nonisolated(unsafe) let inputBuffer = buffer
         var convErr: NSError?
         let status = converter.convert(to: outBuf, error: &convErr) { _, outStatus in
             if supplied {
@@ -108,7 +109,7 @@ private final class RamPcm16Recorder: @unchecked Sendable {
             }
             supplied = true
             outStatus.pointee = .haveData
-            return buffer
+            return inputBuffer
         }
         guard status != .error, convErr == nil, let ptr = outBuf.int16ChannelData?[0] else { return }
         let count = Int(outBuf.frameLength)
@@ -162,6 +163,7 @@ enum ProsodyReferenceAudioDecoder {
             let outCap = AVAudioFrameCount(max(64, Int(Double(readBuf.frameLength) * ratio) + 32))
             guard let outBuf = AVAudioPCMBuffer(pcmFormat: targetFormat, frameCapacity: outCap) else { break }
             nonisolated(unsafe) var supplied = false
+            nonisolated(unsafe) let inputReadBuf = readBuf
             var convErr: NSError?
             let status = converter.convert(to: outBuf, error: &convErr) { _, outStatus in
                 if supplied {
@@ -170,7 +172,7 @@ enum ProsodyReferenceAudioDecoder {
                 }
                 supplied = true
                 outStatus.pointee = .haveData
-                return readBuf
+                return inputReadBuf
             }
             guard status != .error, convErr == nil, let ptr = outBuf.int16ChannelData?[0] else { break }
             let count = min(Int(outBuf.frameLength), maxOutSamples - out.count)
@@ -277,17 +279,15 @@ struct ProsodyMirrorPracticeSheet: View {
     }
 
     private var editorialPhraseHero: some View {
-        let wordTokens = ViewportSpeechMatcherCore.tokenizeWithIpa(text: phraseText, language: targetLanguage)
         let statuses = activeFeedback?.wordStatuses ?? []
         return Group {
-            if !wordTokens.isEmpty && statuses.count == wordTokens.count {
-                GrammarFlowLayout(spacing: 7, lineSpacing: 10, isRTL: false) {
-                    ForEach(Array(wordTokens.enumerated()), id: \.offset) { idx, tok in
-                        let st = statuses[idx].status
-                        wordInkChip(tok.surface, status: st)
+            if !statuses.isEmpty {
+                CenteredWordFlowLayout(spacing: 7, lineSpacing: 10) {
+                    ForEach(Array(statuses.enumerated()), id: \.offset) { _, word in
+                        wordInkChip(word.text, status: word.status)
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity)
             } else {
                 Text(verbatim: phraseText)
                     .font(.system(.title2, design: .serif).weight(.medium))
@@ -327,7 +327,10 @@ struct ProsodyMirrorPracticeSheet: View {
         let hasCreak =
             activeLearnerSummary?.hasGlottalCreak == true
             || referenceAnalysis?.hasGlottalCreak == true
-        let contourDiverged = comparison.map { $0.pitchMatch < 0.62 } ?? false
+            || activeFeedback?.tipKind == .glottalCreakAdd
+            || activeFeedback?.tipKind == .glottalCreakSoften
+        let contourDiverged =
+            comparison.map { $0.pitchMatch < 0.62 } ?? (activeFeedback?.tone == .polishOne)
         return VStack(spacing: 8) {
             CalligraphicContourRibbon(
                 referenceCurve: refCurve,
@@ -714,17 +717,32 @@ private struct CalligraphicContourRibbon: View {
                     with: .color(learnerColor),
                     style: StrokeStyle(lineWidth: 3.2, lineCap: .round, lineJoin: .round)
                 )
-                if hasGlottalCreak, let midPt = pts.dropFirst(pts.count / 2).first {
-                    for radius in [4.5, 9.0] {
+                if hasGlottalCreak,
+                    let anchorPt = glottalRippleAnchor(
+                        referencePts: referenceCurve.count >= 2
+                            ? mapPoints(referenceCurve, width: size.width, top: insetY, height: drawH) : pts,
+                        learnerPts: pts)
+                {
+                    for (radius, alpha) in [(5.5, 0.78), (11.5, 0.45)] {
                         let rect = CGRect(
-                            x: midPt.x - radius, y: midPt.y - radius, width: radius * 2, height: radius * 2)
+                            x: anchorPt.x - radius, y: anchorPt.y - radius, width: radius * 2, height: radius * 2)
                         context.stroke(
                             Path(ellipseIn: rect),
-                            with: .color(Color(red: 0.85, green: 0.54, blue: 0.17).opacity(0.65)), lineWidth: 1.2)
+                            with: .color(Color(red: 0.85, green: 0.54, blue: 0.17).opacity(alpha)), lineWidth: 1.5)
                     }
                 }
             }
         }
+    }
+
+    private func glottalRippleAnchor(referencePts: [CGPoint], learnerPts: [CGPoint]) -> CGPoint? {
+        guard !learnerPts.isEmpty else { return nil }
+        if referencePts.count >= 5 {
+            let lo = referencePts.count / 5
+            let hi = referencePts.count - lo
+            if let dip = referencePts[lo..<hi].max(by: { $0.y < $1.y }) { return dip }
+        }
+        return learnerPts[learnerPts.count / 2]
     }
 
     private func mapPoints(_ curve: [Double], width: CGFloat, top: CGFloat, height: CGFloat) -> [CGPoint] {
@@ -753,5 +771,62 @@ private struct CalligraphicContourRibbon: View {
         }
         if let last = pts.last { path.addLine(to: last) }
         return path
+    }
+}
+
+/// Centered horizontal wrapping layout for editorial phrase hero chips.
+private struct CenteredWordFlowLayout: Layout {
+    var spacing: CGFloat = 7
+    var lineSpacing: CGFloat = 10
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let rows = computeRows(maxWidth: proposal.width ?? .infinity, subviews: subviews)
+        let height = rows.reduce(0) { $0 + $1.height } + max(0, CGFloat(rows.count - 1)) * lineSpacing
+        let width = proposal.width ?? (rows.map(\.width).max() ?? 0)
+        return CGSize(width: width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let rows = computeRows(maxWidth: bounds.width, subviews: subviews)
+        var y = bounds.minY
+        for row in rows {
+            var x = bounds.minX + max(0, (bounds.width - row.width) * 0.5)
+            for item in row.items {
+                subviews[item.index].place(
+                    at: CGPoint(x: x, y: y + (row.height - item.size.height) * 0.5),
+                    proposal: ProposedViewSize(item.size)
+                )
+                x += item.size.width + spacing
+            }
+            y += row.height + lineSpacing
+        }
+    }
+
+    private struct RowItem {
+        let index: Int
+        let size: CGSize
+    }
+    private struct Row {
+        var items: [RowItem] = []
+        var width: CGFloat = 0
+        var height: CGFloat = 0
+    }
+
+    private func computeRows(maxWidth: CGFloat, subviews: Subviews) -> [Row] {
+        var rows: [Row] = []
+        var current = Row()
+        for (idx, view) in subviews.enumerated() {
+            let size = view.sizeThatFits(.unspecified)
+            let needed = current.items.isEmpty ? size.width : current.width + spacing + size.width
+            if !current.items.isEmpty && needed > maxWidth {
+                rows.append(current)
+                current = Row()
+            }
+            current.width = current.items.isEmpty ? size.width : current.width + spacing + size.width
+            current.height = max(current.height, size.height)
+            current.items.append(RowItem(index: idx, size: size))
+        }
+        if !current.items.isEmpty { rows.append(current) }
+        return rows
     }
 }

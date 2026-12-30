@@ -81,6 +81,7 @@ private final class RamVadStreamCapture: @unchecked Sendable {
         let outCap = AVAudioFrameCount(max(64, Int(Double(buffer.frameLength) * ratio) + 32))
         guard let outBuf = AVAudioPCMBuffer(pcmFormat: targetFormat, frameCapacity: outCap) else { return }
         nonisolated(unsafe) var supplied = false
+        nonisolated(unsafe) let inputBuffer = buffer
         var convErr: NSError?
         let status = converter.convert(to: outBuf, error: &convErr) { _, outStatus in
             if supplied {
@@ -89,7 +90,7 @@ private final class RamVadStreamCapture: @unchecked Sendable {
             }
             supplied = true
             outStatus.pointee = .haveData
-            return buffer
+            return inputBuffer
         }
         guard status != .error, convErr == nil, let ptr = outBuf.int16ChannelData?[0] else { return }
         let count = Int(outBuf.frameLength)
@@ -206,6 +207,21 @@ private final class RamVadStreamCapture: @unchecked Sendable {
         expandedMirrorHighlight = nil
         statusNotice = nil
     }
+
+    #if DEBUG
+    func applyPreviewState(
+        phase: ViewportMirrorPhase = .idle,
+        liveRms: Float = 0,
+        activeHighlight: ViewportActiveHighlight? = nil,
+        statusNotice: String? = nil
+    ) {
+        stopListening(clearHighlight: false)
+        self.phase = phase
+        self.liveRms = liveRms
+        self.activeHighlight = activeHighlight
+        self.statusNotice = statusNotice
+    }
+    #endif
 
     func toggleFromTripleTap(anchorYNormalized: Double) {
         let now = ProcessInfo.processInfo.systemUptime

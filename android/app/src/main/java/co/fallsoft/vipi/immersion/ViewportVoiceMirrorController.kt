@@ -130,6 +130,20 @@ internal object ViewportVoiceMirrorController {
         statusNotice = null
     }
 
+    @androidx.annotation.VisibleForTesting
+    internal fun applyStateForUiTest(
+        phase: ViewportMirrorPhase = ViewportMirrorPhase.IDLE,
+        liveRms: Float = 0f,
+        activeHighlight: ViewportActiveHighlight? = null,
+        statusNotice: String? = null,
+    ) {
+        stopListening(clearHighlight = false)
+        this.phase = phase
+        this.liveRms = liveRms
+        this.activeHighlight = activeHighlight
+        this.statusNotice = statusNotice
+    }
+
     fun toggleFromTripleTap(context: Context, anchorYNormalized: Double) {
         val now = System.currentTimeMillis()
         if (now - lastTripleTapMs < TRIPLE_TAP_DEBOUNCE_MS) return
