@@ -405,6 +405,12 @@ private fun VoiceNoteCaptionTextBody(
                             sourceKind = ViewportSpeechMatcherCore.SourceKind.VOICE_NOTE_CAPTION,
                             hasReferenceAudio = true,
                             loadReferencePfd = { openAudio() },
+                            onPracticed = { practiced ->
+                                params.translation?.recordProducedOutgoing(
+                                    sourceId = "shadow:$captionRenderId",
+                                    text = practiced,
+                                )
+                            },
                         )
                         .testTag("voice-captions-body")
             ) {

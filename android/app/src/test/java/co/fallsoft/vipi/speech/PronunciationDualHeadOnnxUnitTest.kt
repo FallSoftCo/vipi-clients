@@ -69,6 +69,11 @@ class PronunciationDualHeadOnnxUnitTest {
             )
             assertFalse(
                 PronunciationDualHeadOnnx.verifyPackFile(
+                    DualHeadPackFiles("v1", model, tokens, null, 4L)
+                )
+            )
+            assertFalse(
+                PronunciationDualHeadOnnx.verifyPackFile(
                     DualHeadPackFiles("v1", model, tokens, goodSha, 999L)
                 )
             )

@@ -161,7 +161,7 @@ internal object ViewportVoiceMirrorController {
         if (granted) {
             startListening(context.applicationContext)
         } else {
-            statusNotice = "Allow microphone access to practice anything on screen."
+            statusNotice = context.getString(co.fallsoft.vipi.R.string.prosody_mirror_mic_denied)
         }
     }
 
@@ -328,10 +328,13 @@ internal object ViewportVoiceMirrorController {
         anchorY: Double?,
     ): ViewportActiveHighlight? {
         val rawPass = tryEncodeV3(app, pcm16k)
+        val pcmDouble = DoubleArray(pcm16k.size) { pcm16k[it].toDouble() }
         val learnerDsp =
-            ProsodyMirrorCore.analyzePitchAndPhonation(
-                DoubleArray(pcm16k.size) { pcm16k[it].toDouble() }
-            )
+            try {
+                ProsodyMirrorCore.analyzePitchAndPhonation(pcmDouble)
+            } finally {
+                pcmDouble.fill(0.0)
+            }
         if (rawPass == null) {
             return buildDspFallbackHighlight(items, anchorY, learnerDsp)
         }
@@ -460,7 +463,7 @@ internal object ViewportVoiceMirrorController {
             )
         val feedback =
             PronunciationV3Core.CoachFeedback(
-                tone = PronunciationV3Core.CoachTone.CLEAR,
+                tone = PronunciationV3Core.CoachTone.RETRY_QUIET,
                 tipKind = PronunciationV3Core.ArticulatoryTipKind.NATURAL_RHYTHM,
                 focusWordIndex = null,
                 focusWordText = null,
@@ -471,7 +474,7 @@ internal object ViewportVoiceMirrorController {
                         PronunciationV3Core.WordFeedback(
                             it.wordIndex,
                             it.surface,
-                            PronunciationV3Core.WordVisualStatus.CLEAR,
+                            PronunciationV3Core.WordVisualStatus.NEUTRAL,
                         )
                     },
             )

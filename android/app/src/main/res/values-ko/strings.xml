@@ -2282,35 +2282,6 @@
     <string name="horizon_kettle_lit_a11y" formatted="false">김이 나는 아침 주전자. 탭하여 아침 체크인을 차분하게 마무리합니다.</string>
     <string name="horizon_kite_unlit_a11y" formatted="false">풍경 연. 탭하여 잔잔한 낮 인사를 보냅니다.</string>
     <string name="horizon_kite_lit_a11y" formatted="false">빛나는 풍경 연. 탭하여 낮 인사를 잠시 쉬게 합니다.</string>
-    <string name="group_message_gestures" formatted="false">메시지 제스처</string>
-    <string name="chat_gestures_banner_short" formatted="false">탭 · 길게 누르기 · 두 번 탭 · 스와이프 · 반응</string>
-    <string name="chat_gestures_banner_guide" formatted="false">안내</string>
-    <string name="omnibar_open_atlas_a11y">기능 아틀라스 열기</string>
-    <string name="atlas_sheet_title">기능 아틀라스</string>
-    <string name="atlas_sheet_subtitle">한 번의 탭으로 Vipi 어디든 이동하세요 — 모든 기능이 모두에게 무료입니다.</string>
-    <string name="atlas_dest_grammar">문법</string>
-    <string name="atlas_dest_etiquette">에티켓</string>
-    <string name="atlas_dest_share_target">장소 및 리추얼</string>
-    <string name="atlas_parcels_title">보관된 소포</string>
-    <string name="atlas_parcels_subtitle">매월 첫째 금요일에 도착한 새 기능 꾸러미를 언제든 다시 열어볼 수 있습니다.</string>
-    <string name="deep_immersion_tooltip_title" formatted="false">깊은 몰입이 켜져 있어요</string>
-    <string name="deep_immersion_tooltip_body" formatted="false">메시지가 먼저 상대 언어로 표시돼요. 길게 눌러 내 언어로 확인하거나, 가볍게 모드로 나란히 볼 수 있어요.</string>
-    <string name="deep_immersion_tooltip_keep_deep" formatted="false">깊게 유지</string>
-    <string name="gesture_tooltip_all_gestures" formatted="false">모든 제스처</string>
-    <string name="gesture_guide_title" formatted="false">메시지 제스처</string>
-    <string name="gesture_guide_tile_tap_gesture" formatted="false">탭</string>
-    <string name="gesture_guide_tile_tap_outcome" formatted="false">듣기</string>
-    <string name="gesture_guide_tile_tap_detail" formatted="false">메시지를 탭해 음성으로 듣기.</string>
-    <string name="gesture_guide_tile_hold_gesture" formatted="false">어디든 길게</string>
-    <string name="gesture_guide_tile_hold_outcome" formatted="false">미리보기</string>
-    <string name="gesture_guide_tile_hold_detail" formatted="false">길게 눌러 번역을 확인하세요.</string>
-    <string name="gesture_guide_tile_pinch_gesture" formatted="false">두 손가락 핀치</string>
-    <string name="gesture_guide_tile_pinch_outcome" formatted="false">문법</string>
-    <string name="gesture_guide_tile_pinch_detail" formatted="false">인라인 단어 노트를 확대합니다.</string>
-    <string name="gesture_guide_tile_react_gesture" formatted="false">탭 +</string>
-    <string name="gesture_guide_tile_react_outcome" formatted="false">반응</string>
-    <string name="gesture_guide_tile_react_detail_ltr" formatted="false">+를 탭해 반응 · 오른쪽으로 밀어 답장.</string>
-    <string name="gesture_guide_tile_react_detail_rtl" formatted="false">+를 탭해 반응 · 왼쪽으로 밀어 답장.</string>
     <string name="composer_lens_say_it" formatted="false">음성 메시지로 소리 내어 읽기</string>
     <string name="composer_lens_meaning_check" formatted="false">의미 확인</string>
     <string name="voice_teleprompter_label" formatted="false">소리 내어 읽기</string>

@@ -608,6 +608,7 @@ internal class AccountDeletion(
             }
             LocalPhotoVision.evictAsync()
             PrivateSpeechCache.erase(context)
+            co.fallsoft.vipi.immersion.ViewportVoiceMirrorController.dismissAll()
             co.fallsoft.vipi.speech.PronunciationPackStore.clearForAccountDeletion(context)
             co.fallsoft.vipi.speech.PronunciationDualHeadOnnx.clearForAccountDeletion(context)
             LegacyUpgradeCleanup.sweepOrphanedEspeakData(context)

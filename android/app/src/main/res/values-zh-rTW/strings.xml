@@ -2282,35 +2282,6 @@
     <string name="horizon_kettle_lit_a11y" formatted="false">冒著熱氣的晨間水壺。輕點結束晨間問候。</string>
     <string name="horizon_kite_unlit_a11y" formatted="false">風鈴風箏。輕點傳送一聲輕柔的白日問候。</string>
     <string name="horizon_kite_lit_a11y" formatted="false">發光的風鈴風箏。輕點收起白日問候。</string>
-    <string name="group_message_gestures" formatted="false">訊息手勢</string>
-    <string name="chat_gestures_banner_short" formatted="false">點按 · 長按 · 點兩下 · 滑動 · 回應</string>
-    <string name="chat_gestures_banner_guide" formatted="false">指南</string>
-    <string name="omnibar_open_atlas_a11y">打開功能圖譜</string>
-    <string name="atlas_sheet_title">功能圖譜</string>
-    <string name="atlas_sheet_subtitle">一鍵直達 Vipi 任意角落——所有功能對所有人免費開放。</string>
-    <string name="atlas_dest_grammar">語法解析</string>
-    <string name="atlas_dest_etiquette">訊息禮儀</string>
-    <string name="atlas_dest_share_target">地點與儀式</string>
-    <string name="atlas_parcels_title">已封存月度禮盒</string>
-    <string name="atlas_parcels_subtitle">每月首個週五發佈的功能禮盒，隨時都可重新體驗。</string>
-    <string name="deep_immersion_tooltip_title" formatted="false">已開啟深度沉浸</string>
-    <string name="deep_immersion_tooltip_body" formatted="false">訊息會優先以好友的語言顯示。長按任意位置查看母語譯文，或切換為淺層模式並排顯示。</string>
-    <string name="deep_immersion_tooltip_keep_deep" formatted="false">保持深度</string>
-    <string name="gesture_tooltip_all_gestures" formatted="false">全部手勢</string>
-    <string name="gesture_guide_title" formatted="false">訊息手勢</string>
-    <string name="gesture_guide_tile_tap_gesture" formatted="false">點按</string>
-    <string name="gesture_guide_tile_tap_outcome" formatted="false">朗讀</string>
-    <string name="gesture_guide_tile_tap_detail" formatted="false">點按任意訊息即可聽取發音。</string>
-    <string name="gesture_guide_tile_hold_gesture" formatted="false">任意位置長按</string>
-    <string name="gesture_guide_tile_hold_outcome" formatted="false">預覽</string>
-    <string name="gesture_guide_tile_hold_detail" formatted="false">長按任意位置顯示譯文。</string>
-    <string name="gesture_guide_tile_pinch_gesture" formatted="false">雙指捏合</string>
-    <string name="gesture_guide_tile_pinch_outcome" formatted="false">文法</string>
-    <string name="gesture_guide_tile_pinch_detail" formatted="false">縮放查看行內文法說明。</string>
-    <string name="gesture_guide_tile_react_gesture" formatted="false">點按 +</string>
-    <string name="gesture_guide_tile_react_outcome" formatted="false">表情</string>
-    <string name="gesture_guide_tile_react_detail_ltr" formatted="false">點按 + 回應 · 向右滑動回覆。</string>
-    <string name="gesture_guide_tile_react_detail_rtl" formatted="false">點按 + 回應 · 向左滑動回覆。</string>
     <string name="composer_lens_say_it" formatted="false">朗讀為語音訊息</string>
     <string name="composer_lens_meaning_check" formatted="false">語意核對</string>
     <string name="voice_teleprompter_label" formatted="false">朗讀提詞</string>

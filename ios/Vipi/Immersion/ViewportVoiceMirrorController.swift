@@ -96,12 +96,14 @@ private final class RamVadStreamCapture: @unchecked Sendable {
         let count = Int(outBuf.frameLength)
         guard count > 0 else { return }
         var floats = [Float](repeating: 0, count: count)
+        defer { for idx in floats.indices { floats[idx] = 0 } }
         for i in 0..<count { floats[i] = Float(ptr[i]) / 32_768.0 }
 
         var cursor = 0
         while cursor < count {
             let end = min(count, cursor + frameSamples)
-            let chunk = Array(floats[cursor..<end])
+            var chunk = Array(floats[cursor..<end])
+            defer { for idx in chunk.indices { chunk[idx] = 0 } }
             cursor = end
             let rms = ViewportSpeechMatcherCore.frameRms(chunk)
             onLevel(min(1.0, max(0.0, Float(rms * 5.5))))
@@ -314,11 +316,15 @@ private final class RamVadStreamCapture: @unchecked Sendable {
         replayIDs: Set<String>,
         refIDs: Set<String>
     ) async -> ViewportActiveHighlight? {
-        let learnerDsp = await Task.detached(priority: .userInitiated) {
-            ProsodyMirrorCore.analyzePitchAndPhonation(pcm16k: pcm16k.map(Double.init))
+        var workingPcm = pcm16k
+        defer { for idx in workingPcm.indices { workingPcm[idx] = 0 } }
+        let learnerDsp = await Task.detached(priority: .userInitiated) { [workingPcm] in
+            var pcmDouble = workingPcm.map(Double.init)
+            defer { for idx in pcmDouble.indices { pcmDouble[idx] = 0 } }
+            return ProsodyMirrorCore.analyzePitchAndPhonation(pcm16k: pcmDouble)
         }.value
 
-        let rawPass = try? await PronunciationDualHeadOnnx.shared.encodeRaw(samples: pcm16k)
+        let rawPass = try? await PronunciationDualHeadOnnx.shared.encodeRaw(samples: workingPcm)
         guard let rawPass else {
             return buildDspFallback(
                 candidates: candidates, anchorY: anchorY, dsp: learnerDsp,
@@ -427,9 +433,9 @@ private final class RamVadStreamCapture: @unchecked Sendable {
             sourceKind: nearest.sourceKind
         )
         let feedback = PronunciationV3Core.CoachFeedback(
-            tone: .clear, tipKind: .naturalRhythm, focusWordIndex: nil, focusWordText: nil,
+            tone: .retryQuiet, tipKind: .naturalRhythm, focusWordIndex: nil, focusWordText: nil,
             expectedIpa: nil, heardIpa: nil,
-            wordStatuses: spans.map { .init(wordIndex: $0.wordIndex, text: $0.surface, status: .clear) },
+            wordStatuses: spans.map { .init(wordIndex: $0.wordIndex, text: $0.surface, status: .neutral) },
             consumesImmersionQuota: false
         )
         return ViewportActiveHighlight(

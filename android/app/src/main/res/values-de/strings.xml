@@ -2299,35 +2299,6 @@
     <string name="horizon_kettle_lit_a11y" formatted="false">Dampfender Morgenkessel. Tippen, um den Morgen-Check-in ruhen zu lassen.</string>
     <string name="horizon_kite_unlit_a11y" formatted="false">Windspieldrachen. Tippen, um einen sanften Tagesgruß zu senden.</string>
     <string name="horizon_kite_lit_a11y" formatted="false">Leuchtender Windspieldrachen. Tippen, um den Tagesgruß ruhen zu lassen.</string>
-    <string name="group_message_gestures" formatted="false">Nachrichtengesten</string>
-    <string name="chat_gestures_banner_short" formatted="false">Tippen · Halten · Doppeltippen · Wischen · Reagieren</string>
-    <string name="chat_gestures_banner_guide" formatted="false">Anleitung</string>
-    <string name="omnibar_open_atlas_a11y">Funktionsatlas öffnen</string>
-    <string name="atlas_sheet_title">Funktionsatlas</string>
-    <string name="atlas_sheet_subtitle">Mit einem Tippen überall in Vipi — alle Funktionen kostenlos für alle.</string>
-    <string name="atlas_dest_grammar">Grammatik</string>
-    <string name="atlas_dest_etiquette">Etikette</string>
-    <string name="atlas_dest_share_target">Ort &amp; Rituale</string>
-    <string name="atlas_parcels_title">Archivierte Pakete</string>
-    <string name="atlas_parcels_subtitle">Monatliche Erst-Freitag-Funktionen, die du jederzeit erneut öffnen kannst.</string>
-    <string name="deep_immersion_tooltip_title" formatted="false">Tiefe Immersion ist aktiv</string>
-    <string name="deep_immersion_tooltip_body" formatted="false">Nachrichten erscheinen zuerst in der Sprache deines Kontakts. Gedrückt halten zum Spicken — oder zu Sanft für nebeneinander wechseln.</string>
-    <string name="deep_immersion_tooltip_keep_deep" formatted="false">Tief behalten</string>
-    <string name="gesture_tooltip_all_gestures" formatted="false">Alle Gesten</string>
-    <string name="gesture_guide_title" formatted="false">Nachrichtengesten</string>
-    <string name="gesture_guide_tile_tap_gesture" formatted="false">Tippen</string>
-    <string name="gesture_guide_tile_tap_outcome" formatted="false">Hören</string>
-    <string name="gesture_guide_tile_tap_detail" formatted="false">Tippe auf eine Nachricht zum Anhören.</string>
-    <string name="gesture_guide_tile_hold_gesture" formatted="false">Gedrückt halten</string>
-    <string name="gesture_guide_tile_hold_outcome" formatted="false">Vorschau</string>
-    <string name="gesture_guide_tile_hold_detail" formatted="false">Überall halten, um die Übersetzung zu zeigen.</string>
-    <string name="gesture_guide_tile_pinch_gesture" formatted="false">2-Finger-Zoom</string>
-    <string name="gesture_guide_tile_pinch_outcome" formatted="false">Grammatik</string>
-    <string name="gesture_guide_tile_pinch_detail" formatted="false">Zoome in direkte Wortnotizen.</string>
-    <string name="gesture_guide_tile_react_gesture" formatted="false">Tippen +</string>
-    <string name="gesture_guide_tile_react_outcome" formatted="false">Reagieren</string>
-    <string name="gesture_guide_tile_react_detail_ltr" formatted="false">Tippe + zum Reagieren · Wische rechts zum Antworten.</string>
-    <string name="gesture_guide_tile_react_detail_rtl" formatted="false">Tippe + zum Reagieren · Wische links zum Antworten.</string>
     <string name="composer_lens_say_it" formatted="false">Als Sprachnachricht vorlesen</string>
     <string name="composer_lens_meaning_check" formatted="false">Bedeutungsprüfung</string>
     <string name="voice_teleprompter_label" formatted="false">Vorlesen</string>

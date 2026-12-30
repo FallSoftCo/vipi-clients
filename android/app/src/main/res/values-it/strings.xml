@@ -2299,35 +2299,6 @@
     <string name="horizon_kettle_lit_a11y" formatted="false">Bollitore del mattino fumante. Tocca per chiudere il saluto mattutino.</string>
     <string name="horizon_kite_unlit_a11y" formatted="false">Aquilone sonoro. Tocca per inviare un lieve saluto di giorno.</string>
     <string name="horizon_kite_lit_a11y" formatted="false">Aquilone sonoro acceso. Tocca per mettere a riposo il saluto del giorno.</string>
-    <string name="group_message_gestures" formatted="false">Gesti dei messaggi</string>
-    <string name="chat_gestures_banner_short" formatted="false">Tocca · Tieni · Doppio tocco · Scorri · Reagisci</string>
-    <string name="chat_gestures_banner_guide" formatted="false">Guida</string>
-    <string name="omnibar_open_atlas_a11y">Apri Atlante delle funzioni</string>
-    <string name="atlas_sheet_title">Atlante delle funzioni</string>
-    <string name="atlas_sheet_subtitle">Raggiungi qualsiasi funzione di Vipi in un tocco: tutto gratis per tutti.</string>
-    <string name="atlas_dest_grammar">Grammatica</string>
-    <string name="atlas_dest_etiquette">Etichetta</string>
-    <string name="atlas_dest_share_target">Luogo e rituali</string>
-    <string name="atlas_parcels_title">Pacchetti archiviati</string>
-    <string name="atlas_parcels_subtitle">Novità mensili del primo venerdì che puoi rivedere in qualsiasi momento.</string>
-    <string name="deep_immersion_tooltip_title" formatted="false">Immersione profonda attiva</string>
-    <string name="deep_immersion_tooltip_body" formatted="false">I messaggi appaiono prima nella lingua del tuo amico. Tieni premuto per sbirciare nella tua lingua — o passa a Leggera per il confronto.</string>
-    <string name="deep_immersion_tooltip_keep_deep" formatted="false">Tieni Profonda</string>
-    <string name="gesture_tooltip_all_gestures" formatted="false">Tutti i gesti</string>
-    <string name="gesture_guide_title" formatted="false">Gesti dei messaggi</string>
-    <string name="gesture_guide_tile_tap_gesture" formatted="false">Tocca</string>
-    <string name="gesture_guide_tile_tap_outcome" formatted="false">Ascolta</string>
-    <string name="gesture_guide_tile_tap_detail" formatted="false">Tocca qualsiasi messaggio per ascoltarlo.</string>
-    <string name="gesture_guide_tile_hold_gesture" formatted="false">Tieni premuto</string>
-    <string name="gesture_guide_tile_hold_outcome" formatted="false">Anteprima</string>
-    <string name="gesture_guide_tile_hold_detail" formatted="false">Tieni premuto ovunque per vedere la traduzione.</string>
-    <string name="gesture_guide_tile_pinch_gesture" formatted="false">Pizzica con 2 dita</string>
-    <string name="gesture_guide_tile_pinch_outcome" formatted="false">Grammatica</string>
-    <string name="gesture_guide_tile_pinch_detail" formatted="false">Ingrandisci per le note inline.</string>
-    <string name="gesture_guide_tile_react_gesture" formatted="false">Tocca +</string>
-    <string name="gesture_guide_tile_react_outcome" formatted="false">Reagisci</string>
-    <string name="gesture_guide_tile_react_detail_ltr" formatted="false">Tocca + per reagire · Scorri a destra per rispondere.</string>
-    <string name="gesture_guide_tile_react_detail_rtl" formatted="false">Tocca + per reagire · Scorri a sinistra per rispondere.</string>
     <string name="composer_lens_say_it" formatted="false">Leggi ad alta voce come messaggio vocale</string>
     <string name="composer_lens_meaning_check" formatted="false">Verifica del significato</string>
     <string name="voice_teleprompter_label" formatted="false">Leggi ad alta voce</string>

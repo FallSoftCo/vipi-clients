@@ -2371,35 +2371,6 @@
     <string name="horizon_kettle_lit_a11y" formatted="false">إبريق الصباح يبعث البخار. اضغط لإنهاء تفقّد الصباح.</string>
     <string name="horizon_kite_unlit_a11y" formatted="false">طائرة هوائية. اضغط لإرسال تحية لطيفة في النهار.</string>
     <string name="horizon_kite_lit_a11y" formatted="false">طائرة هوائية متوهجة. اضغط لإسكات تحية النهار.</string>
-    <string name="group_message_gestures" formatted="false">إيماءات الرسائل</string>
-    <string name="chat_gestures_banner_short" formatted="false">نقر · ضغط مطوّل · نقر مزدوج · سحب · تفاعل</string>
-    <string name="chat_gestures_banner_guide" formatted="false">الدليل</string>
-    <string name="omnibar_open_atlas_a11y">فتح أطلس القدرات</string>
-    <string name="atlas_sheet_title">أطلس القدرات</string>
-    <string name="atlas_sheet_subtitle">انتقل إلى أي مكان في Vipi بلمسة واحدة — كل المزايا مجانية للجميع.</string>
-    <string name="atlas_dest_grammar">القواعد</string>
-    <string name="atlas_dest_etiquette">آداب التواصل</string>
-    <string name="atlas_dest_share_target">المكان والطقوس</string>
-    <string name="atlas_parcels_title">الطرود المؤرشفة</string>
-    <string name="atlas_parcels_subtitle">إصدارات الجمعة الأولى الشهرية التي يمكنك استكشافها في أي وقت.</string>
-    <string name="deep_immersion_tooltip_title" formatted="false">الانغماس العميق قيد التشغيل</string>
-    <string name="deep_immersion_tooltip_body" formatted="false">تظهر الرسائل بلغة صديقك أولًا. اضغط مطولًا لرؤيتها بلغتك — أو بدّل إلى الخفيف للترجمة المتقابلة.</string>
-    <string name="deep_immersion_tooltip_keep_deep" formatted="false">إبقاء العميق</string>
-    <string name="gesture_tooltip_all_gestures" formatted="false">كل الإيماءات</string>
-    <string name="gesture_guide_title" formatted="false">إيماءات الرسائل</string>
-    <string name="gesture_guide_tile_tap_gesture" formatted="false">اضغط</string>
-    <string name="gesture_guide_tile_tap_outcome" formatted="false">استمع</string>
-    <string name="gesture_guide_tile_tap_detail" formatted="false">اضغط على أي رسالة لسماعها.</string>
-    <string name="gesture_guide_tile_hold_gesture" formatted="false">اضغط مطولًا</string>
-    <string name="gesture_guide_tile_hold_outcome" formatted="false">معاينة</string>
-    <string name="gesture_guide_tile_hold_detail" formatted="false">اضغط مطولًا في أي مكان لكشف الترجمة.</string>
-    <string name="gesture_guide_tile_pinch_gesture" formatted="false">قرّب بإصبعين</string>
-    <string name="gesture_guide_tile_pinch_outcome" formatted="false">قواعد</string>
-    <string name="gesture_guide_tile_pinch_detail" formatted="false">كبّر لعرض ملاحظات القواعد.</string>
-    <string name="gesture_guide_tile_react_gesture" formatted="false">اضغط +</string>
-    <string name="gesture_guide_tile_react_outcome" formatted="false">تفاعل</string>
-    <string name="gesture_guide_tile_react_detail_ltr" formatted="false">اضغط + للتفاعل · اسحب يمينًا للرد.</string>
-    <string name="gesture_guide_tile_react_detail_rtl" formatted="false">اضغط + للتفاعل · اسحب يسارًا للرد.</string>
     <string name="composer_lens_say_it" formatted="false">اقرأ بصوت عالٍ كرسالة صوتية</string>
     <string name="composer_lens_meaning_check" formatted="false">التحقق من المعنى</string>
     <string name="voice_teleprompter_label" formatted="false">اقرأ بصوت عالٍ</string>

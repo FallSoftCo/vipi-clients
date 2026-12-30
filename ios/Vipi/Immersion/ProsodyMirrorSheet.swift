@@ -548,8 +548,9 @@ struct ProsodyMirrorPracticeSheet: View {
     private func finishRecording() {
         isRecording = false
         recordingPulse = false
-        let pcm = recorder.stopAndConsumeNormalized()
+        var pcm = recorder.stopAndConsumeNormalized()
         guard pcm.count >= 1_600 else {
+            for idx in pcm.indices { pcm[idx] = 0 }
             notice = String(localized: "Speak a little longer to compare your contour.")
             return
         }
@@ -557,14 +558,22 @@ struct ProsodyMirrorPracticeSheet: View {
         let refEmb = referenceClipEmbed
         let phrase = phraseText
         let lang = targetLanguage
+        let snapshotPcm = pcm
+        for idx in pcm.indices { pcm[idx] = 0 }
         Task { @MainActor in
-            let learner = await Task.detached(priority: .userInitiated) {
-                ProsodyMirrorCore.analyzePitchAndPhonation(pcm16k: pcm)
+            var workingPcm = snapshotPcm
+            var workingFloats = workingPcm.map(Float.init)
+            defer {
+                for idx in workingPcm.indices { workingPcm[idx] = 0 }
+                for idx in workingFloats.indices { workingFloats[idx] = 0 }
+            }
+            let learner = await Task.detached(priority: .userInitiated) { [workingPcm] in
+                ProsodyMirrorCore.analyzePitchAndPhonation(pcm16k: workingPcm)
             }.value
             let comp = ProsodyComparisonResult.compare(reference: ref ?? learner, learner: learner)
             comparison = comp
             let (v3Feedback, trajSim) = await Self.evaluateV3Take(
-                pcm: pcm.map(Float.init), phrase: phrase, language: lang,
+                pcm: workingFloats, phrase: phrase, language: lang,
                 refEmbed: refEmb, pitchMismatch: ref != nil && comp.pitchMatch < 0.58
             )
             coachFeedback = v3Feedback ?? Self.dspFallbackFeedback(phrase: phrase, comparison: comp)
@@ -740,7 +749,20 @@ private struct CalligraphicContourRibbon: View {
         if referencePts.count >= 5 {
             let lo = referencePts.count / 5
             let hi = referencePts.count - lo
-            if let dip = referencePts[lo..<hi].max(by: { $0.y < $1.y }) { return dip }
+            var bestIdx = lo
+            for idx in (lo + 1)..<hi where referencePts[idx].y > referencePts[bestIdx].y {
+                bestIdx = idx
+            }
+            if bestIdx > 0, bestIdx < referencePts.count - 1 {
+                let prev = referencePts[bestIdx - 1]
+                let dip = referencePts[bestIdx]
+                let next = referencePts[bestIdx + 1]
+                return CGPoint(
+                    x: 0.125 * prev.x + 0.75 * dip.x + 0.125 * next.x,
+                    y: 0.125 * prev.y + 0.75 * dip.y + 0.125 * next.y
+                )
+            }
+            return referencePts[bestIdx]
         }
         return learnerPts[learnerPts.count / 2]
     }

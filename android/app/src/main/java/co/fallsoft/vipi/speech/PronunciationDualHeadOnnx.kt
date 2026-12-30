@@ -168,7 +168,7 @@ internal object PronunciationDualHeadOnnx {
         if (!pack.modelFile.isFile || !pack.tokensFile.isFile) return false
         val expectedBytes = pack.expectedBytes
         if (expectedBytes != null && pack.modelFile.length() != expectedBytes) return false
-        val expectedSha = pack.expectedSha256 ?: return true
+        val expectedSha = pack.expectedSha256 ?: return false
         val actualSha = computeSha256Hex(pack.modelFile) ?: return false
         return actualSha.equals(expectedSha, ignoreCase = true)
     }

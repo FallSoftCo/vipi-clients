@@ -2299,35 +2299,6 @@
     <string name="horizon_kettle_lit_a11y" formatted="false">Tetera de la mañana humeando. Toca para calmar el saludo matutino.</string>
     <string name="horizon_kite_unlit_a11y" formatted="false">Cometa sonora. Toca para enviar un suave saludo del día.</string>
     <string name="horizon_kite_lit_a11y" formatted="false">Cometa sonora brillante. Toca para pausar el saludo del día.</string>
-    <string name="group_message_gestures" formatted="false">Gestos de mensajes</string>
-    <string name="chat_gestures_banner_short" formatted="false">Tocar · Mantener · Doble toque · Deslizar · Reaccionar</string>
-    <string name="chat_gestures_banner_guide" formatted="false">Guía</string>
-    <string name="omnibar_open_atlas_a11y">Abrir Atlas de funciones</string>
-    <string name="atlas_sheet_title">Atlas de funciones</string>
-    <string name="atlas_sheet_subtitle">Salta a cualquier rincón de Vipi en un toque: todas las funciones gratis para todos.</string>
-    <string name="atlas_dest_grammar">Gramática</string>
-    <string name="atlas_dest_etiquette">Etiqueta</string>
-    <string name="atlas_dest_share_target">Lugar y rituales</string>
-    <string name="atlas_parcels_title">Paquetes archivados</string>
-    <string name="atlas_parcels_subtitle">Novedades mensuales del primer viernes que puedes volver a abrir cuando quieras.</string>
-    <string name="deep_immersion_tooltip_title" formatted="false">Inmersión profunda activa</string>
-    <string name="deep_immersion_tooltip_body" formatted="false">Los mensajes aparecen primero en el idioma de tu amistad. Mantén pulsado en cualquier lugar para verlos en tu idioma — o cambia a Ligera para ver ambos.</string>
-    <string name="deep_immersion_tooltip_keep_deep" formatted="false">Seguir en Profunda</string>
-    <string name="gesture_tooltip_all_gestures" formatted="false">Todos los gestos</string>
-    <string name="gesture_guide_title" formatted="false">Gestos de mensajes</string>
-    <string name="gesture_guide_tile_tap_gesture" formatted="false">Tocar</string>
-    <string name="gesture_guide_tile_tap_outcome" formatted="false">Escuchar</string>
-    <string name="gesture_guide_tile_tap_detail" formatted="false">Toca cualquier mensaje para oírlo.</string>
-    <string name="gesture_guide_tile_hold_gesture" formatted="false">Mantener</string>
-    <string name="gesture_guide_tile_hold_outcome" formatted="false">Ver</string>
-    <string name="gesture_guide_tile_hold_detail" formatted="false">Mantén en cualquier sitio para ver la traducción.</string>
-    <string name="gesture_guide_tile_pinch_gesture" formatted="false">Pellizcar (2 dedos)</string>
-    <string name="gesture_guide_tile_pinch_outcome" formatted="false">Gramática</string>
-    <string name="gesture_guide_tile_pinch_detail" formatted="false">Acerca para ver notas en línea.</string>
-    <string name="gesture_guide_tile_react_gesture" formatted="false">Tocar +</string>
-    <string name="gesture_guide_tile_react_outcome" formatted="false">Reaccionar</string>
-    <string name="gesture_guide_tile_react_detail_ltr" formatted="false">Toca + para reaccionar · Desliza a la derecha para responder.</string>
-    <string name="gesture_guide_tile_react_detail_rtl" formatted="false">Toca + para reaccionar · Desliza a la izquierda para responder.</string>
     <string name="composer_lens_say_it" formatted="false">Leer en voz alta como nota de voz</string>
     <string name="composer_lens_meaning_check" formatted="false">Verificación de significado</string>
     <string name="voice_teleprompter_label" formatted="false">Leer en voz alta</string>

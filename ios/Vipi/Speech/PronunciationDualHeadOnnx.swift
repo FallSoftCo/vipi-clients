@@ -167,7 +167,7 @@ final class PronunciationDualHeadOnnx: @unchecked Sendable {
                 return false
             }
         }
-        guard let expectedSha = pack.expectedSha256 else { return true }
+        guard let expectedSha = pack.expectedSha256 else { return false }
         guard let actualSha = computeSha256Hex(url: pack.modelURL) else { return false }
         return actualSha.caseInsensitiveCompare(expectedSha) == .orderedSame
     }
@@ -216,7 +216,9 @@ final class PronunciationDualHeadOnnx: @unchecked Sendable {
     }
 
     func resetForAccountDeletion() {
-        clear()
+        queue.sync {
+            self.evictLocked()
+        }
     }
 
     func encodeRaw(
@@ -447,10 +449,16 @@ final class PronunciationDualHeadOnnx: @unchecked Sendable {
         let vocab = ipaShape[2]
 
         let lenData = try lenVal.tensorData()
+        guard lenData.length >= MemoryLayout<Int64>.stride else {
+            throw DualHeadPronunciationError.inferenceFailed("Short out_lens tensor")
+        }
         let outLen = lenData.bytes.bindMemory(to: Int64.self, capacity: 1).pointee
         let tOut = max(0, min(Int(outLen), maxT))
 
         let ipaData = try ipaVal.tensorData()
+        guard maxT >= 0, vocab >= 0, ipaData.length >= maxT * vocab * MemoryLayout<Float>.stride else {
+            throw DualHeadPronunciationError.inferenceFailed("Short ipa_log_probs tensor")
+        }
         let ipaPtr = ipaData.bytes.bindMemory(to: Float.self, capacity: maxT * vocab)
         var logProbs: [[Double]] = []
         logProbs.reserveCapacity(tOut)
@@ -462,6 +470,9 @@ final class PronunciationDualHeadOnnx: @unchecked Sendable {
         }
 
         let prosData = try prosVal.tensorData()
+        guard prosData.length >= maxT * 6 * MemoryLayout<Float>.stride else {
+            throw DualHeadPronunciationError.inferenceFailed("Short prosody_out tensor")
+        }
         let prosPtr = prosData.bytes.bindMemory(to: Float.self, capacity: maxT * 6)
         var rawProsody: [[Double]] = []
         var prosody: [DualHeadProsodyFrame] = []
@@ -484,7 +495,10 @@ final class PronunciationDualHeadOnnx: @unchecked Sendable {
         {
             let embT = min(tOut, embShape[1])
             let embDim = embShape[2]
-            if let embData = try? embVal.tensorData() {
+            if let embData = try? embVal.tensorData(),
+                embShape[1] >= 0, embDim >= 0,
+                embData.length >= embShape[1] * embDim * MemoryLayout<Float>.stride
+            {
                 let embPtr = embData.bytes.bindMemory(to: Float.self, capacity: embShape[1] * embDim)
                 clipEmbed.reserveCapacity(embT)
                 for t in 0..<embT {

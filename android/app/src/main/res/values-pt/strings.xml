@@ -2299,35 +2299,6 @@
     <string name="horizon_kettle_lit_a11y" formatted="false">Chaleira da manhã soltando vapor. Toque para concluir o check-in matinal.</string>
     <string name="horizon_kite_unlit_a11y" formatted="false">Pipa sonora. Toque para enviar um aceno suave durante o dia.</string>
     <string name="horizon_kite_lit_a11y" formatted="false">Pipa sonora brilhando. Toque para pausar o aceno do dia.</string>
-    <string name="group_message_gestures" formatted="false">Gestos de mensagem</string>
-    <string name="chat_gestures_banner_short" formatted="false">Tocar · Segurar · Toque duplo · Deslizar · Reagir</string>
-    <string name="chat_gestures_banner_guide" formatted="false">Guia</string>
-    <string name="omnibar_open_atlas_a11y">Abrir Atlas de funcionalidades</string>
-    <string name="atlas_sheet_title">Atlas de funcionalidades</string>
-    <string name="atlas_sheet_subtitle">Salte para qualquer lugar no Vipi num toque — todas as funções gratuitas para todos.</string>
-    <string name="atlas_dest_grammar">Gramática</string>
-    <string name="atlas_dest_etiquette">Etiqueta</string>
-    <string name="atlas_dest_share_target">Lugar e rituais</string>
-    <string name="atlas_parcels_title">Encomendas arquivadas</string>
-    <string name="atlas_parcels_subtitle">Novidades mensais da primeira sexta-feira para rever quando quiser.</string>
-    <string name="deep_immersion_tooltip_title" formatted="false">Imersão profunda ativa</string>
-    <string name="deep_immersion_tooltip_body" formatted="false">As mensagens aparecem primeiro no idioma do teu amigo. Mantém premido para espreitar no teu idioma — ou muda para Leve.</string>
-    <string name="deep_immersion_tooltip_keep_deep" formatted="false">Manter Profunda</string>
-    <string name="gesture_tooltip_all_gestures" formatted="false">Todos os gestos</string>
-    <string name="gesture_guide_title" formatted="false">Gestos de mensagem</string>
-    <string name="gesture_guide_tile_tap_gesture" formatted="false">Tocar</string>
-    <string name="gesture_guide_tile_tap_outcome" formatted="false">Ouvir</string>
-    <string name="gesture_guide_tile_tap_detail" formatted="false">Toca em qualquer mensagem para ouvir.</string>
-    <string name="gesture_guide_tile_hold_gesture" formatted="false">Manter</string>
-    <string name="gesture_guide_tile_hold_outcome" formatted="false">Ver</string>
-    <string name="gesture_guide_tile_hold_detail" formatted="false">Mantém em qualquer lado para revelar a tradução.</string>
-    <string name="gesture_guide_tile_pinch_gesture" formatted="false">Pinça com 2 dedos</string>
-    <string name="gesture_guide_tile_pinch_outcome" formatted="false">Gramática</string>
-    <string name="gesture_guide_tile_pinch_detail" formatted="false">Amplia para ver notas na linha.</string>
-    <string name="gesture_guide_tile_react_gesture" formatted="false">Tocar +</string>
-    <string name="gesture_guide_tile_react_outcome" formatted="false">Reagir</string>
-    <string name="gesture_guide_tile_react_detail_ltr" formatted="false">Toca em + para reagir · Desliza para a direita para responder.</string>
-    <string name="gesture_guide_tile_react_detail_rtl" formatted="false">Toca em + para reagir · Desliza para a esquerda para responder.</string>
     <string name="composer_lens_say_it" formatted="false">Ler em voz alta como mensagem de voz</string>
     <string name="composer_lens_meaning_check" formatted="false">Verificação de significado</string>
     <string name="voice_teleprompter_label" formatted="false">Ler em voz alta</string>

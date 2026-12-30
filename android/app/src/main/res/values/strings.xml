@@ -2395,35 +2395,6 @@
     <string name="prosody_mirror_pitch_label" formatted="false">Pitch match</string>
     <string name="prosody_mirror_mic_denied" formatted="false">Allow microphone access to compare your voice on device.</string>
     <string name="prosody_mirror_ram_privacy" formatted="false">Analyzed only in memory · never saved or sent</string>
-    <string name="group_message_gestures" formatted="false">Message gestures</string>
-    <string name="chat_gestures_banner_short" formatted="false">Tap · Hold · Double-tap · Swipe · React</string>
-    <string name="chat_gestures_banner_guide" formatted="false">Guide</string>
-    <string name="omnibar_open_atlas_a11y">Open Capability Atlas</string>
-    <string name="atlas_sheet_title">Capability Atlas</string>
-    <string name="atlas_sheet_subtitle">Jump anywhere in Vipi in one tap—every feature free for everyone.</string>
-    <string name="atlas_dest_grammar">Grammar</string>
-    <string name="atlas_dest_etiquette">Etiquette</string>
-    <string name="atlas_dest_share_target">Place &amp; Rituals</string>
-    <string name="atlas_parcels_title">Archived Parcels</string>
-    <string name="atlas_parcels_subtitle">First-Friday monthly feature releases you can revisit anytime.</string>
-    <string name="deep_immersion_tooltip_title" formatted="false">Deep Immersion is on</string>
-    <string name="deep_immersion_tooltip_body" formatted="false">Messages appear in your friend\'s language first. Hold anywhere to peek in your language — or switch to Shallow for side-by-side translation.</string>
-    <string name="deep_immersion_tooltip_keep_deep" formatted="false">Keep Deep</string>
-    <string name="gesture_tooltip_all_gestures" formatted="false">All gestures</string>
-    <string name="gesture_guide_title" formatted="false">Message gestures</string>
-    <string name="gesture_guide_tile_tap_gesture" formatted="false">Tap</string>
-    <string name="gesture_guide_tile_tap_outcome" formatted="false">Hear</string>
-    <string name="gesture_guide_tile_tap_detail" formatted="false">Tap any message to hear it spoken.</string>
-    <string name="gesture_guide_tile_hold_gesture" formatted="false">Hold anywhere</string>
-    <string name="gesture_guide_tile_hold_outcome" formatted="false">Peek</string>
-    <string name="gesture_guide_tile_hold_detail" formatted="false">Hold anywhere to reveal translation.</string>
-    <string name="gesture_guide_tile_pinch_gesture" formatted="false">Pinch 2 fingers</string>
-    <string name="gesture_guide_tile_pinch_outcome" formatted="false">Grammar</string>
-    <string name="gesture_guide_tile_pinch_detail" formatted="false">Zoom into inline word notes.</string>
-    <string name="gesture_guide_tile_react_gesture" formatted="false">Tap +</string>
-    <string name="gesture_guide_tile_react_outcome" formatted="false">React</string>
-    <string name="gesture_guide_tile_react_detail_ltr" formatted="false">Tap + to react · Swipe right to reply.</string>
-    <string name="gesture_guide_tile_react_detail_rtl" formatted="false">Tap + to react · Swipe left to reply.</string>
     <string name="me_production_prompt_title" formatted="false">Try using a word you’ve seen</string>
     <string name="me_production_prompt_dismiss_a11y" formatted="false">Dismiss word prompt</string>
     <string name="me_production_prompt_chip_a11y">Use %1$s in your note</string>

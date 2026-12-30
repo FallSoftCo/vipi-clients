@@ -194,6 +194,7 @@ struct ViewportVoiceMirrorHost: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+        .onDisappear { controller.stopListening(clearHighlight: false) }
         .animation(reduceMotion ? .easeInOut(duration: 0.18) : VipiMotion.snappy, value: isVisible)
         .sheet(
             isPresented: Binding(
@@ -252,9 +253,11 @@ private struct ViewportFloatingWhisperPill: View {
     let onClose: () -> Void
 
     private var accentDot: Color {
-        highlight?.feedback.tone == .polishOne
-            ? Color(red: 0.85, green: 0.54, blue: 0.17)
-            : Color(red: 0.30, green: 0.60, blue: 0.42)
+        switch highlight?.feedback.tone {
+        case .polishOne: Color(red: 0.85, green: 0.54, blue: 0.17)
+        case .retryQuiet: VipiDesign.secondary
+        default: Color(red: 0.30, green: 0.60, blue: 0.42)
+        }
     }
 
     var body: some View {

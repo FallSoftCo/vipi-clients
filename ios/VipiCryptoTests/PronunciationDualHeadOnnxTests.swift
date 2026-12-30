@@ -124,6 +124,11 @@ final class PronunciationDualHeadOnnxTests: XCTestCase {
             expectedSha256: String(repeating: "0", count: 64), expectedBytes: 4)
         XCTAssertFalse(PronunciationDualHeadOnnx.verifyPackFile(badShaPack))
 
+        let missingShaPack = DualHeadPackFiles(
+            id: "v1", modelURL: modelURL, tokensURL: tokensURL,
+            expectedSha256: nil, expectedBytes: 4)
+        XCTAssertFalse(PronunciationDualHeadOnnx.verifyPackFile(missingShaPack))
+
         do {
             _ = try await runner.analyze(
                 samples: wav,

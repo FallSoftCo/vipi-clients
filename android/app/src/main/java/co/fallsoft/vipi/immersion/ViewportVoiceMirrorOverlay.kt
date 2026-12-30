@@ -47,6 +47,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -193,16 +194,22 @@ internal fun Modifier.globalTripleTapVoiceMirror(enabled: Boolean = true): Modif
     if (!enabled || imeOpen) return@composed this
 
     val tracker =
-        TripleTapTracker(
-            maxSlopPx = with(density) { 44.dp.toPx() },
-            topEdgePx = with(density) { 64.dp.toPx() },
-            bottomEdgePx = with(density) { 76.dp.toPx() },
-        )
+        remember(density) {
+            TripleTapTracker(
+                maxSlopPx = with(density) { 44.dp.toPx() },
+                topEdgePx = with(density) { 72.dp.toPx() },
+                bottomEdgePx = with(density) { 88.dp.toPx() },
+            )
+        }
 
-    this.pointerInput(context, view, imeOpen) {
+    this.pointerInput(context, view, imeOpen, tracker) {
         awaitPointerEventScope {
             while (true) {
                 val changes = awaitPointerEvent(PointerEventPass.Initial).changes
+                if (ViewportVoiceMirrorController.expandedMirrorTarget != null) {
+                    tracker.onMultiTouch()
+                    continue
+                }
                 if (changes.size > 1) {
                     tracker.onMultiTouch()
                     continue
@@ -254,6 +261,9 @@ internal fun ViewportVoiceMirrorHost(
         if (ViewportVoiceMirrorController.pendingPermissionRequest) {
             permLauncher.launch(Manifest.permission.RECORD_AUDIO)
         }
+    }
+    DisposableEffect(Unit) {
+        onDispose { ViewportVoiceMirrorController.stopListening(clearHighlight = false) }
     }
 
     val isVisible = phase != ViewportMirrorPhase.IDLE || highlight != null || notice != null
@@ -360,8 +370,12 @@ private fun ViewportFloatingWhisperPill(
     onClose: () -> Unit,
 ) {
     val palette = vipiPalette()
-    val isPolish = highlight?.feedback?.tone == PronunciationV3Core.CoachTone.POLISH_ONE
-    val accentDot = if (isPolish) Color(0xFFD98A2B) else Color(0xFF4D9A6A)
+    val accentDot =
+        when (highlight?.feedback?.tone) {
+            PronunciationV3Core.CoachTone.POLISH_ONE -> Color(0xFFD98A2B)
+            PronunciationV3Core.CoachTone.RETRY_QUIET -> palette.secondary
+            else -> Color(0xFF4D9A6A)
+        }
     Surface(
         shape = RoundedCornerShape(26.dp),
         color = palette.surface.copy(alpha = 0.96f),

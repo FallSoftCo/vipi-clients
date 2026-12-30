@@ -2299,35 +2299,6 @@
     <string name="horizon_kettle_lit_a11y" formatted="false">Birika la asubuhi linafuka mvuke. Gusa kutuliza salamu ya asubuhi.</string>
     <string name="horizon_kite_unlit_a11y" formatted="false">Kishada cha kengele. Gusa kutuma salamu laini ya mchana.</string>
     <string name="horizon_kite_lit_a11y" formatted="false">Kishada cha kengele kinachong\'aa. Gusa kupumzisha salamu ya mchana.</string>
-    <string name="group_message_gestures" formatted="false">Ishara za ujumbe</string>
-    <string name="chat_gestures_banner_short" formatted="false">Gusa · Shikilia · Gusa mara mbili · Telezesha · Itikia</string>
-    <string name="chat_gestures_banner_guide" formatted="false">Mwongozo</string>
-    <string name="omnibar_open_atlas_a11y">Fungua Atlasi ya Uwezo</string>
-    <string name="atlas_sheet_title">Atlasi ya Uwezo</string>
-    <string name="atlas_sheet_subtitle">Ruka popote ndani ya Vipi kwa mguso mmoja—kila kipengele ni bure kwa kila mtu.</string>
-    <string name="atlas_dest_grammar">Sarufi</string>
-    <string name="atlas_dest_etiquette">Adabu za Mawasiliano</string>
-    <string name="atlas_dest_share_target">Mahali na Desturi</string>
-    <string name="atlas_parcels_title">Vifurushi Vilivyohifadhiwa</string>
-    <string name="atlas_parcels_subtitle">Matoleo ya kila Ijumaa ya kwanza ya mwezi unayoweza kuyatembelea tena wakati wowote.</string>
-    <string name="deep_immersion_tooltip_title" formatted="false">Uzamishaji wa Kina umewashwa</string>
-    <string name="deep_immersion_tooltip_body" formatted="false">Ujumbe unaonekana kwa lugha ya rafiki yako kwanza. Shikilia popote kuona kwa lugha yako — au badili hadi Nyepesi kwa tafsiri sambamba.</string>
-    <string name="deep_immersion_tooltip_keep_deep" formatted="false">Endelea na Kina</string>
-    <string name="gesture_tooltip_all_gestures" formatted="false">Ishara zote</string>
-    <string name="gesture_guide_title" formatted="false">Ishara za ujumbe</string>
-    <string name="gesture_guide_tile_tap_gesture" formatted="false">Gusa</string>
-    <string name="gesture_guide_tile_tap_outcome" formatted="false">Sikia</string>
-    <string name="gesture_guide_tile_tap_detail" formatted="false">Gusa ujumbe wowote kuusikiliza.</string>
-    <string name="gesture_guide_tile_hold_gesture" formatted="false">Shikilia popote</string>
-    <string name="gesture_guide_tile_hold_outcome" formatted="false">Tazama</string>
-    <string name="gesture_guide_tile_hold_detail" formatted="false">Shikilia popote kufichua tafsiri.</string>
-    <string name="gesture_guide_tile_pinch_gesture" formatted="false">Bana vidole 2</string>
-    <string name="gesture_guide_tile_pinch_outcome" formatted="false">Sarufi</string>
-    <string name="gesture_guide_tile_pinch_detail" formatted="false">Vuta karibu kuona maelezo ya maneno.</string>
-    <string name="gesture_guide_tile_react_gesture" formatted="false">Gusa +</string>
-    <string name="gesture_guide_tile_react_outcome" formatted="false">Hisia</string>
-    <string name="gesture_guide_tile_react_detail_ltr" formatted="false">Gusa + kutoa hisia · Telezesha kulia kujibu.</string>
-    <string name="gesture_guide_tile_react_detail_rtl" formatted="false">Gusa + kutoa hisia · Telezesha kushoto kujibu.</string>
     <string name="composer_lens_say_it" formatted="false">Soma kwa sauti kama ujumbe wa sauti</string>
     <string name="composer_lens_meaning_check" formatted="false">Ukaguzi wa maana</string>
     <string name="voice_teleprompter_label" formatted="false">Soma kwa sauti</string>

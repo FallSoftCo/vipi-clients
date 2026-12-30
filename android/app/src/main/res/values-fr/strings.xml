@@ -2299,35 +2299,6 @@
     <string name="horizon_kettle_lit_a11y" formatted="false">Bouilloire matinale fumante. Touchez pour apaiser le rituel du matin.</string>
     <string name="horizon_kite_unlit_a11y" formatted="false">Cerf-volant carillon. Touchez pour envoyer un doux signe en journée.</string>
     <string name="horizon_kite_lit_a11y" formatted="false">Cerf-volant carillon illuminé. Touchez pour reposer le signe du jour.</string>
-    <string name="group_message_gestures" formatted="false">Gestes sur les messages</string>
-    <string name="chat_gestures_banner_short" formatted="false">Toucher · Maintenir · Double tap · Glisser · Réagir</string>
-    <string name="chat_gestures_banner_guide" formatted="false">Guide</string>
-    <string name="omnibar_open_atlas_a11y">Ouvrir l’Atlas des capacités</string>
-    <string name="atlas_sheet_title">Atlas des capacités</string>
-    <string name="atlas_sheet_subtitle">Accédez partout dans Vipi en un geste — toutes les fonctions sont gratuites.</string>
-    <string name="atlas_dest_grammar">Grammaire</string>
-    <string name="atlas_dest_etiquette">Étiquette</string>
-    <string name="atlas_dest_share_target">Lieu et rituels</string>
-    <string name="atlas_parcels_title">Colis archivés</string>
-    <string name="atlas_parcels_subtitle">Nouveautés mensuelles du premier vendredi à revisiter à tout moment.</string>
-    <string name="deep_immersion_tooltip_title" formatted="false">Immersion profonde activée</string>
-    <string name="deep_immersion_tooltip_body" formatted="false">Les messages s\'affichent d\'abord dans la langue de votre ami. Maintenez pour voir la traduction — ou passez en Légère pour un affichage côte à côte.</string>
-    <string name="deep_immersion_tooltip_keep_deep" formatted="false">Garder Profonde</string>
-    <string name="gesture_tooltip_all_gestures" formatted="false">Tous les gestes</string>
-    <string name="gesture_guide_title" formatted="false">Gestes des messages</string>
-    <string name="gesture_guide_tile_tap_gesture" formatted="false">Appuyer</string>
-    <string name="gesture_guide_tile_tap_outcome" formatted="false">Écouter</string>
-    <string name="gesture_guide_tile_tap_detail" formatted="false">Touchez un message pour l\'écouter.</string>
-    <string name="gesture_guide_tile_hold_gesture" formatted="false">Maintenir</string>
-    <string name="gesture_guide_tile_hold_outcome" formatted="false">Aperçu</string>
-    <string name="gesture_guide_tile_hold_detail" formatted="false">Maintenez partout pour révéler la traduction.</string>
-    <string name="gesture_guide_tile_pinch_gesture" formatted="false">Pincer à 2 doigts</string>
-    <string name="gesture_guide_tile_pinch_outcome" formatted="false">Grammaire</string>
-    <string name="gesture_guide_tile_pinch_detail" formatted="false">Zoomez sur les notes en ligne.</string>
-    <string name="gesture_guide_tile_react_gesture" formatted="false">Appuyer +</string>
-    <string name="gesture_guide_tile_react_outcome" formatted="false">Réagir</string>
-    <string name="gesture_guide_tile_react_detail_ltr" formatted="false">Appuyez sur + pour réagir · Glissez à droite pour répondre.</string>
-    <string name="gesture_guide_tile_react_detail_rtl" formatted="false">Appuyez sur + pour réagir · Glissez à gauche pour répondre.</string>
     <string name="composer_lens_say_it" formatted="false">Lire à voix haute en message vocal</string>
     <string name="composer_lens_meaning_check" formatted="false">Vérification du sens</string>
     <string name="voice_teleprompter_label" formatted="false">Lire à voix haute</string>

@@ -68,13 +68,17 @@ final class PronunciationHeadCOnnx: @unchecked Sendable {
                 size == expectedBytes
             else { return false }
         }
-        guard let expectedSha = pack.expectedSha256 else { return true }
+        guard let expectedSha = pack.expectedSha256 else { return false }
         guard let actualSha = PronunciationDualHeadOnnx.computeSha256Hex(url: pack.modelURL) else { return false }
         return actualSha.caseInsensitiveCompare(expectedSha) == .orderedSame
     }
 
     func clear() {
         queue.async { self.evictLocked() }
+    }
+
+    func resetForAccountDeletion() {
+        queue.sync { self.evictLocked() }
     }
 
     func score(
@@ -207,9 +211,18 @@ final class PronunciationHeadCOnnx: @unchecked Sendable {
         else {
             throw DualHeadPronunciationError.inferenceFailed("Missing Head-C output tensors")
         }
-        let paPtr = try paVal.tensorData().bytes.bindMemory(to: Float.self, capacity: lCount)
-        let pmPtr = try pmVal.tensorData().bytes.bindMemory(to: Float.self, capacity: lCount)
-        let ssPtr = try ssVal.tensorData().bytes.bindMemory(to: Float.self, capacity: 5)
+        let paData = try paVal.tensorData()
+        let pmData = try pmVal.tensorData()
+        let ssData = try ssVal.tensorData()
+        guard paData.length >= lCount * MemoryLayout<Float>.stride,
+            pmData.length >= lCount * MemoryLayout<Float>.stride,
+            ssData.length >= 5 * MemoryLayout<Float>.stride
+        else {
+            throw DualHeadPronunciationError.inferenceFailed("Short Head-C output tensor")
+        }
+        let paPtr = paData.bytes.bindMemory(to: Float.self, capacity: lCount)
+        let pmPtr = pmData.bytes.bindMemory(to: Float.self, capacity: lCount)
+        let ssPtr = ssData.bytes.bindMemory(to: Float.self, capacity: 5)
         return PronunciationV3Core.HeadCScores(
             phoneAccuracy: (0..<lCount).map { Double(paPtr[$0]) },
             phoneMispLogit: (0..<lCount).map { Double(pmPtr[$0]) },

@@ -2282,35 +2282,6 @@
     <string name="horizon_kettle_lit_a11y" formatted="false">湯気の立つ朝のやかん。タップして朝のチェックインを落ち着かせます。</string>
     <string name="horizon_kite_unlit_a11y" formatted="false">風鈴凧。タップして昼の穏やかなあいさつを送ります。</string>
     <string name="horizon_kite_lit_a11y" formatted="false">光る風鈴凧。タップして昼のあいさつを休ませます。</string>
-    <string name="group_message_gestures" formatted="false">メッセージのジェスチャー</string>
-    <string name="chat_gestures_banner_short" formatted="false">タップ・長押し・ダブルタップ・スワイプ・リアクション</string>
-    <string name="chat_gestures_banner_guide" formatted="false">ガイド</string>
-    <string name="omnibar_open_atlas_a11y">機能アトラスを開く</string>
-    <string name="atlas_sheet_title">機能アトラス</string>
-    <string name="atlas_sheet_subtitle">ワンタップでVipiのあらゆる機能へ — すべての機能を誰でも無料で使えます。</string>
-    <string name="atlas_dest_grammar">文法ラボ</string>
-    <string name="atlas_dest_etiquette">エチケット</string>
-    <string name="atlas_dest_share_target">場所とリチュアル</string>
-    <string name="atlas_parcels_title">アーカイブ済みパーセル</string>
-    <string name="atlas_parcels_subtitle">毎月第1金曜日に届いた新機能パックをいつでも見返せます。</string>
-    <string name="deep_immersion_tooltip_title" formatted="false">ディープ没入がオンです</string>
-    <string name="deep_immersion_tooltip_body" formatted="false">メッセージはまず相手の言語で表示されます。長押しで自分の言語を確認できます。並べて見たい場合はライトに切り替えてください。</string>
-    <string name="deep_immersion_tooltip_keep_deep" formatted="false">このまま続ける</string>
-    <string name="gesture_tooltip_all_gestures" formatted="false">すべてのジェスチャー</string>
-    <string name="gesture_guide_title" formatted="false">メッセージジェスチャー</string>
-    <string name="gesture_guide_tile_tap_gesture" formatted="false">タップ</string>
-    <string name="gesture_guide_tile_tap_outcome" formatted="false">聞く</string>
-    <string name="gesture_guide_tile_tap_detail" formatted="false">メッセージをタップして音声再生。</string>
-    <string name="gesture_guide_tile_hold_gesture" formatted="false">どこでも長押し</string>
-    <string name="gesture_guide_tile_hold_outcome" formatted="false">プレビュー</string>
-    <string name="gesture_guide_tile_hold_detail" formatted="false">長押しで翻訳を一時表示。</string>
-    <string name="gesture_guide_tile_pinch_gesture" formatted="false">2本指ピンチ</string>
-    <string name="gesture_guide_tile_pinch_outcome" formatted="false">文法</string>
-    <string name="gesture_guide_tile_pinch_detail" formatted="false">インラインの文法メモを拡大。</string>
-    <string name="gesture_guide_tile_react_gesture" formatted="false">タップ +</string>
-    <string name="gesture_guide_tile_react_outcome" formatted="false">リアクション</string>
-    <string name="gesture_guide_tile_react_detail_ltr" formatted="false">+ をタップして反応 · 右スワイプで返信。</string>
-    <string name="gesture_guide_tile_react_detail_rtl" formatted="false">+ をタップして反応 · 左スワイプで返信。</string>
     <string name="composer_lens_say_it" formatted="false">音声メッセージとして音読する</string>
     <string name="composer_lens_meaning_check" formatted="false">意味の確認</string>
     <string name="voice_teleprompter_label" formatted="false">音読ガイド</string>

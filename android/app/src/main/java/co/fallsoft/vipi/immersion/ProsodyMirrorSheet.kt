@@ -210,8 +210,14 @@ private class RamPcm16MicCapture {
             return false
         }
         synchronized(lock) { count = 0 }
+        try {
+            record.startRecording()
+        } catch (error: IllegalStateException) {
+            Log.d("ProsodyMirror", "AudioRecord startRecording failed: ${error.message}")
+            runCatching { record.release() }
+            return false
+        }
         active.set(true)
-        record.startRecording()
         worker =
             Thread(
                     {
@@ -514,33 +520,35 @@ internal fun ProsodyMirrorPracticeSheet(
                         isRecording = false
                         scope.launch {
                             val pcm = withContext(Dispatchers.IO) { mic.stopAndConsumeNormalized() }
-                            if (pcm.size >= 1_600) {
-                                val learner =
-                                    withContext(Dispatchers.Default) {
-                                        ProsodyMirrorCore.analyzePitchAndPhonation(pcm)
-                                    }
-                                val comp =
-                                    ProsodyComparisonResult.compare(
-                                        reference = referenceAnalysis ?: learner,
-                                        learner = learner,
-                                    )
-                                comparison = comp
-                                val (v3Fb, trajSim) =
-                                    evaluateMirrorV3Take(
-                                        context = context,
-                                        pcmDouble = pcm,
-                                        phrase = phraseText,
-                                        language = targetLanguage,
-                                        refEmbed = referenceClipEmbed,
-                                        pitchMismatch =
-                                            referenceAnalysis != null && comp.pitchMatch < 0.58,
-                                    )
-                                pcm.fill(0.0)
-                                coachFeedback = v3Fb ?: dspFallbackCoachFeedback(phraseText, comp)
-                                headDSimilarity = trajSim
-                                passIndex = (passIndex + 1) % 3
-                                onPracticed(phraseText)
-                            } else {
+                            try {
+                                if (pcm.size >= 1_600) {
+                                    val learner =
+                                        withContext(Dispatchers.Default) {
+                                            ProsodyMirrorCore.analyzePitchAndPhonation(pcm)
+                                        }
+                                    val comp =
+                                        ProsodyComparisonResult.compare(
+                                            reference = referenceAnalysis ?: learner,
+                                            learner = learner,
+                                        )
+                                    comparison = comp
+                                    val (v3Fb, trajSim) =
+                                        evaluateMirrorV3Take(
+                                            context = context,
+                                            pcmDouble = pcm,
+                                            phrase = phraseText,
+                                            language = targetLanguage,
+                                            refEmbed = referenceClipEmbed,
+                                            pitchMismatch =
+                                                referenceAnalysis != null && comp.pitchMatch < 0.58,
+                                        )
+                                    coachFeedback =
+                                        v3Fb ?: dspFallbackCoachFeedback(phraseText, comp)
+                                    headDSimilarity = trajSim
+                                    passIndex = (passIndex + 1) % 3
+                                    onPracticed(phraseText)
+                                }
+                            } finally {
                                 pcm.fill(0.0)
                             }
                         }
@@ -995,9 +1003,7 @@ private fun DrawScope.drawLearnerBrushCurve(
     )
     if (hasGlottalCreak) {
         val refPts = if (referenceCurve.size >= 5) mapCurvePoints(referenceCurve) else pts
-        val lo = refPts.size / 5
-        val hi = (refPts.size - lo).coerceAtLeast(lo + 1)
-        val anchor = refPts.subList(lo, hi).maxByOrNull { it.y } ?: pts[pts.size / 2]
+        val anchor = glottalBezierApexAnchor(refPts, pts)
         drawCircle(
             MIRROR_AMBER.copy(alpha = 0.78f),
             radius = 15f,
@@ -1011,6 +1017,26 @@ private fun DrawScope.drawLearnerBrushCurve(
             style = Stroke(3f),
         )
     }
+}
+
+private fun glottalBezierApexAnchor(refPts: List<Offset>, fallbackPts: List<Offset>): Offset {
+    if (refPts.size < 5) return fallbackPts[fallbackPts.size / 2]
+    val lo = refPts.size / 5
+    val hi = (refPts.size - lo).coerceAtLeast(lo + 1)
+    var bestIdx = lo
+    for (i in (lo + 1) until hi) {
+        if (refPts[i].y > refPts[bestIdx].y) bestIdx = i
+    }
+    if (bestIdx <= 0 || bestIdx >= refPts.lastIndex) return refPts[bestIdx]
+    val prev = refPts[bestIdx - 1]
+    val dip = refPts[bestIdx]
+    val next = refPts[bestIdx + 1]
+    // Exact quadratic Bezier apex B(0.5) on smoothPath's midpoint-to-midpoint segment controlled by
+    // dip.
+    return Offset(
+        x = 0.125f * prev.x + 0.75f * dip.x + 0.125f * next.x,
+        y = 0.125f * prev.y + 0.75f * dip.y + 0.125f * next.y,
+    )
 }
 
 @Composable
