@@ -140,7 +140,7 @@ struct GrammarPinchZoomModifier: ViewModifier {
     }
 
     private func triggerTransition(from previous: GrammarZoomLevel, to next: GrammarZoomLevel) {
-        let animation = next == .fullSheet ? VipiMotion.smooth : VipiMotion.snappy
+        let animation = VipiMotion.smooth
         switch (previous, next) {
         case (_, .fullSheet):
             VipiHaptics.grammarZoomFull()

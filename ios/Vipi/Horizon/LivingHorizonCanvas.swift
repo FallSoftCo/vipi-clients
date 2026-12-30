@@ -26,6 +26,7 @@ public struct LivingHorizonUiState: Equatable, Sendable {
     public var selfMirrorIdentity: MirrorIdentityDescriptor?
     public var peerBuildingIds: [String: String]
     public var peerPlaceByPeerId: [String: String]
+    public var peerMirrorIdentities: [String: MirrorIdentityDescriptor]
     public var forceStudioPlaceScene: Bool
     public var panOffsetPt: CGFloat
     public var sessionSeed: Int64
@@ -58,6 +59,7 @@ public struct LivingHorizonUiState: Equatable, Sendable {
         selfMirrorIdentity: MirrorIdentityDescriptor? = nil,
         peerBuildingIds: [String: String] = [:],
         peerPlaceByPeerId: [String: String] = [:],
+        peerMirrorIdentities: [String: MirrorIdentityDescriptor] = [:],
         forceStudioPlaceScene: Bool = false,
         panOffsetPt: CGFloat = 0,
         sessionSeed: Int64 = 0,
@@ -89,6 +91,7 @@ public struct LivingHorizonUiState: Equatable, Sendable {
         self.selfMirrorIdentity = selfMirrorIdentity
         self.peerBuildingIds = peerBuildingIds
         self.peerPlaceByPeerId = peerPlaceByPeerId
+        self.peerMirrorIdentities = peerMirrorIdentities
         self.forceStudioPlaceScene = forceStudioPlaceScene
         self.panOffsetPt = panOffsetPt
         self.sessionSeed = sessionSeed

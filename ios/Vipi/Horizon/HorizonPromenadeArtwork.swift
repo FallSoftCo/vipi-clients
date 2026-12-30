@@ -582,6 +582,7 @@ enum HorizonArtworkPainter {
         coOccupantXs: [CGFloat] = [],
         ambientMotionActive: Bool? = nil,
         renderScale: CGFloat = 2.0,
+        mirrorIdentityOverride: MirrorIdentityDescriptor? = nil,
         in context: inout GraphicsContext
     ) {
         let metrics = HorizonArchitectureCatalog.promenadeMetrics(
@@ -613,7 +614,12 @@ enum HorizonArtworkPainter {
             cx: cx, footY: footY, w: w, h: h, wash: wash, isSelf: false, isFocused: isFocused, in: &context
         )
 
-        let ensemble = HorizonFlattenedWorldPainter.promenadeEnsemble(forSlot: orb.avatarSlot)
+        let friendIdentity: MirrorIdentityDescriptor =
+            mirrorIdentityOverride
+            ?? {
+                let ensemble = HorizonFlattenedWorldPainter.promenadeEnsemble(forSlot: orb.avatarSlot)
+                return MirrorIdentityDescriptor(revision: 1, speciesId: ensemble.speciesId, parts: ensemble.parts)
+            }()
         let qMs = HorizonRenderCache.promenadeQuantizeMs
         let quantizedMs: Int64 = reduceMotion ? 0 : (Int64(phase * 1100.0) / qMs) * qMs
         let isActivelyStrolling = layout.expandFraction >= 0.45 && !reduceMotion && isAmbientActive
@@ -628,7 +634,7 @@ enum HorizonArtworkPainter {
             ambientMotionActive: isAmbientActive
         )
         let drewSprite = drawCachedPromenadeCharacterSprite(
-            identity: MirrorIdentityDescriptor(revision: 1, speciesId: ensemble.speciesId, parts: ensemble.parts),
+            identity: friendIdentity,
             appearance: isNight ? .dark : .light,
             isWalking: isActivelyStrolling,
             quantizedMs: quantizedMs,

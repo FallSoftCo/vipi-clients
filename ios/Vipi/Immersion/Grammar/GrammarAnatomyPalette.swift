@@ -41,6 +41,28 @@ enum GrammarPOSFamily: String, CaseIterable, Sendable, Identifiable {
     }
 }
 
+/// Surface context used by inline grammar views so typography and POS accents stay
+/// WCAG AA legible on neutral canvas surfaces as well as incoming and outgoing chat bubbles.
+enum GrammarSurfaceStyle: Equatable, Sendable {
+    case canvas
+    case bubble(outgoing: Bool)
+
+    var isOutgoingBubble: Bool {
+        self == .bubble(outgoing: true)
+    }
+}
+
+private struct GrammarSurfaceStyleKey: EnvironmentKey {
+    static let defaultValue: GrammarSurfaceStyle = .canvas
+}
+
+extension EnvironmentValues {
+    var grammarSurfaceStyle: GrammarSurfaceStyle {
+        get { self[GrammarSurfaceStyleKey.self] }
+        set { self[GrammarSurfaceStyleKey.self] = newValue }
+    }
+}
+
 /// Centralized POS color resolver, human labeler, and WCAG-verified opaque sRGB palette.
 enum GrammarAnatomyPalette {
     private static let lightAccents: [GrammarPOSFamily: UInt32] = [
@@ -59,6 +81,36 @@ enum GrammarAnatomyPalette {
         .function: 0xEBC066,
         .phrase: 0xD9A4D6,
         .other: 0xD2BDBF
+    ]
+
+    /// Slightly deeper accents verified >= 4.5:1 (including 0.12 selected tint) on all 6 Light incoming bubbles.
+    private static let incomingBubbleLightAccents: [GrammarPOSFamily: UInt32] = [
+        .verb: 0x8A2E14,
+        .noun: 0x264368,
+        .modifier: 0x205239,
+        .function: 0x6B4606,
+        .phrase: 0x5E315C,
+        .other: 0x563E4D
+    ]
+
+    /// Deep saturated accents verified >= 4.5:1 (including 0.12 selected tint) on all 6 Light outgoing bubbles.
+    private static let outgoingBubbleLightAccents: [GrammarPOSFamily: UInt32] = [
+        .verb: 0x6E1F0C,
+        .noun: 0x1D3557,
+        .modifier: 0x18432D,
+        .function: 0x573704,
+        .phrase: 0x4E234C,
+        .other: 0x412335
+    ]
+
+    /// Luminous pastel accents verified >= 4.5:1 (including 0.12 selected tint) on all 6 Dark outgoing bubbles.
+    private static let outgoingBubbleDarkAccents: [GrammarPOSFamily: UInt32] = [
+        .verb: 0xFFE3D6,
+        .noun: 0xDCEEFF,
+        .modifier: 0xCDF7DE,
+        .function: 0xFFECB8,
+        .phrase: 0xFCE0FA,
+        .other: 0xFFF0E8
     ]
 
     static let lightChipAlpha: CGFloat = 0.07
@@ -199,8 +251,53 @@ enum GrammarAnatomyPalette {
         (dark ? darkAccents : lightAccents)[family] ?? (dark ? 0xD2BDBF : 0x6D5263)
     }
 
+    static func accentHex(
+        for family: GrammarPOSFamily,
+        on surface: GrammarSurfaceStyle,
+        dark: Bool
+    ) -> UInt32 {
+        switch surface {
+        case .canvas:
+            return accentHex(for: family, dark: dark)
+        case .bubble(outgoing: false):
+            return (dark ? darkAccents : incomingBubbleLightAccents)[family]
+                ?? accentHex(for: family, dark: dark)
+        case .bubble(outgoing: true):
+            return (dark ? outgoingBubbleDarkAccents : outgoingBubbleLightAccents)[family]
+                ?? accentHex(for: family, dark: dark)
+        }
+    }
+
     static func accentColor(for family: GrammarPOSFamily) -> Color {
         Color(uiColor: accentUIColor(for: family))
+    }
+
+    static func accentColor(for family: GrammarPOSFamily, on surface: GrammarSurfaceStyle) -> Color {
+        if surface == .canvas { return accentColor(for: family) }
+        return Color(
+            uiColor: UIColor { traits in
+                let dark = traits.userInterfaceStyle == .dark
+                return uiColor(hex: accentHex(for: family, on: surface, dark: dark))
+            }
+        )
+    }
+
+    static func primaryInk(on surface: GrammarSurfaceStyle, theme: VipiThemeId) -> Color {
+        VipiPalette.color(surface.isOutgoingBubble ? .outgoingInk : .ink, theme: theme)
+    }
+
+    static func secondaryInk(on surface: GrammarSurfaceStyle, theme: VipiThemeId) -> Color {
+        VipiPalette.color(surface.isOutgoingBubble ? .outgoingSecondary : .secondary, theme: theme)
+    }
+
+    static func actionInk(on surface: GrammarSurfaceStyle, theme: VipiThemeId) -> Color {
+        VipiPalette.color(surface.isOutgoingBubble ? .outgoingFocus : .action, theme: theme)
+    }
+
+    static func dividerColor(on surface: GrammarSurfaceStyle, theme: VipiThemeId) -> Color {
+        surface.isOutgoingBubble
+            ? VipiPalette.color(.outgoingSecondary, theme: theme).opacity(0.28)
+            : VipiPalette.color(.separator, theme: theme).opacity(0.65)
     }
 
     static func accentUIColor(for family: GrammarPOSFamily) -> UIColor {
@@ -379,6 +476,8 @@ struct GrammarFlowLayout: Layout {
 struct GrammarPOSLegendBar: View {
     let families: [GrammarPOSFamily]
     var isRTL: Bool = false
+    @Environment(\.grammarSurfaceStyle) private var surfaceStyle
+    @Environment(\.vipiThemeId) private var themeId
 
     var body: some View {
         if !families.isEmpty {
@@ -386,11 +485,11 @@ struct GrammarPOSLegendBar: View {
                 ForEach(families) { family in
                     HStack(spacing: 4) {
                         Circle()
-                            .fill(GrammarAnatomyPalette.accentColor(for: family))
+                            .fill(GrammarAnatomyPalette.accentColor(for: family, on: surfaceStyle))
                             .frame(width: 6, height: 6)
                         Text(family.shortLabel)
                             .font(.caption2.weight(.semibold))
-                            .foregroundStyle(VipiPalette.color(.secondary))
+                            .foregroundStyle(GrammarAnatomyPalette.secondaryInk(on: surfaceStyle, theme: themeId))
                     }
                     .accessibilityElement(children: .combine)
                 }
@@ -403,15 +502,17 @@ struct GrammarPOSLegendBar: View {
 struct GrammarPOSBadge: View {
     let pos: String
     let family: GrammarPOSFamily
+    @Environment(\.grammarSurfaceStyle) private var surfaceStyle
 
     var body: some View {
+        let accent = GrammarAnatomyPalette.accentColor(for: family, on: surfaceStyle)
         HStack(spacing: 4) {
             Circle()
-                .fill(GrammarAnatomyPalette.accentColor(for: family))
+                .fill(accent)
                 .frame(width: 5, height: 5)
             Text(GrammarAnatomyPalette.humanPOSLabel(for: pos, family: family))
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(GrammarAnatomyPalette.accentColor(for: family))
+                .foregroundStyle(accent)
         }
         .accessibilityElement(children: .combine)
     }
@@ -422,19 +523,21 @@ struct GrammarTransformationPill: View {
     let lemma: String
     let surface: String
     let family: GrammarPOSFamily
+    @Environment(\.grammarSurfaceStyle) private var surfaceStyle
+    @Environment(\.vipiThemeId) private var themeId
 
     var body: some View {
         HStack(spacing: 4) {
             Text(lemma)
                 .font(.caption.weight(.medium))
-                .foregroundStyle(VipiPalette.color(.secondary))
+                .foregroundStyle(GrammarAnatomyPalette.secondaryInk(on: surfaceStyle, theme: themeId))
             Image(systemName: "arrow.right")
                 .font(.caption2.weight(.bold))
-                .foregroundStyle(GrammarAnatomyPalette.accentColor(for: family))
+                .foregroundStyle(GrammarAnatomyPalette.accentColor(for: family, on: surfaceStyle))
                 .flipsForRightToLeftLayoutDirection(true)
             Text(surface)
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(VipiPalette.color(.ink))
+                .foregroundStyle(GrammarAnatomyPalette.primaryInk(on: surfaceStyle, theme: themeId))
         }
         .accessibilityElement(children: .combine)
     }
@@ -445,13 +548,15 @@ struct GrammarFeatureChipGrid: View {
     let features: [String: String]
     let family: GrammarPOSFamily
     var isRTL: Bool = false
+    @Environment(\.grammarSurfaceStyle) private var surfaceStyle
+    @Environment(\.vipiThemeId) private var themeId
 
     var body: some View {
         let badges = GrammarAnatomyPalette.humanFeatureBadges(from: features)
         if !badges.isEmpty {
             Text(badges.map(\.shortText).joined(separator: " · "))
                 .font(.caption)
-                .foregroundStyle(VipiPalette.color(.secondary))
+                .foregroundStyle(GrammarAnatomyPalette.secondaryInk(on: surfaceStyle, theme: themeId))
                 .frame(maxWidth: .infinity, alignment: isRTL ? .trailing : .leading)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -469,8 +574,10 @@ struct GrammarAnatomyWordPill: View {
     var serifWord: Bool = false
     var compact: Bool = true
     let action: () -> Void
+    @Environment(\.grammarSurfaceStyle) private var surfaceStyle
+    @Environment(\.vipiThemeId) private var themeId
 
-    private var accent: Color { GrammarAnatomyPalette.accentColor(for: family) }
+    private var accent: Color { GrammarAnatomyPalette.accentColor(for: family, on: surfaceStyle) }
 
     private var wordFont: Font {
         let weight: Font.Weight = isSelected || isHighlighted ? .bold : .semibold
@@ -493,7 +600,10 @@ struct GrammarAnatomyWordPill: View {
                 if let gloss, !gloss.isEmpty {
                     Text(gloss)
                         .font(.caption2.weight(isSelected ? .semibold : .regular))
-                        .foregroundStyle(isSelected ? accent : VipiPalette.color(.secondary))
+                        .foregroundStyle(
+                            isSelected
+                                ? accent : GrammarAnatomyPalette.secondaryInk(on: surfaceStyle, theme: themeId)
+                        )
                         .lineLimit(1)
                 }
             }
@@ -521,11 +631,13 @@ struct GrammarWordSpotlightStrip: View {
     let isRTL: Bool
     let canSpeak: Bool
     let onSpeak: () -> Void
+    @Environment(\.grammarSurfaceStyle) private var surfaceStyle
+    @Environment(\.vipiThemeId) private var themeId
 
     var body: some View {
         let entry = token.primary
         let family = GrammarAnatomyPalette.family(for: entry?.pos ?? "")
-        let accent = GrammarAnatomyPalette.accentColor(for: family)
+        let accent = GrammarAnatomyPalette.accentColor(for: family, on: surfaceStyle)
         VStack(alignment: isRTL ? .trailing : .leading, spacing: 6) {
             Rectangle()
                 .fill(accent.opacity(0.42))
@@ -543,7 +655,7 @@ struct GrammarWordSpotlightStrip: View {
                     if let gloss = entry?.shortGloss, !gloss.isEmpty {
                         Text(gloss)
                             .font(.subheadline)
-                            .foregroundStyle(VipiPalette.color(.ink))
+                            .foregroundStyle(GrammarAnatomyPalette.primaryInk(on: surfaceStyle, theme: themeId))
                     }
                 }
                 Spacer(minLength: 4)

@@ -1,5 +1,7 @@
 import CryptoKit
 import Foundation
+import SwiftUI
+import UIKit
 import VipiCore
 import XCTest
 
@@ -38,7 +40,8 @@ private actor ScriptedMyPhoneAiBackend: MyPhoneAiBackend {
 
     init(
         availability: MyPhoneAiAvailability = .available,
-        handler: @escaping @Sendable (Int, String, String, @Sendable (String) async -> Void) async throws -> String = { _, _, _, onPartial in
+        handler: @escaping @Sendable (Int, String, String, @Sendable (String) async -> Void) async throws -> String = {
+            _, _, _, onPartial in
             await onPartial("Hello")
             return "Hello"
         }
@@ -89,7 +92,7 @@ final class MyPhoneAiStoreAndEngineTests: XCTestCase {
             MyPhoneAiMessage(id: "1", role: .user, text: "turn-1", timestampMs: 1),
             MyPhoneAiMessage(id: "2", role: .assistant, text: "turn-2", timestampMs: 2),
             MyPhoneAiMessage(id: "3", role: .user, text: "turn-3", timestampMs: 3),
-            MyPhoneAiMessage(id: "4", role: .assistant, text: "turn-4", timestampMs: 4),
+            MyPhoneAiMessage(id: "4", role: .assistant, text: "turn-4", timestampMs: 4)
         ]
         actor PartialCollector {
             var items: [String] = []
@@ -176,7 +179,7 @@ final class MyPhoneAiStoreAndEngineTests: XCTestCase {
         for status in [
             MyPhoneAiAvailability.unavailable,
             .modelNotReady,
-            .appleIntelligenceDisabled,
+            .appleIntelligenceDisabled
         ] {
             let store = MyPhoneAiStore(
                 baseDirectory: dir,
@@ -194,5 +197,137 @@ final class MyPhoneAiStoreAndEngineTests: XCTestCase {
             )
             XCTAssertTrue(store.messages.isEmpty)
         }
+    }
+
+    @MainActor
+    func testSnowLeopardCompilesAgainstCorePackV3AndRendersNonEmptyPixels() {
+        let catalog = MirrorV3CatalogCodec.corePackV3
+        let iosCharacter = MyPhoneAiPlatformCharacter.ios
+        XCTAssertEqual(iosCharacter.speciesId, "snow_leopard")
+        let identity = iosCharacter.toMirrorIdentityDescriptor()
+        let scene = MirrorLayerGraph.compileScene(
+            identity: identity,
+            catalog: catalog,
+            appearance: .light,
+            framing: .portrait
+        )
+        XCTAssertTrue(scene.valid, "Expected valid snow_leopard scene: \(scene.errorReason ?? "")")
+        XCTAssertNil(scene.errorReason)
+        XCTAssertTrue(scene.degradedSlots.isEmpty)
+        XCTAssertTrue(scene.usedFallbackSlots.isEmpty)
+        let partIds = Set(scene.layers.map(\.partId))
+        for (slot, partId) in iosCharacter.parts {
+            XCTAssertTrue(partIds.contains(partId), "Missing part \(partId) for slot \(slot)")
+        }
+
+        let renderer = ImageRenderer(
+            content: MirrorCompiledSceneCanvasView(scene: scene)
+                .frame(width: 96, height: 96)
+        )
+        renderer.scale = 2
+        let cgImage = renderer.cgImage
+        XCTAssertNotNil(cgImage)
+        if let cgImage {
+            XCTAssertEqual(cgImage.width, 192)
+            XCTAssertEqual(cgImage.height, 192)
+            var pixels = [UInt8](repeating: 0, count: cgImage.width * cgImage.height * 4)
+            let colorSpace = CGColorSpaceCreateDeviceRGB()
+            let drawn = pixels.withUnsafeMutableBytes { buf -> Bool in
+                guard
+                    let ctx = CGContext(
+                        data: buf.baseAddress,
+                        width: cgImage.width,
+                        height: cgImage.height,
+                        bitsPerComponent: 8,
+                        bytesPerRow: cgImage.width * 4,
+                        space: colorSpace,
+                        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+                    )
+                else { return false }
+                ctx.draw(cgImage, in: CGRect(x: 0, y: 0, width: cgImage.width, height: cgImage.height))
+                return true
+            }
+            XCTAssertTrue(drawn)
+            let nonTransparentPixels = stride(from: 3, to: pixels.count, by: 4).reduce(0) { acc, idx in
+                acc + (pixels[idx] > 16 ? 1 : 0)
+            }
+            XCTAssertGreaterThan(
+                nonTransparentPixels,
+                1_000,
+                "Expected snow_leopard portrait to paint real visible pixels, got \(nonTransparentPixels)"
+            )
+        }
+    }
+
+    @MainActor
+    func testMyPhoneViewsHostImmersiveHorizonWallpaperAvatarAndComposer() async throws {
+        let dir = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let suiteName = "co.fallsoft.vipi.myphone.ui.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let appState = AppState(defaults: defaults)
+        let store = MyPhoneAiStore(
+            baseDirectory: dir,
+            keyProvider: InMemoryMyPhoneAiKeyProvider(),
+            engine: MyPhoneAiEngine(backend: ScriptedMyPhoneAiBackend()),
+            clockMs: { 1_735_489_464_000 }
+        )
+        XCTAssertTrue(
+            store.sendMessage(
+                rawText: "Hola, ¿qué tal?",
+                knownLanguage: "en",
+                defaultTargetLanguage: "es",
+                immersionEnabled: true
+            )
+        )
+        await store.waitForGenerationForTests()
+
+        for (label, view, size) in [
+            (
+                "avatar",
+                AnyView(MyPhoneAiAvatar(size: 46, surface: .chatList)),
+                CGSize(width: 46, height: 46)
+            ),
+            (
+                "inbox-row",
+                AnyView(MyPhoneAiInboxRow(store: store, onOpen: {})),
+                CGSize(width: 390, height: 78)
+            ),
+            (
+                "conversation",
+                AnyView(MyPhoneAiConversationView(store: store).environment(appState)),
+                CGSize(width: 390, height: 844)
+            )
+        ] {
+            let host = UIHostingController(rootView: view)
+            host.view.frame = CGRect(origin: .zero, size: size)
+            host.view.setNeedsLayout()
+            host.view.layoutIfNeeded()
+            let fitted = host.sizeThatFits(in: size)
+            XCTAssertGreaterThan(fitted.width, 0, "\(label) width")
+            XCTAssertGreaterThan(fitted.height, 0, "\(label) height")
+        }
+
+        // Verify source wiring has zero lifeless "iphone" SF symbol in MyPhoneAiAvatar
+        // and reuses the exact friend-chat Horizon header, wallpaper backdrop, and immersion toggle.
+        let repoRoot = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let viewsSource = try String(
+            contentsOf: repoRoot.appendingPathComponent("ios/Vipi/App/MyPhoneAiViews.swift"),
+            encoding: .utf8
+        )
+        XCTAssertFalse(viewsSource.contains(#"Image(systemName: "iphone")"#))
+        XCTAssertTrue(viewsSource.contains("ParticipantChatHorizonHeaderView("))
+        XCTAssertTrue(viewsSource.contains("ConversationWallpaperBackdropView("))
+        XCTAssertTrue(viewsSource.contains("my-phone-immersion-mode"))
+        XCTAssertTrue(viewsSource.contains("MyPhoneAiPlatformCharacter.ios"))
+        XCTAssertTrue(viewsSource.contains("ConversationImmersionText("))
+        XCTAssertTrue(viewsSource.contains("ConversationTranslationTask("))
+        XCTAssertTrue(viewsSource.contains("GrammarZoomInlineView("))
+        XCTAssertTrue(viewsSource.contains("LiveComposerLensInput("))
     }
 }

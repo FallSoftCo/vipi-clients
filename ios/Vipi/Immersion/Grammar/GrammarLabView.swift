@@ -48,25 +48,6 @@ struct GrammarLabView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 sampleSection
-                if showInlineBreakdown && !activeSentence.isEmpty {
-                    Divider().overlay(VipiPalette.color(.separator))
-                    GrammarZoomInlineView(
-                        text: activeSentence,
-                        language: activeCode,
-                        messageID: "grammar-preview-\(activeCode)",
-                        allowCellularDownloads: state.allowCellularDownloads,
-                        packStore: packStore,
-                        onExpandFull: { showFullSheet = true },
-                        onCollapse: {
-                            withVipiAnimation(
-                                VipiMotion.snappy, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade
-                            ) {
-                                showInlineBreakdown = false
-                            }
-                        }
-                    )
-                    .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
-                }
                 if !suppressStatusSection {
                     Divider().overlay(VipiPalette.color(.separator))
                     activePackStatusSection
@@ -88,7 +69,7 @@ struct GrammarLabView: View {
                 sampleText = Self.defaultSampleText(for: activeLanguage.rawValue)
             }
         }
-        .sheet(isPresented: $showFullSheet) {
+        .fullScreenCover(isPresented: $showFullSheet) {
             GrammarSheetView(
                 text: activeSentence,
                 language: activeLanguage.rawValue,
@@ -119,31 +100,65 @@ struct GrammarLabView: View {
     }
 
     private var sampleSection: some View {
-        let languageName = Self.localizedName(for: activeLanguage.rawValue)
+        let activeCode = activeLanguage.rawValue
+        let languageName = Self.localizedName(for: activeCode)
         return VStack(alignment: activeLanguage.isRTL ? .trailing : .leading, spacing: 12) {
             Text(languageName)
                 .font(.caption)
                 .foregroundStyle(VipiPalette.color(.secondary))
 
-            Button {
-                withVipiAnimation(VipiMotion.snappy, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade) {
-                    showInlineBreakdown.toggle()
+            Group {
+                if showInlineBreakdown && !activeSentence.isEmpty {
+                    GrammarZoomInlineView(
+                        text: activeSentence,
+                        language: activeCode,
+                        messageID: "grammar-preview-\(activeCode)",
+                        allowCellularDownloads: state.allowCellularDownloads,
+                        packStore: packStore,
+                        inBubble: false,
+                        onExpandFull: { showFullSheet = true },
+                        onCollapse: {
+                            withVipiAnimation(
+                                VipiMotion.smooth, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade
+                            ) {
+                                showInlineBreakdown = false
+                            }
+                        }
+                    )
+                    .transition(
+                        reduceMotion
+                            ? .opacity
+                            : .opacity.combined(with: .scale(scale: 0.96, anchor: .topLeading))
+                    )
+                } else {
+                    Button {
+                        withVipiAnimation(
+                            VipiMotion.smooth, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade
+                        ) {
+                            showInlineBreakdown = true
+                        }
+                    } label: {
+                        VStack(alignment: activeLanguage.isRTL ? .trailing : .leading, spacing: 6) {
+                            Text(activeSentence)
+                                .font(
+                                    .system(.title2, design: activeLanguage.isRTL ? .default : .serif)
+                                        .weight(.medium)
+                                )
+                                .foregroundStyle(VipiPalette.color(.ink))
+                                .multilineTextAlignment(activeLanguage.isRTL ? .trailing : .leading)
+                                .frame(maxWidth: .infinity, alignment: activeLanguage.isRTL ? .trailing : .leading)
+                            Text("Pinch a message with two fingers, or tap here to see word notes.")
+                                .font(.caption)
+                                .foregroundStyle(VipiPalette.color(.secondary))
+                        }
+                        .padding(.vertical, 6)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .transition(.opacity)
                 }
-            } label: {
-                VStack(alignment: activeLanguage.isRTL ? .trailing : .leading, spacing: 6) {
-                    Text(activeSentence)
-                        .font(.system(.title2, design: activeLanguage.isRTL ? .default : .serif).weight(.medium))
-                        .foregroundStyle(VipiPalette.color(.ink))
-                        .multilineTextAlignment(activeLanguage.isRTL ? .trailing : .leading)
-                        .frame(maxWidth: .infinity, alignment: activeLanguage.isRTL ? .trailing : .leading)
-                    Text("Pinch a message with two fingers, or tap here to see word notes.")
-                        .font(.caption)
-                        .foregroundStyle(VipiPalette.color(.secondary))
-                }
-                .padding(.vertical, 6)
-                .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.smooth, value: showInlineBreakdown)
             .environment(\.layoutDirection, activeLanguage.isRTL ? .rightToLeft : .leftToRight)
             .grammarPinchZoom(
                 level: showInlineBreakdown ? .inlineGloss : .resting,
@@ -156,7 +171,7 @@ struct GrammarLabView: View {
 
             HStack(spacing: 16) {
                 Button {
-                    withVipiAnimation(VipiMotion.snappy, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade) {
+                    withVipiAnimation(VipiMotion.smooth, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade) {
                         showInlineBreakdown.toggle()
                     }
                 } label: {

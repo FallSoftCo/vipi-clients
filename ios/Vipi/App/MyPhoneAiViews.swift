@@ -1,21 +1,25 @@
+import CryptoKit
 import SwiftUI
+import UIKit
 import VipiCore
 
-/// Calm rounded-square on-device phone avatar for `"My Phone"` (zero AI sparkle chrome).
+/// Circular character portrait for `"My Phone"` rendering the bespoke iOS `snow_leopard`
+/// companion via `MirrorAvatarCanvas` (matching friend avatars in the inbox and Horizon header).
 struct MyPhoneAiAvatar: View {
     var size: CGFloat = 46
+    var surface: MirrorRenderSurface = .chatList
+    var activeClips: [MirrorActiveClipInstance] = MirrorVectorGraphics.defaultIdleClips
 
     var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
-                .fill(VipiDesign.highlight.opacity(0.14))
-            RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
-                .strokeBorder(VipiDesign.highlight.opacity(0.28), lineWidth: 1)
-            Image(systemName: "iphone")
-                .font(.system(size: size * 0.44, weight: .medium))
-                .foregroundStyle(VipiDesign.highlight)
-        }
+        MirrorAvatarCanvas(
+            identity: MyPhoneAiPlatformCharacter.ios.toMirrorIdentityDescriptor(),
+            surface: surface,
+            activeClips: activeClips,
+            monogramText: "MP"
+        )
         .frame(width: size, height: size)
+        .clipShape(Circle())
+        .overlay(Circle().strokeBorder(VipiDesign.bubbleBorder, lineWidth: 0.75))
         .accessibilityHidden(true)
     }
 }
@@ -36,7 +40,7 @@ struct MyPhoneAiInboxRow: View {
     var body: some View {
         Button(action: onOpen) {
             HStack(spacing: 14) {
-                MyPhoneAiAvatar(size: 46)
+                MyPhoneAiAvatar(size: 46, surface: .chatList)
                 VStack(alignment: .leading, spacing: 5) {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Text(MyPhoneAiPromptPolicy.defaultDisplayName)
@@ -87,26 +91,36 @@ private struct MyPhoneTimestamp: View {
     }
 }
 
-/// Full native chat screen for `"My Phone"` — 100% on-device, zero network traffic, reusing
-/// Vipi's real bubbles, immersion pipeline, tap-to-hear speech, long-press peek, and `0×→2×` grammar.
+/// Full immersive chat screen for `"My Phone"` — 100% on-device with zero network traffic,
+/// sharing the exact `ParticipantChatHorizonHeaderView`, `ConversationWallpaperBackdropView`,
+/// `MessageBubbleRow` / `ConversationImmersionText`, box-free `GrammarZoomInlineView`,
+/// and themed pill composer used by real friend conversations.
 struct MyPhoneAiConversationView: View {
+    static let companionPeerID = "my-phone-ios"
+
     let store: MyPhoneAiStore
     @Environment(AppState.self) private var state
+    @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.colorSchemeContrast) private var contrast
-    @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var draft = ""
+    @State private var composerFocused = false
     @State private var localImmersionEnabled = true
     @State private var localMode: ImmersionMode = .fullMessages
     @State private var showClearConfirm = false
     @State private var showLanguageSheet = false
+    @State private var showVoiceHelp = false
+    @State private var showTranslationHelp = false
+    @State private var translationHelpPair: TranslationPair?
     @State private var immersion: ConversationImmersion?
     @State private var speech = SpeechPlayback()
-    @State private var reading = ChatReadingState()
+    @State private var lensController = LiveComposerLensController()
     @State private var inlineGrammarMessageID: String?
     @State private var grammarSheetTarget: GrammarSheetTarget?
-    @FocusState private var composerFocused: Bool
+    @State private var horizonCollapseSignal = 0
+    @State private var topSafeAreaInset: CGFloat?
+    @State private var isScrolling = false
 
     private var effectiveTarget: String {
         store.effectiveTargetLanguage(defaultTargetLanguage: state.targetLanguage)
@@ -120,63 +134,60 @@ struct MyPhoneAiConversationView: View {
         TranslationPair(source: state.knownLanguage, target: effectiveTarget)
     }
 
+    private var hasInlineStripBelowHorizon: Bool {
+        !store.availability.canSendMessage || store.statusNotice != nil
+    }
+
+    private var composerPlaceholder: String {
+        if immersionActive && localMode == .fullMessages {
+            return AmbientChromeLocale.composerPlaceholder(
+                for: effectiveTarget,
+                fallback: String(localized: "Message")
+            )
+        }
+        return String(localized: "Message")
+    }
+
     var body: some View {
         ZStack {
-            ConversationWaterScene(
+            Color.clear
+                .onGeometryChange(for: CGFloat.self) {
+                    $0.safeAreaInsets.top
+                } action: { inset in
+                    if topSafeAreaInset == nil || abs((topSafeAreaInset ?? 0) - inset) > 0.5 {
+                        topSafeAreaInset = inset
+                    }
+                }
+                .accessibilityHidden(true)
+            VStack(spacing: 0) {
+                topChrome
+                    .zIndex(2)
+                timelineSection
+                    .clipped()
+                    .zIndex(0)
+            }
+            .ignoresSafeArea(edges: .top)
+        }
+        .background {
+            ConversationWallpaperBackdropView(
                 mode: localMode,
                 motionEnabled: state.animateConversationBackground
             )
-            .ignoresSafeArea()
-            VStack(spacing: 0) {
-                if !store.availability.canSendMessage {
-                    availabilityBanner
-                }
-                if let notice = store.statusNotice {
-                    statusNoticeBanner(notice)
-                }
-                timelineSection
-                composerBar
+        }
+        .background {
+            if let immersion {
+                ConversationTranslationTask(immersion: immersion)
             }
         }
+        .background {
+            ChatReadingGestureSurface(reading: state.chatReading)
+        }
+        .safeAreaInset(edge: .bottom) {
+            composerBar
+        }
+        .navigationTitle(MyPhoneAiPromptPolicy.defaultDisplayName)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .principal) {
-                HStack(spacing: 8) {
-                    MyPhoneAiAvatar(size: 30)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(MyPhoneAiPromptPolicy.defaultDisplayName)
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(VipiDesign.ink)
-                            .lineLimit(1)
-                        Text("Stays on this phone")
-                            .font(.caption2)
-                            .foregroundStyle(VipiDesign.secondary)
-                            .lineLimit(1)
-                    }
-                }
-            }
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                Button {
-                    showLanguageSheet = true
-                } label: {
-                    Image(systemName: immersionActive ? "globe" : "textformat")
-                }
-                .accessibilityLabel("Language and immersion")
-                .accessibilityIdentifier("my-phone-language-button")
-                Menu {
-                    Button(role: .destructive) {
-                        showClearConfirm = true
-                    } label: {
-                        Label("Clear chat", systemImage: "trash")
-                    }
-                    .disabled(store.messages.isEmpty && !store.isGenerating)
-                } label: {
-                    Image(systemName: "ellipsis.circle")
-                }
-                .accessibilityLabel("More options")
-                .accessibilityIdentifier("my-phone-more-button")
-            }
-        }
+        .toolbar(.hidden, for: .navigationBar)
         .alert("Clear chat with My Phone?", isPresented: $showClearConfirm) {
             Button("Cancel", role: .cancel) {}
             Button("Clear chat", role: .destructive) {
@@ -199,7 +210,7 @@ struct MyPhoneAiConversationView: View {
             )
             .presentationDetents([.medium, .large])
         }
-        .sheet(item: $grammarSheetTarget) { target in
+        .fullScreenCover(item: $grammarSheetTarget) { target in
             GrammarSheetView(
                 text: target.text,
                 language: target.language,
@@ -209,8 +220,17 @@ struct MyPhoneAiConversationView: View {
                 onDismiss: { grammarSheetTarget = nil }
             )
         }
-        .background {
-            ChatReadingGestureSurface(reading: reading)
+        .sheet(isPresented: $showTranslationHelp) {
+            NavigationStack {
+                LanguageDownloadView(requestedPair: translationHelpPair).toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") { showTranslationHelp = false }
+                    }
+                }
+            }
+        }
+        .sheet(isPresented: $showVoiceHelp) {
+            MyPhoneAiVoiceHelpSheet(speech: speech, targetLanguage: activePair.target)
         }
         .task(id: "\(state.knownLanguage)->\(effectiveTarget):\(localMode.rawValue):\(immersionActive)") {
             store.refreshAvailability()
@@ -224,88 +244,192 @@ struct MyPhoneAiConversationView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase != .active {
                 speech.stop()
-                reading.cancelInteractions()
+                state.chatReading.cancelInteractions()
                 store.cancelGeneration()
             }
         }
         .onDisappear {
+            lensController.teardown()
             speech.close()
-            reading.cancelInteractions()
+            state.chatReading.cancelInteractions()
             immersion?.close()
             immersion = nil
         }
     }
 
-    private var availabilityBanner: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(store.availability.setupMessage)
-                .font(.subheadline)
-                .foregroundStyle(VipiDesign.ink)
-                .fixedSize(horizontal: false, vertical: true)
-            if store.availability == .modelNotReady {
-                Button("Check again") {
-                    store.refreshAvailability()
-                }
-                .font(.subheadline.weight(.semibold))
+    @ViewBuilder
+    private var topChrome: some View {
+        let meStore = MeSpaceStore.activeInstanceOrNull()
+        let rhythm = meStore?.horizonRhythm ?? MeHorizonRhythmConfig()
+        let nowDate = Date()
+        let comps = Calendar.current.dateComponents([.hour, .minute, .weekday], from: nowDate)
+        let minuteOfDay = (comps.hour ?? 9) * 60 + (comps.minute ?? 0)
+        let isoDay = ((comps.weekday ?? 2) + 5) % 7 + 1
+        let selfRoutine = MeRoutinePlacementResolver.resolve(
+            config: rhythm,
+            dayOfWeekIso1To7: isoDay,
+            localMinuteOfDay: minuteOfDay,
+            nowMs: Int64(nowDate.timeIntervalSince1970 * 1_000),
+            activeOverride: meStore?.activeDailyOverride
+        )
+        let companion = ParticipantHorizonMember(
+            userId: Self.companionPeerID,
+            displayName: MyPhoneAiPromptPolicy.defaultDisplayName,
+            explicitPlaceId: selfRoutine.neighborhoodId,
+            mirrorIdentity: MyPhoneAiPlatformCharacter.ios.toMirrorIdentityDescriptor()
+        )
+        ParticipantChatHorizonHeaderView(
+            selfUserId: "self",
+            selfDisplayName: String(localized: "You"),
+            selfPlaceId: selfRoutine.neighborhoodId,
+            selfActiveBuildingId: selfRoutine.buildingId,
+            selfMirrorIdentity: MirrorLocalVault.shared.currentOrRandomIdentity(),
+            participants: [companion],
+            collapseSignal: horizonCollapseSignal,
+            topSafeAreaInset: topSafeAreaInset
+        ) {
+            HorizonFloatingBackButton { dismiss() }
+        } identityControl: {
+            HorizonFloatingIdentityPill {
+                showLanguageSheet = true
+            } content: {
+                MyPhoneAiAvatar(size: 28, surface: .horizon)
+                Text(MyPhoneAiPromptPolicy.defaultDisplayName)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(VipiDesign.ink)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
             }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
-        .background(VipiDesign.surface.opacity(0.92))
-        .overlay(alignment: .bottom) {
-            Divider().opacity(0.5)
-        }
-        .accessibilityIdentifier("my-phone-availability-banner")
-    }
+        } trailingControls: {
+            Button {
+                showLanguageSheet = true
+            } label: {
+                Text(effectiveTarget.prefix(2).uppercased())
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(VipiDesign.ink)
+                    .frame(width: 28, height: 32)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Practice language")
+            .accessibilityIdentifier("my-phone-language-button")
 
-    private func statusNoticeBanner(_ notice: String) -> some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 10) {
-                Text(notice)
-                    .font(.footnote)
-                    .foregroundStyle(VipiDesign.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Button("Dismiss") { store.dismissStatusNotice() }
-                    .font(.footnote.weight(.semibold))
+            Button(action: toggleImmersionMode) {
+                Image(
+                    systemName: (immersionActive && localMode == .fullMessages)
+                        ? "water.waves" : "circle.dotted"
+                )
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(VipiDesign.ink)
+                .frame(width: 28, height: 32)
+                .contentShape(Rectangle())
             }
-            VStack(alignment: .leading, spacing: 4) {
-                Text(notice)
-                    .font(.footnote)
-                    .foregroundStyle(VipiDesign.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                Button("Dismiss") { store.dismissStatusNotice() }
-                    .font(.footnote.weight(.semibold))
+            .buttonStyle(.plain)
+            .accessibilityLabel(
+                (immersionActive && localMode == .fullMessages) ? "Full messages" : "New words"
+            )
+            .accessibilityIdentifier("my-phone-immersion-mode")
+
+            Menu {
+                Button {
+                    showLanguageSheet = true
+                } label: {
+                    Label("Language & immersion", systemImage: "globe")
+                }
+                Button(role: .destructive) {
+                    showClearConfirm = true
+                } label: {
+                    Label("Clear chat", systemImage: "trash")
+                }
+                .disabled(store.messages.isEmpty && !store.isGenerating)
+            } label: {
+                Image(systemName: "ellipsis")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(VipiDesign.ink)
+                    .frame(width: 28, height: 32)
+                    .contentShape(Rectangle())
             }
+            .accessibilityLabel("More options")
+            .accessibilityIdentifier("my-phone-more-button")
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
-        .background(VipiDesign.surface.opacity(0.9))
-        .accessibilityIdentifier("my-phone-status-banner")
+        if hasInlineStripBelowHorizon {
+            VStack(spacing: 4) {
+                if !store.availability.canSendMessage {
+                    MyPhoneAiAvailabilityBanner(availability: store.availability) {
+                        store.refreshAvailability()
+                    }
+                }
+                if let notice = store.statusNotice {
+                    MyPhoneAiStatusNoticeBanner(notice: notice) {
+                        store.dismissStatusNotice()
+                    }
+                }
+            }
+            .padding(.horizontal, 18)
+            .padding(.top, 4)
+        }
     }
 
     private var timelineSection: some View {
-        ScrollViewReader { proxy in
+        let dayStarts = TimelineDayGrouping.dividerIDs(
+            for: store.messages,
+            id: \.id,
+            date: { Self.date(for: $0.timestampMs) }
+        )
+        return ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: 10) {
                     if store.messages.isEmpty && !store.isGenerating {
-                        emptyPrompt
+                        MyPhoneAiEmptyState()
+                            .padding(.top, 18)
                     }
                     ForEach(store.messages) { message in
-                        messageRow(message)
-                            .id(message.id)
+                        VStack(spacing: 10) {
+                            if dayStarts.contains(message.id) {
+                                TimelineDayDivider(
+                                    date: Self.date(for: message.timestampMs),
+                                    targetLanguage: effectiveTarget,
+                                    showingMeaning: state.chatReading.showingMeaning
+                                )
+                            }
+                            messageRow(message)
+                        }
+                        .id(message.id)
                     }
                     if store.isGenerating {
                         streamingRow
                             .id("my-phone-streaming")
                     }
+                    Color.clear.frame(height: 8)
                 }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 14)
+                .padding(.top, 10)
+                .frame(maxWidth: VipiDesign.conversationWidth)
+                .frame(maxWidth: .infinity)
+            }
+            .contentMargins(.horizontal, 18, for: .scrollContent)
+            .contentMargins(
+                .top,
+                hasInlineStripBelowHorizon ? 0 : ParticipantChatHorizonPolicy.messageFadeOverlapPt,
+                for: .scrollContent
+            )
+            .padding(
+                .top,
+                hasInlineStripBelowHorizon ? 0 : -ParticipantChatHorizonPolicy.messageFadeOverlapPt
+            )
+            .mask(HorizonMessageFadeMask())
+            .clipped()
+            .scrollDismissesKeyboard(.interactively)
+            .onScrollPhaseChange { _, phase in
+                isScrolling = phase.isScrolling
+                if phase == .tracking || phase == .interacting {
+                    horizonCollapseSignal &+= 1
+                }
             }
             .onChange(of: store.messages.count) { _, _ in
                 if let last = store.messages.last {
-                    withAnimation { proxy.scrollTo(last.id, anchor: .bottom) }
+                    withVipiAnimation(VipiMotion.smooth, reduceMotion: reduceMotion) {
+                        proxy.scrollTo(last.id, anchor: .bottom)
+                    }
                 }
             }
             .onChange(of: store.streamingText) { _, _ in
@@ -314,24 +438,6 @@ struct MyPhoneAiConversationView: View {
                 }
             }
         }
-    }
-
-    private var emptyPrompt: some View {
-        VStack(spacing: 10) {
-            MyPhoneAiAvatar(size: 56)
-            Text("Chat privately on this phone")
-                .font(.headline)
-                .foregroundStyle(VipiDesign.ink)
-            Text("Messages stay right here and never leave your device.")
-                .font(.subheadline)
-                .foregroundStyle(VipiDesign.secondary)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: 320)
-        .padding(.vertical, 48)
-        .padding(.horizontal, 20)
-        .accessibilityIdentifier("my-phone-empty-state")
     }
 
     @ViewBuilder
@@ -350,19 +456,33 @@ struct MyPhoneAiConversationView: View {
         let zoomLevel: GrammarZoomLevel =
             isFullGrammar ? .fullSheet : (isInlineGrammar ? .inlineGloss : .resting)
         MessageBubbleRow(outgoing: outgoing) {
-            VStack(alignment: .leading, spacing: 6) {
-                bubbleBody(message: message)
-                if isInlineGrammar, let target = grammarTarget {
-                    InlineGrammarNoticeRow(
-                        text: target.text,
-                        language: target.language.rawValue,
-                        onOpenFull: { openGrammarSheet(message: message, target: target) },
-                        onClose: { inlineGrammarMessageID = nil }
-                    )
+            BubbleFooterColumnLayout(outgoing: outgoing, spacing: 2) {
+                bubbleBody(
+                    message: message,
+                    outgoing: outgoing,
+                    grammarTarget: grammarTarget,
+                    isInlineGrammar: isInlineGrammar
+                )
+                .layoutValue(key: BubbleStretchesWidthKey.self, value: isInlineGrammar)
+                messageMetadata(message, outgoing: outgoing)
+            }
+        }
+        .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.smooth, value: isInlineGrammar)
+        .contentShape(Rectangle())
+        .contextMenu {
+            Button {
+                UIPasteboard.general.string = message.text
+            } label: {
+                Label("Copy", systemImage: "doc.on.doc")
+            }
+            if grammarTarget != nil {
+                Button {
+                    inlineGrammarMessageID = message.id
+                } label: {
+                    Label("Grammar", systemImage: "text.magnifyingglass")
                 }
             }
         }
-        .contentShape(Rectangle())
         .grammarPinchZoom(
             level: zoomLevel,
             isAvailable: grammarTarget != nil,
@@ -377,46 +497,85 @@ struct MyPhoneAiConversationView: View {
                     inlineGrammarMessageID = nil
                 }
             },
-            onCollapseFull: {
-                grammarSheetTarget = nil
-            }
+            onCollapseFull: { grammarSheetTarget = nil }
         )
     }
 
     @ViewBuilder
-    private func bubbleBody(message: MyPhoneAiMessage) -> some View {
-        if immersionActive, let owner = immersion {
-            let identity = owner.identity(messageID: message.id, text: message.text)
-            let translation = owner.translation(for: identity)
-            if let translation {
-                ImmersionBubble(
-                    result: translation.presentation,
-                    speech: speech,
-                    sourceLanguage: activePair.source,
-                    targetLanguage: activePair.target,
-                    messageID: message.id,
-                    embedded: true,
-                    originalMessage: message.text,
-                    reading: reading,
-                    identity: identity,
-                    incremental: localMode == .incremental
-                )
-            } else {
-                Text(message.text)
-                    .font(.body)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 10)
-                    .task(id: "\(message.id):\(localMode.rawValue):\(effectiveTarget)") {
-                        _ = await owner.translatedMessage(for: identity)
+    private func bubbleBody(
+        message: MyPhoneAiMessage,
+        outgoing: Bool,
+        grammarTarget: (text: String, language: GrammarLanguage)?,
+        isInlineGrammar: Bool
+    ) -> some View {
+        if isInlineGrammar, let target = grammarTarget {
+            GrammarZoomInlineView(
+                text: target.text,
+                language: target.language.rawValue,
+                messageID: message.id,
+                speech: speech,
+                allowCellularDownloads: state.allowCellularDownloads,
+                inBubble: true,
+                onExpandFull: { openGrammarSheet(message: message, target: target) },
+                onCollapse: {
+                    withVipiAnimation(VipiMotion.smooth, reduceMotion: reduceMotion) {
+                        inlineGrammarMessageID = nil
                     }
-            }
+                }
+            )
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .environment(\.vipiOutgoingMessage, outgoing)
+        } else if immersionActive, let owner = immersion {
+            let formattedTime = Self.date(for: message.timestampMs)
+                .formatted(date: .abbreviated, time: .shortened)
+            ConversationImmersionText(
+                text: message.text,
+                id: message.id,
+                immersion: owner,
+                speech: speech,
+                paused: isScrolling || (composerFocused && !draft.isEmpty),
+                metadata: nil,
+                onVoiceHelp: { showVoiceHelp = true },
+                onTranslationSetup: { pair in
+                    translationHelpPair = pair
+                    showTranslationHelp = true
+                },
+                onReport: nil,
+                playback: nil,
+                accessibilityMessageContext: formattedTime
+            )
         } else {
             Text(message.text)
                 .font(.body)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 10)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 12)
+                .padding(.top, 9)
+                .padding(.bottom, 2)
                 .textSelection(.enabled)
         }
+    }
+
+    private func messageMetadata(_ message: MyPhoneAiMessage, outgoing: Bool) -> some View {
+        let displayedTime = Self.date(for: message.timestampMs)
+            .formatted(date: .omitted, time: .shortened)
+        return VipiMessageMetadataRow(
+            messageID: Self.stableUUID(for: message.id),
+            state: "",
+            outgoing: outgoing,
+            displayedTime: displayedTime,
+            isSaved: false,
+            showMutedBell: false,
+            etiquetteNote: nil
+        )
+        .font(.caption)
+        .fixedSize(horizontal: false, vertical: true)
+        .foregroundStyle(VipiDesign.messageSecondary(outgoing))
+        .padding(.leading, 12)
+        .padding(.trailing, 10)
+        .padding(.bottom, 6)
+        .accessibilityElement(children: .contain)
+        .accessibilityRespondsToUserInteraction(false)
+        .accessibilityIdentifier("message-meta-" + message.id)
     }
 
     private var streamingRow: some View {
@@ -430,74 +589,93 @@ struct MyPhoneAiConversationView: View {
             } else {
                 Text(store.streamingText)
                     .font(.body)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 10)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 9)
             }
         }
         .accessibilityIdentifier("my-phone-streaming-bubble")
     }
 
     private var composerBar: some View {
-        HStack(alignment: .bottom, spacing: 8) {
-            TextField("Message My Phone", text: $draft, axis: .vertical)
-                .lineLimit(1...5)
-                .textFieldStyle(.plain)
-                .focused($composerFocused)
-                .disabled(!store.availability.canSendMessage)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 10)
-                .background(
-                    RoundedRectangle(cornerRadius: 20, style: .continuous)
-                        .fill(VipiDesign.surface)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                                .strokeBorder(
-                                    VipiDesign.separator.opacity(contrast == .increased ? 0.9 : 0.45),
-                                    lineWidth: 1
-                                )
-                        )
-                )
-                .accessibilityIdentifier("my-phone-composer-input")
+        let canSend =
+            store.availability.canSendMessage
+            && !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        return HStack(alignment: .bottom, spacing: 6) {
+            LiveComposerLensInput(
+                text: $draft,
+                placeholder: composerPlaceholder,
+                focus: $composerFocused,
+                maximumBytes: ConversationHistory.maximumDraftBytes,
+                rejected: {},
+                controller: lensController,
+                immersion: immersion,
+                speech: speech,
+                speechScopeID: Self.companionPeerID,
+                enabled: store.availability.canSendMessage,
+                accessibilityIdentifier: "my-phone-composer-input",
+                minimumHeight: 44,
+                cornerRadius: 22
+            )
             if store.isGenerating {
                 Button {
                     store.cancelGeneration()
                 } label: {
-                    Image(systemName: "stop.circle.fill")
-                        .font(.system(size: 32))
-                        .foregroundStyle(VipiDesign.highlight)
+                    Image(systemName: "stop.fill")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(VipiDesign.onHighlight)
+                        .frame(width: 46, height: 46)
+                        .background(VipiDesign.highlight, in: Circle())
                 }
                 .accessibilityLabel("Stop reply")
                 .accessibilityIdentifier("my-phone-stop-button")
             } else {
-                let canSend =
-                    store.availability.canSendMessage
-                    && !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                Button {
-                    sendCurrentDraft()
-                } label: {
-                    Image(systemName: "arrow.up.circle.fill")
-                        .font(.system(size: 32))
-                        .foregroundStyle(canSend ? VipiDesign.highlight : VipiDesign.secondary.opacity(0.45))
+                Button(action: sendCurrentDraft) {
+                    Image(systemName: "arrow.up")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(VipiDesign.onHighlight)
+                        .frame(width: 46, height: 46)
+                        .background(
+                            canSend ? VipiDesign.highlight : VipiDesign.secondary.opacity(0.32),
+                            in: Circle()
+                        )
                 }
                 .disabled(!canSend)
                 .accessibilityLabel("Send")
                 .accessibilityIdentifier("my-phone-send-button")
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .background(.ultraThinMaterial)
+        .padding(.horizontal, 14)
+        .padding(.top, 9)
+        .padding(.bottom, 10)
+        .frame(maxWidth: VipiDesign.conversationWidth)
+        .frame(maxWidth: .infinity)
+        .background(VipiDesign.canvas)
+    }
+
+    private func toggleImmersionMode() {
+        speech.stop()
+        state.chatReading.cancelInteractions()
+        guard effectiveTarget != state.knownLanguage else {
+            showLanguageSheet = true
+            return
+        }
+        if !localImmersionEnabled {
+            localImmersionEnabled = true
+        } else {
+            localMode = localMode.next
+        }
     }
 
     private func sendCurrentDraft() {
-        let text = draft
         let sent = store.sendMessage(
-            rawText: text,
+            rawText: draft,
             knownLanguage: state.knownLanguage,
             defaultTargetLanguage: state.targetLanguage,
             immersionEnabled: immersionActive
         )
         if sent {
+            lensController.didSend()
             draft = ""
         }
     }
@@ -506,9 +684,8 @@ struct MyPhoneAiConversationView: View {
         message: MyPhoneAiMessage,
         target: (text: String, language: GrammarLanguage)
     ) {
-        let id = UUID(uuidString: message.id) ?? UUID()
         grammarSheetTarget = GrammarSheetTarget(
-            id: id,
+            id: Self.stableUUID(for: message.id),
             text: target.text,
             language: target.language.rawValue,
             speech: speech,
@@ -533,92 +710,21 @@ struct MyPhoneAiConversationView: View {
             warmups: [warmLanguage: VipiLanguage.named(warmLanguage).localName]
         )
     }
-}
 
-private struct InlineGrammarNoticeRow: View {
-    let text: String
-    let language: String
-    let onOpenFull: () -> Void
-    let onClose: () -> Void
-
-    var body: some View {
-        HStack(spacing: 10) {
-            Button(action: onOpenFull) {
-                Label("Grammar (\(language.uppercased()))", systemImage: "text.magnifyingglass")
-                    .font(.caption.weight(.semibold))
-            }
-            .buttonStyle(.borderless)
-            Spacer(minLength: 4)
-            Button(action: onClose) {
-                Image(systemName: "xmark")
-                    .font(.caption.weight(.semibold))
-            }
-            .buttonStyle(.borderless)
-            .accessibilityLabel("Close grammar")
-        }
-        .padding(.horizontal, 12)
-        .padding(.bottom, 8)
+    private static func date(for timestampMs: Int64) -> Date {
+        Date(timeIntervalSince1970: Double(timestampMs) / 1_000)
     }
-}
 
-private struct MyPhoneAiLanguageSheet: View {
-    let knownLanguage: String
-    let defaultTargetLanguage: String
-    let overrideLanguage: String?
-    @Binding var immersionEnabled: Bool
-    @Binding var mode: ImmersionMode
-    let onSelectOverride: (String?) -> Void
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        NavigationStack {
-            List {
-                Section("Immersion") {
-                    Toggle("Immersion mode", isOn: $immersionEnabled)
-                    if immersionEnabled {
-                        Picker("Style", selection: $mode) {
-                            Text("New words").tag(ImmersionMode.incremental)
-                            Text("Full messages").tag(ImmersionMode.fullMessages)
-                        }
-                        .pickerStyle(.segmented)
-                    }
-                }
-                Section("Practice language") {
-                    Button {
-                        onSelectOverride(nil)
-                    } label: {
-                        HStack {
-                            Text("App default (\(VipiLanguage.named(defaultTargetLanguage).localizedName))")
-                                .foregroundStyle(VipiDesign.ink)
-                            Spacer()
-                            if overrideLanguage == nil {
-                                Image(systemName: "checkmark").foregroundStyle(VipiDesign.highlight)
-                            }
-                        }
-                    }
-                    ForEach(VipiLanguage.initial.filter { $0.id != knownLanguage }) { language in
-                        Button {
-                            onSelectOverride(language.id)
-                        } label: {
-                            HStack {
-                                Text("\(language.localizedName) · \(language.localName)")
-                                    .foregroundStyle(VipiDesign.ink)
-                                Spacer()
-                                if overrideLanguage == language.id {
-                                    Image(systemName: "checkmark").foregroundStyle(VipiDesign.highlight)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            .navigationTitle("My Phone language")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
-                }
-            }
-        }
+    private static func stableUUID(for id: String) -> UUID {
+        if let parsed = UUID(uuidString: id) { return parsed }
+        let digest = Array(SHA256.hash(data: Data(id.utf8)))
+        return UUID(
+            uuid: (
+                digest[0], digest[1], digest[2], digest[3],
+                digest[4], digest[5], digest[6], digest[7],
+                digest[8], digest[9], digest[10], digest[11],
+                digest[12], digest[13], digest[14], digest[15]
+            )
+        )
     }
 }

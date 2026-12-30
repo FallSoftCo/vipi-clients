@@ -7,6 +7,7 @@ struct ParticipantHorizonMember: Equatable, Sendable {
     let userId: String
     let displayName: String
     var explicitPlaceId: String?
+    var mirrorIdentity: MirrorIdentityDescriptor? = nil
 }
 
 /// Unified full-bleed **Horizon-as-Header** stage for 1:1 and Group Chat threads on iOS:
@@ -79,7 +80,8 @@ struct ParticipantChatHorizonHeaderView<BackContent: View, IdentityContent: View
         isRitualLit: Bool,
         peerPlaceMap: [String: String],
         horizonPeers: [HorizonPeerPresence],
-        peerPlaceIds: [String]
+        peerPlaceIds: [String],
+        peerMirrorIdentities: [String: MirrorIdentityDescriptor]
     ) {
         let comps = Calendar.current.dateComponents([.hour, .minute], from: nowDate)
         let localMinuteOfDay = (comps.hour ?? 9) * 60 + (comps.minute ?? 0)
@@ -124,6 +126,12 @@ struct ParticipantChatHorizonHeaderView<BackContent: View, IdentityContent: View
                 avatarSlot: ParticipantChatHorizonPolicy.avatarSlotForParticipant(userId: normId)
             )
         }
+        let peerMirrorIdentities: [String: MirrorIdentityDescriptor] = participants.reduce(into: [:]) {
+            out, p in
+            if let identity = p.mirrorIdentity {
+                out[p.userId.lowercased()] = identity
+            }
+        }
         return (
             localMinuteOfDay,
             minuteOfDay,
@@ -133,7 +141,8 @@ struct ParticipantChatHorizonHeaderView<BackContent: View, IdentityContent: View
             isRitualLit,
             peerPlaceMap,
             horizonPeers,
-            Array(Set(peerPlaceMap.values)).sorted()
+            Array(Set(peerPlaceMap.values)).sorted(),
+            peerMirrorIdentities
         )
     }
 
@@ -256,6 +265,7 @@ struct ParticipantChatHorizonHeaderView<BackContent: View, IdentityContent: View
                     selfActiveBuildingId: selfActiveBuildingId,
                     selfMirrorIdentity: selfMirrorIdentity,
                     peerPlaceByPeerId: inputs.peerPlaceMap,
+                    peerMirrorIdentities: inputs.peerMirrorIdentities,
                     sessionSeed: inputs.daySeed,
                     fixedHeightPt: totalHeight,
                     enableWrapAroundPan: true,
@@ -544,6 +554,12 @@ struct ParticipantChatHorizonBannerView: View {
                 )
             }
             let peerPlaceIds = Array(Set(peerPlaceMap.values)).sorted()
+            let peerMirrorIdentities: [String: MirrorIdentityDescriptor] = participants.reduce(into: [:]) {
+                out, p in
+                if let identity = p.mirrorIdentity {
+                    out[p.userId.lowercased()] = identity
+                }
+            }
             let lightSkyWash = HorizonSceneGeometry.resolveSkyWash(
                 localMinuteOfDay: minuteOfDay,
                 darkTheme: false,
@@ -567,6 +583,7 @@ struct ParticipantChatHorizonBannerView: View {
                     selfActiveBuildingId: selfActiveBuildingId,
                     selfMirrorIdentity: selfMirrorIdentity,
                     peerPlaceByPeerId: peerPlaceMap,
+                    peerMirrorIdentities: peerMirrorIdentities,
                     sessionSeed: daySeed,
                     fixedHeightPt: ParticipantChatHorizonPolicy.fixedHeightPt,
                     enableWrapAroundPan: true,

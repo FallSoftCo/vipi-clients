@@ -176,4 +176,78 @@ final class MyPhoneAiCoreTests: XCTestCase {
         XCTAssertEqual(capped.messages.first?.id, "m61")
         XCTAssertEqual(capped.messages.last?.id, "m260")
     }
+
+    func testPlatformCharactersMatchSharedVectorsAndCompileCleanly() throws {
+        let root = try loadVectors()
+        let chars = try XCTUnwrap(root["platformCharacters"] as? [String: Any])
+        let androidVec = try XCTUnwrap(chars["android"] as? [String: Any])
+        let iosVec = try XCTUnwrap(chars["ios"] as? [String: Any])
+
+        let androidExpectedSpecies = try XCTUnwrap(androidVec["speciesId"] as? String)
+        let androidExpectedParts = try XCTUnwrap(androidVec["parts"] as? [String: String])
+        let iosExpectedSpecies = try XCTUnwrap(iosVec["speciesId"] as? String)
+        let iosExpectedParts = try XCTUnwrap(iosVec["parts"] as? [String: String])
+
+        XCTAssertEqual(MyPhoneAiPlatformCharacter.android.speciesId, androidExpectedSpecies)
+        XCTAssertEqual(MyPhoneAiPlatformCharacter.android.parts, androidExpectedParts)
+        XCTAssertEqual(MyPhoneAiPlatformCharacter.ios.speciesId, iosExpectedSpecies)
+        XCTAssertEqual(MyPhoneAiPlatformCharacter.ios.parts, iosExpectedParts)
+        XCTAssertNotEqual(
+            MyPhoneAiPlatformCharacter.android.speciesId,
+            MyPhoneAiPlatformCharacter.ios.speciesId
+        )
+        XCTAssertEqual(MyPhoneAiPlatformCharacter.forPlatform("android"), .android)
+        XCTAssertEqual(MyPhoneAiPlatformCharacter.forPlatform("iOS"), .ios)
+        XCTAssertNil(MyPhoneAiPlatformCharacter.forPlatform("web"))
+
+        let catalog = MirrorV3CatalogCodec.corePackV3
+        for character in [MyPhoneAiPlatformCharacter.android, .ios] {
+            let descriptor = character.toMirrorIdentityDescriptor()
+            XCTAssertEqual(descriptor.speciesId, character.speciesId)
+            XCTAssertEqual(descriptor.parts, character.parts)
+            XCTAssertEqual(descriptor.mode, .avatar)
+            XCTAssertEqual(descriptor.revision, 1)
+
+            let scene = MirrorLayerGraph.compileScene(
+                identity: descriptor,
+                catalog: catalog,
+                appearance: .light,
+                framing: .portrait
+            )
+            XCTAssertTrue(scene.valid, "Expected valid scene for \(character.speciesId): \(scene.errorReason ?? "")")
+            XCTAssertNil(scene.errorReason)
+            XCTAssertTrue(
+                scene.degradedSlots.isEmpty,
+                "Degraded slots for \(character.speciesId): \(scene.degradedSlots)"
+            )
+            XCTAssertTrue(
+                scene.usedFallbackSlots.isEmpty,
+                "Fallback slots for \(character.speciesId): \(scene.usedFallbackSlots)"
+            )
+            let renderedPartIds = Set(scene.layers.map(\.partId))
+            for (slot, partId) in character.parts {
+                let isHiddenBySpeciesFit =
+                    catalog.parts[partId]?.speciesFits[character.speciesId]?.hidden == true
+                if isHiddenBySpeciesFit {
+                    XCTAssertEqual(
+                        scene.appliedSpeciesFitSlots[slot],
+                        character.speciesId,
+                        "Expected species fit hiding \(partId) on \(character.speciesId)"
+                    )
+                } else {
+                    XCTAssertTrue(
+                        renderedPartIds.contains(partId),
+                        "Missing part \(partId) for slot \(slot) on \(character.speciesId)"
+                    )
+                }
+            }
+            if character.speciesId == "snow_leopard" {
+                XCTAssertEqual(
+                    Set(character.parts.values).intersection(renderedPartIds).count,
+                    character.parts.count,
+                    "Expected all \(character.parts.count) bespoke parts to render for snow_leopard"
+                )
+            }
+        }
+    }
 }

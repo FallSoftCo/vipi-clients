@@ -269,6 +269,7 @@ struct HorizonWatercolorBackdropCanvas: View {
                 coOccupantXs: coXs,
                 ambientMotionActive: !shouldPause,
                 renderScale: safeScale,
+                mirrorIdentityOverride: state.peerMirrorIdentities[orb.peerId],
                 in: &context
             )
         }

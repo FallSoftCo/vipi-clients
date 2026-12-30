@@ -175,5 +175,29 @@
         "timestampMs": 1735489465250
       }
     ]
+  },
+  "platformCharacters": {
+    "android": {
+      "speciesId": "tree_frog",
+      "parts": {
+        "glasses": "glasses_round",
+        "outfit_base": "hoodie_cozy",
+        "outfit_outer": "crossbody_messenger",
+        "bottoms": "jeans_cuffed",
+        "shoes": "chunky_sneakers",
+        "prop_hand": "open_book"
+      }
+    },
+    "ios": {
+      "speciesId": "snow_leopard",
+      "parts": {
+        "glasses": "glasses_round",
+        "outfit_base": "cozy_cardigan",
+        "outfit_outer": "turtleneck_blazer",
+        "bottoms": "wide_trousers",
+        "shoes": "sneakers_canvas",
+        "prop_hand": "open_book"
+      }
+    }
   }
 }

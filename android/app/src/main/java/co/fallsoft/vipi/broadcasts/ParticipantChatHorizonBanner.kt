@@ -66,6 +66,7 @@ internal data class ParticipantHorizonMember(
     val isInQuietHours: Boolean = false,
     val isInFocus: Boolean = false,
     val quietLabel: String? = null,
+    val mirrorIdentity: MirrorIdentityDescriptor? = null,
 )
 
 /** Decoupled broadcast store + callbacks so `broadcasts` never depends on `chat`. */
@@ -443,6 +444,7 @@ private fun buildParticipantHorizonPeers(
         displayName = p.displayName,
         zone = zone,
         avatarSlot = ParticipantChatHorizonPolicy.avatarSlotForParticipant(normId),
+        mirrorIdentity = p.mirrorIdentity,
     )
 }
 
@@ -840,6 +842,7 @@ internal fun ParticipantChatHorizonBanner(
                     displayName = p.displayName,
                     zone = ParticipantChatHorizonPolicy.zoneForParticipant(normId, minuteOfDay),
                     avatarSlot = ParticipantChatHorizonPolicy.avatarSlotForParticipant(normId),
+                    mirrorIdentity = p.mirrorIdentity,
                 )
             }
         }

@@ -441,6 +441,12 @@ private fun VipiSecondaryScreenDestination(
                 translator = model.myPhoneTranslator,
                 waterClock = waterClock,
                 onBack = { model.back() },
+                selfUserId =
+                    model.chat?.profile?.id?.toString()?.lowercase()
+                        ?: model.authentication.userID?.lowercase()
+                        ?: "self",
+                selfDisplayName = model.chat?.profile?.displayName?.ifBlank { "You" } ?: "You",
+                onImmersionMode = model::selectImmersionMode,
             )
         target.screen == Screen.CONVERSATION && activeChat != null && peer != null ->
             FriendConversationRoute(model, activeChat, peer, waterClock)

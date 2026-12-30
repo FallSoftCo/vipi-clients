@@ -295,3 +295,63 @@ public enum MyPhoneAiCodec {
         )
     }
 }
+
+/// Bespoke platform companion character rendered for `"My Phone"` on Android and iOS.
+public struct MyPhoneAiPlatformCharacter: Sendable, Codable, Equatable {
+    public let speciesId: String
+    public let parts: [String: String]
+
+    public init(speciesId: String, parts: [String: String]) {
+        self.speciesId = speciesId
+        self.parts = parts
+    }
+
+    public static let android = MyPhoneAiPlatformCharacter(
+        speciesId: "tree_frog",
+        parts: [
+            "glasses": "glasses_round",
+            "outfit_base": "hoodie_cozy",
+            "outfit_outer": "crossbody_messenger",
+            "bottoms": "jeans_cuffed",
+            "shoes": "chunky_sneakers",
+            "prop_hand": "open_book"
+        ]
+    )
+
+    public static let ios = MyPhoneAiPlatformCharacter(
+        speciesId: "snow_leopard",
+        parts: [
+            "glasses": "glasses_round",
+            "outfit_base": "cozy_cardigan",
+            "outfit_outer": "turtleneck_blazer",
+            "bottoms": "wide_trousers",
+            "shoes": "sneakers_canvas",
+            "prop_hand": "open_book"
+        ]
+    )
+
+    public func toMirrorIdentityDescriptor(
+        revision: Int64 = 1,
+        mode: MirrorIdentityMode = .avatar
+    ) -> MirrorIdentityDescriptor {
+        MirrorIdentityDescriptor(
+            revision: revision,
+            mode: mode,
+            speciesId: speciesId,
+            parts: parts
+        )
+    }
+
+    public static func forPlatform(_ platform: String) -> MyPhoneAiPlatformCharacter? {
+        switch platform.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
+        case "android":
+            return .android
+        case "ios":
+            return .ios
+        default:
+            return nil
+        }
+    }
+}
+
+public typealias MyPhoneAiCharacterProfile = MyPhoneAiPlatformCharacter

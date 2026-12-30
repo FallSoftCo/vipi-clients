@@ -25,22 +25,40 @@ extension FriendConversationView {
                     messageID: item.id.uuidString,
                     speech: ui.speech,
                     allowCellularDownloads: state.allowCellularDownloads,
+                    inBubble: true,
                     onExpandFull: {
-                        ui.overlayRegistry.grammarSheet = GrammarSheetTarget(
-                            id: item.id,
-                            text: gText,
-                            language: gLang,
-                            speech: ui.speech,
-                            allowCellularDownloads: state.allowCellularDownloads
-                        )
+                        withVipiAnimation(
+                            VipiMotion.smooth, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade
+                        ) {
+                            ui.overlayRegistry.grammarSheet = GrammarSheetTarget(
+                                id: item.id,
+                                text: gText,
+                                language: gLang,
+                                speech: ui.speech,
+                                allowCellularDownloads: state.allowCellularDownloads
+                            )
+                        }
                     },
                     onCollapse: {
-                        withVipiAnimation(VipiMotion.snappy, reduceMotion: reduceMotion) {
+                        withVipiAnimation(
+                            VipiMotion.smooth, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade
+                        ) {
                             ui.overlayRegistry.inlineGrammarMessageID = nil
                         }
                     }
                 )
+                .environment(\.vipiOutgoingMessage, item.outgoing)
                 .padding(.horizontal, 6).padding(.top, 2)
+                .transition(
+                    reduceMotion
+                        ? .opacity
+                        : .opacity.combined(
+                            with: .scale(
+                                scale: 0.96,
+                                anchor: item.outgoing ? .bottomTrailing : .bottomLeading
+                            )
+                        )
+                )
             } else {
                 VoiceNoteTranscriptRow(
                     manifest: voiceAttachment,

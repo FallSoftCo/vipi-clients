@@ -463,6 +463,7 @@ struct GrammarZoomInlineView: View {
     var speech: SpeechPlayback? = nil
     var allowCellularDownloads: Bool = CellularDownloadPreference.isAllowed()
     var packStore: GrammarPackStore = .shared
+    var inBubble: Bool = false
     let onExpandFull: () -> Void
     let onCollapse: () -> Void
 
@@ -470,12 +471,22 @@ struct GrammarZoomInlineView: View {
     @State private var analysisError: String?
     @State private var selectedTokenIndex: Int?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.vipiOutgoingMessage) private var isOutgoing
+    @Environment(\.vipiThemeId) private var themeId
 
     private var resolvedLanguage: GrammarLanguage? { GrammarLanguage.resolve(language) }
     private var canonicalLang: String { resolvedLanguage?.rawValue ?? language }
     private var languageDisplayName: String { GrammarLabView.localizedName(for: canonicalLang) }
     private var isRTL: Bool { resolvedLanguage?.isRTL ?? false }
     private var downloadState: GrammarPackStore.DownloadState { packStore.state(for: canonicalLang) }
+    private var surfaceStyle: GrammarSurfaceStyle { inBubble ? .bubble(outgoing: isOutgoing) : .canvas }
+    private var primaryInk: Color { GrammarAnatomyPalette.primaryInk(on: surfaceStyle, theme: themeId) }
+    private var secondaryInk: Color { GrammarAnatomyPalette.secondaryInk(on: surfaceStyle, theme: themeId) }
+    private var actionInk: Color { GrammarAnatomyPalette.actionInk(on: surfaceStyle, theme: themeId) }
+    private var dividerColor: Color { GrammarAnatomyPalette.dividerColor(on: surfaceStyle, theme: themeId) }
+    private var onActionInk: Color {
+        VipiPalette.color(surfaceStyle.isOutgoingBubble ? .outgoing : .onAction, theme: themeId)
+    }
 
     private var isInstalled: Bool {
         _ = packStore.states[canonicalLang]
@@ -488,7 +499,7 @@ struct GrammarZoomInlineView: View {
             if resolvedLanguage == nil {
                 Text("Couldn’t analyze this message offline.")
                     .font(.caption)
-                    .foregroundStyle(VipiPalette.color(.secondary))
+                    .foregroundStyle(secondaryInk)
             } else if !isInstalled {
                 packDownloadPrompt
             } else if let analysis {
@@ -496,16 +507,19 @@ struct GrammarZoomInlineView: View {
             } else if let analysisError {
                 Text(analysisError)
                     .font(.caption)
-                    .foregroundStyle(VipiPalette.color(.secondary))
+                    .foregroundStyle(secondaryInk)
             } else {
                 ProgressView()
                     .controlSize(.small)
+                    .tint(secondaryInk)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.vertical, 6)
             }
         }
         .padding(.horizontal, 6)
         .padding(.vertical, 4)
+        .frame(maxWidth: inBubble ? .infinity : nil, alignment: isRTL ? .trailing : .leading)
+        .environment(\.grammarSurfaceStyle, surfaceStyle)
         .environment(\.layoutDirection, isRTL ? .rightToLeft : .leftToRight)
         .task(id: "\(canonicalLang)|\(text)|\(isInstalled)") {
             await loadAnalysisIfReady()
@@ -514,42 +528,61 @@ struct GrammarZoomInlineView: View {
     }
 
     private var headerBar: some View {
-        HStack(alignment: .center, spacing: 6) {
+        HStack(alignment: .center, spacing: 2) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text("Grammar")
                     .font(.caption.weight(.bold))
-                    .foregroundStyle(VipiPalette.color(.ink))
+                    .foregroundStyle(primaryInk)
+                    .lineLimit(1)
                 if resolvedLanguage != nil {
                     Text(languageDisplayName)
                         .font(.caption)
-                        .foregroundStyle(VipiPalette.color(.secondary))
+                        .foregroundStyle(secondaryInk)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
                 }
             }
             Spacer(minLength: 4)
+            if let speech, resolvedLanguage != nil {
+                Button {
+                    speech.cycleTap(message: messageID, spans: [(text, canonicalLang)])
+                } label: {
+                    Image(systemName: "speaker.wave.2")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(secondaryInk)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(VipiPressStyle(scale: 0.94))
+                .accessibilityLabel("Play message")
+                .accessibilityIdentifier("grammar-inline-listen")
+            }
             if resolvedLanguage != nil {
                 Button(action: onExpandFull) {
                     Image(systemName: "arrow.up.left.and.arrow.down.right")
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(VipiPalette.color(.secondary))
+                        .foregroundStyle(secondaryInk)
                         .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(VipiPressStyle(scale: 0.94))
                 .accessibilityLabel("Open full grammar breakdown")
+                .accessibilityIdentifier("grammar-inline-expand")
             }
             Button(action: onCollapse) {
                 Image(systemName: "xmark")
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(VipiPalette.color(.secondary))
+                    .foregroundStyle(secondaryInk)
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Close grammar breakdown")
+            .accessibilityIdentifier("grammar-inline-close")
         }
         .frame(minHeight: 32)
         .overlay(alignment: .bottom) {
-            Divider().overlay(VipiPalette.color(.separator).opacity(0.6))
+            Divider().overlay(dividerColor)
         }
     }
 
@@ -560,7 +593,7 @@ struct GrammarZoomInlineView: View {
             case .downloading(let progress):
                 let clamped = max(0, min(1, progress))
                 ProgressView(value: clamped)
-                    .tint(VipiPalette.color(.action))
+                    .tint(actionInk)
                     .accessibilityIdentifier("grammar-download-progress")
                 Text(
                     String(
@@ -570,17 +603,20 @@ struct GrammarZoomInlineView: View {
                     )
                 )
                 .font(.caption)
-                .foregroundStyle(VipiPalette.color(.secondary))
+                .foregroundStyle(secondaryInk)
             case .verifying:
                 ProgressView()
                     .controlSize(.small)
+                    .tint(secondaryInk)
                 Text("Preparing offline notes…")
                     .font(.caption)
-                    .foregroundStyle(VipiPalette.color(.secondary))
+                    .foregroundStyle(secondaryInk)
             case .failed(let message):
                 Text(message)
                     .font(.caption)
-                    .foregroundStyle(VipiPalette.color(.failed))
+                    .foregroundStyle(
+                        VipiPalette.color(surfaceStyle.isOutgoingBubble ? .outgoingFailed : .failed, theme: themeId)
+                    )
                     .accessibilityIdentifier("grammar-download-error")
                 downloadButton(label: String(localized: "Try again"), sizeText: "")
             case .idle, .installed:
@@ -591,7 +627,7 @@ struct GrammarZoomInlineView: View {
                     )
                 )
                 .font(.caption)
-                .foregroundStyle(VipiPalette.color(.secondary))
+                .foregroundStyle(secondaryInk)
                 downloadButton(
                     label: String(format: String(localized: "Download %@"), languageDisplayName),
                     sizeText: sizeText
@@ -609,10 +645,10 @@ struct GrammarZoomInlineView: View {
         } label: {
             Label(sizeText.isEmpty ? label : "\(label) (\(sizeText))", systemImage: "arrow.down.circle.fill")
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(VipiPalette.color(.onAction))
+                .foregroundStyle(onActionInk)
                 .padding(.horizontal, 14)
                 .frame(minHeight: 44)
-                .background(VipiPalette.color(.action), in: Capsule())
+                .background(actionInk, in: Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("grammar-download-button")
@@ -669,7 +705,7 @@ struct GrammarZoomInlineView: View {
                 Image(systemName: "arrow.up.right")
                     .font(.caption2.weight(.bold))
             }
-            .foregroundStyle(VipiPalette.color(.action))
+            .foregroundStyle(actionInk)
             .frame(minHeight: 44)
             .contentShape(Rectangle())
         }

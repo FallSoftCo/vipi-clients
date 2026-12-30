@@ -1,7 +1,79 @@
 package co.fallsoft.vipi.mebot
 
 import co.fallsoft.vipi.chat.CollabJsonValue
+import co.fallsoft.vipi.mirror.MirrorIdentityDescriptor
+import co.fallsoft.vipi.mirror.MirrorIdentityMode
 import java.util.Locale
+
+/** Platform variant identifying which bespoke `"My Phone"` companion character is displayed. */
+enum class MyPhoneAiPlatform(val wireValue: String) {
+    ANDROID("android"),
+    IOS("ios");
+
+    companion object {
+        fun fromWire(value: String?): MyPhoneAiPlatform? = entries.firstOrNull {
+            it.wireValue == value
+        }
+    }
+}
+
+/** Species and wardrobe part spec matching `qa/protocol/my-phone-ai-vectors-v1.json`. */
+data class MyPhoneAiCharacterSpec(val speciesId: String, val parts: Map<String, String>) {
+    fun toMirrorIdentity(
+        revision: Long = 1L,
+        mode: MirrorIdentityMode = MirrorIdentityMode.AVATAR,
+    ): MirrorIdentityDescriptor =
+        MirrorIdentityDescriptor(
+            revision = revision,
+            mode = mode,
+            speciesId = speciesId,
+            parts = LinkedHashMap(parts),
+        )
+}
+
+/**
+ * Canonical bespoke phone companion characters — distinct per OS (`tree_frog` on Android,
+ * `snow_leopard` on iOS) and resolved directly against `core-pack-v3` with zero fallback slots.
+ */
+object MyPhoneAiCharacterProfile {
+    const val PEER_ID = "my-phone-local-ai"
+
+    val android: MyPhoneAiCharacterSpec =
+        MyPhoneAiCharacterSpec(
+            speciesId = "tree_frog",
+            parts =
+                linkedMapOf(
+                    "glasses" to "glasses_round",
+                    "outfit_base" to "hoodie_cozy",
+                    "outfit_outer" to "crossbody_messenger",
+                    "bottoms" to "jeans_cuffed",
+                    "shoes" to "chunky_sneakers",
+                    "prop_hand" to "open_book",
+                ),
+        )
+
+    val ios: MyPhoneAiCharacterSpec =
+        MyPhoneAiCharacterSpec(
+            speciesId = "snow_leopard",
+            parts =
+                linkedMapOf(
+                    "glasses" to "glasses_round",
+                    "outfit_base" to "cozy_cardigan",
+                    "outfit_outer" to "turtleneck_blazer",
+                    "bottoms" to "wide_trousers",
+                    "shoes" to "sneakers_canvas",
+                    "prop_hand" to "open_book",
+                ),
+        )
+
+    fun forPlatform(platform: MyPhoneAiPlatform): MyPhoneAiCharacterSpec =
+        when (platform) {
+            MyPhoneAiPlatform.ANDROID -> android
+            MyPhoneAiPlatform.IOS -> ios
+        }
+
+    fun current(): MyPhoneAiCharacterSpec = android
+}
 
 /** Availability state for the device's built-in local AI model backing `"My Phone"`. */
 enum class MyPhoneAiAvailability(val wireValue: String) {

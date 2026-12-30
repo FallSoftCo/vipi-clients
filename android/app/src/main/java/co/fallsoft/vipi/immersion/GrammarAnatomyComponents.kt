@@ -34,6 +34,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,6 +42,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -76,12 +78,17 @@ internal fun GrammarIconAction(
     }
 }
 
+internal val LocalGrammarBackdrop = compositionLocalOf<Color?> { null }
+internal val LocalGrammarDividerColor = compositionLocalOf<Color?> { null }
+
+@Composable
 internal fun effectiveGrammarBackdrop(palette: VipiPalette): Color =
-    if (palette.ink == palette.outgoingInk && palette.outgoing != palette.surface) {
-        palette.outgoing
-    } else {
-        palette.surface
-    }
+    LocalGrammarBackdrop.current
+        ?: if (palette.ink == palette.outgoingInk && palette.outgoing != palette.surface) {
+            palette.outgoing
+        } else {
+            palette.surface
+        }
 
 @Composable
 internal fun GrammarPosBadge(
@@ -453,6 +460,7 @@ internal fun GrammarWordSpotlightStrip(
     val entry = tok.primary ?: return
     val role = posRoleFor(entry.pos, entry.subpos)
     val backdrop = effectiveGrammarBackdrop(palette)
+    val dividerColor = LocalGrammarDividerColor.current ?: palette.separator.copy(alpha = 0.65f)
     val accent = role.accent(isDark)
     val inkAccent = role.editorialInkColor(isDark, backdrop, palette.ink)
     val chips = formatFeatureChips(entry)
@@ -462,7 +470,7 @@ internal fun GrammarWordSpotlightStrip(
         modifier = Modifier.fillMaxWidth().testTag("grammar-spotlight-$messageId"),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        HorizontalDivider(color = palette.separator.copy(alpha = 0.65f), thickness = 0.5.dp)
+        HorizontalDivider(color = dividerColor, thickness = 0.5.dp)
         Row(
             modifier =
                 Modifier.fillMaxWidth().drawBehind {
@@ -698,8 +706,9 @@ internal fun GrammarInlineGlossCard(
     onExpandFull: () -> Unit,
     onSpeak: () -> Unit,
     onSpeakPhrase: (String) -> Unit = {},
+    compactHeader: Boolean = false,
 ) {
-    val isDark = isDarkGrammarPalette(palette)
+    val isDark = effectiveGrammarBackdrop(palette).luminance() < 0.4f
     val dir = if (data.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
     val wordIndices = data.tokens.mapIndexedNotNull { i, t -> if (t.kind == "word") i else null }
     val truncated = wordIndices.size > GRAMMAR_MAX_INLINE_WORDS
@@ -722,7 +731,36 @@ internal fun GrammarInlineGlossCard(
         modifier = Modifier.fillMaxWidth().testTag("grammar-inline-zoom-$messageId"),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        if (!compactHeader) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = hdr,
+                    color =
+                        if (data.registerFlags.isNotEmpty()) palette.failed else palette.secondary,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                GrammarIconAction(
+                    Icons.AutoMirrored.Outlined.VolumeUp,
+                    speakDesc,
+                    palette.action,
+                    onSpeak,
+                )
+                GrammarIconAction(
+                    Icons.Outlined.OpenInFull,
+                    expandDesc,
+                    palette.action,
+                    onExpandFull,
+                    tag = "grammar-expand-2x-$messageId",
+                )
+            }
+        } else if (data.registerFlags.isNotEmpty() || data.phrases.isNotEmpty()) {
             Text(
                 text = hdr,
                 color = if (data.registerFlags.isNotEmpty()) palette.failed else palette.secondary,
@@ -730,20 +768,6 @@ internal fun GrammarInlineGlossCard(
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            GrammarIconAction(
-                Icons.AutoMirrored.Outlined.VolumeUp,
-                speakDesc,
-                palette.action,
-                onSpeak,
-            )
-            GrammarIconAction(
-                Icons.Outlined.OpenInFull,
-                expandDesc,
-                palette.action,
-                onExpandFull,
-                tag = "grammar-expand-2x-$messageId",
             )
         }
         if (data.phrases.isNotEmpty()) {

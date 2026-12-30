@@ -67,6 +67,7 @@ internal fun HorizonIdentityPillContent(
     subtitle: String? = null,
     onClick: (() -> Unit)?,
     clickLabel: String? = null,
+    avatar: (@Composable () -> Unit)? = null,
 ) {
     HorizonFloatingIdentityPill(
         onClick = onClick,
@@ -76,7 +77,8 @@ internal fun HorizonIdentityPillContent(
                 if (clickLabel != null) base.semantics { contentDescription = clickLabel } else base
             },
     ) {
-        ContactAvatar(name = name, peer = peerId, diameter = 28.dp)
+        if (avatar != null) avatar()
+        else ContactAvatar(name = name, peer = peerId, diameter = 28.dp)
         Column(verticalArrangement = Arrangement.spacedBy((-1).dp)) {
             Text(
                 text = name,

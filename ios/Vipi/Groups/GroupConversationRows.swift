@@ -87,7 +87,13 @@ extension GroupConversationView {
                 && !message.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                 ? { ui.collab.beginPinDecision(from: message.text, messageID: message.id) } : nil,
             onGrammar: message.delivery != .withheld && resolvedGrammar != nil
-                ? { ui.overlayRegistry.inlineGrammarMessageID = message.id } : nil,
+                ? {
+                    withVipiAnimation(
+                        VipiMotion.smooth, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade
+                    ) {
+                        ui.overlayRegistry.inlineGrammarMessageID = message.id
+                    }
+                } : nil,
             overlayRegistry: ui.overlayRegistry,
             reply: { startReply(message) },
             react: { emoji in
@@ -311,6 +317,14 @@ extension GroupConversationView {
         }
     }
 
+    private func groupBubbleGutter(isInlineGrammarOpen: Bool) -> CGFloat {
+        isInlineGrammarOpen ? 20 : 42
+    }
+
+    private func groupBubbleMaxWidth(isInlineGrammarOpen: Bool) -> CGFloat? {
+        isInlineGrammarOpen ? .infinity : nil
+    }
+
     func messageRow(
         _ message: GroupMessage,
         proxy: ScrollViewProxy,
@@ -335,9 +349,12 @@ extension GroupConversationView {
             && !message.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         let groupGrammar =
             message.delivery != .withheld ? resolvedGroupGrammar(message) : nil
+        let isInlineGrammarOpen =
+            ui.overlayRegistry.inlineGrammarMessageID == message.id && groupGrammar != nil
+        let gutter = groupBubbleGutter(isInlineGrammarOpen: isInlineGrammarOpen)
         let bubbleShape = VipiMessageBubbleShape(outgoing: outgoing)
         let bubbleContent = HStack(alignment: .center, spacing: 4) {
-            if outgoing { Spacer(minLength: 42) }
+            if outgoing { Spacer(minLength: gutter) }
             if outgoing, let sideStatus = groupOutgoingSideStatus(message) {
                 sideStatus
                     .padding(.top, (!outgoing && burst.showSenderName) ? 1 : 8)
@@ -372,6 +389,11 @@ extension GroupConversationView {
                             messageBodyContent(
                                 message, outgoing: outgoing, canReport: canReport, resolvedGrammar: groupGrammar)
                         }
+                        .frame(
+                            maxWidth: groupBubbleMaxWidth(isInlineGrammarOpen: isInlineGrammarOpen),
+                            alignment: .leading
+                        )
+                        .layoutValue(key: BubbleStretchesWidthKey.self, value: isInlineGrammarOpen)
                         actionMetadata(message, resolvedGrammar: groupGrammar)
                             .padding(.leading, 12).padding(.trailing, 10).padding(.bottom, 6)
                     }
@@ -466,8 +488,9 @@ extension GroupConversationView {
                 state.chatReading.removeQuoteFrame(for: message.renderID)
                 ui.overlayRegistry.items.removeValue(forKey: message.id)
             }
-            if !outgoing { Spacer(minLength: 42) }
+            if !outgoing { Spacer(minLength: gutter) }
         }
+        .vipiAnimation(VipiMotion.smooth, reduced: VipiMotion.reducedFade, value: isInlineGrammarOpen)
         .contentShape(Rectangle())
         .modifier(groupGrammarZoomModifier(message, resolvedGrammar: groupGrammar))
         if outgoing {
@@ -554,22 +577,40 @@ extension GroupConversationView {
                     messageID: message.renderID,
                     speech: ui.speech,
                     allowCellularDownloads: state.allowCellularDownloads,
+                    inBubble: true,
                     onExpandFull: {
-                        ui.overlayRegistry.grammarSheet = GrammarSheetTarget(
-                            id: message.id,
-                            text: gText,
-                            language: gLang,
-                            speech: ui.speech,
-                            allowCellularDownloads: state.allowCellularDownloads
-                        )
+                        withVipiAnimation(
+                            VipiMotion.smooth, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade
+                        ) {
+                            ui.overlayRegistry.grammarSheet = GrammarSheetTarget(
+                                id: message.id,
+                                text: gText,
+                                language: gLang,
+                                speech: ui.speech,
+                                allowCellularDownloads: state.allowCellularDownloads
+                            )
+                        }
                     },
                     onCollapse: {
-                        withVipiAnimation(VipiMotion.snappy, reduceMotion: reduceMotion) {
+                        withVipiAnimation(
+                            VipiMotion.smooth, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade
+                        ) {
                             ui.overlayRegistry.inlineGrammarMessageID = nil
                         }
                     }
                 )
+                .environment(\.vipiOutgoingMessage, outgoing)
                 .padding(.horizontal, 6).padding(.top, 2)
+                .transition(
+                    reduceMotion
+                        ? .opacity
+                        : .opacity.combined(
+                            with: .scale(
+                                scale: 0.96,
+                                anchor: outgoing ? .bottomTrailing : .bottomLeading
+                            )
+                        )
+                )
             } else {
                 VoiceNoteTranscriptRow(
                     manifest: voiceAttachment,
@@ -812,22 +853,40 @@ extension GroupConversationView {
                     messageID: message.renderID,
                     speech: ui.speech,
                     allowCellularDownloads: state.allowCellularDownloads,
+                    inBubble: true,
                     onExpandFull: {
-                        ui.overlayRegistry.grammarSheet = GrammarSheetTarget(
-                            id: message.id,
-                            text: gText,
-                            language: gLang,
-                            speech: ui.speech,
-                            allowCellularDownloads: state.allowCellularDownloads
-                        )
+                        withVipiAnimation(
+                            VipiMotion.smooth, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade
+                        ) {
+                            ui.overlayRegistry.grammarSheet = GrammarSheetTarget(
+                                id: message.id,
+                                text: gText,
+                                language: gLang,
+                                speech: ui.speech,
+                                allowCellularDownloads: state.allowCellularDownloads
+                            )
+                        }
                     },
                     onCollapse: {
-                        withVipiAnimation(VipiMotion.snappy, reduceMotion: reduceMotion) {
+                        withVipiAnimation(
+                            VipiMotion.smooth, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade
+                        ) {
                             ui.overlayRegistry.inlineGrammarMessageID = nil
                         }
                     }
                 )
+                .environment(\.vipiOutgoingMessage, outgoing)
                 .padding(.horizontal, 6).padding(.top, 6)
+                .transition(
+                    reduceMotion
+                        ? .opacity
+                        : .opacity.combined(
+                            with: .scale(
+                                scale: 0.96,
+                                anchor: outgoing ? .bottomTrailing : .bottomLeading
+                            )
+                        )
+                )
             } else {
                 ConversationImmersionText(
                     text: message.text, id: message.renderID, immersion: ui.immersion,
@@ -847,6 +906,7 @@ extension GroupConversationView {
                     accessibilityMessageContext: sender(message) + ". " + status(message)
                 )
                 .environment(\.vipiOutgoingMessage, outgoing)
+                .transition(.opacity)
             }
         } else if !hasAttachments {
             HStack(spacing: 6) {

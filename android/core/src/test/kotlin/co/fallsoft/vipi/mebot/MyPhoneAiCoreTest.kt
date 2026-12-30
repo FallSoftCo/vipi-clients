@@ -1,8 +1,12 @@
 package co.fallsoft.vipi.mebot
 
 import co.fallsoft.vipi.chat.CollabJsonValue
+import co.fallsoft.vipi.mirror.MirrorFraming
+import co.fallsoft.vipi.mirror.MirrorLayerGraph
+import co.fallsoft.vipi.mirror.MirrorV3CatalogCodec
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -254,5 +258,87 @@ class MyPhoneAiCoreTest {
         assertEquals(MyPhoneAiPromptPolicy.MAX_PERSISTED_MESSAGES, decoded.messages.size)
         assertEquals("m61", decoded.messages.first().id)
         assertEquals("m260", decoded.messages.last().id)
+    }
+
+    @Test
+    fun platformCharactersMatchSharedVectors() {
+        val chars = root.entries.getValue("platformCharacters") as CollabJsonValue.Obj
+        for (platform in MyPhoneAiPlatform.entries) {
+            val expectedObj = chars.entries.getValue(platform.wireValue) as CollabJsonValue.Obj
+            val expectedSpecies = expectedObj.entries.getValue("speciesId").asStringOrNull()!!
+            val expectedParts =
+                (expectedObj.entries.getValue("parts") as CollabJsonValue.Obj).entries.mapValues {
+                    it.value.asStringOrNull()!!
+                }
+            val actual = MyPhoneAiCharacterProfile.forPlatform(platform)
+            assertEquals(
+                "speciesId mismatch for ${platform.wireValue}",
+                expectedSpecies,
+                actual.speciesId,
+            )
+            assertEquals("parts mismatch for ${platform.wireValue}", expectedParts, actual.parts)
+            assertTrue(
+                "Expected non-empty parts for ${platform.wireValue}",
+                actual.parts.isNotEmpty(),
+            )
+            assertTrue(
+                "Expected non-blank part values for ${platform.wireValue}",
+                actual.parts.values.all { it.isNotBlank() },
+            )
+        }
+        assertNotEquals(
+            MyPhoneAiCharacterProfile.android.speciesId,
+            MyPhoneAiCharacterProfile.ios.speciesId,
+        )
+        assertEquals(MyPhoneAiCharacterProfile.android, MyPhoneAiCharacterProfile.current())
+    }
+
+    @Test
+    fun platformCharactersCompileCleanlyAgainstCorePackV3() {
+        val catalog = MirrorV3CatalogCodec.CORE_PACK_V3
+        for (platform in MyPhoneAiPlatform.entries) {
+            val spec = MyPhoneAiCharacterProfile.forPlatform(platform)
+            assertTrue(
+                "Species ${spec.speciesId} missing from core-pack-v3",
+                spec.speciesId in catalog.species,
+            )
+            for ((slot, partId) in spec.parts) {
+                val part = catalog.parts[partId]
+                assertNotNull(
+                    "Part '$partId' for slot '$slot' missing from core-pack-v3",
+                    part,
+                )
+                assertEquals(
+                    "Slot mismatch for part '$partId' on ${platform.wireValue}",
+                    slot,
+                    part!!.slot,
+                )
+            }
+            val identity = spec.toMirrorIdentity()
+            assertEquals(spec.speciesId, identity.speciesId)
+            assertEquals(spec.parts, identity.parts)
+            for (framing in listOf(MirrorFraming.PORTRAIT, MirrorFraming.FULL_BODY)) {
+                val scene =
+                    MirrorLayerGraph.compileScene(
+                        identity = identity,
+                        catalog = catalog,
+                        framing = framing,
+                    )
+                assertTrue(
+                    "compileScene failed for ${platform.wireValue}/$framing: ${scene.errorReason}",
+                    scene.valid,
+                )
+                assertNull(scene.errorReason)
+                assertTrue(
+                    "Unexpected degradedSlots for ${platform.wireValue}/$framing: ${scene.degradedSlots}",
+                    scene.degradedSlots.isEmpty(),
+                )
+                assertTrue(
+                    "Unexpected usedFallbackSlots for ${platform.wireValue}/$framing: ${scene.usedFallbackSlots}",
+                    scene.usedFallbackSlots.isEmpty(),
+                )
+                assertEquals(false, scene.usedAngleFallback)
+            }
+        }
     }
 }

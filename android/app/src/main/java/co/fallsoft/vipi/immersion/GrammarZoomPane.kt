@@ -89,7 +89,7 @@ internal fun GrammarFullScreenPane(
     data: UniversalMessage,
     palette: VipiPalette,
     initialTokIdx: Int,
-    onShrinkToInline: () -> Unit,
+    onShrinkToInline: (() -> Unit)? = null,
     onClose: () -> Unit,
     onSpeak: (String) -> Unit,
 ) {
@@ -110,7 +110,7 @@ internal fun GrammarFullScreenPane(
 
     val current = navStack.last()
     val hiSet = computeHighlightSet(current, data, activeConstrIdx)
-    val currentOnShrinkToInline by rememberUpdatedState(onShrinkToInline)
+    val currentOnShrinkOrClose by rememberUpdatedState(onShrinkToInline ?: onClose)
     val pullThresholdPx = with(LocalDensity.current) { 64.dp.toPx() }
     LaunchedEffect(current) { scrollState.scrollTo(0) }
 
@@ -130,7 +130,7 @@ internal fun GrammarFullScreenPane(
                         pullAccum += available.y
                         if (pullAccum > pullThresholdPx) {
                             pullAccum = 0f
-                            currentOnShrinkToInline()
+                            currentOnShrinkOrClose()
                         }
                         return Offset(0f, available.y)
                     } else if (consumed.y < 0f) {
@@ -161,7 +161,9 @@ internal fun GrammarFullScreenPane(
                     enabled = true,
                     accessibilityLabel = shrinkDesc,
                     onZoomLevelChange = { next ->
-                        if (next <= GrammarZoomLevel.INLINE.value) onShrinkToInline()
+                        if (next <= GrammarZoomLevel.INLINE.value) {
+                            (onShrinkToInline ?: onClose)()
+                        }
                     },
                 )
                 .testTag("grammar-fullscreen-2x")

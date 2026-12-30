@@ -582,4 +582,278 @@ final class Step5GrammarAndCaptionsTests: XCTestCase {
         XCTAssertEqual(untrustedSize.height, 0, accuracy: 0.5)
         XCTAssertFalse(leakedCaption)
     }
+
+    // MARK: - 4. In-Bubble Morphing Grammar (0× → 1× → 2× Full Screen)
+
+    func testGrammarZoomStateMachineTransitionsAndGuards() {
+        // Resting deadzone holds at 0×
+        XCTAssertNil(
+            GrammarPinchZoomPolicy.evaluateTransition(
+                from: .resting, currentLevel: .resting, magnification: 1.08, isAvailable: true
+            )
+        )
+        // First zoom: 0× → 1×
+        XCTAssertEqual(
+            GrammarPinchZoomPolicy.resolveTarget(current: .resting, magnification: 1.15, isAvailable: true),
+            .inlineGloss
+        )
+        // Second zoom: 1× → 2×
+        XCTAssertEqual(
+            GrammarPinchZoomPolicy.resolveTarget(current: .inlineGloss, magnification: 1.25, isAvailable: true),
+            .fullSheet
+        )
+        // Pinch in from full screen: 2× → 1×
+        XCTAssertEqual(
+            GrammarPinchZoomPolicy.resolveTarget(current: .fullSheet, magnification: 0.82, isAvailable: true),
+            .inlineGloss
+        )
+        // Pinch in from inline bubble: 1× → 0×
+        XCTAssertEqual(
+            GrammarPinchZoomPolicy.resolveTarget(current: .inlineGloss, magnification: 0.85, isAvailable: true),
+            .resting
+        )
+        // Continuous deep pinch skips directly from 0× → 2×
+        XCTAssertEqual(
+            GrammarPinchZoomPolicy.evaluateTransition(
+                from: .resting, currentLevel: .inlineGloss, magnification: 1.55, isAvailable: true
+            ),
+            .fullSheet
+        )
+        // Same-gesture reversal collapses cleanly from 1× → 0×
+        XCTAssertEqual(
+            GrammarPinchZoomPolicy.evaluateTransition(
+                from: .resting, currentLevel: .inlineGloss, magnification: 0.80, isAvailable: true
+            ),
+            .resting
+        )
+        // Unavailable messages refuse expansion but still allow collapse
+        XCTAssertNil(
+            GrammarPinchZoomPolicy.evaluateTransition(
+                from: .resting, currentLevel: .resting, magnification: 1.60, isAvailable: false
+            )
+        )
+        XCTAssertNil(
+            GrammarPinchZoomPolicy.evaluateTransition(
+                from: .inlineGloss, currentLevel: .inlineGloss, magnification: 1.40, isAvailable: false
+            )
+        )
+        XCTAssertEqual(
+            GrammarPinchZoomPolicy.evaluateTransition(
+                from: .inlineGloss, currentLevel: .inlineGloss, magnification: 0.80, isAvailable: false
+            ),
+            .resting
+        )
+    }
+
+    func testInBubbleMorphStructureAndFullScreenCoverPresentation() throws {
+        let directTimeline = try sourceText("Vipi/Chat/FriendConversationTimeline.swift")
+        XCTAssertTrue(
+            directTimeline.contains("inBubble: true"),
+            "1:1 timeline must render GrammarZoomInlineView in bubble mode"
+        )
+        XCTAssertTrue(
+            directTimeline.contains(".layoutValue(key: BubbleStretchesWidthKey.self, value: isInlineGrammarOpen)"),
+            "1:1 bubble must stretch smoothly in place when 1× grammar opens"
+        )
+        XCTAssertTrue(
+            directTimeline.contains(".environment(\\.vipiOutgoingMessage, item.outgoing)"),
+            "1:1 inline grammar must receive explicit outgoing bubble context"
+        )
+        let directMessageBodyIdx = try XCTUnwrap(directTimeline.range(of: "func directMessageBodyContent(")?.lowerBound)
+        let directActionMetaIdx = try XCTUnwrap(directTimeline.range(of: "func actionMetadata(")?.lowerBound)
+        let directInlineCallIdx = try XCTUnwrap(directTimeline.range(of: "GrammarZoomInlineView(")?.lowerBound)
+        XCTAssertTrue(
+            directInlineCallIdx > directMessageBodyIdx && directInlineCallIdx < directActionMetaIdx,
+            "1:1 GrammarZoomInlineView must live inside directMessageBodyContent (inside MessageBubbleRow)"
+        )
+        let directQoL = try sourceText("Vipi/Chat/FriendConversationQoL.swift")
+        XCTAssertFalse(
+            directQoL.contains("GrammarZoomInlineView"),
+            "directRowBottomAccessories must not render a detached GrammarZoomInlineView below the bubble"
+        )
+
+        let groupRows = try sourceText("Vipi/Groups/GroupConversationRows.swift")
+        XCTAssertTrue(
+            groupRows.contains("inBubble: true"),
+            "Group rows must render GrammarZoomInlineView in bubble mode"
+        )
+        XCTAssertTrue(
+            groupRows.contains("isInlineGrammarOpen ? 20 : 42")
+                && groupRows.contains("Spacer(minLength: gutter)"),
+            "Group bubble must widen smoothly when 1× grammar opens"
+        )
+        XCTAssertTrue(
+            groupRows.contains(".layoutValue(key: BubbleStretchesWidthKey.self, value: isInlineGrammarOpen)"),
+            "Group bubble body must stretch to fill expanded bubble width"
+        )
+        XCTAssertTrue(
+            groupRows.contains(".environment(\\.vipiOutgoingMessage, outgoing)"),
+            "Group inline grammar must receive explicit outgoing bubble context"
+        )
+
+        let voiceCard = try sourceText("Vipi/Chat/VoiceNoteTranscriptCard.swift")
+        XCTAssertTrue(voiceCard.contains("inBubble: true"))
+        XCTAssertTrue(voiceCard.contains(".environment(\\.vipiOutgoingMessage, item.outgoing)"))
+
+        let overlayHost = try sourceText("Vipi/Chat/MessageOverlayHost.swift")
+        XCTAssertTrue(
+            overlayHost.contains(".fullScreenCover(item: Bindable(registry).grammarSheet)"),
+            "Chat 2× grammar must present as a true .fullScreenCover"
+        )
+        XCTAssertFalse(
+            overlayHost.contains(".sheet(item: Bindable(registry).grammarSheet)"),
+            "Chat 2× grammar must not use a bottom .sheet drawer"
+        )
+
+        let labSource = try sourceText("Vipi/Immersion/Grammar/GrammarLabView.swift")
+        XCTAssertTrue(
+            labSource.contains(".fullScreenCover(isPresented: $showFullSheet)"),
+            "Grammar preview 2× must present as a true .fullScreenCover"
+        )
+        XCTAssertFalse(
+            labSource.contains(".sheet(isPresented: $showFullSheet)"),
+            "Grammar preview 2× must not use a bottom .sheet drawer"
+        )
+        let sampleIdx = try XCTUnwrap(labSource.range(of: "private var sampleSection")?.lowerBound)
+        let labInlineIdx = try XCTUnwrap(labSource.range(of: "GrammarZoomInlineView(")?.lowerBound)
+        XCTAssertGreaterThan(
+            labInlineIdx, sampleIdx,
+            "Grammar preview 1× must morph inside sampleSection instead of appearing below a divider"
+        )
+
+        let zoomSource = try sourceText("Vipi/Immersion/Grammar/GrammarZoomView.swift")
+        XCTAssertTrue(zoomSource.contains("grammar-inline-listen"))
+        XCTAssertTrue(zoomSource.contains("grammar-inline-expand"))
+        XCTAssertTrue(zoomSource.contains("grammar-inline-close"))
+        for line in zoomSource.split(separator: "\n") {
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            if trimmed.contains("@State") && trimmed.contains("var ") {
+                XCTAssertTrue(trimmed.contains("private"), "Forbidden non-private @State: \(trimmed)")
+            }
+        }
+    }
+
+    func testInBubbleGrammarWCAGContrastAcrossAllThemesLightAndDark() {
+        func luminance(_ hex: UInt32) -> Double {
+            func channel(_ shift: UInt32) -> Double {
+                let s = Double((hex >> shift) & 0xFF) / 255.0
+                return s <= 0.04045 ? s / 12.92 : pow((s + 0.055) / 1.055, 2.4)
+            }
+            return 0.2126 * channel(16) + 0.7152 * channel(8) + 0.0722 * channel(0)
+        }
+        func contrast(_ a: UInt32, _ b: UInt32) -> Double {
+            let l1 = max(luminance(a), luminance(b))
+            let l2 = min(luminance(a), luminance(b))
+            return (l1 + 0.05) / (l2 + 0.05)
+        }
+
+        for theme in VipiThemeId.allCases {
+            for dark in [false, true] {
+                for outgoing in [false, true] {
+                    let surface: GrammarSurfaceStyle = .bubble(outgoing: outgoing)
+                    let bg = VipiThemePalettes.resolvedStop(
+                        outgoing ? .outgoing : .incoming, theme: theme, dark: dark
+                    ).hex
+                    for family in GrammarPOSFamily.allCases {
+                        let fg = GrammarAnatomyPalette.accentHex(for: family, on: surface, dark: dark)
+                        let selBg = GrammarAnatomyPalette.blendHex(foreground: fg, background: bg, alpha: 0.12)
+                        XCTAssertGreaterThanOrEqual(
+                            contrast(fg, bg), 4.5,
+                            "Resting contrast < 4.5 for \(theme) dark=\(dark) out=\(outgoing) \(family)"
+                        )
+                        XCTAssertGreaterThanOrEqual(
+                            contrast(fg, selBg), 4.5,
+                            "Selected contrast < 4.5 for \(theme) dark=\(dark) out=\(outgoing) \(family)"
+                        )
+                    }
+                    let actionHex = VipiThemePalettes.resolvedStop(
+                        outgoing ? .outgoingFocus : .action, theme: theme, dark: dark
+                    ).hex
+                    XCTAssertGreaterThanOrEqual(
+                        contrast(actionHex, bg), 4.5,
+                        "Action ink contrast < 4.5 for \(theme) dark=\(dark) out=\(outgoing)"
+                    )
+                }
+            }
+        }
+    }
+
+    func testInBubbleGrammarHostsCleanlyInOutgoingAndIncomingBubblesLightAndDark() async throws {
+        let rawDBURL = tempRoot.appendingPathComponent("es-bubble.sqlite")
+        try Self.buildMiniSpanishDatabase(at: rawDBURL)
+        let rawData = try Data(contentsOf: rawDBURL)
+        let gzData = try Self.gzipCompress(rawData)
+
+        let server = try Step5LoopbackServer()
+        defer { server.stop() }
+        let baseURL = try await server.start()
+        server.setRoute("/es/grammar-es-v2.sqlite.gz", status: 200, body: gzData)
+
+        let spec = GrammarPackSpec(
+            language: "es",
+            dbSchema: "vipi-grammar-v2",
+            runtimeData: "grammar-es-v2.sqlite",
+            path: "es/grammar-es-v2.sqlite.gz",
+            bytes: Int64(rawData.count),
+            sha256: Self.sha256Hex(rawData),
+            gzipBytes: Int64(gzData.count),
+            gzipSha256: Self.sha256Hex(gzData),
+            license: "CC-BY-SA-4.0",
+            zeroGplLgplNc: true,
+            upstreams: [GrammarUpstream(name: "test", license: "MIT")]
+        )
+        let catalog = GrammarCatalog(
+            schema: GrammarCatalogParser.expectedSchema,
+            generatedAt: "2026-12-30T00:00:00Z",
+            packCount: 1,
+            totalGzipBytes: Int64(gzData.count),
+            totalRawBytes: Int64(rawData.count),
+            packs: [spec]
+        )
+        let store = GrammarPackStore(
+            baseURL: baseURL,
+            storageRoot: tempRoot.appendingPathComponent("bubble-store", isDirectory: true),
+            allowLoopbackHTTP: true,
+            requestTimeout: 5,
+            bundledCatalogOverride: catalog
+        )
+        _ = try await store.ensurePackInstalled("es", allowCellular: true)
+
+        for outgoing in [true, false] {
+            for style in [UIUserInterfaceStyle.light, UIUserInterfaceStyle.dark] {
+                let host = UIHostingController(
+                    rootView: GrammarZoomInlineView(
+                        text: "hola amigo",
+                        language: "es",
+                        messageID: "bubble-\(outgoing)-\(style.rawValue)",
+                        allowCellularDownloads: true,
+                        packStore: store,
+                        inBubble: true,
+                        onExpandFull: {},
+                        onCollapse: {}
+                    )
+                    .padding(.horizontal, 6)
+                    .padding(.top, 6)
+                    .modifier(MessageBubbleSurface(outgoing: outgoing))
+                    .frame(width: 344)
+                    .environment(\.colorScheme, style == .dark ? .dark : .light)
+                )
+                host.overrideUserInterfaceStyle = style
+                let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+                window.overrideUserInterfaceStyle = style
+                window.rootViewController = host
+                window.makeKeyAndVisible()
+                try await waitUntil {
+                    host.view.layoutIfNeeded()
+                    return host.sizeThatFits(in: CGSize(width: 344, height: CGFloat.greatestFiniteMagnitude)).height
+                        > 80
+                }
+                let fitted = host.sizeThatFits(in: CGSize(width: 344, height: CGFloat.greatestFiniteMagnitude))
+                XCTAssertLessThanOrEqual(fitted.width, 344.5)
+                XCTAssertGreaterThan(fitted.height, 80)
+                window.isHidden = true
+                window.rootViewController = nil
+            }
+        }
+    }
 }
