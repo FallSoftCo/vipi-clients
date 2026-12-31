@@ -35,12 +35,6 @@ internal interface ConversationSpeech {
     val playingWord: PlayingWord?
         get() = null
 
-    val activePronunciationLabel: String?
-        get() = null
-
-    val activePronunciationMessageId: String?
-        get() = activeMessage
-
     fun toggle(message: String, spans: List<SpeechSpan>)
 
     fun toggleTranslation(message: String, value: FullMessageTranslation) {

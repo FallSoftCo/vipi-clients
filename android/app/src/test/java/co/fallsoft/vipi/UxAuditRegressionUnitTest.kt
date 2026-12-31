@@ -6,7 +6,6 @@ import androidx.compose.ui.graphics.luminance
 import co.fallsoft.vipi.chat.CallHangupCrimson
 import co.fallsoft.vipi.chat.computeConversationHeaderLayout
 import co.fallsoft.vipi.chat.formatTripDateRange
-import co.fallsoft.vipi.immersion.HumanPronunciationBridge
 import co.fallsoft.vipi.immersion.NativePronunciationStore
 import co.fallsoft.vipi.immersion.OverlayAppearance
 import co.fallsoft.vipi.immersion.OverlayRenderStyle
@@ -15,8 +14,6 @@ import co.fallsoft.vipi.immersion.PronunciationAudioAttribution
 import co.fallsoft.vipi.immersion.computeOcrOverlayFontSp
 import co.fallsoft.vipi.immersion.formatPackBytes
 import co.fallsoft.vipi.immersion.resolveOcrBackdropColor
-import co.fallsoft.vipi.pronunciation.PronunciationCycleDecision
-import co.fallsoft.vipi.pronunciation.PronunciationPlaybackMode
 import co.fallsoft.vipi.pronunciation.VpackLicense
 import co.fallsoft.vipi.pronunciation.VpackPackKind
 import co.fallsoft.vipi.ui.VipiPalettes
@@ -253,56 +250,29 @@ class UxAuditRegressionUnitTest {
     }
 
     @Test
-    fun p2_1_genericAccentCollapsesToHumanWhileRegionalSubtagPersists() {
-        fun decision(mode: PronunciationPlaybackMode, accent: String?, alt: Boolean = false) =
-            PronunciationCycleDecision(
-                mode = mode,
-                stepIndex = 0,
-                totalSteps = 1,
-                playbackRate = mode.playbackRate,
-                usesWholePhraseClip = false,
-                preferAlternateAccent = alt,
-                badgeKey = mode.badgeKey,
-                accentLabel = accent,
-                speakerLabel = null,
-            )
-
+    fun handmadeHighlighterMapsPolishAndClearWordsIgnoringBidiIsolates() {
+        val statuses =
+            listOf("Me", "encanta", "ese", "perro", "pequeño").mapIndexed { idx, w ->
+                co.fallsoft.vipi.pronunciation.PronunciationV3Core.WordFeedback(
+                    idx,
+                    w,
+                    if (idx == 3)
+                        co.fallsoft.vipi.pronunciation.PronunciationV3Core.WordVisualStatus.POLISH
+                    else co.fallsoft.vipi.pronunciation.PronunciationV3Core.WordVisualStatus.CLEAR,
+                )
+            }
+        val textWithBidi = "Me encanta ese \u2068perro\u2069 pequeño"
+        val mapped = co.fallsoft.vipi.immersion.mapWordStatusesToDisplayed(textWithBidi, statuses)
+        assertEquals(5, mapped.size)
+        val perroSpan = mapped[3]
+        assertEquals(co.fallsoft.vipi.immersion.HighlighterKind.POLISH, perroSpan.kind)
+        assertEquals("perro", textWithBidi.substring(perroSpan.charRange))
         assertEquals(
-            "Human",
-            HumanPronunciationBridge.formatDefaultModeLabel(
-                decision(PronunciationPlaybackMode.HUMAN_WORDS_NORMAL, "es")
-            ),
+            co.fallsoft.vipi.immersion.highlighterSeed("perro", 3),
+            co.fallsoft.vipi.immersion.highlighterSeed("perro", 3),
         )
-        assertEquals(
-            "Human · Slow",
-            HumanPronunciationBridge.formatDefaultModeLabel(
-                decision(PronunciationPlaybackMode.HUMAN_SLOW, "es", alt = true)
-            ),
-        )
-        assertEquals(
-            "Human · Mexico",
-            HumanPronunciationBridge.formatDefaultModeLabel(
-                decision(PronunciationPlaybackMode.HUMAN_PHRASE_NORMAL, "es-MX")
-            ),
-        )
-        assertEquals(
-            "Human · Slow · Spain",
-            HumanPronunciationBridge.formatDefaultModeLabel(
-                decision(PronunciationPlaybackMode.HUMAN_SLOW, "es-ES", alt = true)
-            ),
-        )
-    }
-
-    @Test
-    fun whisperPillPhraseKeepsShortTextAndTruncatesAtWordBoundary() {
-        assertEquals(
-            "Me encanta ese perro pequeño",
-            co.fallsoft.vipi.immersion.wordSafeWhisperPhrase("Me encanta ese perro pequeño"),
-        )
-        val long = "Me encanta ese perro pequeño que corre feliz por el parque cada mañana temprana"
-        val shortened = co.fallsoft.vipi.immersion.wordSafeWhisperPhrase(long)
-        assertTrue(shortened.endsWith("…"))
-        assertTrue(long.startsWith(shortened.removeSuffix("…") + " "))
+        assertEquals(co.fallsoft.vipi.immersion.HighlighterKind.CLEAR, mapped[0].kind)
+        assertEquals(co.fallsoft.vipi.immersion.HighlighterKind.CLEAR, mapped[4].kind)
     }
 
     @Test

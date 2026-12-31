@@ -53,7 +53,8 @@ final class Phase3UiGalleryAndCdnTests: XCTestCase {
     @MainActor
     func testCapturePhase3UiGalleryScreenshots() async throws {
         let docs = try XCTUnwrap(FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first)
-        let outDir = docs.appendingPathComponent("phase3-ui-gallery", isDirectory: true)
+        let outDir = docs.appendingPathComponent("phase3-ui-gallery-v3", isDirectory: true)
+        try? FileManager.default.removeItem(at: outDir)
         try FileManager.default.createDirectory(at: outDir, withIntermediateDirectories: true)
 
         let refSpanishURL = FileManager.default.temporaryDirectory.appendingPathComponent("ios-gallery-es.wav")
@@ -157,83 +158,179 @@ final class Phase3UiGalleryAndCdnTests: XCTestCase {
             consumesImmersionQuota: false
         )
 
-        // 1. Global Triple-Tap Listening Overlay (Light)
-        ViewportVoiceMirrorController.shared.applyPreviewState(
-            phase: .listening, liveRms: 0.085, activeHighlight: nil)
-        try await renderToPng(
-            GalleryChatContainerView(),
-            style: .light,
-            output: outDir.appendingPathComponent("ios_01_viewport_listening_light.png")
+        // Register real candidate reference loaders so ViewportVoiceMirrorHost loads real pitch contours.
+        let controller = ViewportVoiceMirrorController.shared
+        controller.registerCandidate(
+            RegisteredViewportItem(
+                candidate: .init(
+                    id: "msg-1", text: clearSpanishText, language: "es", centerYNormalized: 0.30,
+                    readingHint: nil, ipaHint: nil, hasReferenceAudio: true, sourceKind: .chatBubble),
+                onReplay: {},
+                loadReferenceAudio: { refSpanishURL },
+                onPracticed: nil
+            )
+        )
+        controller.registerCandidate(
+            RegisteredViewportItem(
+                candidate: .init(
+                    id: "msg-2", text: polishSpanishText, language: "es", centerYNormalized: 0.48,
+                    readingHint: nil, ipaHint: nil, hasReferenceAudio: true, sourceKind: .chatBubble),
+                onReplay: {},
+                loadReferenceAudio: { refSpanishURL },
+                onPracticed: nil
+            )
+        )
+        let vietText = "con mã đẹp quá"
+        controller.registerCandidate(
+            RegisteredViewportItem(
+                candidate: .init(
+                    id: "msg-vi", text: vietText, language: "vi", centerYNormalized: 0.50,
+                    readingHint: nil, ipaHint: nil, hasReferenceAudio: true, sourceKind: .chatBubble),
+                onReplay: {},
+                loadReferenceAudio: { refVietURL },
+                onPracticed: nil
+            )
+        )
+        controller.registerCandidate(
+            RegisteredViewportItem(
+                candidate: .init(
+                    id: "msg-es", text: clearSpanishText, language: "es", centerYNormalized: 0.30,
+                    readingHint: nil, ipaHint: nil, hasReferenceAudio: true, sourceKind: .chatBubble),
+                onReplay: {},
+                loadReferenceAudio: { refSpanishURL },
+                onPracticed: nil
+            )
+        )
+        let entrySpanishHighlight = ViewportActiveHighlight(
+            candidateID: "msg-es",
+            match: clearSpanishHighlight.match,
+            feedback: .init(
+                tone: .retryQuiet, tipKind: .naturalRhythm, focusWordIndex: nil, focusWordText: nil,
+                expectedIpa: nil, heardIpa: nil, wordStatuses: [], consumesImmersionQuota: false),
+            learnerProsody: nil,
+            headDTrajectorySimilarity: nil,
+            hasReplay: true,
+            hasReferenceLoader: true
+        )
+        let mirrorClearSpanishHighlight = ViewportActiveHighlight(
+            candidateID: "msg-es",
+            match: clearSpanishHighlight.match,
+            feedback: clearSpanishFeedback,
+            learnerProsody: spanishLearner,
+            headDTrajectorySimilarity: 0.88,
+            hasReplay: true,
+            hasReferenceLoader: true
+        )
+        let vietGlottalHighlight = ViewportActiveHighlight(
+            candidateID: "msg-vi",
+            match: .init(
+                candidateID: "msg-vi",
+                matchedText: vietText,
+                wordStart: 0,
+                wordEndInclusive: 3,
+                charStart: 0,
+                charEndExclusive: vietText.count,
+                language: "vi",
+                confidence: 0.87,
+                acousticSimilarity: 0.86,
+                matchedWordTokens: ViewportSpeechMatcherCore.tokenizeWithIpa(text: vietText, language: "vi"),
+                hasReferenceAudio: true,
+                sourceKind: .chatBubble
+            ),
+            feedback: vietGlottalFeedback,
+            learnerProsody: vietLearner,
+            headDTrajectorySimilarity: 0.74,
+            hasReplay: true,
+            hasReferenceLoader: true
         )
 
-        // 2. Global Triple-Tap In-Place Amber Polish Highlight (Light)
-        ViewportVoiceMirrorController.shared.applyPreviewState(
-            phase: .idle, liveRms: 0, activeHighlight: polishSpanishHighlight)
+        let prevTheme = VipiPalette.activeThemeId
+        VipiPalette.setActiveTheme(.mambo)
+        defer { VipiPalette.setActiveTheme(prevTheme) }
+
+        // 1. Real Chat — Morphed Full-Width Live Waveform Bottom Bar (Light)
+        controller.dismissAll()
+        controller.applyPreviewState(phase: .listening, liveRms: 0.72, activeHighlight: nil)
         try await renderToPng(
-            GalleryChatContainerView(),
+            RealVipiChatGalleryView(),
             style: .light,
-            output: outDir.appendingPathComponent("ios_02_viewport_polish_light.png")
+            output: outDir.appendingPathComponent("ios_01_realchat_listening_light.png"),
+            settleMs: 360
         )
 
-        // 3. Paper-and-Ink Living Sound Mirror — Clear Spanish Take (Light)
-        ViewportVoiceMirrorController.shared.applyPreviewState()
+        // 2. Real Chat — Morphed Full-Width Live Waveform Bottom Bar (Dark)
+        controller.applyPreviewState(phase: .listening, liveRms: 0.78, activeHighlight: nil)
         try await renderToPng(
-            GalleryMirrorSheetBackdrop {
-                ProsodyMirrorPracticeSheet(
-                    phraseText: "¿Qué tal el fin de semana?",
-                    targetLanguage: "es",
-                    loadReferenceAudio: { refSpanishURL },
-                    onPracticed: { _ in },
-                    initialCoachFeedback: clearSpanishFeedback,
-                    initialLearnerProsody: spanishLearner
-                )
-            },
-            style: .light,
-            output: outDir.appendingPathComponent("ios_03_mirror_clear_light.png"),
-            settleMs: 550
-        )
-
-        // 4. Paper-and-Ink Living Sound Mirror — Vietnamese Glottal Polish (Light)
-        try await renderToPng(
-            GalleryMirrorSheetBackdrop {
-                ProsodyMirrorPracticeSheet(
-                    phraseText: "con mã đẹp quá",
-                    targetLanguage: "vi",
-                    loadReferenceAudio: { refVietURL },
-                    onPracticed: { _ in },
-                    initialCoachFeedback: vietGlottalFeedback,
-                    initialLearnerProsody: vietLearner
-                )
-            },
-            style: .light,
-            output: outDir.appendingPathComponent("ios_04_mirror_glottal_polish_light.png"),
-            settleMs: 550
-        )
-
-        // 5. Paper-and-Ink Living Sound Mirror — Vietnamese Glottal Polish (Dark)
-        try await renderToPng(
-            GalleryMirrorSheetBackdrop {
-                ProsodyMirrorPracticeSheet(
-                    phraseText: "con mã đẹp quá",
-                    targetLanguage: "vi",
-                    loadReferenceAudio: { refVietURL },
-                    onPracticed: { _ in },
-                    initialCoachFeedback: vietGlottalFeedback,
-                    initialLearnerProsody: vietLearner
-                )
-            },
+            RealVipiChatGalleryView(),
             style: .dark,
-            output: outDir.appendingPathComponent("ios_05_mirror_glottal_polish_dark.png"),
-            settleMs: 550
+            output: outDir.appendingPathComponent("ios_02_realchat_listening_dark.png"),
+            settleMs: 360
         )
 
-        // 6. Global Triple-Tap In-Place Sage Clear Highlight (Dark)
-        ViewportVoiceMirrorController.shared.applyPreviewState(
-            phase: .idle, liveRms: 0, activeHighlight: clearSpanishHighlight)
+        // 3. Real Chat — Inline Handmade Highlighter on `perro` + Morphed Bottom Bar (Light)
+        controller.applyPreviewState(phase: .idle, liveRms: 0, activeHighlight: polishSpanishHighlight)
         try await renderToPng(
-            GalleryChatContainerView(),
+            RealVipiChatGalleryView(),
+            style: .light,
+            output: outDir.appendingPathComponent("ios_03_realchat_polish_light.png"),
+            settleMs: 360
+        )
+
+        // 4. Real Chat — Inline Handmade Sage Highlighter + Morphed Bottom Bar (Dark)
+        controller.applyPreviewState(phase: .idle, liveRms: 0, activeHighlight: clearSpanishHighlight)
+        try await renderToPng(
+            RealVipiChatGalleryView(),
             style: .dark,
-            output: outDir.appendingPathComponent("ios_06_viewport_clear_dark.png")
+            output: outDir.appendingPathComponent("ios_04_realchat_clear_dark.png"),
+            settleMs: 360
+        )
+
+        // 5. Deep dive — Fresh Entry with Breathing Full-Width Waveform Band (Light)
+        controller.applyPreviewState(phase: .idle, liveRms: 0, activeHighlight: nil)
+        controller.openExpandedMirror(entrySpanishHighlight)
+        try await renderToPng(
+            RealVipiChatGalleryView(),
+            style: .light,
+            output: outDir.appendingPathComponent("ios_05_deepdive_entry_light.png"),
+            settleMs: 680
+        )
+
+        // 6. Deep dive — Clear Spanish Take with Handmade Word Highlighter Strokes (Light)
+        controller.openExpandedMirror(mirrorClearSpanishHighlight)
+        try await renderToPng(
+            RealVipiChatGalleryView(),
+            style: .light,
+            output: outDir.appendingPathComponent("ios_06_deepdive_clear_light.png"),
+            settleMs: 680
+        )
+
+        // 7. Deep dive — Clear Spanish Take with Handmade Word Highlighter Strokes (Dark)
+        controller.openExpandedMirror(mirrorClearSpanishHighlight)
+        try await renderToPng(
+            RealVipiChatGalleryView(),
+            style: .dark,
+            output: outDir.appendingPathComponent("ios_07_deepdive_clear_dark.png"),
+            settleMs: 680
+        )
+
+        // 8. Deep dive — Active Surging Full-Width Waveform + Vivid Amber Stroke on `mã` (Light)
+        controller.openExpandedMirror(vietGlottalHighlight)
+        controller.applyPreviewExpandedRecording(isRecording: true, liveLevel: 0.78)
+        try await renderToPng(
+            RealVipiChatGalleryView(),
+            style: .light,
+            output: outDir.appendingPathComponent("ios_08_deepdive_glottal_light.png"),
+            settleMs: 680
+        )
+
+        // 9. Deep dive — Active Surging Full-Width Waveform + Vivid Amber Stroke on `mã` (Dark)
+        controller.openExpandedMirror(vietGlottalHighlight)
+        controller.applyPreviewExpandedRecording(isRecording: true, liveLevel: 0.82)
+        try await renderToPng(
+            RealVipiChatGalleryView(),
+            style: .dark,
+            output: outDir.appendingPathComponent("ios_09_deepdive_glottal_dark.png"),
+            settleMs: 680
         )
     }
 
@@ -248,7 +345,7 @@ final class Phase3UiGalleryAndCdnTests: XCTestCase {
         let host = UIHostingController(rootView: view)
         host.overrideUserInterfaceStyle = style
         host.view.frame = CGRect(origin: .zero, size: size)
-        host.view.backgroundColor = VipiPalette.uiColor(.canvas)
+        host.view.backgroundColor = VipiPalette.uiColor(.canvas, theme: .mambo)
 
         let windowScene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
         let window: UIWindow
@@ -351,94 +448,194 @@ final class Phase3UiGalleryAndCdnTests: XCTestCase {
     }
 }
 
-private struct GalleryChatContainerView: View {
-    private let controller = ViewportVoiceMirrorController.shared
+/// Renders Vipi's actual production conversation chrome, wallpaper, `MessageBubbleRow` +
+/// `ImmersionBubble` bubbles, `ChatFooterModeBar`, `VipiConversationComposerDock`, and root
+/// `ViewportVoiceMirrorHost` so gallery captures reflect real shipping UI pixel-for-pixel.
+private struct RealVipiChatGalleryView: View {
+    private static let peerID = UUID(uuidString: "11111111-2222-3333-4444-555555555555")!
+    @State private var footerMode: ConversationFooterMode = .chat
+    @State private var draftText = ""
+    @State private var composerFocused = false
+    @State private var lens = LiveComposerLensController()
+    @State private var immersion = ConversationImmersion()
+    @State private var speech = SpeechPlayback()
+    @State private var voice = InlineVoiceComposer()
+    @State private var reading = ChatReadingState()
 
     var body: some View {
+        let mirrorExpanded = ViewportVoiceMirrorController.shared.expandedMirrorHighlight != nil
         ZStack {
-            VipiDesign.canvas.ignoresSafeArea()
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 10) {
-                    Circle()
-                        .fill(VipiDesign.accent.opacity(0.18))
-                        .frame(width: 34, height: 34)
-                        .overlay(Text("S").font(.subheadline.weight(.semibold)).foregroundStyle(VipiDesign.accent))
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text("Sofía").font(.headline).foregroundStyle(VipiDesign.ink)
-                        Text("Spanish · Deep immersion").font(.caption).foregroundStyle(VipiDesign.secondary)
-                    }
-                    Spacer()
-                }
-                .padding(.top, 54)
-                .padding(.bottom, 6)
+            ConversationWallpaperBackdropView(
+                mode: .fullMessages,
+                motionEnabled: false,
+                wallpaperOverride: .plain,
+                themeIdOverride: .mambo
+            )
+            .ignoresSafeArea()
 
-                galleryBubble(
-                    id: "msg-1", text: "¿Qué tal el fin de semana?", time: "10:14 AM", outgoing: false,
-                    highlight: controller.activeHighlight?.candidateID == "msg-1" ? controller.activeHighlight : nil
-                )
-                galleryBubble(
-                    id: "msg-out-1", text: "¡Genial! Fuimos al parque temprano.", time: "10:15 AM",
-                    outgoing: true, highlight: nil
-                )
-                galleryBubble(
-                    id: "msg-2", text: "Me encanta ese perro pequeño", time: "10:16 AM", outgoing: false,
-                    highlight: controller.activeHighlight?.candidateID == "msg-2" ? controller.activeHighlight : nil
-                )
-                galleryBubble(
-                    id: "msg-3", text: "Vamos a tomar un café luego", time: "10:17 AM", outgoing: false,
-                    highlight: nil
-                )
-                Spacer()
+            VStack(spacing: 0) {
+                headerChrome
+                ScrollView(showsIndicators: false) {
+                    VStack(spacing: 10) {
+                        realBubbleRow(
+                            id: "msg-1",
+                            original: "How was the weekend?",
+                            translation: "¿Qué tal el fin de semana?",
+                            time: "10:14 AM",
+                            outgoing: false
+                        )
+                        realBubbleRow(
+                            id: "msg-out-1",
+                            original: "Great! We went to the park early.",
+                            translation: "¡Genial! Fuimos al parque temprano.",
+                            time: "10:15 AM",
+                            outgoing: true
+                        )
+                        realBubbleRow(
+                            id: "msg-2",
+                            original: "I love that little dog",
+                            translation: "Me encanta ese perro pequeño",
+                            time: "10:16 AM",
+                            outgoing: false
+                        )
+                        realBubbleRow(
+                            id: "msg-3",
+                            original: "Let's grab coffee later",
+                            translation: "Vamos a tomar un café luego",
+                            time: "10:17 AM",
+                            outgoing: false
+                        )
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.top, 16)
+                    .padding(.bottom, 108)
+                }
+
+                let voicePractice = ViewportVoiceMirrorController.shared
+                Group {
+                    if voicePractice.isBottomBarVisible {
+                        VoicePracticeBottomBar(controller: voicePractice, reduceMotion: false)
+                    } else {
+                        VStack(spacing: 6) {
+                            ChatFooterModeBar(
+                                mode: $footerMode,
+                                plansCount: 0,
+                                mediaCount: 0,
+                                isHidden: false
+                            )
+                            VipiConversationComposerDock(
+                                voiceActive: false,
+                                voice: voice,
+                                text: $draftText,
+                                placeholder: String(localized: "Message"),
+                                focus: $composerFocused,
+                                maximumBytes: ConversationHistory.maximumDraftBytes,
+                                onRejected: {},
+                                controller: lens,
+                                immersion: immersion,
+                                speech: speech,
+                                speechScopeID: Self.peerID.uuidString.lowercased(),
+                                enabled: true,
+                                accessibilityIdentifier: "gallery-composer"
+                            ) {
+                                Image(systemName: "camera")
+                                    .font(.title2)
+                                    .foregroundStyle(VipiDesign.ink)
+                                    .frame(width: 46, height: 46)
+                            } trailingAction: {
+                                ComposerTrailingAction(
+                                    showsSend: false,
+                                    canSend: false,
+                                    voice: voice,
+                                    micEnabled: true,
+                                    prepareMic: {},
+                                    onSend: {}
+                                )
+                            }
+                        }
+                        .padding(.top, 6)
+                        .background(VipiDesign.canvas)
+                    }
+                }
+                .viewportMirrorComposerHost()
+                .viewportMirrorBottomAvoidance()
             }
-            .padding(.horizontal, 16)
+            .allowsHitTesting(!mirrorExpanded)
+            .accessibilityHidden(mirrorExpanded)
 
             ViewportVoiceMirrorHost()
         }
+        .environment(\.vipiThemeId, .mambo)
+        .environment(\.vipiConversationWallpaper, .plain)
     }
 
-    @ViewBuilder
-    private func galleryBubble(
-        id: String, text: String, time: String, outgoing: Bool, highlight: ViewportActiveHighlight?
-    ) -> some View {
-        let isPolish = highlight?.feedback.tone == .polishOne
-        let accent: Color =
-            isPolish ? Color(red: 0.85, green: 0.54, blue: 0.17) : Color(red: 0.30, green: 0.60, blue: 0.42)
-        let bg: Color = {
-            if highlight != nil { return accent.opacity(0.14) }
-            return outgoing ? VipiPalette.color(.outgoing) : VipiPalette.color(.incoming)
-        }()
-        let fg: Color = (outgoing && highlight == nil) ? VipiPalette.color(.outgoingInk) : VipiDesign.ink
-        let sec: Color = (outgoing && highlight == nil) ? VipiPalette.color(.outgoingSecondary) : VipiDesign.secondary
-        HStack {
-            if outgoing { Spacer(minLength: 48) }
-            VStack(alignment: .leading, spacing: 4) {
-                Text(verbatim: text).font(.body).foregroundStyle(fg)
-                Text(verbatim: time).font(.caption2).foregroundStyle(sec)
+    private var headerChrome: some View {
+        HStack(spacing: 6) {
+            HorizonFloatingBackButton {}
+            HorizonFloatingIdentityPill {
+            } content: {
+                ContactAvatar(peer: Self.peerID, name: "Elena", size: 28)
+                Text("Elena")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(VipiDesign.ink)
+                    .lineLimit(1)
             }
-            .padding(.horizontal, 15)
-            .padding(.vertical, 11)
-            .background(bg, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .strokeBorder(highlight != nil ? accent : .clear, lineWidth: 1.5)
-            )
-            if !outgoing { Spacer(minLength: 48) }
+            Spacer(minLength: 4)
+            HorizonFloatingPillCapsule {
+                HorizonCompactThreadControlsView(
+                    mode: .fullMessages,
+                    autoplay: false,
+                    toggleMode: {},
+                    toggleAutoplay: {},
+                    language: .init(
+                        source: "en", target: "es", defaultTarget: "es",
+                        usesDefault: true, select: { _ in }, useDefault: {})
+                )
+                Image(systemName: "phone")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(VipiDesign.ink)
+                    .frame(width: 28, height: 32)
+                Image(systemName: "ellipsis")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(VipiDesign.ink)
+                    .frame(width: 28, height: 32)
+            }
         }
+        .padding(.horizontal, 12)
+        .padding(.top, 6)
+        .padding(.bottom, 8)
     }
-}
 
-private struct GalleryMirrorSheetBackdrop<Sheet: View>: View {
-    @ViewBuilder let sheet: () -> Sheet
-
-    var body: some View {
-        ZStack(alignment: .bottom) {
-            GalleryChatContainerView()
-            Color.black.opacity(0.28).ignoresSafeArea()
-            sheet()
-                .frame(maxWidth: .infinity)
-                .frame(height: 510)
-                .clipShape(UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28))
-                .shadow(color: .black.opacity(0.22), radius: 24, y: -4)
+    private func realBubbleRow(
+        id: String, original: String, translation: String, time: String, outgoing: Bool
+    ) -> some View {
+        let presentation = ImmersionPresentation.complete(
+            .init(original: original, translation: translation, spans: [])
+        )
+        let metadata = AnyView(
+            HStack(spacing: 4) {
+                Text(verbatim: time)
+                    .font(.caption2)
+                    .foregroundStyle(VipiDesign.messageSecondary(outgoing))
+                if outgoing {
+                    MessageDeliveryMark(state: "read")
+                }
+            }
+        )
+        return MessageBubbleRow(outgoing: outgoing) {
+            ImmersionBubble(
+                result: presentation,
+                speech: speech,
+                sourceLanguage: "en",
+                targetLanguage: "es",
+                messageID: id,
+                embedded: true,
+                metadata: metadata,
+                originalMessage: original,
+                meaningText: original,
+                reading: reading,
+                incremental: false
+            )
         }
     }
 }

@@ -136,7 +136,16 @@ internal object NotificationTaxonomy {
             "vipi_group_membership" to listOf(CHANNEL_GROUP_MEMBERSHIP),
             "vipi_message_requests" to listOf(CHANNEL_MESSAGE_REQUESTS),
             "vipi_broadcasts" to listOf(CHANNEL_BROADCASTS),
+            "vipi_messages" to
+                listOf(CHANNEL_DM_MESSAGES, CHANNEL_DM_MESSAGES_WARM, CHANNEL_DM_REPLIES),
+            "vipi_messages_alerts" to
+                listOf(CHANNEL_DM_MESSAGES, CHANNEL_DM_MESSAGES_WARM, CHANNEL_DM_REPLIES),
+            "vipi_groups_alerts" to
+                listOf(CHANNEL_GROUP_MESSAGES, CHANNEL_GROUP_MESSAGES_WARM, CHANNEL_GROUP_REPLIES),
+            "vipi_call_me_alerts" to listOf(CHANNEL_CALLS),
         )
+
+    internal const val LEGACY_INCOMING_CALL_CHANNEL = "vipi_incoming_calls"
 
     const val POSTED_GROUP_INVITE_KIND = "posted-group-invite-notification"
     internal const val GROUP_INVITE_TAG_PREFIX = "vipi-group-invite-"
@@ -231,6 +240,7 @@ internal object NotificationTaxonomy {
         val nameRes: Int,
         val baseImportance: Int,
         val groupId: String? = null,
+        val descriptionRes: Int? = null,
     )
 
     private val FROG_CHANNEL_SPECS: List<FrogChannelSpec> =
@@ -240,36 +250,42 @@ internal object NotificationTaxonomy {
                 R.string.notification_channel_dm_messages,
                 NotificationManager.IMPORTANCE_HIGH,
                 CHANNEL_GROUP_MESSAGES_CATEGORY,
+                R.string.notification_channel_description,
             ),
             FrogChannelSpec(
                 CHANNEL_DM_MESSAGES_WARM,
                 R.string.notification_channel_dm_messages_warm,
                 NotificationManager.IMPORTANCE_HIGH,
                 CHANNEL_GROUP_MESSAGES_CATEGORY,
+                R.string.notification_channel_description,
             ),
             FrogChannelSpec(
                 CHANNEL_DM_REPLIES,
                 R.string.notification_channel_dm_replies,
                 NotificationManager.IMPORTANCE_HIGH,
                 CHANNEL_GROUP_MESSAGES_CATEGORY,
+                R.string.notification_channel_description,
             ),
             FrogChannelSpec(
                 CHANNEL_GROUP_MESSAGES,
                 R.string.notification_channel_group_messages,
                 NotificationManager.IMPORTANCE_HIGH,
                 CHANNEL_GROUP_MESSAGES_CATEGORY,
+                R.string.custom_sound_channel_groups_desc,
             ),
             FrogChannelSpec(
                 CHANNEL_GROUP_MESSAGES_WARM,
                 R.string.notification_channel_group_messages_warm,
                 NotificationManager.IMPORTANCE_HIGH,
                 CHANNEL_GROUP_MESSAGES_CATEGORY,
+                R.string.custom_sound_channel_groups_desc,
             ),
             FrogChannelSpec(
                 CHANNEL_GROUP_REPLIES,
                 R.string.notification_channel_group_replies,
                 NotificationManager.IMPORTANCE_HIGH,
                 CHANNEL_GROUP_MESSAGES_CATEGORY,
+                R.string.custom_sound_channel_groups_desc,
             ),
             FrogChannelSpec(
                 CHANNEL_GROUP_INVITES,
@@ -303,6 +319,7 @@ internal object NotificationTaxonomy {
         val sound =
             defaultSoundForChannel(spec.id) ?: error("Missing default sound mapping for ${spec.id}")
         return NotificationChannel(spec.id, context.getString(spec.nameRes), importance).apply {
+            if (spec.descriptionRes != null) description = context.getString(spec.descriptionRes)
             lockscreenVisibility = Notification.VISIBILITY_PRIVATE
             if (spec.groupId != null) group = spec.groupId
             setSound(
@@ -312,11 +329,12 @@ internal object NotificationTaxonomy {
         }
     }
 
-    private fun buildCallsChannel(context: Context): NotificationChannel =
+    private fun buildCallsChannel(context: Context, muted: Boolean = false): NotificationChannel =
         NotificationChannel(
                 CHANNEL_CALLS,
                 context.getString(R.string.notification_channel_calls),
-                NotificationManager.IMPORTANCE_HIGH,
+                if (muted) NotificationManager.IMPORTANCE_NONE
+                else NotificationManager.IMPORTANCE_HIGH,
             )
             .apply {
                 description = context.getString(R.string.notification_channel_calls_description)
@@ -331,6 +349,26 @@ internal object NotificationTaxonomy {
                         .build(),
                 )
             }
+
+    fun ensureCallsChannel(context: Context) {
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        val defaultRingtoneUris =
+            setOfNotNull(
+                Settings.System.DEFAULT_RINGTONE_URI?.toString(),
+                RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)?.toString(),
+            )
+        val legacyCalls = manager.getNotificationChannel(LEGACY_INCOMING_CALL_CHANNEL)
+        val muteCalls =
+            legacyCalls?.importance == NotificationManager.IMPORTANCE_NONE &&
+                manager.getNotificationChannel(CHANNEL_CALLS) == null
+        manager.createNotificationChannel(buildCallsChannel(context, muted = muteCalls))
+        if (
+            legacyCalls != null &&
+                shouldDeleteLegacyChannel(legacyCalls.sound?.toString(), defaultRingtoneUris)
+        ) {
+            runCatching { manager.deleteNotificationChannel(LEGACY_INCOMING_CALL_CHANNEL) }
+        }
+    }
 
     fun ensureTypedChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
@@ -350,6 +388,23 @@ internal object NotificationTaxonomy {
                 legacyIdsToDelete += legacyId
             }
         }
+        val defaultRingtoneUris =
+            setOfNotNull(
+                Settings.System.DEFAULT_RINGTONE_URI?.toString(),
+                RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)?.toString(),
+            )
+        val legacyCalls = manager.getNotificationChannel(LEGACY_INCOMING_CALL_CHANNEL)
+        if (legacyCalls != null) {
+            if (
+                legacyCalls.importance == NotificationManager.IMPORTANCE_NONE &&
+                    manager.getNotificationChannel(CHANNEL_CALLS) == null
+            ) {
+                mutedTargetIds += CHANNEL_CALLS
+            }
+            if (shouldDeleteLegacyChannel(legacyCalls.sound?.toString(), defaultRingtoneUris)) {
+                legacyIdsToDelete += LEGACY_INCOMING_CALL_CHANNEL
+            }
+        }
         manager.createNotificationChannelGroup(
             NotificationChannelGroup(
                 CHANNEL_GROUP_MESSAGES_CATEGORY,
@@ -366,7 +421,9 @@ internal object NotificationTaxonomy {
                 buildFrogChannel(context, spec, spec.id in mutedTargetIds, notifAttrs)
             )
         }
-        manager.createNotificationChannel(buildCallsChannel(context))
+        manager.createNotificationChannel(
+            buildCallsChannel(context, muted = CHANNEL_CALLS in mutedTargetIds)
+        )
         for (legacyId in legacyIdsToDelete) {
             runCatching { manager.deleteNotificationChannel(legacyId) }
         }

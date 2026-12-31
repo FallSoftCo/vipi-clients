@@ -23,7 +23,7 @@ import co.fallsoft.vipi.auth.IdentityAuthority
 import co.fallsoft.vipi.crypto.PrivateRecords
 import co.fallsoft.vipi.notifications.InboxWorker
 import co.fallsoft.vipi.notifications.InboxWorkerDependencies
-import co.fallsoft.vipi.notifications.PushDelivery
+import co.fallsoft.vipi.notifications.NotificationTaxonomy
 import co.fallsoft.vipi.notifications.VipiMessagingService
 import java.io.File
 import java.util.UUID
@@ -296,8 +296,8 @@ class PushWorkManagerUpgradeDeviceTest {
         val channel =
             context
                 .getSystemService(NotificationManager::class.java)
-                .getNotificationChannel(PushDelivery.CHANNEL)
-        assertNotNull("VipiApplication must register the messages notification channel", channel)
+                .getNotificationChannel(NotificationTaxonomy.CHANNEL_DM_MESSAGES)
+        assertNotNull("VipiApplication must register the DM messages notification channel", channel)
         // Android normalizes channel VISIBILITY_PRIVATE (0) to VISIBILITY_NO_OVERRIDE (-1000) when
         // it matches the system default; verify the channel is never set to VISIBILITY_PUBLIC.
         assertTrue(

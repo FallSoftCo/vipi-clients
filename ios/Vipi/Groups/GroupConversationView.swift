@@ -217,7 +217,7 @@ struct GroupConversationView: View {
                 .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.snappy, value: walkieReservedPt)
                 .zIndex(0)
                 VStack(spacing: 0) { conversationFooter }
-                    .frame(maxWidth: VipiDesign.conversationWidth).frame(maxWidth: .infinity)
+                    .frame(maxWidth: .infinity)
                     .background(VipiDesign.canvas)
                     .zIndex(2)
                     .animation(
@@ -986,22 +986,43 @@ struct GroupConversationView: View {
         }
     }
     @ViewBuilder private var conversationFooter: some View {
+        let voicePractice = ViewportVoiceMirrorController.shared
         if groups.isActive(groupID), group?.role(for: groups.account) != nil {
             if ui.footerMode == .chat {
-                if ui.actionDraft.hasContext(for: ui.text) {
-                    MessageComposerContext(
-                        draft: ui.actionDraft, text: ui.text, name: authorName, vault: groups.store.vault,
-                        conversation: conversationRef.storageKey,
-                        vaultWork: groups.vaultWork
-                    )
-                    .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+                Group {
+                    if voicePractice.isBottomBarVisible {
+                        VoicePracticeBottomBar(controller: voicePractice, reduceMotion: reduceMotion)
+                            .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .bottom)))
+                    } else {
+                        VStack(spacing: 0) {
+                            if ui.actionDraft.hasContext(for: ui.text) {
+                                MessageComposerContext(
+                                    draft: ui.actionDraft, text: ui.text, name: authorName, vault: groups.store.vault,
+                                    conversation: conversationRef.storageKey,
+                                    vaultWork: groups.vaultWork
+                                )
+                                .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+                            }
+                            groupFooterModeBar
+                            groupComposer
+                        }
+                        .frame(maxWidth: VipiDesign.conversationWidth)
+                        .frame(maxWidth: .infinity)
+                    }
                 }
-                groupFooterModeBar
-                groupComposer
+                .animation(
+                    reduceMotion ? .easeInOut(duration: 0.18) : .spring(response: 0.28, dampingFraction: 0.86),
+                    value: voicePractice.isBottomBarVisible
+                )
+                .viewportMirrorComposerHost()
             } else if showGroupFooterModeBar {
-                Divider().overlay(VipiDesign.separator)
-                groupFooterModeBar
-                    .padding(.vertical, 4)
+                VStack(spacing: 0) {
+                    Divider().overlay(VipiDesign.separator)
+                    groupFooterModeBar
+                        .padding(.vertical, 4)
+                }
+                .frame(maxWidth: VipiDesign.conversationWidth)
+                .frame(maxWidth: .infinity)
             }
         } else {
             Text("You’re no longer in this group. Saved messages remain on this device.")

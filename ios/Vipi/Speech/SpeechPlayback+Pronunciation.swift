@@ -96,47 +96,6 @@ extension SpeechPlayback {
         )
     }
 
-    func presentRenderedAudioMode(
-        decision: PronunciationCycleDecision,
-        messageID: String,
-        autoplay: Bool,
-        humanWordCount: Int,
-        studioWordCount: Int
-    ) {
-        guard !autoplay else { return }
-        presentTransientMode(
-            decision: decision,
-            messageID: messageID,
-            humanWordCount: humanWordCount,
-            studioWordCount: studioWordCount
-        )
-    }
-
-    func presentTransientMode(
-        decision: PronunciationCycleDecision,
-        messageID: String,
-        humanWordCount: Int? = nil,
-        studioWordCount: Int? = nil
-    ) {
-        let label =
-            if let humanWordCount, let studioWordCount {
-                PronunciationModeFormatter.badgeText(
-                    for: decision, humanWordCount: humanWordCount, studioWordCount: studioWordCount)
-            } else {
-                PronunciationModeFormatter.badgeText(for: decision)
-            }
-        updateTransientMode(label: label, messageID: messageID)
-        replaceModeLabelFadeTask(
-            Task { @MainActor [weak self] in
-                do { try await Task.sleep(for: .milliseconds(2_200)) } catch { return }
-                guard let self, !Task.isCancelled else { return }
-                if self.transientModeMessageID == messageID && self.transientModeLabel == label {
-                    self.updateTransientMode(label: nil, messageID: nil)
-                }
-            }
-        )
-    }
-
     /// Returns `true` when Tap 1 (or human-only initial lookup) has missing phrase/word candidates
     /// that hit Stage 2 Bloom (or qualify for lazy Bloom re-hydration) so Stage 2 parallel prefetch
     /// runs even on partial-match Deep sentences (e.g. 5/6 Stage 1 + 1 Stage 2).

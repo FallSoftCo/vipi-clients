@@ -1132,18 +1132,6 @@
     <string name="plans_quick_split" formatted="false">Split</string>
 
     <!-- Native Human Pronunciation Engine -->
-    <string name="pronunciation_mode_human" formatted="false">Human</string>
-    <string name="pronunciation_mode_human_accent">Human · %1$s</string>
-    <string name="pronunciation_mode_human_slow" formatted="false">Human · Slow</string>
-    <string name="pronunciation_mode_human_slow_accent">Human · Slow · %1$s</string>
-    <string name="pronunciation_mode_studio" formatted="false">Studio Voice</string>
-    <string name="pronunciation_mode_studio_accent">Studio Voice · %1$s</string>
-    <string name="pronunciation_mode_studio_slow" formatted="false">Studio Voice · Slow</string>
-    <string name="pronunciation_mode_studio_slow_accent">Studio Voice · Slow · %1$s</string>
-    <string name="pronunciation_mode_mixed" formatted="false">Human + Studio</string>
-    <string name="pronunciation_mode_mixed_slow" formatted="false">Human + Studio · Slow</string>
-    <string name="pronunciation_mode_neural" formatted="false">Neural</string>
-    <string name="pronunciation_mode_neural_slow" formatted="false">Neural · Slow</string>
     <string name="pronunciation_pack_title" formatted="false">Human pronunciation pack</string>
     <string name="pronunciation_pack_downloading">Downloading human %1$s pack… %2$d%%</string>
     <string name="pronunciation_pack_ready">Offline human recordings ready for %1$s (%2$s). Played first before fallback voices.</string>
@@ -2386,7 +2374,7 @@
     <string name="voice_teleprompter_dismiss" formatted="false">Hide read-aloud prompt</string>
     <string name="prosody_shadow_action" formatted="false">Shadow</string>
     <string name="prosody_mirror_title" formatted="false">Practice pronunciation</string>
-    <string name="prosody_mirror_record" formatted="false">Hold or tap to try</string>
+    <string name="prosody_mirror_record" formatted="false">Tap to speak</string>
     <string name="prosody_mirror_stop" formatted="false">Stop recording</string>
     <string name="prosody_mirror_listen_step" formatted="false">Listen %1$s</string>
     <string name="prosody_mirror_solo_step" formatted="false">Try solo</string>
@@ -2420,24 +2408,25 @@
     <string name="gentle_recast_chip_title" formatted="false">Gentle phrasing tip</string>
     <string name="gentle_recast_dismiss" formatted="false">Dismiss tip</string>
     <string name="gentle_recast_practice_action" formatted="false">Practice</string>
-    <string name="viewport_mirror_prompt">Say anything on screen</string>
+    <string name="viewport_mirror_prompt">Practice your pronunciation</string>
     <string name="viewport_mirror_listening_short">Listening…</string>
-    <string name="viewport_mirror_open_studio">Mirror</string>
+    <string name="viewport_mirror_open_studio">Deep dive</string>
     <string name="prosody_mirror_listen_only">Listen</string>
     <string name="prosody_mirror_legend_native">Native</string>
     <string name="prosody_mirror_legend_you">You</string>
     <string name="prosody_mirror_glottal_short">Glottal tone</string>
-    <string name="prosody_mirror_voice_flow_match">Voice flow matches the speaker closely</string>
-    <string name="prosody_mirror_tap_orb_hint">Tap the orb and say it aloud</string>
-    <string name="coach_tip_clear_native_ear">Clear to a native ear</string>
-    <string name="coach_tip_natural_rhythm">Natural rhythm</string>
-    <string name="coach_tip_glottal_creak">Add a brief glottal break on %1$s</string>
-    <string name="coach_tip_tone_contour">Match the melody on %1$s</string>
-    <string name="coach_tip_length_hold">Hold the sound in %1$s a beat longer</string>
-    <string name="coach_tip_polish_word">One sound to polish in %1$s</string>
-    <string name="coach_tip_speak_closer">Speak a little closer to try again</string>
+    <string name="prosody_mirror_voice_flow_match">Matches closely</string>
+    <string name="prosody_mirror_tap_orb_hint">Tap below to speak</string>
+    <string name="coach_tip_clear_native_ear">Sounds clear</string>
+    <string name="coach_tip_natural_rhythm">Sounds natural</string>
+    <string name="coach_tip_glottal_creak">Try \"%1$s\" again with a short stop</string>
+    <string name="coach_tip_tone_contour">Match the pitch on \"%1$s\"</string>
+    <string name="coach_tip_length_hold">Hold \"%1$s\" slightly longer</string>
+    <string name="coach_tip_polish_word">Try \"%1$s\" again</string>
+    <string name="coach_tip_speak_closer">Speak closer and try again</string>
     <string name="notification_channel_dm_messages_warm">Direct messages (warm)</string>
     <string name="notification_channel_dm_replies">Direct replies</string>
     <string name="notification_channel_group_messages_warm">Group messages (warm)</string>
     <string name="notification_channel_group_replies">Group replies</string>
+    <string name="prosody_mirror_tap_to_listen">Tap phrase to listen</string>
 </resources>

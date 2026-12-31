@@ -40,6 +40,7 @@ struct ImmersionBubble: View {
     @Environment(\.vipiOutgoingMessage) private var outgoingMessage
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.layoutDirection) private var layoutDirection
     private var controls: ChatReadingState { reading ?? localReading }
     private var binding: ImmersionRequestIdentity {
@@ -298,6 +299,7 @@ struct ImmersionBubble: View {
         view.accessibilityMessageContext = accessibilityMessageContext
         view.originalForCopy = originalMessage ?? result.original
         view.onReport = onReport
+        view.voicePracticeHighlight = activeVoicePracticeHighlight
         return view
     }
     @ViewBuilder private var bodyContent: some View {
@@ -343,15 +345,12 @@ struct ImmersionBubble: View {
         return outgoingMessage ? 0.08 : 0.06
     }
 
-    private var mirrorAccentColor: Color? {
+    private var activeVoicePracticeHighlight: ViewportActiveHighlight? {
         guard let active = ViewportVoiceMirrorController.shared.activeHighlight,
-            active.candidateID == messageID
+            active.candidateID == messageID,
+            active.feedback.tone != .retryQuiet
         else { return nil }
-        switch active.feedback.tone {
-        case .polishOne: return Color(red: 0.85, green: 0.54, blue: 0.17)
-        case .clear: return Color(red: 0.30, green: 0.60, blue: 0.42)
-        case .retryQuiet: return nil
-        }
+        return active
     }
 
     private var styledBubble: some View {
@@ -365,17 +364,6 @@ struct ImmersionBubble: View {
                 if !embedded {
                     RoundedRectangle(cornerRadius: 18)
                         .fill(VipiDesign.focus.opacity(pressOverlayOpacity))
-                        .allowsHitTesting(false)
-                }
-            }
-            .overlay {
-                if let mirrorAccentColor {
-                    RoundedRectangle(cornerRadius: 18)
-                        .fill(mirrorAccentColor.opacity(0.11))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 18)
-                                .strokeBorder(mirrorAccentColor.opacity(0.75), lineWidth: 1.5)
-                        )
                         .allowsHitTesting(false)
                 }
             }

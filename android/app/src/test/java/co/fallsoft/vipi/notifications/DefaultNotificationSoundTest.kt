@@ -1,5 +1,6 @@
 package co.fallsoft.vipi.notifications
 
+import android.app.NotificationManager
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.sounds.CustomSoundPlaybackAction
 import co.fallsoft.vipi.sounds.CustomSoundPlaybackDecision
@@ -214,5 +215,92 @@ class DefaultNotificationSoundTest {
         )
         assertTrue("vipi_dm_messages" in NotificationTaxonomy.LEGACY_CHANNEL_MIGRATION_MAP)
         assertTrue("vipi_group_messages" in NotificationTaxonomy.LEGACY_CHANNEL_MIGRATION_MAP)
+        assertTrue("vipi_messages" in NotificationTaxonomy.LEGACY_CHANNEL_MIGRATION_MAP)
+        assertTrue("vipi_messages_alerts" in NotificationTaxonomy.LEGACY_CHANNEL_MIGRATION_MAP)
+        assertTrue("vipi_groups_alerts" in NotificationTaxonomy.LEGACY_CHANNEL_MIGRATION_MAP)
+        assertTrue("vipi_call_me_alerts" in NotificationTaxonomy.LEGACY_CHANNEL_MIGRATION_MAP)
+        assertEquals(
+            NotificationTaxonomy.CHANNEL_CALLS,
+            PushDelivery.INCOMING_CALL_CHANNEL,
+        )
+        assertEquals(
+            "vipi_incoming_calls",
+            NotificationTaxonomy.LEGACY_INCOMING_CALL_CHANNEL,
+        )
+    }
+
+    @Test
+    fun allowedDenyReasonCoversMutedV2DmChannelsPartialMuteAndFreshInstall() {
+        assertEquals(
+            listOf(
+                NotificationTaxonomy.CHANNEL_DM_MESSAGES,
+                NotificationTaxonomy.CHANNEL_DM_MESSAGES_WARM,
+                NotificationTaxonomy.CHANNEL_DM_REPLIES,
+            ),
+            PushDelivery.DM_ALERT_CHANNEL_IDS,
+        )
+        assertEquals(
+            "post_notifications_denied",
+            PushDelivery.evaluateAllowedDenyReason(
+                permissionGranted = false,
+                notificationsEnabled = true,
+                dmChannelImportances = listOf(NotificationManager.IMPORTANCE_HIGH),
+            ),
+        )
+        assertEquals(
+            "notifications_disabled",
+            PushDelivery.evaluateAllowedDenyReason(
+                permissionGranted = true,
+                notificationsEnabled = false,
+                dmChannelImportances = listOf(NotificationManager.IMPORTANCE_HIGH),
+            ),
+        )
+        // All three _v2 DM channels muted -> strictly denied as channel_muted.
+        assertEquals(
+            "channel_muted",
+            PushDelivery.evaluateAllowedDenyReason(
+                permissionGranted = true,
+                notificationsEnabled = true,
+                dmChannelImportances =
+                    listOf(
+                        NotificationManager.IMPORTANCE_NONE,
+                        NotificationManager.IMPORTANCE_NONE,
+                        NotificationManager.IMPORTANCE_NONE,
+                    ),
+            ),
+        )
+        // Only one or two muted -> still allowed so unmuted DM categories deliver.
+        assertNull(
+            PushDelivery.evaluateAllowedDenyReason(
+                permissionGranted = true,
+                notificationsEnabled = true,
+                dmChannelImportances =
+                    listOf(
+                        NotificationManager.IMPORTANCE_NONE,
+                        NotificationManager.IMPORTANCE_HIGH,
+                        NotificationManager.IMPORTANCE_DEFAULT,
+                    ),
+            )
+        )
+        assertNull(
+            PushDelivery.evaluateAllowedDenyReason(
+                permissionGranted = true,
+                notificationsEnabled = true,
+                dmChannelImportances =
+                    listOf(
+                        NotificationManager.IMPORTANCE_NONE,
+                        NotificationManager.IMPORTANCE_NONE,
+                        NotificationManager.IMPORTANCE_DEFAULT,
+                    ),
+            )
+        )
+        // Fresh install where notification channels have not been created yet -> allowed.
+        assertNull(
+            PushDelivery.evaluateAllowedDenyReason(
+                permissionGranted = true,
+                notificationsEnabled = true,
+                dmChannelImportances = emptyList(),
+            )
+        )
     }
 }

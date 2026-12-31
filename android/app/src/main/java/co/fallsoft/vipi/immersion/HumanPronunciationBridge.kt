@@ -1,12 +1,10 @@
 package co.fallsoft.vipi.immersion
 
 import android.content.Context
-import co.fallsoft.vipi.R
 import co.fallsoft.vipi.pronunciation.PronunciationCapabilities
 import co.fallsoft.vipi.pronunciation.PronunciationCycleDecision
 import co.fallsoft.vipi.pronunciation.PronunciationPlaybackCyclePolicy
 import co.fallsoft.vipi.pronunciation.PronunciationPlaybackMode
-import co.fallsoft.vipi.pronunciation.PronunciationTextNormalizer
 import co.fallsoft.vipi.speech.PcmNormalization
 import co.fallsoft.vipi.speech.PcmWave
 
@@ -17,7 +15,6 @@ import co.fallsoft.vipi.speech.PcmWave
  */
 internal data class HumanPlaybackDecision(
     val cycleDecision: PronunciationCycleDecision,
-    val label: String,
     val playbackRate: Float,
     val isHumanMode: Boolean,
     val isRecordedMode: Boolean = isHumanMode,
@@ -88,7 +85,6 @@ internal class HumanPronunciationBridge(
             hasNeuralTts = hasNeuralTts,
             allowNetwork = allowNetwork,
             supportsHumanSlow = supportsHumanSlow,
-            labelFormatter = { decision -> formatModeLabel(context, decision) },
         )
 
     /** Pure decision helper for unit tests without Android [Context]. */
@@ -99,7 +95,6 @@ internal class HumanPronunciationBridge(
         hasNeuralTts: Boolean = true,
         allowNetwork: Boolean = true,
         supportsHumanSlow: Boolean = true,
-        labelFormatter: (PronunciationCycleDecision) -> String = ::formatDefaultModeLabel,
     ): PlannedUtterance? {
         val nonBlank = pieceTexts.filter { it.isNotBlank() }
         if (nonBlank.isEmpty()) return null
@@ -135,7 +130,6 @@ internal class HumanPronunciationBridge(
             decision =
                 HumanPlaybackDecision(
                     cycleDecision = decision,
-                    label = labelFormatter(decision),
                     playbackRate = decision.playbackRate.toFloat(),
                     isHumanMode = isHumanMode(decision.mode),
                     isRecordedMode = isRecordedMode(decision.mode),
@@ -248,110 +242,6 @@ internal class HumanPronunciationBridge(
                     playbackRate = normalMode.playbackRate,
                     badgeKey = normalMode.badgeKey,
                 )
-            }
-        }
-
-        /**
-         * Returns `true` only when [accent] includes an explicit regional subtag (e.g. `es-MX`,
-         * `pt-BR`), hiding redundant generic language tags like `"es"` so the badge displays
-         * cleanly as `"Human"`.
-         */
-        internal fun isRegionalAccentTag(accent: String?): Boolean =
-            PronunciationTextNormalizer.formatRegionalAccentLabel(accent) != null
-
-        fun formatModeLabel(context: Context, decision: PronunciationCycleDecision): String {
-            val accent = PronunciationTextNormalizer.formatRegionalAccentLabel(decision.accentLabel)
-            return when (decision.mode) {
-                PronunciationPlaybackMode.HUMAN_PHRASE_NORMAL,
-                PronunciationPlaybackMode.HUMAN_WORDS_NORMAL ->
-                    if (accent != null) {
-                        context.getString(R.string.pronunciation_mode_human_accent, accent)
-                    } else {
-                        context.getString(R.string.pronunciation_mode_human)
-                    }
-                PronunciationPlaybackMode.HUMAN_SLOW ->
-                    if (decision.preferAlternateAccent && accent != null) {
-                        context.getString(R.string.pronunciation_mode_human_slow_accent, accent)
-                    } else {
-                        context.getString(R.string.pronunciation_mode_human_slow)
-                    }
-                PronunciationPlaybackMode.STUDIO_VOICE_NORMAL ->
-                    if (accent != null) {
-                        context.getString(R.string.pronunciation_mode_studio_accent, accent)
-                    } else {
-                        context.getString(R.string.pronunciation_mode_studio)
-                    }
-                PronunciationPlaybackMode.STUDIO_VOICE_SLOW ->
-                    if (decision.preferAlternateAccent && accent != null) {
-                        context.getString(R.string.pronunciation_mode_studio_slow_accent, accent)
-                    } else {
-                        context.getString(R.string.pronunciation_mode_studio_slow)
-                    }
-                PronunciationPlaybackMode.NEURAL_TTS_NORMAL ->
-                    context.getString(R.string.pronunciation_mode_neural)
-                PronunciationPlaybackMode.NEURAL_TTS_SLOW ->
-                    context.getString(R.string.pronunciation_mode_neural_slow)
-            }
-        }
-
-        /**
-         * Returns the honest badge label reflecting the exact audio sources actually rendered
-         * (`Human`, `Studio Voice`, or `Human + Studio`) — never labeling Studio Voice as Human.
-         */
-        fun formatRenderedLabel(
-            context: Context,
-            decision: PronunciationCycleDecision,
-            humanWordCount: Int,
-            studioWordCount: Int,
-        ): String {
-            val slow =
-                decision.mode == PronunciationPlaybackMode.HUMAN_SLOW ||
-                    decision.mode == PronunciationPlaybackMode.STUDIO_VOICE_SLOW
-            val accent = PronunciationTextNormalizer.formatRegionalAccentLabel(decision.accentLabel)
-            return when {
-                humanWordCount > 0 && studioWordCount > 0 ->
-                    context.getString(
-                        if (slow) R.string.pronunciation_mode_mixed_slow
-                        else R.string.pronunciation_mode_mixed
-                    )
-                studioWordCount > 0 ->
-                    when {
-                        slow && decision.preferAlternateAccent && accent != null ->
-                            context.getString(
-                                R.string.pronunciation_mode_studio_slow_accent,
-                                accent,
-                            )
-                        slow -> context.getString(R.string.pronunciation_mode_studio_slow)
-                        accent != null ->
-                            context.getString(R.string.pronunciation_mode_studio_accent, accent)
-                        else -> context.getString(R.string.pronunciation_mode_studio)
-                    }
-                else -> formatModeLabel(context, decision)
-            }
-        }
-
-        fun formatDefaultModeLabel(decision: PronunciationCycleDecision): String {
-            val accent = PronunciationTextNormalizer.formatRegionalAccentLabel(decision.accentLabel)
-            return when (decision.mode) {
-                PronunciationPlaybackMode.HUMAN_PHRASE_NORMAL,
-                PronunciationPlaybackMode.HUMAN_WORDS_NORMAL ->
-                    if (accent != null) "Human · $accent" else "Human"
-                PronunciationPlaybackMode.HUMAN_SLOW ->
-                    if (decision.preferAlternateAccent && accent != null) {
-                        "Human · Slow · $accent"
-                    } else {
-                        "Human · Slow"
-                    }
-                PronunciationPlaybackMode.STUDIO_VOICE_NORMAL ->
-                    if (accent != null) "Studio Voice · $accent" else "Studio Voice"
-                PronunciationPlaybackMode.STUDIO_VOICE_SLOW ->
-                    if (decision.preferAlternateAccent && accent != null) {
-                        "Studio Voice · Slow · $accent"
-                    } else {
-                        "Studio Voice · Slow"
-                    }
-                PronunciationPlaybackMode.NEURAL_TTS_NORMAL -> "Neural"
-                PronunciationPlaybackMode.NEURAL_TTS_SLOW -> "Neural · Slow"
             }
         }
 

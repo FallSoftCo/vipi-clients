@@ -325,23 +325,3 @@ internal object StudioPhrasesStore {
         NativePronunciationStore.notifyStudioPackChanged()
     }
 }
-
-/** Honest user-facing badge labels for disjoint Studio Voice audio clips. */
-internal object StudioVoiceLabel {
-    const val BASE_LABEL = "Studio Voice"
-    const val SLOW_LABEL = "Studio Voice · Slow"
-    const val CATALOG_PATH = PronunciationCatalogParser.STUDIO_CATALOG_PATH
-
-    fun format(accent: String? = null, slow: Boolean = false): String {
-        val regional =
-            co.fallsoft.vipi.pronunciation.PronunciationTextNormalizer.formatRegionalAccentLabel(
-                accent
-            )
-        return when {
-            slow && regional != null -> "$SLOW_LABEL · $regional"
-            slow -> SLOW_LABEL
-            regional != null -> "$BASE_LABEL · $regional"
-            else -> BASE_LABEL
-        }
-    }
-}

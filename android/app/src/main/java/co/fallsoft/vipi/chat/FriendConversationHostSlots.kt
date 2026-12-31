@@ -110,28 +110,30 @@ internal fun DirectChatBottomBar(
 ) {
     val voiceCallController = extras.voiceCallController
     val inChatCall = extras.inChatCall
-    if (page == ChatArtifactPage.CHAT.index) {
-        Column {
-            if (showStrip) DirectChatModeStrip(page, counts, onSelectPage, extras.compact)
-            if (inChatCall != null && voiceCallController != null) {
-                InChatCallControlsDock(
-                    call = inChatCall,
-                    controller = voiceCallController,
-                    compactForIme = extras.imeVisible,
-                    applyNavigationBarsPadding = false,
+    co.fallsoft.vipi.immersion.ViewportVoicePracticeDockHost {
+        if (page == ChatArtifactPage.CHAT.index) {
+            Column {
+                if (showStrip) DirectChatModeStrip(page, counts, onSelectPage, extras.compact)
+                if (inChatCall != null && voiceCallController != null) {
+                    InChatCallControlsDock(
+                        call = inChatCall,
+                        controller = voiceCallController,
+                        compactForIme = extras.imeVisible,
+                        applyNavigationBarsPadding = false,
+                    )
+                }
+                FriendConversationComposer(
+                    composerContext,
+                    composerState,
+                    composerLayout.copy(imeVisible = extras.imeVisible),
+                    inputActions,
+                    navActions,
+                    extras.plans,
                 )
             }
-            FriendConversationComposer(
-                composerContext,
-                composerState,
-                composerLayout.copy(imeVisible = extras.imeVisible),
-                inputActions,
-                navActions,
-                extras.plans,
-            )
+        } else {
+            ChatArtifactFooterOnly(page, counts, extras.imeVisible, onSelectPage)
         }
-    } else {
-        ChatArtifactFooterOnly(page, counts, extras.imeVisible, onSelectPage)
     }
 }
 

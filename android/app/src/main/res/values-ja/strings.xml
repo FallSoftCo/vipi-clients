@@ -1038,18 +1038,6 @@
     <string name="plans_quick_list" formatted="false">リスト</string>
     <string name="plans_quick_time" formatted="false">時刻</string>
     <string name="plans_quick_split" formatted="false">割り勘</string>
-    <string name="pronunciation_mode_human" formatted="false">ネイティブ</string>
-    <string name="pronunciation_mode_human_accent">ネイティブ · %1$s</string>
-    <string name="pronunciation_mode_human_slow" formatted="false">ネイティブ · ゆっくり</string>
-    <string name="pronunciation_mode_human_slow_accent">ネイティブ · ゆっくり · %1$s</string>
-    <string name="pronunciation_mode_studio" formatted="false">スタジオ音声</string>
-    <string name="pronunciation_mode_studio_accent">スタジオ音声 · %1$s</string>
-    <string name="pronunciation_mode_studio_slow" formatted="false">スタジオ音声 · ゆっくり</string>
-    <string name="pronunciation_mode_studio_slow_accent">スタジオ音声 · ゆっくり · %1$s</string>
-    <string name="pronunciation_mode_mixed" formatted="false">ネイティブ + スタジオ</string>
-    <string name="pronunciation_mode_mixed_slow" formatted="false">ネイティブ + スタジオ · ゆっくり</string>
-    <string name="pronunciation_mode_neural" formatted="false">ニューラル</string>
-    <string name="pronunciation_mode_neural_slow" formatted="false">ニューラル · ゆっくり</string>
     <string name="pronunciation_pack_title" formatted="false">ネイティブ発音パック</string>
     <string name="pronunciation_pack_downloading">%1$sネイティブ発音パックをダウンロード中… %2$d%%</string>
     <string name="pronunciation_pack_ready">%1$sのオフラインネイティブ録音音声が利用できます（%2$s）。代替音声より優先して再生されます。</string>
@@ -2288,7 +2276,7 @@
     <string name="voice_teleprompter_dismiss" formatted="false">音読ガイドを閉じる</string>
     <string name="prosody_shadow_action" formatted="false">シャドーイング</string>
     <string name="prosody_mirror_title" formatted="false">発音を練習</string>
-    <string name="prosody_mirror_record" formatted="false">タップして話してみる</string>
+    <string name="prosody_mirror_record" formatted="false">タップして話す</string>
     <string name="prosody_mirror_stop" formatted="false">録音を停止</string>
     <string name="prosody_mirror_listen_step">聴く %1$s</string>
     <string name="prosody_mirror_solo_step" formatted="false">ひとりで発音</string>
@@ -2322,24 +2310,25 @@
     <string name="gentle_recast_chip_title" formatted="false">やさしい言い換えヒント</string>
     <string name="gentle_recast_dismiss" formatted="false">ヒントを閉じる</string>
     <string name="gentle_recast_practice_action" formatted="false">練習する</string>
-    <string name="viewport_mirror_prompt">画面の文字を声に出してみてください</string>
+    <string name="viewport_mirror_prompt">発音を練習しよう</string>
     <string name="viewport_mirror_listening_short">聞き取り中…</string>
-    <string name="viewport_mirror_open_studio">ミラー</string>
+    <string name="viewport_mirror_open_studio">詳しく</string>
     <string name="prosody_mirror_listen_only">聴く</string>
     <string name="prosody_mirror_legend_native">ネイティブ</string>
     <string name="prosody_mirror_legend_you">あなた</string>
     <string name="prosody_mirror_glottal_short">声門音調</string>
-    <string name="prosody_mirror_voice_flow_match">話し方の流れがネイティブにとても近いです</string>
-    <string name="prosody_mirror_tap_orb_hint">円をタップして声に出してみてください</string>
-    <string name="coach_tip_clear_native_ear">ネイティブにもはっきり伝わります</string>
+    <string name="prosody_mirror_voice_flow_match">とても近いです</string>
+    <string name="prosody_mirror_tap_orb_hint">下をタップして話す</string>
+    <string name="coach_tip_clear_native_ear">はっきり発音できています</string>
     <string name="coach_tip_natural_rhythm">自然なリズムです</string>
-    <string name="coach_tip_glottal_creak">「%1$s」に短い声門の区切りを入れてみましょう</string>
-    <string name="coach_tip_tone_contour">「%1$s」の抑揚に合わせてみましょう</string>
-    <string name="coach_tip_length_hold">「%1$s」の音を少し長めに伸ばしてみましょう</string>
-    <string name="coach_tip_polish_word">「%1$s」の1音を少し整えてみましょう</string>
-    <string name="coach_tip_speak_closer">もう少し近づけて話してみてください</string>
+    <string name="coach_tip_glottal_creak">「%1$s」を短い区切りとともにもう一度</string>
+    <string name="coach_tip_tone_contour">「%1$s」の音程を合わせましょう</string>
+    <string name="coach_tip_length_hold">「%1$s」を少し長めに伸ばしましょう</string>
+    <string name="coach_tip_polish_word">「%1$s」をもう一度試しましょう</string>
+    <string name="coach_tip_speak_closer">もう少し近づいて話してください</string>
     <string name="notification_channel_dm_messages_warm">ダイレクトメッセージ（ウォーム）</string>
     <string name="notification_channel_dm_replies">ダイレクト返信</string>
     <string name="notification_channel_group_messages_warm">グループメッセージ（ウォーム）</string>
     <string name="notification_channel_group_replies">グループ返信</string>
+    <string name="prosody_mirror_tap_to_listen">フレーズをタップして聴く</string>
 </resources>

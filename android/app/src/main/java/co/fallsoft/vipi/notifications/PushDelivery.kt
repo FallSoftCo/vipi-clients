@@ -3,14 +3,11 @@ package co.fallsoft.vipi.notifications
 import android.Manifest
 import android.app.KeyguardManager
 import android.app.Notification
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.media.AudioAttributes
-import android.media.RingtoneManager
 import android.os.Build
 import android.os.Looper
 import android.os.PowerManager
@@ -64,7 +61,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  */
 internal object PushDelivery {
     const val CHANNEL = "vipi_messages_alerts"
-    const val INCOMING_CALL_CHANNEL = "vipi_incoming_calls"
+    const val INCOMING_CALL_CHANNEL = NotificationTaxonomy.CHANNEL_CALLS
     const val LEGACY_CHANNEL = "vipi_messages"
     const val ACTION = "co.fallsoft.vipi.OPEN_INBOX"
     const val ACTION_OPEN_CALL = "co.fallsoft.vipi.OPEN_CALL"
@@ -375,27 +372,7 @@ internal object PushDelivery {
     }
 
     fun ensureIncomingCallChannel(context: Context) {
-        val notifications = context.getSystemService(NotificationManager::class.java) ?: return
-        val ringtone = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
-        val audioAttributes =
-            AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                .build()
-        notifications.createNotificationChannel(
-            NotificationChannel(
-                    INCOMING_CALL_CHANNEL,
-                    context.getString(R.string.notification_channel_calls),
-                    NotificationManager.IMPORTANCE_HIGH,
-                )
-                .apply {
-                    description = context.getString(R.string.notification_channel_calls_description)
-                    lockscreenVisibility = Notification.VISIBILITY_PRIVATE
-                    enableVibration(true)
-                    setShowBadge(false)
-                    setSound(ringtone, audioAttributes)
-                }
-        )
+        NotificationTaxonomy.ensureCallsChannel(context)
     }
 
     fun permissionGranted(context: Context) =
@@ -411,17 +388,41 @@ internal object PushDelivery {
         runCatching { Log.w("VipiPush", detail) }
     }
 
-    internal fun allowedDenyReason(context: Context): String? =
-        when {
-            !permissionGranted(context) -> "post_notifications_denied"
-            !NotificationManagerCompat.from(context).areNotificationsEnabled() ->
-                "notifications_disabled"
-            context
-                .getSystemService(NotificationManager::class.java)
-                .getNotificationChannel(CHANNEL)
-                ?.importance == NotificationManager.IMPORTANCE_NONE -> "channel_muted"
-            else -> null
+    internal val DM_ALERT_CHANNEL_IDS: List<String> =
+        listOf(
+            NotificationTaxonomy.CHANNEL_DM_MESSAGES,
+            NotificationTaxonomy.CHANNEL_DM_MESSAGES_WARM,
+            NotificationTaxonomy.CHANNEL_DM_REPLIES,
+        )
+
+    internal fun evaluateAllowedDenyReason(
+        permissionGranted: Boolean,
+        notificationsEnabled: Boolean,
+        dmChannelImportances: List<Int>,
+    ): String? {
+        if (!permissionGranted) return "post_notifications_denied"
+        if (!notificationsEnabled) return "notifications_disabled"
+        if (
+            dmChannelImportances.isNotEmpty() &&
+                dmChannelImportances.all { it == NotificationManager.IMPORTANCE_NONE }
+        ) {
+            return "channel_muted"
         }
+        return null
+    }
+
+    internal fun allowedDenyReason(context: Context): String? {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        val dmImportances = DM_ALERT_CHANNEL_IDS.mapNotNull {
+            manager?.getNotificationChannel(it)?.importance
+        }
+        return evaluateAllowedDenyReason(
+            permissionGranted = permissionGranted(context),
+            notificationsEnabled =
+                NotificationManagerCompat.from(context).areNotificationsEnabled(),
+            dmChannelImportances = dmImportances,
+        )
+    }
 
     fun allowed(context: Context) = allowedDenyReason(context) == null
 
@@ -982,7 +983,7 @@ internal object PushDelivery {
 
     internal fun resolveAlertChannelAndSilence(
         route: CustomSoundRouteResult?,
-        fallbackChannel: String = CHANNEL,
+        fallbackChannel: String = NotificationTaxonomy.CHANNEL_DM_MESSAGES,
     ): Pair<String, Boolean> =
         when (route?.decision?.action) {
             CustomSoundPlaybackAction.PLAY_CUSTOM -> route.channelId to false

@@ -19,15 +19,12 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
         var prewarmTask: Task<Void, Never>?
         var wordTracking: Task<Void, Never>?
         var autoDownloadTask: Task<Void, Never>?
-        var modeLabelFadeTask: Task<Void, Never>?
         var player: AVAudioPlayerNode?
         var engine: AVAudioEngine?
 
         func teardown() {
             wordTracking?.cancel()
             wordTracking = nil
-            modeLabelFadeTask?.cancel()
-            modeLabelFadeTask = nil
             prewarmTask?.cancel()
             prewarmTask = nil
             rendering?.cancel()
@@ -125,22 +122,12 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
     @ObservationIgnored var engineFormat: AVAudioFormat?
     @ObservationIgnored private var cyclePolicy = PronunciationPlaybackCyclePolicy()
     private(set) var activePronunciationDecision: PronunciationCycleDecision?
-    private(set) var transientModeLabel: String?
-    private(set) var transientModeMessageID: String?
     private(set) var activeRate: Double = PronunciationPlaybackCyclePolicy.normalRate
     func resetCyclePolicy() { cyclePolicy.reset() }
     func nextCycleDecision(
         targetID: String, capabilities: PronunciationCapabilities, nowMs: Int64
     ) -> PronunciationCycleDecision? {
         cyclePolicy.nextDecision(targetID: targetID, capabilities: capabilities, nowMs: nowMs)
-    }
-    func updateTransientMode(label: String?, messageID: String?) {
-        transientModeLabel = label
-        transientModeMessageID = messageID
-    }
-    func replaceModeLabelFadeTask(_ task: Task<Void, Never>?) {
-        cleanup.modeLabelFadeTask?.cancel()
-        cleanup.modeLabelFadeTask = task
     }
     var activeTimePitchRate: Float? { timePitch?.rate }
     var activeTimePitchCents: Float? { timePitch?.pitch }
@@ -522,6 +509,7 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
         guard ready, (pair != nil || hasHumanPackForAnySpan(spans) || hasAvailableTTSVoice(for: spans)) else {
             return
         }
+        ViewportVoiceMirrorController.shared.stopListening(clearHighlight: false)
         QualificationHooks.recordSpeech(message, spans: spans)
         let previous = rendering
         let priorPrewarm = prewarmTask
@@ -532,7 +520,7 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
         let cycleTargetID = wordID.map { "\(message)#word:\($0)" } ?? message
         let initialDecision = resolveNextPlaybackDecision(
             targetID: cycleTargetID, spans: spans, autoplay: autoplay)
-        let deferBadgeForStage2 =
+        let shouldAttemptStage2 =
             !autoplay && willAttemptStage2Upgrade(initialDecision: initialDecision, spans: spans, autoplay: autoplay)
         let request = epoch
         playbackSerial &+= 1
@@ -545,9 +533,6 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
         autoplayOwned = autoplay
         state = .rendering
         error = nil
-        if !autoplay, !deferBadgeForStage2, let initialDecision {
-            presentTransientMode(decision: initialDecision, messageID: message)
-        }
         rendering = Task { [weak self] in
             defer {
                 if let self, request == self.epoch { self.rendering = nil }
@@ -575,12 +560,9 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
                     throw LocalSpeechError.unavailable
                 }
                 guard !Task.isCancelled, request == self.epoch else { return }
-                if deferBadgeForStage2 || activeDecision != initialDecision {
+                if shouldAttemptStage2 || activeDecision != initialDecision {
                     self.activePronunciationDecision = activeDecision
                     self.activeRate = activeDecision.playbackRate
-                    if !autoplay {
-                        self.presentTransientMode(decision: activeDecision, messageID: message)
-                    }
                 }
                 self.schedulingFinished = false
                 self.outputUnderruns = 0
@@ -597,13 +579,6 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
                         spans, decision: activeDecision, allowNetwork: false)
                 {
                     guard !Task.isCancelled, request == self.epoch else { return }
-                    self.presentRenderedAudioMode(
-                        decision: activeDecision,
-                        messageID: message,
-                        autoplay: autoplay,
-                        humanWordCount: renderedResult.humanWordCount,
-                        studioWordCount: renderedResult.studioWordCount
-                    )
                     var spanCursor = 0
                     for entry in renderedResult.spans {
                         while spanCursor < spans.count && !SpeechChunks.hasSpokenContent(spans[spanCursor].text) {
@@ -688,10 +663,6 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
     func close() {
         stop()
         cyclePolicy.reset()
-        cleanup.modeLabelFadeTask?.cancel()
-        cleanup.modeLabelFadeTask = nil
-        transientModeLabel = nil
-        transientModeMessageID = nil
         player?.stop()
         engine?.stop()
         player = nil
@@ -729,7 +700,6 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
             decision = neuralFallbackDecision(for: decision)
             activePronunciationDecision = decision
             activeRate = decision.playbackRate
-            if !autoplay { presentTransientMode(decision: decision, messageID: message) }
         }
         let chunks: [[(text: String, language: String)]] =
             pauseBetweenSpans

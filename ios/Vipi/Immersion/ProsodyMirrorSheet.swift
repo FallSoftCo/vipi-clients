@@ -67,13 +67,25 @@ struct ProsodyComparisonResult: Equatable, Sendable {
 }
 
 /// Strictly RAM-only microphone capture (`16 kHz` mono PCM16, max `12s`, zero disk writes).
-private final class RamPcm16Recorder: @unchecked Sendable {
+/// Discards leading acoustic-tail samples after `start(skipInitialMs:)` so speaker tail never bleeds in.
+final class RamPcm16Recorder: @unchecked Sendable {
     private let lock = NSLock()
     private var engine: AVAudioEngine?
     private var samples: [Int16] = []
     private let maxSamples = 16_000 * 12
+    private var tailSamplesToDrop = 0
 
-    func start() throws {
+    static func tailGateSampleCount(sampleRate: Int = 16_000, tailMs: Int = 150) -> Int {
+        max(0, (sampleRate * tailMs) / 1_000)
+    }
+
+    static func dropLeadingSamples(_ input: [Double], dropCount: Int) -> [Double] {
+        guard dropCount > 0 else { return input }
+        if dropCount >= input.count { return [] }
+        return Array(input[dropCount...])
+    }
+
+    func start(skipInitialMs: Int = 150, onLevel: @escaping @Sendable (Float) -> Void) throws {
         stopAndDiscard()
         let audioEngine = AVAudioEngine()
         let inputNode = audioEngine.inputNode
@@ -84,17 +96,28 @@ private final class RamPcm16Recorder: @unchecked Sendable {
             ),
             let converter = AVAudioConverter(from: hwFormat, to: targetFormat)
         else { throw NSError(domain: "ProsodyMirror", code: 1) }
-        lock.withLock { samples.removeAll(keepingCapacity: true) }
+        lock.withLock {
+            samples.removeAll(keepingCapacity: true)
+            tailSamplesToDrop = Self.tailGateSampleCount(sampleRate: 16_000, tailMs: skipInitialMs)
+        }
         inputNode.installTap(onBus: 0, bufferSize: 1024, format: hwFormat) { [weak self] buffer, _ in
             guard let self else { return }
-            self.appendTap(buffer, hwFormat: hwFormat, targetFormat: targetFormat, converter: converter)
+            self.appendTap(
+                buffer, hwFormat: hwFormat, targetFormat: targetFormat, converter: converter, onLevel: onLevel
+            )
         }
-        try audioEngine.start()
+        do {
+            try audioEngine.start()
+        } catch {
+            audioEngine.inputNode.removeTap(onBus: 0)
+            throw error
+        }
         engine = audioEngine
     }
 
     private func appendTap(
-        _ buffer: AVAudioPCMBuffer, hwFormat: AVAudioFormat, targetFormat: AVAudioFormat, converter: AVAudioConverter
+        _ buffer: AVAudioPCMBuffer, hwFormat: AVAudioFormat, targetFormat: AVAudioFormat, converter: AVAudioConverter,
+        onLevel: @escaping @Sendable (Float) -> Void
     ) {
         let ratio = 16_000.0 / max(1.0, hwFormat.sampleRate)
         let outCap = AVAudioFrameCount(max(64, Int(Double(buffer.frameLength) * ratio) + 32))
@@ -114,10 +137,28 @@ private final class RamPcm16Recorder: @unchecked Sendable {
         guard status != .error, convErr == nil, let ptr = outBuf.int16ChannelData?[0] else { return }
         let count = Int(outBuf.frameLength)
         guard count > 0 else { return }
+        let startIdx: Int = lock.withLock {
+            if self.tailSamplesToDrop <= 0 { return 0 }
+            let dropped = min(count, self.tailSamplesToDrop)
+            self.tailSamplesToDrop -= dropped
+            return dropped
+        }
+        guard startIdx < count else {
+            onLevel(0)
+            return
+        }
+        let keptCount = count - startIdx
+        var sumSquares = 0.0
+        for idx in startIdx..<count {
+            let v = Double(ptr[idx]) / 32_768.0
+            sumSquares += v * v
+        }
+        let rms = Float(sqrt(sumSquares / Double(keptCount)))
+        onLevel(min(1.0, max(0.0, rms * 5.2)))
         lock.withLock {
-            let copyCount = min(count, self.maxSamples - self.samples.count)
+            let copyCount = min(keptCount, self.maxSamples - self.samples.count)
             guard copyCount > 0 else { return }
-            self.samples.append(contentsOf: UnsafeBufferPointer(start: ptr, count: copyCount))
+            self.samples.append(contentsOf: UnsafeBufferPointer(start: ptr.advanced(by: startIdx), count: copyCount))
         }
     }
 
@@ -140,7 +181,122 @@ private final class RamPcm16Recorder: @unchecked Sendable {
         lock.withLock {
             for idx in samples.indices { samples[idx] = 0 }
             samples.removeAll(keepingCapacity: false)
+            tailSamplesToDrop = 0
         }
+    }
+}
+
+/// Strict half-duplex audio ownership coordinator for `Deep dive`, preventing native playback
+/// and microphone capture from ever running simultaneously across rapid tap-phrase / tap-waveform switches.
+@MainActor final class ProsodyMirrorAudioOwner {
+    private(set) var isPlaybackActive = false
+    private(set) var isRecordingActive = false
+    private(set) var playbackGeneration: UInt64 = 0
+    private(set) var recordGeneration: UInt64 = 0
+    var sessionGeneration: UInt64?
+    var player: AVAudioPlayer?
+    let recorder = RamPcm16Recorder()
+    var onStateChanged: ((Bool, Bool) -> Void)?
+
+    /// Claims exclusive `VoiceAudioHandoff` for reference playback, stopping any active mic capture first.
+    @discardableResult
+    func beginPlaybackClaim() -> UInt64 {
+        let wasRecording = isRecordingActive
+        if wasRecording {
+            stopRecordingAndDiscard(releaseHandoff: false)
+        }
+        recordGeneration &+= 1
+        playbackGeneration &+= 1
+        let gen = playbackGeneration
+        isPlaybackActive = true
+        SpeechPlayback.stopActiveSession()
+        VoiceAudioHandoff.claim(self) { [weak self] in
+            self?.yieldAll()
+        }
+        onStateChanged?(isPlaybackActive, isRecordingActive)
+        return gen
+    }
+
+    /// Claims exclusive `VoiceAudioHandoff` for mic capture, stopping any active playback first.
+    /// Returns `(generation, stoppedPriorAudio)` so callers wait out the acoustic tail when needed.
+    func beginRecordingClaim() -> (generation: UInt64, stoppedPriorAudio: Bool) {
+        let stoppedPriorAudio = isPlaybackActive || VoiceAudioHandoff.hasActiveOwner
+        if isPlaybackActive {
+            stopPlayback(releaseHandoff: false)
+        }
+        playbackGeneration &+= 1
+        recordGeneration &+= 1
+        let gen = recordGeneration
+        isRecordingActive = true
+        SpeechPlayback.stopActiveSession()
+        VoiceAudioHandoff.claim(self) { [weak self] in
+            self?.yieldAll()
+        }
+        onStateChanged?(isPlaybackActive, isRecordingActive)
+        return (gen, stoppedPriorAudio)
+    }
+
+    func finishPlayback(expectedGeneration: UInt64? = nil) {
+        if let expectedGeneration, expectedGeneration != playbackGeneration { return }
+        stopPlayback(releaseHandoff: true)
+    }
+
+    func stopPlayback(releaseHandoff: Bool = true) {
+        playbackGeneration &+= 1
+        player?.stop()
+        player = nil
+        isPlaybackActive = false
+        if releaseHandoff && !isRecordingActive {
+            VoiceAudioHandoff.release(self)
+            deactivateSessionIfOwned()
+        }
+        onStateChanged?(isPlaybackActive, isRecordingActive)
+    }
+
+    func stopRecordingAndDiscard(releaseHandoff: Bool = true) {
+        recordGeneration &+= 1
+        recorder.stopAndDiscard()
+        isRecordingActive = false
+        if releaseHandoff && !isPlaybackActive {
+            VoiceAudioHandoff.release(self)
+            deactivateSessionIfOwned()
+        }
+        onStateChanged?(isPlaybackActive, isRecordingActive)
+    }
+
+    func consumeRecordingSamples() -> [Double] {
+        recordGeneration &+= 1
+        isRecordingActive = false
+        let samples = recorder.stopAndConsumeNormalized()
+        if !isPlaybackActive {
+            VoiceAudioHandoff.release(self)
+            deactivateSessionIfOwned()
+        }
+        onStateChanged?(isPlaybackActive, isRecordingActive)
+        return samples
+    }
+
+    func yieldAll() {
+        playbackGeneration &+= 1
+        recordGeneration &+= 1
+        player?.stop()
+        player = nil
+        recorder.stopAndDiscard()
+        isPlaybackActive = false
+        isRecordingActive = false
+        deactivateSessionIfOwned()
+        onStateChanged?(false, false)
+    }
+
+    func teardown() {
+        yieldAll()
+        VoiceAudioHandoff.release(self)
+    }
+
+    private func deactivateSessionIfOwned() {
+        guard let gen = sessionGeneration else { return }
+        sessionGeneration = nil
+        AudioSessionCoordinator.deactivateNonCallAudioSessionIfSafe(expectedGeneration: gen)
     }
 }
 
@@ -182,10 +338,12 @@ enum ProsodyReferenceAudioDecoder {
     }
 }
 
-/// Bespoke Vipi Living Sound Mirror stage: warm paper-and-ink acoustic instrument with zero generic
-/// navbar chrome, zero percentages, interactive editorial word highlights, full-bleed calligraphic
-/// watercolor pitch & glottal ribbon, real v3 `Dual-Head` + `Head-C` + `Head-D` evaluation, and a
-/// centered tactile thumb Voice Orb with progressive `3×` chorusing cadence dots.
+/// Full-bleed Guava & Ink Living Sound Mirror background canvas: zero modal sheet chrome, zero
+/// dimmed scrim, zero drag handle, zero card borders, zero percentages. Paints interactive
+/// editorial word highlights, a delicate calligraphic watercolor pitch & glottal ribbon, real v3
+/// `Dual-Head` + `Head-C` + `Head-D` evaluation, and minimal Play + centered Voice Orb + Close (`×`)
+/// controls directly onto Vipi's warm paper-and-ink canvas. Tap `×` or swipe down to dissolve back
+/// to the live chat.
 struct ProsodyMirrorPracticeSheet: View {
     let phraseText: String
     let targetLanguage: String
@@ -193,10 +351,15 @@ struct ProsodyMirrorPracticeSheet: View {
     let onPracticed: (String) -> Void
     var initialCoachFeedback: PronunciationV3Core.CoachFeedback? = nil
     var initialLearnerProsody: ProsodyMirrorCore.PitchPhonationSummary? = nil
+    var previewIsRecording: Bool = false
+    var previewLiveLevel: Float = 0
+    var onClose: (() -> Void)? = nil
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
     @State private var passIndex = 0
+    @State private var nextPlaybackSlow = false
     @State private var referenceURL: URL?
     @State private var referenceAnalysis: ProsodyMirrorCore.PitchPhonationSummary?
     @State private var referenceClipEmbed: [[Double]] = []
@@ -204,14 +367,33 @@ struct ProsodyMirrorPracticeSheet: View {
     @State private var coachFeedback: PronunciationV3Core.CoachFeedback?
     @State private var headDSimilarity: Double?
     @State private var isRecording = false
+    @State private var liveLevel: Float = 0
     @State private var isPlayingReference = false
-    @State private var recordingPulse = false
+    @State private var ambientBreath = false
+    @State private var dragOffsetY: CGFloat = 0
     @State private var notice: String?
-    @State private var recorder = RamPcm16Recorder()
-    @State private var player: AVAudioPlayer?
+    @State private var audioOwner = ProsodyMirrorAudioOwner()
+    @State private var feedbackAnimationToken = 0
+    @State private var curveDrawProgress: CGFloat = 1.0
+    @State private var verdictVisible = true
+    @State private var playheadProgress: Double?
+    @State private var playheadTask: Task<Void, Never>?
 
-    private static let sageColor = Color(red: 0.30, green: 0.60, blue: 0.42)
-    private static let amberColor = Color(red: 0.85, green: 0.54, blue: 0.17)
+    private var effectiveIsRecording: Bool {
+        isRecording || previewIsRecording
+    }
+
+    private var effectiveLiveLevel: Float {
+        isRecording ? liveLevel : previewLiveLevel
+    }
+
+    private var sageColor: Color {
+        VoicePracticePalette.clearDotColor(isDark: colorScheme == .dark)
+    }
+
+    private var amberColor: Color {
+        VoicePracticePalette.polishDotColor(isDark: colorScheme == .dark)
+    }
 
     private var currentStep: ProsodyMirrorCore.ChorusingStep {
         ProsodyMirrorCore.chorusingStep(passIndex: passIndex)
@@ -225,98 +407,216 @@ struct ProsodyMirrorPracticeSheet: View {
         coachFeedback ?? initialCoachFeedback
     }
 
-    var body: some View {
-        VStack(spacing: 0) {
-            stageHandleHeader
-            ScrollView(showsIndicators: false) {
-                VStack(spacing: 24) {
-                    editorialPhraseHero
-                    watercolorRibbonStage
-                    whisperFeedbackLine
-                }
-                .padding(.top, 10)
-                .padding(.bottom, 22)
-            }
-            thumbControlDock
-            Text("Analyzed only in memory · never saved or sent")
-                .font(.caption2)
-                .foregroundStyle(VipiDesign.secondary.opacity(0.8))
-                .padding(.bottom, 12)
+    private var dismissProgress: Double {
+        min(1.0, max(0.0, Double(dragOffsetY) / 260.0))
+    }
+
+    private func closeMirror() {
+        teardown()
+        if let onClose {
+            onClose()
+        } else {
+            dismiss()
         }
-        .background(VipiDesign.canvas.ignoresSafeArea())
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.hidden)
-        .presentationCornerRadius(28)
-        .task { await prepareReference() }
+    }
+
+    var body: some View {
+        ZStack {
+            livingPaperBackdrop
+                .ignoresSafeArea()
+
+            VStack(spacing: 0) {
+                topCloseControl
+
+                GeometryReader { geo in
+                    ScrollView(showsIndicators: false) {
+                        VStack(spacing: 28) {
+                            Spacer(minLength: 6)
+                            editorialPhraseHero
+                            watercolorRibbonStage
+                            whisperFeedbackLine
+                            Spacer(minLength: 12)
+                        }
+                        .frame(maxWidth: 520)
+                        .frame(minHeight: geo.size.height)
+                        .padding(.vertical, 10)
+                        .frame(maxWidth: .infinity)
+                    }
+                    .scrollBounceBehavior(.basedOnSize)
+                }
+
+                fullWidthWaveformSpeakZone
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .offset(y: max(0, dragOffsetY))
+        .opacity(1.0 - dismissProgress * 0.65)
+        .task(id: phraseText) { await prepareReference() }
+        .onAppear {
+            audioOwner.onStateChanged = { playing, recording in
+                isPlayingReference = playing
+                isRecording = recording
+                if !recording { liveLevel = 0 }
+            }
+            guard !reduceMotion else { return }
+            withAnimation(.easeInOut(duration: 4.2).repeatForever(autoreverses: true)) {
+                ambientBreath = true
+            }
+        }
         .onDisappear { teardown() }
+        .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(.isModal)
         .accessibilityIdentifier("prosody-mirror-sheet")
     }
 
-    private var stageHandleHeader: some View {
-        ZStack {
-            Capsule()
-                .fill(VipiDesign.separator)
-                .frame(width: 36, height: 4)
-            HStack {
-                Spacer()
-                Button {
-                    dismiss()
-                } label: {
-                    Image(systemName: "xmark")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(VipiDesign.secondary)
-                        .frame(width: 32, height: 32)
-                        .background(VipiDesign.surface, in: Circle())
-                        .overlay(Circle().strokeBorder(VipiDesign.bubbleBorder, lineWidth: 0.6))
-                }
-                .buttonStyle(VipiPressStyle())
-                .accessibilityLabel(String(localized: "Close"))
-            }
+    private var livingPaperBackdrop: some View {
+        let dark = colorScheme == .dark
+        let baseGlow =
+            effectiveIsRecording
+            ? (dark ? 0.20 : 0.14)
+            : (ambientBreath ? (dark ? 0.13 : 0.085) : (dark ? 0.08 : 0.05))
+        let secondaryGlow =
+            activeFeedback?.tone == .polishOne
+            ? amberColor
+            : (activeFeedback?.tone == .clear ? sageColor : VipiDesign.accent)
+        return ZStack {
+            VipiDesign.canvas
+            RadialGradient(
+                colors: [
+                    VipiDesign.accent.opacity(baseGlow),
+                    VipiDesign.accent.opacity(baseGlow * 0.35),
+                    .clear
+                ],
+                center: UnitPoint(x: 0.5, y: 0.48),
+                startRadius: 24,
+                endRadius: 340
+            )
+            RadialGradient(
+                colors: [
+                    secondaryGlow.opacity(dark ? 0.10 : 0.075),
+                    .clear
+                ],
+                center: UnitPoint(x: 0.5, y: 0.84),
+                startRadius: 16,
+                endRadius: 280
+            )
+            LinearGradient(
+                colors: [
+                    VipiDesign.accent.opacity(dark ? 0.09 : 0.055),
+                    .clear,
+                    .clear,
+                    VipiDesign.accent.opacity(dark ? 0.11 : 0.065)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
         }
-        .padding(.horizontal, 18)
-        .padding(.top, 12)
-        .padding(.bottom, 6)
+        .allowsHitTesting(false)
+    }
+
+    private var topCloseControl: some View {
+        HStack {
+            Button {
+                closeMirror()
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(VipiDesign.ink.opacity(0.78))
+                    .frame(width: 40, height: 40, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(VipiPressStyle())
+            .accessibilityLabel(String(localized: "Close"))
+            .accessibilityIdentifier("prosody-mirror-close")
+            Spacer()
+        }
+        .padding(.leading, 20)
+        .padding(.trailing, 16)
+        .padding(.top, 8)
+        .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+        .contentShape(Rectangle())
+        .gesture(
+            DragGesture(minimumDistance: 16, coordinateSpace: .global)
+                .onChanged { value in
+                    guard value.translation.height > 0,
+                        abs(value.translation.height) > abs(value.translation.width) * 1.2
+                    else { return }
+                    dragOffsetY = value.translation.height
+                }
+                .onEnded { value in
+                    let shouldDismiss =
+                        value.translation.height > 100 || value.predictedEndTranslation.height > 190
+                    if shouldDismiss {
+                        closeMirror()
+                    } else if reduceMotion {
+                        dragOffsetY = 0
+                    } else {
+                        withAnimation(.easeOut(duration: 0.22)) { dragOffsetY = 0 }
+                    }
+                }
+        )
+    }
+
+    private func triggerReferencePlayback() {
+        guard referenceURL != nil, !effectiveIsRecording else { return }
+        let rate: Float = nextPlaybackSlow ? 0.78 : 1.0
+        nextPlaybackSlow.toggle()
+        playReference(rate: rate)
     }
 
     private var editorialPhraseHero: some View {
         let statuses = activeFeedback?.wordStatuses ?? []
-        return Group {
+        let hasPolish = statuses.contains { $0.status == .polish }
+        let phraseContent = Group {
             if !statuses.isEmpty {
-                CenteredWordFlowLayout(spacing: 7, lineSpacing: 10) {
-                    ForEach(Array(statuses.enumerated()), id: \.offset) { _, word in
-                        wordInkChip(word.text, status: word.status)
+                CenteredWordFlowLayout(spacing: 5, lineSpacing: 12) {
+                    ForEach(Array(statuses.enumerated()), id: \.offset) { idx, word in
+                        wordInkStroke(word.text, index: idx, status: word.status, accompaniesPolish: hasPolish)
                     }
                 }
                 .frame(maxWidth: .infinity)
             } else {
                 Text(verbatim: phraseText)
-                    .font(.system(.title2, design: .serif).weight(.medium))
+                    .font(.system(size: 34, weight: .medium, design: .serif))
                     .foregroundStyle(VipiDesign.ink)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(.horizontal, 24)
+        return
+            phraseContent
+            .contentShape(Rectangle())
+            .onTapGesture { triggerReferencePlayback() }
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(Text(verbatim: phraseText))
+            .accessibilityHint(
+                referenceURL == nil ? Text(verbatim: "") : Text(String(localized: "Listen"))
+            )
+            .accessibilityAddTraits(referenceURL == nil ? [] : .isButton)
+            .accessibilityIdentifier("prosody-mirror-phrase")
+            .padding(.horizontal, 24)
     }
 
-    private func wordInkChip(_ text: String, status: PronunciationV3Core.WordVisualStatus) -> some View {
+    private func wordInkStroke(
+        _ text: String, index: Int, status: PronunciationV3Core.WordVisualStatus, accompaniesPolish: Bool
+    ) -> some View {
         let isPolish = status == .polish
         let isClear = status == .clear
         return Text(verbatim: text)
-            .font(.system(.title2, design: .serif).weight(isPolish ? .semibold : .medium))
+            .font(.system(size: 34, weight: isPolish ? .semibold : .medium, design: .serif))
             .foregroundStyle(VipiDesign.ink)
-            .padding(.horizontal, isClear || isPolish ? 6 : 2)
-            .padding(.vertical, 2)
-            .background(
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(isClear ? Self.sageColor.opacity(0.11) : (isPolish ? Self.amberColor.opacity(0.12) : .clear))
-            )
-            .overlay(alignment: .bottom) {
-                if isPolish {
-                    Capsule()
-                        .fill(Self.amberColor)
-                        .frame(height: 2.5)
-                        .padding(.horizontal, 4)
+            .padding(.horizontal, isClear || isPolish ? 11 : 4)
+            .padding(.vertical, isPolish ? 6 : 5)
+            .background {
+                if isClear || isPolish {
+                    HandmadeHighlighterWordBackground(
+                        word: text,
+                        index: index,
+                        status: status,
+                        isDark: colorScheme == .dark,
+                        accompaniesPolish: accompaniesPolish,
+                        sweepToken: feedbackAnimationToken
+                    )
                 }
             }
     }
@@ -331,34 +631,37 @@ struct ProsodyMirrorPracticeSheet: View {
             || activeFeedback?.tipKind == .glottalCreakSoften
         let contourDiverged =
             comparison.map { $0.pitchMatch < 0.62 } ?? (activeFeedback?.tone == .polishOne)
-        return VStack(spacing: 8) {
+        return VStack(spacing: 12) {
             CalligraphicContourRibbon(
                 referenceCurve: refCurve,
                 learnerCurve: userCurve,
                 hasGlottalCreak: hasCreak,
-                learnerColor: contourDiverged ? Self.amberColor : VipiDesign.accent,
+                learnerColor: contourDiverged ? amberColor : VipiDesign.accent,
                 referenceColor: VipiDesign.secondary,
-                canvasBackground: VipiDesign.canvas
+                glottalColor: amberColor,
+                canvasBackground: VipiDesign.canvas,
+                drawProgress: curveDrawProgress,
+                playheadProgress: playheadProgress
             )
-            .frame(height: 128)
+            .frame(height: 156)
+            .contentShape(Rectangle())
+            .onTapGesture { triggerReferencePlayback() }
             .accessibilityLabel(String(localized: "Pitch contour comparison"))
+            .accessibilityHint(
+                referenceURL == nil ? Text(verbatim: "") : Text(String(localized: "Listen"))
+            )
+            .accessibilityAddTraits(referenceURL == nil ? [] : .isButton)
             .accessibilityIdentifier("prosody-mirror-canvas")
 
-            HStack(spacing: 16) {
+            HStack(spacing: 18) {
                 if !refCurve.isEmpty {
                     ribbonLegendItem(
-                        color: VipiDesign.secondary.opacity(0.70), dashed: true, label: String(localized: "Native"))
+                        color: VipiDesign.secondary.opacity(0.75), dashed: true, label: String(localized: "Native"))
                 }
                 if !userCurve.isEmpty {
                     ribbonLegendItem(
-                        color: contourDiverged ? Self.amberColor : VipiDesign.accent, dashed: false,
+                        color: contourDiverged ? amberColor : VipiDesign.accent, dashed: false,
                         label: String(localized: "You"))
-                }
-                if hasCreak {
-                    HStack(spacing: 5) {
-                        Circle().fill(Self.amberColor.opacity(0.8)).frame(width: 6, height: 6)
-                        Text(String(localized: "Glottal tone")).font(.caption2).foregroundStyle(VipiDesign.secondary)
-                    }
                 }
             }
             .frame(minHeight: 16)
@@ -388,89 +691,78 @@ struct ProsodyMirrorPracticeSheet: View {
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 24)
         } else if let fb = activeFeedback {
-            let dotColor = fb.tone == .polishOne ? Self.amberColor : Self.sageColor
-            VStack(spacing: 6) {
-                HStack(spacing: 8) {
-                    Circle().fill(dotColor).frame(width: 8, height: 8)
-                    Text(Self.coachTipText(fb))
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(VipiDesign.ink)
-                }
-                if let sim = headDSimilarity, sim >= 0.72 {
-                    Text(String(localized: "Voice flow matches the speaker closely"))
-                        .font(.caption)
-                        .foregroundStyle(VipiDesign.secondary)
-                }
+            let dotColor = fb.tone == .polishOne ? amberColor : sageColor
+            HStack(spacing: 10) {
+                Circle()
+                    .fill(dotColor)
+                    .frame(width: 10, height: 10)
+                    .accessibilityHidden(true)
+                Text(Self.coachTipText(fb))
+                    .font(.system(size: 25, weight: .semibold))
+                    .foregroundStyle(VipiDesign.ink)
+                    .multilineTextAlignment(.center)
             }
+            .opacity(verdictVisible ? 1.0 : 0.0)
+            .offset(y: verdictVisible ? 0 : 8)
+            .padding(.top, 8)
             .padding(.horizontal, 24)
         } else {
-            Text(String(localized: "Tap the orb and say it aloud"))
-                .font(.subheadline)
-                .foregroundStyle(VipiDesign.secondary)
-                .padding(.horizontal, 24)
+            Spacer().frame(height: 16)
         }
     }
 
-    private var thumbControlDock: some View {
-        HStack(spacing: 28) {
-            VStack(spacing: 7) {
-                Button {
-                    playReference(rate: Float(currentStep.playbackRate))
-                } label: {
-                    Image(systemName: isPlayingReference ? "speaker.wave.2.fill" : "speaker.wave.2")
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(referenceURL == nil ? VipiDesign.secondary.opacity(0.45) : VipiDesign.ink)
-                        .frame(width: 48, height: 48)
-                        .background(VipiDesign.surface, in: Circle())
-                        .overlay(Circle().strokeBorder(VipiDesign.bubbleBorder, lineWidth: 0.75))
-                }
-                .buttonStyle(VipiPressStyle())
-                .disabled(referenceURL == nil || isRecording)
-                .accessibilityLabel(String(localized: "Listen"))
-                .accessibilityIdentifier("prosody-mirror-listen")
-
-                HStack(spacing: 5) {
-                    ForEach(0..<3, id: \.self) { idx in
-                        Circle()
-                            .fill(idx == passIndex ? VipiDesign.accent : VipiDesign.separator)
-                            .frame(width: 5, height: 5)
-                    }
-                }
-                .accessibilityHidden(true)
-            }
-
-            ZStack {
-                if isRecording && !reduceMotion {
-                    Circle()
-                        .stroke(VipiDesign.destructiveText.opacity(recordingPulse ? 0.14 : 0.42), lineWidth: 2)
-                        .frame(width: recordingPulse ? 86 : 70, height: recordingPulse ? 86 : 70)
-                        .animation(.easeInOut(duration: 1.0).repeatForever(autoreverses: true), value: recordingPulse)
-                }
-                Button {
-                    toggleRecording()
-                } label: {
-                    Image(systemName: isRecording ? "stop.fill" : "mic.fill")
-                        .font(.title3.weight(.semibold))
-                        .foregroundStyle(VipiDesign.onHighlight)
-                        .frame(width: 64, height: 64)
-                        .background(
-                            isRecording ? VipiDesign.destructiveText : VipiDesign.highlight,
-                            in: Circle()
-                        )
-                        .shadow(color: VipiDesign.highlight.opacity(0.24), radius: 12, y: 4)
-                }
-                .buttonStyle(VipiPressStyle(scale: 0.94))
-                .accessibilityLabel(
-                    isRecording ? String(localized: "Stop recording") : String(localized: "Try saying it")
+    private var fullWidthWaveformSpeakZone: some View {
+        let accentTint: Color? =
+            activeFeedback?.tone == .polishOne
+            ? amberColor
+            : (activeFeedback?.tone == .clear ? sageColor : nil)
+        return Button {
+            toggleRecording()
+        } label: {
+            VStack(spacing: 4) {
+                Text(
+                    effectiveIsRecording
+                        ? String(localized: "Listening…")
+                        : String(localized: "Tap below to speak")
                 )
-                .accessibilityIdentifier("prosody-mirror-record")
-            }
-            .frame(width: 88, height: 88)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(VipiDesign.ink)
+                .padding(.top, 14)
 
-            // Quiet visual counterbalance spacer to keep Voice Orb dead-center on thumb axis.
-            Color.clear.frame(width: 48, height: 48)
+                LivingAcousticWaveformCanvas(
+                    rms: effectiveIsRecording ? max(0.32, effectiveLiveLevel) : 0.14,
+                    isActive: effectiveIsRecording,
+                    reduceMotion: reduceMotion,
+                    accentTint: accentTint
+                )
+                .frame(maxWidth: .infinity)
+                .frame(height: 132)
+            }
+            .frame(maxWidth: .infinity)
+            .background {
+                VipiDesign.canvas
+                    .ignoresSafeArea(edges: .bottom)
+            }
+            .background(alignment: .bottom) {
+                LivingAcousticWaveformCanvas(
+                    rms: effectiveIsRecording ? max(0.32, effectiveLiveLevel) : 0.14,
+                    isActive: effectiveIsRecording,
+                    reduceMotion: reduceMotion,
+                    accentTint: accentTint
+                )
+                .frame(height: 60)
+                .scaleEffect(x: 1, y: -1)
+                .opacity(0.42)
+                .ignoresSafeArea(edges: .bottom)
+                .allowsHitTesting(false)
+            }
+            .contentShape(Rectangle())
         }
-        .padding(.vertical, 8)
+        .buttonStyle(.plain)
+        .accessibilityLabel(
+            effectiveIsRecording ? String(localized: "Stop recording") : String(localized: "Tap below to speak")
+        )
+        .accessibilityIdentifier("prosody-mirror-record")
     }
 
     private func prepareReference() async {
@@ -494,27 +786,81 @@ struct ProsodyMirrorPracticeSheet: View {
     }
 
     private func playReference(rate: Float) {
-        guard let url = referenceURL else { return }
+        guard let url = referenceURL, AudioSessionCoordinator.canStartNonCallAudio() else { return }
+        let playGen = audioOwner.beginPlaybackClaim()
+        isRecording = false
+        liveLevel = 0
         do {
             let session = AVAudioSession.sharedInstance()
             try session.setCategory(.playback, mode: .default)
             try session.setActive(true)
+            audioOwner.sessionGeneration = AudioSessionCoordinator.markNonCallAudioActivated()
             let nextPlayer = try AVAudioPlayer(contentsOf: url)
             nextPlayer.enableRate = true
             nextPlayer.rate = max(0.5, min(2.0, rate))
             nextPlayer.play()
-            player = nextPlayer
+            audioOwner.player = nextPlayer
             isPlayingReference = true
             let duration = nextPlayer.duration / Double(nextPlayer.rate)
+            startPlayheadAnimation(duration: duration, expectedGeneration: playGen)
             Task { @MainActor in
                 try? await Task.sleep(for: .milliseconds(Int((duration + 0.15) * 1000)))
-                if self.player === nextPlayer {
-                    self.isPlayingReference = false
-                    self.passIndex = (self.passIndex + 1) % 3
-                }
+                guard playGen == self.audioOwner.playbackGeneration else { return }
+                self.stopPlayheadAnimation()
+                self.audioOwner.finishPlayback(expectedGeneration: playGen)
+                self.isPlayingReference = false
+                self.passIndex = (self.passIndex + 1) % 3
             }
         } catch {
+            stopPlayheadAnimation()
+            audioOwner.finishPlayback(expectedGeneration: playGen)
             isPlayingReference = false
+        }
+    }
+
+    private func startPlayheadAnimation(duration: Double, expectedGeneration: UInt64) {
+        stopPlayheadAnimation()
+        guard !reduceMotion, duration > 0.05 else {
+            playheadProgress = nil
+            return
+        }
+        let startedAt = ProcessInfo.processInfo.systemUptime
+        playheadProgress = 0.0
+        playheadTask = Task { @MainActor [weak audioOwner] in
+            while !Task.isCancelled {
+                guard let audioOwner, expectedGeneration == audioOwner.playbackGeneration else { break }
+                let elapsed = ProcessInfo.processInfo.systemUptime - startedAt
+                let progress = min(1.0, max(0.0, elapsed / duration))
+                self.playheadProgress = progress
+                if progress >= 1.0 { break }
+                try? await Task.sleep(for: .milliseconds(16))
+            }
+            if expectedGeneration == self.audioOwner.playbackGeneration {
+                self.playheadProgress = nil
+            }
+        }
+    }
+
+    private func stopPlayheadAnimation() {
+        playheadTask?.cancel()
+        playheadTask = nil
+        playheadProgress = nil
+    }
+
+    private func triggerFeedbackArrivalMotion() {
+        feedbackAnimationToken &+= 1
+        guard !reduceMotion else {
+            curveDrawProgress = 1.0
+            verdictVisible = true
+            return
+        }
+        curveDrawProgress = 0.0
+        verdictVisible = false
+        withAnimation(.easeOut(duration: 0.42)) {
+            curveDrawProgress = 1.0
+        }
+        withAnimation(.spring(response: 0.24, dampingFraction: 0.84).delay(0.18)) {
+            verdictVisible = true
         }
     }
 
@@ -523,24 +869,40 @@ struct ProsodyMirrorPracticeSheet: View {
             finishRecording()
             return
         }
-        player?.stop()
+        guard AudioSessionCoordinator.canStartNonCallAudio() else { return }
+        let (recGen, stoppedPriorAudio) = audioOwner.beginRecordingClaim()
         isPlayingReference = false
         Task { @MainActor in
             let granted = await AVAudioApplication.requestRecordPermission()
+            guard recGen == self.audioOwner.recordGeneration, VoiceAudioHandoff.owns(self.audioOwner) else { return }
             guard granted else {
+                self.audioOwner.stopRecordingAndDiscard()
                 notice = String(localized: "Allow microphone access to compare your voice on device.")
                 return
+            }
+            if stoppedPriorAudio {
+                try? await Task.sleep(for: .milliseconds(160))
+                guard recGen == self.audioOwner.recordGeneration, VoiceAudioHandoff.owns(self.audioOwner) else {
+                    return
+                }
             }
             do {
                 let session = AVAudioSession.sharedInstance()
                 try session.setCategory(.playAndRecord, mode: .measurement, options: [.defaultToSpeaker])
                 try session.setActive(true)
-                try recorder.start()
+                self.audioOwner.sessionGeneration = AudioSessionCoordinator.markNonCallAudioActivated()
+                try self.audioOwner.recorder.start(skipInitialMs: 150) { level in
+                    Task { @MainActor in
+                        guard self.isRecording else { return }
+                        self.liveLevel = level
+                    }
+                }
                 VipiHaptics.scriptSwitchDoubleTap()
                 notice = nil
                 isRecording = true
-                recordingPulse = true
+                liveLevel = 0.08
             } catch {
+                self.audioOwner.stopRecordingAndDiscard()
                 notice = String(localized: "Couldn’t start microphone capture.")
             }
         }
@@ -548,8 +910,8 @@ struct ProsodyMirrorPracticeSheet: View {
 
     private func finishRecording() {
         isRecording = false
-        recordingPulse = false
-        var pcm = recorder.stopAndConsumeNormalized()
+        liveLevel = 0
+        var pcm = audioOwner.consumeRecordingSamples()
         guard pcm.count >= 1_600 else {
             for idx in pcm.indices { pcm[idx] = 0 }
             notice = String(localized: "Speak a little longer to compare your contour.")
@@ -580,6 +942,7 @@ struct ProsodyMirrorPracticeSheet: View {
             coachFeedback = v3Feedback ?? Self.dspFallbackFeedback(phrase: phrase, comparison: comp)
             headDSimilarity = trajSim
             passIndex = (passIndex + 1) % 3
+            triggerFeedbackArrivalMotion()
             onPracticed(phrase)
         }
     }
@@ -653,22 +1016,15 @@ struct ProsodyMirrorPracticeSheet: View {
     }
 
     private static func coachTipText(_ fb: PronunciationV3Core.CoachFeedback) -> String {
-        let word = fb.focusWordText ?? ""
-        switch fb.tipKind {
-        case .clearNativeEar: return String(localized: "Clear to a native ear")
-        case .naturalRhythm: return String(localized: "Natural rhythm")
-        case .glottalCreakAdd: return String(format: String(localized: "Add a brief glottal break on %@"), word)
-        case .glottalCreakSoften, .toneContour: return String(format: String(localized: "Match the melody on %@"), word)
-        case .lengthHold: return String(format: String(localized: "Hold the sound in %@ a beat longer"), word)
-        case .soundContrast: return String(format: String(localized: "One sound to polish in %@"), word)
-        case .speakCloser: return String(localized: "Speak a little closer to try again")
-        }
+        VoicePracticeBottomBar.verdictLine(fb)
     }
 
     private func teardown() {
-        player?.stop()
-        player = nil
-        recorder.stopAndDiscard()
+        stopPlayheadAnimation()
+        audioOwner.teardown()
+        isPlayingReference = false
+        isRecording = false
+        liveLevel = 0
     }
 }
 
@@ -679,17 +1035,51 @@ private struct CalligraphicContourRibbon: View {
     let hasGlottalCreak: Bool
     let learnerColor: Color
     let referenceColor: Color
+    let glottalColor: Color
     let canvasBackground: Color
+    var drawProgress: CGFloat = 1.0
+    var playheadProgress: Double? = nil
+
+    var body: some View {
+        CalligraphicContourCanvas(
+            referenceCurve: referenceCurve,
+            learnerCurve: learnerCurve,
+            hasGlottalCreak: hasGlottalCreak,
+            learnerColor: learnerColor,
+            referenceColor: referenceColor,
+            glottalColor: glottalColor,
+            canvasBackground: canvasBackground,
+            drawProgress: drawProgress,
+            playheadProgress: playheadProgress
+        )
+    }
+}
+
+private struct CalligraphicContourCanvas: View, Animatable {
+    let referenceCurve: [Double]
+    let learnerCurve: [Double]
+    let hasGlottalCreak: Bool
+    let learnerColor: Color
+    let referenceColor: Color
+    let glottalColor: Color
+    let canvasBackground: Color
+    var drawProgress: CGFloat
+    let playheadProgress: Double?
+
+    nonisolated var animatableData: CGFloat {
+        get { drawProgress }
+        set { drawProgress = newValue }
+    }
 
     var body: some View {
         Canvas { context, size in
-            let insetY: CGFloat = 18
+            let insetY: CGFloat = 20
             let drawH = max(1, size.height - insetY * 2)
             for frac in [0.2, 0.5, 0.8] {
                 let y = insetY + drawH * frac
                 var staff = Path()
-                staff.move(to: CGPoint(x: 16, y: y))
-                staff.addLine(to: CGPoint(x: size.width - 16, y: y))
+                staff.move(to: CGPoint(x: 24, y: y))
+                staff.addLine(to: CGPoint(x: size.width - 24, y: y))
                 context.stroke(staff, with: .color(referenceColor.opacity(0.14)), lineWidth: 0.75)
             }
             let referencePts =
@@ -716,21 +1106,25 @@ private struct CalligraphicContourRibbon: View {
                 ? mapPoints(learnerCurve, width: size.width, top: insetY, height: drawH)
                 : []
             if learnerPts.count >= 2 {
-                let curve = smoothPath(learnerPts)
-                context.stroke(
-                    curve,
-                    with: .color(learnerColor.opacity(0.16)),
-                    style: StrokeStyle(lineWidth: 9.0, lineCap: .round, lineJoin: .round)
-                )
-                context.stroke(
-                    curve,
-                    with: .color(learnerColor.opacity(0.90)),
-                    style: StrokeStyle(lineWidth: 3.4, lineCap: .round, lineJoin: .round)
-                )
+                let fullCurve = smoothPath(learnerPts)
+                let progress = max(0.0, min(1.0, drawProgress))
+                let drawnCurve = progress >= 0.999 ? fullCurve : fullCurve.trimmedPath(from: 0, to: progress)
+                if progress > 0.001 {
+                    context.stroke(
+                        drawnCurve,
+                        with: .color(learnerColor.opacity(0.16)),
+                        style: StrokeStyle(lineWidth: 9.0, lineCap: .round, lineJoin: .round)
+                    )
+                    context.stroke(
+                        drawnCurve,
+                        with: .color(learnerColor.opacity(0.90)),
+                        style: StrokeStyle(lineWidth: 3.4, lineCap: .round, lineJoin: .round)
+                    )
+                }
             }
             if let referencePath {
                 // Keep the native dashed target subtly visible even on exact overlap with learner curve.
-                if learnerPts.count >= 2 {
+                if learnerPts.count >= 2 && drawProgress > 0.05 {
                     context.stroke(
                         referencePath,
                         with: .color(canvasBackground.opacity(0.50)),
@@ -743,6 +1137,21 @@ private struct CalligraphicContourRibbon: View {
                     style: StrokeStyle(lineWidth: 2.0, lineCap: .round, lineJoin: .round, dash: [5, 5])
                 )
             }
+            if let playhead = playheadProgress, referencePts.count >= 2 {
+                let clamped = max(0.0, min(1.0, playhead))
+                let exactIdx = clamped * Double(referencePts.count - 1)
+                let lo = Int(exactIdx.rounded(.down))
+                let hi = min(referencePts.count - 1, lo + 1)
+                let frac = CGFloat(exactIdx - Double(lo))
+                let head = CGPoint(
+                    x: referencePts[lo].x + (referencePts[hi].x - referencePts[lo].x) * frac,
+                    y: referencePts[lo].y + (referencePts[hi].y - referencePts[lo].y) * frac
+                )
+                let haloRect = CGRect(x: head.x - 10, y: head.y - 10, width: 20, height: 20)
+                context.fill(Path(ellipseIn: haloRect), with: .color(VipiDesign.accent.opacity(0.24)))
+                let dotRect = CGRect(x: head.x - 4.5, y: head.y - 4.5, width: 9, height: 9)
+                context.fill(Path(ellipseIn: dotRect), with: .color(VipiDesign.accent))
+            }
             if learnerPts.count >= 2, hasGlottalCreak,
                 let anchorPt = glottalRippleAnchor(
                     referencePts: referencePts.count >= 2 ? referencePts : learnerPts,
@@ -753,7 +1162,7 @@ private struct CalligraphicContourRibbon: View {
                         x: anchorPt.x - radius, y: anchorPt.y - radius, width: radius * 2, height: radius * 2)
                     context.stroke(
                         Path(ellipseIn: rect),
-                        with: .color(Color(red: 0.85, green: 0.54, blue: 0.17).opacity(alpha)), lineWidth: 1.5)
+                        with: .color(glottalColor.opacity(alpha)), lineWidth: 1.6)
                 }
             }
         }

@@ -4,6 +4,7 @@ extension NSAttributedString.Key {
     static let vipiOriginalRange = NSAttributedString.Key("co.fallsoft.vipi.original-range")
     static let vipiWordID = NSAttributedString.Key("co.fallsoft.vipi.word-id")
     static let vipiSpokenHighlight = NSAttributedString.Key("co.fallsoft.vipi.spoken-highlight")
+    static let vipiVoicePracticeHighlight = NSAttributedString.Key("co.fallsoft.vipi.voice-practice-highlight")
 }
 
 /// Derives paragraph writing direction from the dominant source language and isolates inline
@@ -214,6 +215,59 @@ final class ImmersionHighlightLayoutManager: NSLayoutManager {
         else { return }
         let full = storage.string as NSString
         let charRange = characterRange(forGlyphRange: glyphsToShow, actualGlyphRange: nil)
+
+        // 1. Handmade 2-pass chisel-tip watercolor brush strokes for Voice Practice feedback.
+        // Paint `.clear` sage washes first so `.polish` goldenrod/amber pops crisply on top.
+        var practiceSpans: [(range: NSRange, info: VoicePracticeInlineHighlight)] = []
+        storage.enumerateAttribute(.vipiVoicePracticeHighlight, in: charRange, options: []) { value, range, _ in
+            guard let info = value as? VoicePracticeInlineHighlight, range.length > 0 else { return }
+            practiceSpans.append((range: range, info: info))
+        }
+        if !practiceSpans.isEmpty {
+            let used = usedRect(for: container)
+            let clamp = CGRect(
+                x: max(0, origin.x),
+                y: max(0, origin.y),
+                width: max(container.size.width, used.maxX) + origin.x,
+                height: max(used.height + 2, 1)
+            )
+            let ordered = practiceSpans.sorted { lhs, rhs in
+                if lhs.info.status == rhs.info.status { return lhs.range.location < rhs.range.location }
+                return lhs.info.status == .clear && rhs.info.status == .polish
+            }
+            for span in ordered {
+                let highlightGlyphs = glyphRange(forCharacterRange: span.range, actualCharacterRange: nil)
+                var lineIndex = 0
+                enumerateEnclosingRects(
+                    forGlyphRange: highlightGlyphs,
+                    withinSelectedGlyphRange: NSRange(location: NSNotFound, length: 0),
+                    in: container
+                ) { rect, _ in
+                    let isPolish = span.info.status == .polish
+                    let strokeRect = CGRect(
+                        x: rect.minX + origin.x,
+                        y: rect.minY + origin.y + 0.8,
+                        width: rect.width,
+                        height: max(4, rect.height - 2.2)
+                    )
+                    let lineSeed = span.info.seed ^ UInt64(lineIndex &* 0x9e37_79b9)
+                    HandmadeHighlighterRenderer.drawTwoPassStroke(
+                        in: ctx,
+                        rect: strokeRect,
+                        seed: lineSeed,
+                        status: span.info.status,
+                        isDark: span.info.isDark,
+                        accompaniesPolish: span.info.accompaniesPolish,
+                        horizontalBleed: isPolish ? 4.8 : 3.6,
+                        verticalBleed: isPolish ? 2.4 : 1.5,
+                        boundsClamp: clamp
+                    )
+                    lineIndex += 1
+                }
+            }
+        }
+
+        // 2. Spoken karaoke highlight pills (unchanged behavior for audio playback sync).
         storage.enumerateAttribute(.vipiSpokenHighlight, in: charRange, options: []) { value, range, _ in
             guard let fill = value as? UIColor else { return }
             let leadPad: CGFloat = {

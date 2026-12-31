@@ -78,6 +78,36 @@ extension View {
             )
         )
     }
+
+    func viewportMirrorBottomAvoidance() -> some View {
+        modifier(ViewportMirrorBottomAvoidanceModifier())
+    }
+}
+
+private struct ViewportMirrorBottomAvoidanceModifier: ViewModifier {
+    @State private var token = UUID()
+
+    private func report(minY: CGFloat, windowHeight: CGFloat, safeBottom: CGFloat) {
+        let usableBottom = max(0, windowHeight - safeBottom)
+        let clearance = max(0, usableBottom - minY)
+        ViewportVoiceMirrorController.shared.registerBottomClearance(id: token, height: clearance)
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .onGeometryChange(for: CGFloat.self) { proxy in
+                proxy.frame(in: .global).minY
+            } action: { minY in
+                let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+                let window = scene?.windows.first(where: \.isKeyWindow) ?? scene?.windows.first
+                let windowH = window?.bounds.height ?? UIScreen.main.bounds.height
+                let safeBottom = window?.safeAreaInsets.bottom ?? 0
+                report(minY: minY, windowHeight: windowH, safeBottom: safeBottom)
+            }
+            .onDisappear {
+                ViewportVoiceMirrorController.shared.unregisterBottomClearance(id: token)
+            }
+    }
 }
 
 /// Window-level non-blocking global triple-tap observer (works across chats, Photo Vision, Reader,
@@ -152,57 +182,34 @@ struct GlobalTripleTapWindowObserver: UIViewRepresentable {
     }
 }
 
-/// Zero-modal root overlay for the Global Triple-Tap Viewport Voice Mirror.
+/// Zero-modal root overlay for the Global Triple-Tap Voice Practice flow.
+/// Conversation composers (`FriendConversationComposer`, `GroupConversationComposer`) morph their
+/// own bottom dock directly into `VoicePracticeBottomBar`; on non-composer screens (Photo Vision,
+/// Reader, `2×` Grammar, `Plans`/`Media`), this host docks the exact same edge-to-edge living bar
+/// cleanly flush against the bottom safe area (zero floating card, zero shadow).
 struct ViewportVoiceMirrorHost: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var hostID = UUID()
     private let controller = ViewportVoiceMirrorController.shared
 
     var body: some View {
-        let isVisible =
-            controller.phase != .idle
-            || controller.activeHighlight != nil
-            || controller.statusNotice != nil
+        let showFallbackBar = controller.isBottomBarVisible && !controller.hasComposerDock
+        let expanded = controller.expandedMirrorHighlight
         ZStack(alignment: .bottom) {
             GlobalTripleTapWindowObserver()
                 .frame(width: 0, height: 0)
                 .allowsHitTesting(false)
 
-            if controller.phase != .idle {
-                ViewportBreathingRimView(rms: controller.liveRms, reduceMotion: reduceMotion)
-                    .allowsHitTesting(false)
-                    .transition(.opacity)
+            if showFallbackBar {
+                VoicePracticeBottomBar(controller: controller, reduceMotion: reduceMotion)
+                    .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             }
 
-            if isVisible {
-                ViewportFloatingWhisperPill(
-                    phase: controller.phase,
-                    rms: controller.liveRms,
-                    highlight: controller.activeHighlight,
-                    notice: controller.statusNotice,
-                    reduceMotion: reduceMotion,
-                    onReplay: { controller.replayActiveHighlight() },
-                    onExpandMirror: {
-                        if let highlight = controller.activeHighlight {
-                            controller.openExpandedMirror(highlight)
-                        }
-                    },
-                    onClose: { controller.dismissAll() }
-                )
-                .padding(.horizontal, 16)
-                .padding(.bottom, 14)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-        .onDisappear { controller.stopListening(clearHighlight: false) }
-        .animation(reduceMotion ? .easeInOut(duration: 0.18) : VipiMotion.snappy, value: isVisible)
-        .sheet(
-            isPresented: Binding(
-                get: { controller.expandedMirrorHighlight != nil },
-                set: { if !$0 { controller.closeExpandedMirror() } }
-            )
-        ) {
-            if let expanded = controller.expandedMirrorHighlight {
+            if let expanded {
+                let entryFeedback: PronunciationV3Core.CoachFeedback? =
+                    (expanded.learnerProsody == nil && expanded.feedback.wordStatuses.isEmpty)
+                    ? nil
+                    : expanded.feedback
                 ProsodyMirrorPracticeSheet(
                     phraseText: expanded.match.matchedText,
                     targetLanguage: expanded.match.language,
@@ -210,197 +217,26 @@ struct ViewportVoiceMirrorHost: View {
                         throw NSError(domain: "ViewportVoiceMirror", code: 2)
                     },
                     onPracticed: { controller.practicedHandler(for: expanded.candidateID)?($0) },
-                    initialCoachFeedback: expanded.feedback,
-                    initialLearnerProsody: expanded.learnerProsody
+                    initialCoachFeedback: entryFeedback,
+                    initialLearnerProsody: expanded.learnerProsody,
+                    previewIsRecording: controller.expandedMirrorPreviewRecording,
+                    previewLiveLevel: controller.expandedMirrorPreviewLevel,
+                    onClose: { controller.closeExpandedMirror() }
                 )
+                .transition(.opacity)
+                .zIndex(10)
             }
         }
-    }
-}
-
-private struct ViewportBreathingRimView: View {
-    let rms: Float
-    let reduceMotion: Bool
-    @State private var expandedBreath = false
-
-    var body: some View {
-        let baseAlpha = expandedBreath ? 0.42 : 0.22
-        let alpha = min(0.62, max(0.18, baseAlpha + Double(rms) * 0.26))
-        LinearGradient(
-            colors: [.clear, VipiDesign.accent.opacity(alpha * 0.55), VipiDesign.accent.opacity(alpha)],
-            startPoint: .top,
-            endPoint: .bottom
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+        .onAppear { controller.registerHost(hostID) }
+        .onDisappear { controller.unregisterHost(hostID) }
+        .animation(
+            reduceMotion ? .easeInOut(duration: 0.18) : .spring(response: 0.28, dampingFraction: 0.86),
+            value: showFallbackBar
         )
-        .frame(height: 92)
-        .ignoresSafeArea(edges: .bottom)
-        .onAppear {
-            guard !reduceMotion else { return }
-            withAnimation(.easeInOut(duration: 1.8).repeatForever(autoreverses: true)) {
-                expandedBreath = true
-            }
-        }
-    }
-}
-
-private struct ViewportFloatingWhisperPill: View {
-    let phase: ViewportMirrorPhase
-    let rms: Float
-    let highlight: ViewportActiveHighlight?
-    let notice: String?
-    let reduceMotion: Bool
-    let onReplay: () -> Void
-    let onExpandMirror: () -> Void
-    let onClose: () -> Void
-
-    private var accentDot: Color {
-        switch highlight?.feedback.tone {
-        case .polishOne: Color(red: 0.85, green: 0.54, blue: 0.17)
-        case .retryQuiet: VipiDesign.secondary
-        default: Color(red: 0.30, green: 0.60, blue: 0.42)
-        }
-    }
-
-    var body: some View {
-        Group {
-            if let highlight {
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(spacing: 8) {
-                        Circle().fill(accentDot).frame(width: 9, height: 9)
-                        Text(primaryLine)
-                            .font(.subheadline.weight(.medium))
-                            .foregroundStyle(VipiDesign.ink)
-                            .lineLimit(2)
-                            .minimumScaleFactor(0.92)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        closeButton
-                    }
-                    HStack(alignment: .center, spacing: 8) {
-                        Text(verbatim: Self.wordSafePhrase(highlight.match.matchedText))
-                            .font(.caption)
-                            .foregroundStyle(VipiDesign.secondary)
-                            .lineLimit(2)
-                            .lineSpacing(2)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        if highlight.hasReplay {
-                            Button(action: onReplay) {
-                                Image(systemName: "speaker.wave.2")
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(VipiDesign.ink)
-                                    .frame(width: 34, height: 34)
-                                    .background(VipiDesign.canvas, in: Circle())
-                            }
-                            .buttonStyle(VipiPressStyle())
-                            .accessibilityLabel(String(localized: "Listen"))
-                        }
-                        Button(action: onExpandMirror) {
-                            HStack(spacing: 4) {
-                                Image(systemName: "waveform")
-                                    .font(.caption2.weight(.semibold))
-                                Text(String(localized: "Mirror"))
-                                    .font(.caption.weight(.semibold))
-                            }
-                            .foregroundStyle(VipiDesign.accent)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 6)
-                            .background(VipiDesign.accent.opacity(0.13), in: Capsule())
-                        }
-                        .buttonStyle(VipiPressStyle())
-                    }
-                    .padding(.leading, 17)
-                }
-                .padding(.vertical, 12)
-            } else {
-                HStack(spacing: 10) {
-                    LiveInkWaveView(rms: rms, reduceMotion: reduceMotion)
-                    Text(primaryLine)
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(VipiDesign.ink)
-                        .lineLimit(2)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    closeButton
-                }
-                .padding(.vertical, 10)
-            }
-        }
-        .padding(.horizontal, 14)
-        .frame(maxWidth: 420)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 26, style: .continuous)
-                .strokeBorder(VipiDesign.bubbleBorder, lineWidth: 0.75)
+        .animation(
+            reduceMotion ? VipiMotion.reducedFade : .easeOut(duration: 0.25),
+            value: expanded != nil
         )
-        .shadow(color: .black.opacity(0.12), radius: 14, y: 5)
-        .accessibilityIdentifier("viewport-voice-mirror-pill")
-    }
-
-    private var closeButton: some View {
-        Button(action: onClose) {
-            Image(systemName: "xmark")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(VipiDesign.secondary)
-                .frame(width: 30, height: 30)
-        }
-        .buttonStyle(VipiPressStyle())
-        .accessibilityLabel(String(localized: "Close"))
-    }
-
-    static func wordSafePhrase(_ raw: String, maxChars: Int = 56) -> String {
-        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard trimmed.count > maxChars else { return trimmed }
-        let limitIdx = trimmed.index(trimmed.startIndex, offsetBy: maxChars)
-        let prefix = trimmed[..<limitIdx]
-        if let lastSpace = prefix.lastIndex(where: \.isWhitespace) {
-            return String(prefix[..<lastSpace]).trimmingCharacters(in: .whitespacesAndNewlines) + "…"
-        }
-        return String(prefix) + "…"
-    }
-
-    private var primaryLine: String {
-        if let notice { return notice }
-        if let highlight { return Self.coachTipLine(highlight.feedback) }
-        return phase == .analyzing
-            ? String(localized: "Listening…")
-            : String(localized: "Say anything on screen")
-    }
-
-    static func coachTipLine(_ feedback: PronunciationV3Core.CoachFeedback) -> String {
-        let word = feedback.focusWordText ?? ""
-        switch feedback.tipKind {
-        case .clearNativeEar: return String(localized: "Clear to a native ear")
-        case .naturalRhythm: return String(localized: "Natural rhythm")
-        case .glottalCreakAdd:
-            return String(format: String(localized: "Add a brief glottal break on %@"), word)
-        case .glottalCreakSoften, .toneContour:
-            return String(format: String(localized: "Match the melody on %@"), word)
-        case .lengthHold:
-            return String(format: String(localized: "Hold the sound in %@ a beat longer"), word)
-        case .soundContrast:
-            return String(format: String(localized: "One sound to polish in %@"), word)
-        case .speakCloser:
-            return String(localized: "Speak a little closer to try again")
-        }
-    }
-}
-
-private struct LiveInkWaveView: View {
-    let rms: Float
-    let reduceMotion: Bool
-
-    var body: some View {
-        TimelineView(.animation(paused: reduceMotion)) { timeline in
-            let t = reduceMotion ? 0.0 : timeline.date.timeIntervalSinceReferenceDate * 5.2
-            HStack(spacing: 3) {
-                ForEach(0..<5, id: \.self) { idx in
-                    let wave = 0.28 + 0.24 * sin(t + Double(idx) * 0.9)
-                    let frac = min(1.0, max(0.22, wave + Double(rms) * (0.65 - Double(abs(idx - 2)) * 0.1)))
-                    Capsule()
-                        .fill(VipiDesign.accent)
-                        .frame(width: 3, height: CGFloat(18.0 * frac))
-                }
-            }
-            .frame(width: 28, height: 18)
-        }
     }
 }

@@ -1088,18 +1088,6 @@
     <string name="plans_quick_list" formatted="false">قائمة</string>
     <string name="plans_quick_time" formatted="false">الوقت</string>
     <string name="plans_quick_split" formatted="false">تقسيم</string>
-    <string name="pronunciation_mode_human" formatted="false">بشري</string>
-    <string name="pronunciation_mode_human_accent">بشري · %1$s</string>
-    <string name="pronunciation_mode_human_slow" formatted="false">بشري · بطيء</string>
-    <string name="pronunciation_mode_human_slow_accent">بشري · بطيء · %1$s</string>
-    <string name="pronunciation_mode_studio" formatted="false">صوت استوديو</string>
-    <string name="pronunciation_mode_studio_accent">صوت استوديو · %1$s</string>
-    <string name="pronunciation_mode_studio_slow" formatted="false">صوت استوديو · بطيء</string>
-    <string name="pronunciation_mode_studio_slow_accent">صوت استوديو · بطيء · %1$s</string>
-    <string name="pronunciation_mode_mixed" formatted="false">بشري + استوديو</string>
-    <string name="pronunciation_mode_mixed_slow" formatted="false">بشري + استوديو · بطيء</string>
-    <string name="pronunciation_mode_neural" formatted="false">عصبي</string>
-    <string name="pronunciation_mode_neural_slow" formatted="false">عصبي · بطيء</string>
     <string name="pronunciation_pack_title" formatted="false">حزمة النطق البشري</string>
     <string name="pronunciation_pack_downloading">جارٍ تنزيل حزمة %1$s البشرية… %2$d%%</string>
     <string name="pronunciation_pack_ready">التسجيلات البشرية دون إنترنت جاهزة للغة %1$s (%2$s). تُشغّل أولاً قبل الأصوات الاحتياطية.</string>
@@ -2377,7 +2365,7 @@
     <string name="voice_teleprompter_dismiss" formatted="false">إخفاء نص القراءة</string>
     <string name="prosody_shadow_action" formatted="false">ترديد</string>
     <string name="prosody_mirror_title" formatted="false">تدرّب على النطق</string>
-    <string name="prosody_mirror_record" formatted="false">اضغط للتجربة</string>
+    <string name="prosody_mirror_record" formatted="false">اضغط للتحدث</string>
     <string name="prosody_mirror_stop" formatted="false">إيقاف التسجيل</string>
     <string name="prosody_mirror_listen_step">استمع %1$s</string>
     <string name="prosody_mirror_solo_step" formatted="false">جرّب بمفردك</string>
@@ -2411,24 +2399,25 @@
     <string name="gentle_recast_chip_title" formatted="false">نصيحة لطيفة للصياغة</string>
     <string name="gentle_recast_dismiss" formatted="false">إغلاق النصيحة</string>
     <string name="gentle_recast_practice_action" formatted="false">تدرّب</string>
-    <string name="viewport_mirror_prompt">قل أي شيء ظاهر على الشاشة</string>
+    <string name="viewport_mirror_prompt">تدرّب على نطقك</string>
     <string name="viewport_mirror_listening_short">جارٍ الاستماع…</string>
-    <string name="viewport_mirror_open_studio">مرآة</string>
+    <string name="viewport_mirror_open_studio">تعمّق</string>
     <string name="prosody_mirror_listen_only">استمع</string>
     <string name="prosody_mirror_legend_native">أصلي</string>
     <string name="prosody_mirror_legend_you">أنت</string>
     <string name="prosody_mirror_glottal_short">نبرة حنجرية</string>
-    <string name="prosody_mirror_voice_flow_match">إيقاع صوتك قريب جداً من المتحدث</string>
-    <string name="prosody_mirror_tap_orb_hint">اضغط على الدائرة وانطقها بصوت عالٍ</string>
-    <string name="coach_tip_clear_native_ear">واضح لأذن المتحدث الأصلي</string>
+    <string name="prosody_mirror_voice_flow_match">تطابق قريب</string>
+    <string name="prosody_mirror_tap_orb_hint">اضغط في الأسفل للتحدث</string>
+    <string name="coach_tip_clear_native_ear">النطق واضح</string>
     <string name="coach_tip_natural_rhythm">إيقاع طبيعي</string>
-    <string name="coach_tip_glottal_creak">أضف وقفة حنجرية خفيفة على %1$s</string>
-    <string name="coach_tip_tone_contour">طابق نغمة %1$s</string>
-    <string name="coach_tip_length_hold">مدّ الصوت في %1$s قليلاً</string>
-    <string name="coach_tip_polish_word">صوت واحد للتحسين في %1$s</string>
-    <string name="coach_tip_speak_closer">تحدث أقرب قليلاً وحاول مجدداً</string>
+    <string name="coach_tip_glottal_creak">جرّب \"%1$s\" مجدداً مع وقفة قصيرة</string>
+    <string name="coach_tip_tone_contour">طابق طبقة الصوت في \"%1$s\"</string>
+    <string name="coach_tip_length_hold">مدّ \"%1$s\" قليلاً أكثر</string>
+    <string name="coach_tip_polish_word">جرّب \"%1$s\" مجدداً</string>
+    <string name="coach_tip_speak_closer">تحدث أقرب وحاول مجدداً</string>
     <string name="notification_channel_dm_messages_warm">الرسائل المباشرة (بديلة)</string>
     <string name="notification_channel_dm_replies">الردود المباشرة</string>
     <string name="notification_channel_group_messages_warm">رسائل المجموعات (بديلة)</string>
     <string name="notification_channel_group_replies">ردود المجموعات</string>
+    <string name="prosody_mirror_tap_to_listen">اضغط على العبارة للاستماع</string>
 </resources>

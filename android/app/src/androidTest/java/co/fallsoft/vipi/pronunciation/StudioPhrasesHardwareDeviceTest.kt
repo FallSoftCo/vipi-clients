@@ -182,7 +182,8 @@ class StudioPhrasesHardwareDeviceTest {
                     PronunciationPlaybackMode.STUDIO_VOICE_NORMAL,
                     tap1.decision.cycleDecision.mode,
                 )
-                assertFalse(tap1.decision.label.contains("Human", ignoreCase = true))
+                assertFalse(tap1.decision.isHumanMode)
+                assertTrue(tap1.decision.isRecordedMode)
                 val rendered1 = bridge.synthesizePiece(tap1.piecePlans.single(), tap1.decision)!!
                 assertEquals(4, rendered1.studioWordCount)
                 assertEquals(0, rendered1.humanWordCount)

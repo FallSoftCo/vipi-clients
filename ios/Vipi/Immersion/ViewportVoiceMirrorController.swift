@@ -33,10 +33,16 @@ private final class RamVadStreamCapture: @unchecked Sendable {
     private var engine: AVAudioEngine?
     private var utterBuf: [Float] = []
     private var vadState = ViewportSpeechMatcherCore.VadFrameState()
-    private let maxSamples = 16_000 * 6
+    private let maxSamples = 16_000 * 12
     private let frameSamples = 320
+    private var tailSamplesToDrop = 0
+
+    static func tailGateSampleCount(sampleRate: Int = 16_000, tailMs: Int = 150) -> Int {
+        max(0, (sampleRate * tailMs) / 1_000)
+    }
 
     func start(
+        skipInitialMs: Int = 150,
         onLevel: @escaping @Sendable (Float) -> Void,
         onUtterance: @escaping @Sendable ([Float]) -> Void,
         onAutoSleep: @escaping @Sendable () -> Void
@@ -56,6 +62,7 @@ private final class RamVadStreamCapture: @unchecked Sendable {
         lock.withLock {
             utterBuf.removeAll(keepingCapacity: true)
             vadState = ViewportSpeechMatcherCore.VadFrameState()
+            tailSamplesToDrop = Self.tailGateSampleCount(sampleRate: 16_000, tailMs: skipInitialMs)
         }
         inputNode.installTap(onBus: 0, bufferSize: 1024, format: hwFormat) { [weak self] buffer, _ in
             guard let self else { return }
@@ -64,7 +71,12 @@ private final class RamVadStreamCapture: @unchecked Sendable {
                 onLevel: onLevel, onUtterance: onUtterance, onAutoSleep: onAutoSleep
             )
         }
-        try audioEngine.start()
+        do {
+            try audioEngine.start()
+        } catch {
+            audioEngine.inputNode.removeTap(onBus: 0)
+            throw error
+        }
         engine = audioEngine
     }
 
@@ -99,7 +111,19 @@ private final class RamVadStreamCapture: @unchecked Sendable {
         defer { for idx in floats.indices { floats[idx] = 0 } }
         for i in 0..<count { floats[i] = Float(ptr[i]) / 32_768.0 }
 
-        var cursor = 0
+        // Discard initial post-playback acoustic tail so speaker output never triggers VAD or enters PCM.
+        let startIndex: Int = lock.withLock {
+            if self.tailSamplesToDrop <= 0 { return 0 }
+            let dropped = min(count, self.tailSamplesToDrop)
+            self.tailSamplesToDrop -= dropped
+            return dropped
+        }
+        guard startIndex < count else {
+            onLevel(0)
+            return
+        }
+
+        var cursor = startIndex
         while cursor < count {
             let end = min(count, cursor + frameSamples)
             var chunk = Array(floats[cursor..<end])
@@ -162,13 +186,70 @@ private final class RamVadStreamCapture: @unchecked Sendable {
     private(set) var activeHighlight: ViewportActiveHighlight?
     private(set) var statusNotice: String?
     private(set) var expandedMirrorHighlight: ViewportActiveHighlight?
+    private(set) var expandedMirrorPreviewRecording = false
+    private(set) var expandedMirrorPreviewLevel: Float = 0
+    private(set) var activeBottomClearance: CGFloat = 0
+    private var composerDockTokens: Set<UUID> = []
+
+    var hasComposerDock: Bool { !composerDockTokens.isEmpty }
+    var isBottomBarVisible: Bool {
+        (phase != .idle || activeHighlight != nil || statusNotice != nil)
+            && expandedMirrorHighlight == nil
+    }
 
     @ObservationIgnored private var registry: [String: RegisteredViewportItem] = [:]
+    @ObservationIgnored private var bottomClearances: [UUID: CGFloat] = [:]
+    @ObservationIgnored private var activeHostID: UUID?
     @ObservationIgnored private let capture = RamVadStreamCapture()
     @ObservationIgnored private var lastTripleTapUptime: TimeInterval = 0
     @ObservationIgnored private var currentAnchorY: Double?
     @ObservationIgnored private var analyzeTask: Task<Void, Never>?
     @ObservationIgnored private var expiryTask: Task<Void, Never>?
+    @ObservationIgnored private var listenGeneration: UInt64 = 0
+    @ObservationIgnored private var audioSessionGeneration: UInt64?
+
+    func registerHost(_ id: UUID) {
+        activeHostID = id
+    }
+
+    func unregisterHost(_ id: UUID) {
+        guard activeHostID == id else { return }
+        activeHostID = nil
+        stopListening(clearHighlight: false)
+    }
+
+    func registerBottomClearance(id: UUID, height: CGFloat) {
+        let clamped = height.isFinite ? max(0, height) : 0
+        bottomClearances[id] = clamped
+        let next = bottomClearances.values.max() ?? 0
+        if abs(activeBottomClearance - next) > 0.5 {
+            activeBottomClearance = next
+        }
+    }
+
+    func unregisterBottomClearance(id: UUID) {
+        guard bottomClearances.removeValue(forKey: id) != nil else { return }
+        let next = bottomClearances.values.max() ?? 0
+        if abs(activeBottomClearance - next) > 0.5 {
+            activeBottomClearance = next
+        }
+    }
+
+    func registerComposerDock(_ token: UUID) {
+        composerDockTokens.insert(token)
+    }
+
+    func unregisterComposerDock(_ token: UUID) {
+        composerDockTokens.remove(token)
+    }
+
+    func handleBottomBarTap() {
+        if phase != .idle {
+            stopListening(clearHighlight: false)
+        } else {
+            startListening()
+        }
+    }
 
     func registerCandidate(_ item: RegisteredViewportItem) {
         if item.candidate.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -197,18 +278,31 @@ private final class RamVadStreamCapture: @unchecked Sendable {
 
     func openExpandedMirror(_ highlight: ViewportActiveHighlight) {
         stopListening(clearHighlight: false)
+        expandedMirrorPreviewRecording = false
+        expandedMirrorPreviewLevel = 0
         expandedMirrorHighlight = highlight
     }
 
     func closeExpandedMirror() {
         expandedMirrorHighlight = nil
+        expandedMirrorPreviewRecording = false
+        expandedMirrorPreviewLevel = 0
     }
 
     func dismissAll() {
         stopListening(clearHighlight: true)
         expandedMirrorHighlight = nil
+        expandedMirrorPreviewRecording = false
+        expandedMirrorPreviewLevel = 0
         statusNotice = nil
     }
+
+    #if DEBUG
+    func applyPreviewExpandedRecording(isRecording: Bool, liveLevel: Float) {
+        expandedMirrorPreviewRecording = isRecording
+        expandedMirrorPreviewLevel = liveLevel
+    }
+    #endif
 
     #if DEBUG
     func applyPreviewState(
@@ -238,19 +332,36 @@ private final class RamVadStreamCapture: @unchecked Sendable {
     }
 
     func startListening() {
+        guard AudioSessionCoordinator.canStartNonCallAudio() else { return }
         statusNotice = nil
+        listenGeneration &+= 1
+        let gen = listenGeneration
+        let hadActiveAudio = VoiceAudioHandoff.hasActiveOwner
+        // Strict half-duplex: stop any active playback BEFORE configuring `.playAndRecord` & mic tap.
+        SpeechPlayback.stopActiveSession()
+        VoiceAudioHandoff.claim(self) { [weak self] in
+            self?.stopListening(clearHighlight: false)
+        }
         Task { @MainActor [weak self] in
             guard let self else { return }
             let granted = await AVAudioApplication.requestRecordPermission()
+            guard gen == self.listenGeneration, VoiceAudioHandoff.owns(self) else { return }
             guard granted else {
+                VoiceAudioHandoff.release(self)
                 self.statusNotice = String(localized: "Allow microphone access to practice anything on screen.")
                 return
+            }
+            if hadActiveAudio {
+                try? await Task.sleep(for: .milliseconds(160))
+                guard gen == self.listenGeneration, VoiceAudioHandoff.owns(self) else { return }
             }
             do {
                 let session = AVAudioSession.sharedInstance()
                 try session.setCategory(.playAndRecord, mode: .measurement, options: [.defaultToSpeaker])
                 try session.setActive(true)
+                self.audioSessionGeneration = AudioSessionCoordinator.markNonCallAudioActivated()
                 try self.capture.start(
+                    skipInitialMs: 150,
                     onLevel: { level in
                         Task { @MainActor [weak self] in
                             guard let self, self.phase != .idle else { return }
@@ -267,17 +378,28 @@ private final class RamVadStreamCapture: @unchecked Sendable {
                 self.phase = .listening
             } catch {
                 Self.logger.debug("Viewport mirror capture failed: \(error.localizedDescription, privacy: .public)")
+                VoiceAudioHandoff.release(self)
+                if let sessionGen = self.audioSessionGeneration {
+                    self.audioSessionGeneration = nil
+                    AudioSessionCoordinator.deactivateNonCallAudioSessionIfSafe(expectedGeneration: sessionGen)
+                }
                 self.phase = .idle
             }
         }
     }
 
     func stopListening(clearHighlight: Bool) {
+        listenGeneration &+= 1
         capture.stopAndDiscard()
         analyzeTask?.cancel()
         analyzeTask = nil
         phase = .idle
         liveRms = 0
+        VoiceAudioHandoff.release(self)
+        if let sessionGen = audioSessionGeneration {
+            audioSessionGeneration = nil
+            AudioSessionCoordinator.deactivateNonCallAudioSessionIfSafe(expectedGeneration: sessionGen)
+        }
         if clearHighlight {
             expiryTask?.cancel()
             activeHighlight = nil

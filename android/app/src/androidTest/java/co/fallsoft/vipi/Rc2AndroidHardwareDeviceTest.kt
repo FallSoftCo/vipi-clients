@@ -174,7 +174,7 @@ class Rc2AndroidHardwareDeviceTest {
         PushDelivery.ensureIncomingCallChannel(context)
         val manager = context.getSystemService(NotificationManager::class.java)
         val channel = manager.getNotificationChannel(PushDelivery.INCOMING_CALL_CHANNEL)
-        assertNotNull("Dedicated vipi_incoming_calls channel must exist", channel)
+        assertNotNull("Dedicated vipi_calls channel must exist", channel)
         assertEquals(NotificationManager.IMPORTANCE_HIGH, channel.importance)
         assertTrue(
             "Channel lockscreenVisibility must be PRIVATE (0) or system default VISIBILITY_NO_OVERRIDE (-1000), got ${channel.lockscreenVisibility}",

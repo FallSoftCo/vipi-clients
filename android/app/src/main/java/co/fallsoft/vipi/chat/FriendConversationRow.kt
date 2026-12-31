@@ -284,7 +284,11 @@ internal fun FriendConversationRow(
                     Modifier.animateContentSize(
                         animationSpec = grammarBubbleSizeSpring(motionEnabled)
                     ),
-                flags = MessageRowFlags(highlighted = highlighted, spotlight = spotlight),
+                flags =
+                    MessageRowFlags(
+                        highlighted = highlighted,
+                        spotlight = spotlight,
+                    ),
                 cornerOverlayModifier =
                     if (isMessageRequest) Modifier
                     else

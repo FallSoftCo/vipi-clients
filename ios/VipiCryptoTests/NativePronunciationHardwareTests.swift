@@ -656,23 +656,22 @@ import XCTest
         try await waitForNativeVoicePreparation(speech)
 
         let spans = [(text: "¿Cómo estás?", language: "es")]
-        let expectedModes: [(PronunciationPlaybackMode, Double, String)] = [
-            (.humanPhraseNormal, 1.0, "Human · Mexico"),
-            (.humanWordsNormal, 1.0, "Human · Mexico"),
-            (.humanSlow, 0.78, "Human · Spain · Slow"),
-            (.neuralTtsNormal, 1.0, "Neural"),
-            (.neuralTtsSlow, 0.78, "Neural · Slow"),
-            (.humanPhraseNormal, 1.0, "Human · Mexico")  // Wraps cleanly back to start!
+        let expectedModes: [(PronunciationPlaybackMode, Double)] = [
+            (.humanPhraseNormal, 1.0),
+            (.humanWordsNormal, 1.0),
+            (.humanSlow, 0.78),
+            (.neuralTtsNormal, 1.0),
+            (.neuralTtsSlow, 0.78),
+            (.humanPhraseNormal, 1.0)  // Wraps cleanly back to start!
         ]
 
         for (step, expected) in expectedModes.enumerated() {
             testClock.now += 0.5
             speech.cycleTap(message: "cycle-bubble", spans: spans)
             let decision = try XCTUnwrap(speech.activePronunciationDecision, "Missing decision at step \(step)")
+            XCTAssertEqual(speech.activeMessage, "cycle-bubble", "Active message mismatch at step \(step)")
             XCTAssertEqual(decision.mode, expected.0, "Mode mismatch at step \(step)")
             XCTAssertEqual(speech.activeRate, expected.1, accuracy: 0.001, "Rate mismatch at step \(step)")
-            XCTAssertEqual(speech.transientModeMessageID, "cycle-bubble")
-            XCTAssertEqual(speech.transientModeLabel, expected.2, "Badge label mismatch at step \(step)")
         }
 
         // Wait past 12s idle window -> resets cleanly to step 0 (HUMAN_PHRASE_NORMAL).
@@ -707,7 +706,6 @@ import XCTest
         lens.toggleSpeech()
         XCTAssertEqual(speech.activeMessage, lens.composerSpeechID)
         XCTAssertEqual(speech.activePronunciationDecision?.mode, .humanPhraseNormal)
-        XCTAssertEqual(speech.transientModeMessageID, lens.composerSpeechID)
 
         testClock.now += 0.4
         lens.toggleSpeech()

@@ -216,7 +216,6 @@ class NativePronunciationUnitTest {
                     expected.first,
                     planned!!.decision.cycleDecision.mode,
                 )
-                assertEquals("Step $idx label mismatch", expected.second, planned.decision.label)
                 val expectedRate =
                     if (
                         expected.first == PronunciationPlaybackMode.HUMAN_SLOW ||
@@ -269,7 +268,7 @@ class NativePronunciationUnitTest {
                 single2!!.decision.cycleDecision.mode,
             )
             assertTrue(single2.decision.cycleDecision.preferAlternateAccent)
-            assertEquals("Human · Slow · Spain", single2.decision.label)
+            assertEquals("es-ES", single2.decision.cycleDecision.accentLabel)
 
             // Completely unmatched utterance gracefully degrades to NEURAL_TTS_NORMAL -> SLOW.
             val miss1 =

@@ -429,4 +429,63 @@ final class Wave2CNotificationsAndShareTests: XCTestCase {
             XCTAssertLessThan(intervals[i].start, intervals[i - 1].start, "Index \(i) must be strictly older")
         }
     }
+
+    func testShareAvatarRejectsIntraDirectorySymlinkAndHandlesUncanonicalizedContainerURL() throws {
+        // M-IOS-1: Intra-directory symlink (`peerID.jpg -> me.jpg`) stays inside `avatars/` even
+        // after `resolvingSymlinksInPath()`, so ONLY `lstat` (`S_IFLNK`) / `isSymbolicLinkKey` kills it.
+        let realContainer = try makeTempDir("VipiRealContainer")
+        let linkParent = try makeTempDir("VipiLinkParent")
+        defer {
+            try? FileManager.default.removeItem(at: realContainer)
+            try? FileManager.default.removeItem(at: linkParent)
+        }
+
+        let avatarsDir = try XCTUnwrap(ShareInboxStore.avatarsDirectoryURL(containerURL: realContainer))
+        try FileManager.default.createDirectory(at: avatarsDir, withIntermediateDirectories: true)
+        let validJPEG = try makeSyntheticPhotoJPEG(size: 64)
+        let meFile = avatarsDir.appendingPathComponent("me.jpg")
+        try validJPEG.write(to: meFile)
+
+        let peerID = UUID().uuidString.lowercased()
+        let intraLink = avatarsDir.appendingPathComponent("\(peerID).jpg")
+        try FileManager.default.createSymbolicLink(at: intraLink, withDestinationURL: meFile)
+        XCTAssertEqual(
+            intraLink.resolvingSymlinksInPath().standardizedFileURL.deletingLastPathComponent().path,
+            avatarsDir.resolvingSymlinksInPath().standardizedFileURL.path,
+            "Test fixture must stay strictly inside avatars/ after symlink resolution"
+        )
+        XCTAssertNil(ShareInboxStore.avatarFileURL(fileName: "\(peerID).jpg", containerURL: realContainer))
+        let symlinkEntry = ShareTargetEntry(
+            id: peerID, displayName: "IntraLink", handle: "link", isGroup: false, isMe: false,
+            lastActivityMs: 2_000, avatarFileName: "\(peerID).jpg"
+        )
+        XCTAssertNil(ShareInboxStore.loadAvatarData(for: symlinkEntry, containerURL: realContainer))
+
+        // M-IOS-1b: Explicitly uncanonicalized symlinked container URL (simulating `/var/...` -> `/private/var/...`).
+        let symlinkContainer = linkParent.appendingPathComponent("var-style-link", isDirectory: true)
+        try FileManager.default.createSymbolicLink(at: symlinkContainer, withDestinationURL: realContainer)
+        let aliceID = UUID().uuidString.lowercased()
+        let stored = ShareInboxStore.storeAvatarThumbnails(
+            [aliceID: validJPEG],
+            pruneStale: false,
+            containerURL: symlinkContainer
+        )
+        let storedFileName = try XCTUnwrap(stored[aliceID])
+        let resolvedURL = try XCTUnwrap(
+            ShareInboxStore.avatarFileURL(fileName: storedFileName, containerURL: symlinkContainer)
+        )
+        let canonicalRealDir = realContainer.resolvingSymlinksInPath().standardizedFileURL.path
+        XCTAssertTrue(
+            resolvedURL.path.hasPrefix(canonicalRealDir + "/"),
+            "Resolved avatar URL must be canonicalized under the real container path"
+        )
+        let aliceEntry = ShareTargetEntry(
+            id: aliceID, displayName: "Alice", handle: "alice", isGroup: false, isMe: false,
+            lastActivityMs: 3_000, avatarFileName: storedFileName
+        )
+        XCTAssertNotNil(ShareInboxStore.loadAvatarData(for: aliceEntry, containerURL: symlinkContainer))
+        // Intra-dir symlink must also remain rejected through the uncanonicalized symlinked container path.
+        XCTAssertNil(ShareInboxStore.avatarFileURL(fileName: "\(peerID).jpg", containerURL: symlinkContainer))
+        XCTAssertNil(ShareInboxStore.loadAvatarData(for: symlinkEntry, containerURL: symlinkContainer))
+    }
 }

@@ -55,47 +55,27 @@ final class UxAuditFixesTests: XCTestCase {
         XCTAssertTrue(comingSoon.localizedCaseInsensitiveContains("coming soon"))
     }
 
-    // MARK: - P1-5: Pronunciation Mode Formatter Bare Language vs Regional Accent
+    // MARK: - P1-5: Viewport Voice Mirror Host Token Lifecycle & Regional Variant Integrity
 
-    func testPronunciationModeFormatterSuppressesBareBaseLanguageAndKeepsRegionalSubtags() {
-        let barePhrase = makeDecision(mode: .humanPhraseNormal, accent: "es")
-        XCTAssertEqual(PronunciationModeFormatter.badgeText(for: barePhrase), "Human")
-        XCTAssertEqual(PronunciationModeFormatter.voiceOverAnnouncement(for: barePhrase), "Human pronunciation")
+    @MainActor
+    func testViewportVoiceMirrorHostTokenPreventsStaleDisappearReset() {
+        let controller = ViewportVoiceMirrorController.shared
+        defer { controller.dismissAll() }
 
-        let bareWords = makeDecision(mode: .humanWordsNormal, accent: "es")
-        XCTAssertEqual(PronunciationModeFormatter.badgeText(for: bareWords), "Human")
+        let oldHost = UUID()
+        let newHost = UUID()
+        controller.registerHost(oldHost)
+        controller.applyPreviewState(phase: .listening, liveRms: 0.12)
+        XCTAssertEqual(controller.phase, .listening)
 
-        let nilAccentWords = makeDecision(mode: .humanWordsNormal, accent: nil)
-        XCTAssertEqual(PronunciationModeFormatter.badgeText(for: nilAccentWords), "Human · Words")
+        // New host takes ownership before old host's onDisappear fires.
+        controller.registerHost(newHost)
+        controller.unregisterHost(oldHost)
+        XCTAssertEqual(controller.phase, .listening, "Stale host onDisappear must not wipe active host listening state")
 
-        let regionalPhrase = makeDecision(mode: .humanPhraseNormal, accent: "es-MX")
-        XCTAssertEqual(PronunciationModeFormatter.badgeText(for: regionalPhrase), "Human · Mexico")
-        XCTAssertEqual(
-            PronunciationModeFormatter.voiceOverAnnouncement(for: regionalPhrase), "Human pronunciation, Mexico")
-
-        let regionalSlow = makeDecision(mode: .humanSlow, accent: "es-ES", alternate: true)
-        XCTAssertEqual(PronunciationModeFormatter.badgeText(for: regionalSlow), "Human · Spain · Slow")
-
-        let bareSlow = makeDecision(mode: .humanSlow, accent: "es", alternate: true)
-        XCTAssertEqual(PronunciationModeFormatter.badgeText(for: bareSlow), "Human · Slow")
-
-        let studioTags: [(String, String)] = [
-            ("es-MX", "Mexico"), ("es-AR", "Argentina"), ("es-CO", "Colombia"), ("es-ES", "Spain"),
-            ("es-419", "Latin America"), ("ar-EG", "Egypt"), ("ar-LB", "Lebanon"), ("ar-MA", "Morocco"),
-            ("ar-SA", "Saudi Arabia"), ("ar-001", "Modern Standard"), ("nl-BE", "Belgium"),
-            ("nl-NL", "Netherlands"), ("zh-TW", "Taiwan"), ("zh-CN", "China"), ("de-AT", "Austria"),
-            ("de-CH", "Switzerland"), ("de-DE", "Germany"), ("fr-CA", "Canada"), ("fr-FR", "France"),
-            ("pt-PT", "Portugal"), ("pt-BR", "Brazil"), ("en-US", "US"), ("en-GB", "UK"),
-            ("en-AU", "Australia"), ("en-IN", "India"), ("en-CA", "Canada"), ("en-IE", "Ireland"),
-            ("en-NZ", "New Zealand"), ("en-ZA", "South Africa")
-        ]
-        XCTAssertEqual(StudioVoiceLabel.format(), "Studio Voice")
-        XCTAssertEqual(StudioVoiceLabel.format(accent: "es"), "Studio Voice")
-        XCTAssertEqual(StudioVoiceLabel.format(slow: true), "Studio Voice · Slow")
-        for (tag, label) in studioTags {
-            XCTAssertEqual(StudioVoiceLabel.format(accent: tag), "Studio Voice · \(label)")
-            XCTAssertEqual(StudioVoiceLabel.format(accent: tag, slow: true), "Studio Voice · Slow · \(label)")
-        }
+        // Active host disappearing cleanly stops listening.
+        controller.unregisterHost(newHost)
+        XCTAssertEqual(controller.phase, .idle)
     }
 
     // MARK: - P1-6: Group Header Subtitle Preserves Member Count When languageCount == 0
@@ -171,25 +151,72 @@ final class UxAuditFixesTests: XCTestCase {
         XCTAssertEqual(empty.length, 0)
     }
 
-    // MARK: - Helpers
+    // MARK: - Half-Duplex Mutual Exclusion (No Speaker Bleed Into Mic)
 
-    private func makeDecision(
-        mode: PronunciationPlaybackMode,
-        accent: String?,
-        alternate: Bool = false
-    ) -> PronunciationCycleDecision {
-        PronunciationCycleDecision(
-            mode: mode,
-            stepIndex: 0,
-            totalSteps: 1,
-            playbackRate: mode.playbackRate,
-            usesWholePhraseClip: mode == .humanPhraseNormal,
-            preferAlternateAccent: alternate,
-            badgeKey: mode.badgeKey,
-            accentLabel: accent,
-            speakerLabel: nil
-        )
+    func testVoicePracticeHalfDuplexMutualExclusionAndTailGate() {
+        defer { VoiceAudioHandoff.stopCurrent() }
+
+        // 1. Acoustic tail gate drops exact 150ms @ 16 kHz = 2,400 samples before keeping speech.
+        let gate = RamPcm16Recorder.tailGateSampleCount(sampleRate: 16_000, tailMs: 150)
+        XCTAssertEqual(gate, 2_400)
+        let synthetic = (0..<2_600).map { Double($0) }
+        let kept = RamPcm16Recorder.dropLeadingSamples(synthetic, dropCount: gate)
+        XCTAssertEqual(kept.count, 200)
+        XCTAssertEqual(kept.first, 2_400.0)
+        XCTAssertEqual(RamPcm16Recorder.dropLeadingSamples([1.0, 2.0], dropCount: gate), [])
+
+        // 2. Rapid phrase -> waveform -> phrase -> waveform -> teardown transitions never overlap.
+        let owner = ProsodyMirrorAudioOwner()
+        var states: [(Bool, Bool)] = []
+        owner.onStateChanged = { playing, recording in
+            XCTAssertFalse(playing && recording, "Playback and recording must never be active simultaneously")
+            states.append((playing, recording))
+        }
+
+        let play1 = owner.beginPlaybackClaim()
+        XCTAssertTrue(owner.isPlaybackActive)
+        XCTAssertFalse(owner.isRecordingActive)
+        XCTAssertTrue(VoiceAudioHandoff.owns(owner))
+
+        let (rec1, stoppedPrior1) = owner.beginRecordingClaim()
+        XCTAssertTrue(stoppedPrior1, "Switching from playback to recording must flag prior active audio")
+        XCTAssertFalse(owner.isPlaybackActive)
+        XCTAssertTrue(owner.isRecordingActive)
+        XCTAssertNotEqual(play1, owner.playbackGeneration)
+
+        // Stale playback completion must not clear newer recording state.
+        owner.finishPlayback(expectedGeneration: play1)
+        XCTAssertTrue(owner.isRecordingActive)
+
+        let play2 = owner.beginPlaybackClaim()
+        XCTAssertTrue(owner.isPlaybackActive)
+        XCTAssertFalse(owner.isRecordingActive)
+        XCTAssertNotEqual(rec1, owner.recordGeneration)
+        XCTAssertNotEqual(play1, play2)
+
+        // External SpeechPlayback/chat-bubble audio claiming VoiceAudioHandoff must yield Deep dive cleanly.
+        let rivalBubblePlayer = NSObject()
+        var rivalStopped = false
+        VoiceAudioHandoff.claim(rivalBubblePlayer) { rivalStopped = true }
+        XCTAssertFalse(owner.isPlaybackActive)
+        XCTAssertFalse(owner.isRecordingActive)
+        XCTAssertTrue(VoiceAudioHandoff.owns(rivalBubblePlayer))
+
+        // ViewportVoiceMirrorController stopping clears any active state & releases safely.
+        let mirror = ViewportVoiceMirrorController.shared
+        mirror.applyPreviewState(phase: .listening, liveRms: 0.4)
+        VoiceAudioHandoff.claim(mirror) { mirror.stopListening(clearHighlight: false) }
+        XCTAssertTrue(rivalStopped, "Claiming VoiceAudioHandoff for listening must stop rival playback")
+        VoiceAudioHandoff.claim(rivalBubblePlayer) {}
+        XCTAssertEqual(mirror.phase, .idle, "Chat bubble playback claiming VoiceAudioHandoff must stop listening")
+
+        owner.teardown()
+        VoiceAudioHandoff.release(rivalBubblePlayer)
+        XCTAssertFalse(VoiceAudioHandoff.hasActiveOwner)
+        XCTAssertFalse(states.isEmpty)
     }
+
+    // MARK: - Helpers
 
     private func relativeLuminance(_ color: UIColor) -> Double {
         var r: CGFloat = 0

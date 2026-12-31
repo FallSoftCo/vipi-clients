@@ -1038,18 +1038,6 @@
     <string name="plans_quick_list" formatted="false">清单</string>
     <string name="plans_quick_time" formatted="false">时间</string>
     <string name="plans_quick_split" formatted="false">分摊</string>
-    <string name="pronunciation_mode_human" formatted="false">真人</string>
-    <string name="pronunciation_mode_human_accent">真人 · %1$s</string>
-    <string name="pronunciation_mode_human_slow" formatted="false">真人 · 慢速</string>
-    <string name="pronunciation_mode_human_slow_accent">真人 · 慢速 · %1$s</string>
-    <string name="pronunciation_mode_studio" formatted="false">演播室语音</string>
-    <string name="pronunciation_mode_studio_accent">演播室语音 · %1$s</string>
-    <string name="pronunciation_mode_studio_slow" formatted="false">演播室语音 · 慢速</string>
-    <string name="pronunciation_mode_studio_slow_accent">演播室语音 · 慢速 · %1$s</string>
-    <string name="pronunciation_mode_mixed" formatted="false">真人 + 演播室</string>
-    <string name="pronunciation_mode_mixed_slow" formatted="false">真人 + 演播室 · 慢速</string>
-    <string name="pronunciation_mode_neural" formatted="false">神经语音</string>
-    <string name="pronunciation_mode_neural_slow" formatted="false">神经语音 · 慢速</string>
     <string name="pronunciation_pack_title" formatted="false">真人发音包</string>
     <string name="pronunciation_pack_downloading">正在下载%1$s真人发音包… %2$d%%</string>
     <string name="pronunciation_pack_ready">%1$s离线真人录音已就绪 (%2$s)，将优先于备用语音播放。</string>
@@ -2288,7 +2276,7 @@
     <string name="voice_teleprompter_dismiss" formatted="false">隐藏提词</string>
     <string name="prosody_shadow_action" formatted="false">跟读</string>
     <string name="prosody_mirror_title" formatted="false">练习发音</string>
-    <string name="prosody_mirror_record" formatted="false">点击试读</string>
+    <string name="prosody_mirror_record" formatted="false">轻点说话</string>
     <string name="prosody_mirror_stop" formatted="false">停止录音</string>
     <string name="prosody_mirror_listen_step">听原声 %1$s</string>
     <string name="prosody_mirror_solo_step" formatted="false">独立试读</string>
@@ -2322,24 +2310,25 @@
     <string name="gentle_recast_chip_title" formatted="false">温和表达建议</string>
     <string name="gentle_recast_dismiss" formatted="false">关闭建议</string>
     <string name="gentle_recast_practice_action" formatted="false">练习</string>
-    <string name="viewport_mirror_prompt">说出屏幕上的任意词句</string>
+    <string name="viewport_mirror_prompt">练习发音</string>
     <string name="viewport_mirror_listening_short">正在聆听…</string>
-    <string name="viewport_mirror_open_studio">声镜</string>
+    <string name="viewport_mirror_open_studio">详解</string>
     <string name="prosody_mirror_listen_only">聆听</string>
     <string name="prosody_mirror_legend_native">母语</string>
     <string name="prosody_mirror_legend_you">你</string>
     <string name="prosody_mirror_glottal_short">喉塞声调</string>
-    <string name="prosody_mirror_voice_flow_match">语流与原声非常贴合</string>
-    <string name="prosody_mirror_tap_orb_hint">轻点圆钮，大声说出来</string>
-    <string name="coach_tip_clear_native_ear">母语者听来很清晰</string>
-    <string name="coach_tip_natural_rhythm">节奏很自然</string>
-    <string name="coach_tip_glottal_creak">在「%1$s」处加上短暂喉塞顿挫</string>
-    <string name="coach_tip_tone_contour">贴合「%1$s」的声调起伏</string>
-    <string name="coach_tip_length_hold">把「%1$s」里的音稍微拖长一拍</string>
-    <string name="coach_tip_polish_word">「%1$s」里有一个音可以再润色</string>
-    <string name="coach_tip_speak_closer">凑近一点再试一次</string>
+    <string name="prosody_mirror_voice_flow_match">非常接近</string>
+    <string name="prosody_mirror_tap_orb_hint">轻点下方说话</string>
+    <string name="coach_tip_clear_native_ear">发音清晰</string>
+    <string name="coach_tip_natural_rhythm">节奏自然</string>
+    <string name="coach_tip_glottal_creak">带短暂停顿再试一次「%1$s」</string>
+    <string name="coach_tip_tone_contour">对齐「%1$s」的音高</string>
+    <string name="coach_tip_length_hold">将「%1$s」稍微拖长一点</string>
+    <string name="coach_tip_polish_word">再试一次「%1$s」</string>
+    <string name="coach_tip_speak_closer">靠近一点再试一次</string>
     <string name="notification_channel_dm_messages_warm">私信（柔和）</string>
     <string name="notification_channel_dm_replies">私信回复</string>
     <string name="notification_channel_group_messages_warm">群聊消息（柔和）</string>
     <string name="notification_channel_group_replies">群聊回复</string>
+    <string name="prosody_mirror_tap_to_listen">轻点句子收听</string>
 </resources>

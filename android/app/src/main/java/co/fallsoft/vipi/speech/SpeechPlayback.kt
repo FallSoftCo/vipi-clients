@@ -19,6 +19,7 @@ import co.fallsoft.vipi.immersion.FullMessageTranslation
 import co.fallsoft.vipi.immersion.HumanPronunciationBridge
 import co.fallsoft.vipi.immersion.NativePronunciationStore
 import co.fallsoft.vipi.immersion.languageName
+import co.fallsoft.vipi.pronunciation.PronunciationPlaybackMode
 import co.fallsoft.vipi.transport.CallAudioArbitration
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -28,7 +29,6 @@ import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
@@ -143,7 +143,6 @@ internal class SpeechPlayback(
     private var epoch = 0
     private var preparation: Job? = null
     private var rendering: Job? = null
-    private var modeLabelFadeJob: Job? = null
     private var prewarmJob: Job? = null
     private val prewarmTracker = SpeechPrewarmQueue(maxSize = 12)
     @Volatile private var player: PcmSpeechPlayer? = null
@@ -156,10 +155,8 @@ internal class SpeechPlayback(
     override var activeMessage by mutableStateOf<String?>(null)
         private set
 
-    override var activePronunciationLabel by mutableStateOf<String?>(null)
-        private set
-
-    override var activePronunciationMessageId by mutableStateOf<String?>(null)
+    @Volatile
+    internal var lastPlaybackModeForTest: PronunciationPlaybackMode? = null
         private set
 
     private val pronunciationBridge = HumanPronunciationBridge(this.context)
@@ -169,7 +166,6 @@ internal class SpeechPlayback(
     internal val currentRate: Float
         get() = activeRate
 
-    internal var modeLabelHoldAfterPlaybackMs: Long = MODE_LABEL_HOLD_AFTER_PLAYBACK_MS
     internal var forceOfflineVoiceUnavailableForTest: Boolean = false
         set(value) {
             require(BuildConfig.DEBUG)
@@ -195,6 +191,17 @@ internal class SpeechPlayback(
             androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED,
         )
         CallAudioArbitration.registerTtsStopHook(this) { if (!closed) interrupted() }
+        VoicePracticeHalfDuplexGate.registerPlaybackOwner(this) {
+            if (!closed) {
+                if (Looper.myLooper() == Looper.getMainLooper()) {
+                    stopInternal(resetCadence = false)
+                } else {
+                    scope.launch(Dispatchers.Main.immediate) {
+                        if (!closed) stopInternal(resetCadence = false)
+                    }
+                }
+            }
+        }
     }
 
     fun reloadVoice(warmups: Map<String, String>) {
@@ -449,6 +456,7 @@ internal class SpeechPlayback(
             "practice_text" to spans.joinToString("") { it.text },
         )
         if (closed || !ready || CallAudioArbitration.isVoiceCallActive) return
+        VoicePracticeHalfDuplexGate.beginPlayback(this)
         if (BuildConfig.DEBUG) qualificationInput?.invoke(message, spans)
         val priorPrewarm = prewarmJob
         val priorRendering = rendering
@@ -466,8 +474,7 @@ internal class SpeechPlayback(
         val request = epoch
         activeMessage = message
         activeCycleTargetId = cycleTargetId
-        activePronunciationLabel = null
-        activePronunciationMessageId = null
+        lastPlaybackModeForTest = null
         state = SpeechState.RENDERING
         setError(null)
         rendering =
@@ -495,9 +502,7 @@ internal class SpeechPlayback(
                     val playbackRate =
                         planned?.decision?.playbackRate ?: SpeechCadencePolicy.NORMAL_RATE
                     activeRate = playbackRate
-                    activePronunciationLabel = planned?.decision?.label
-                    activePronunciationMessageId =
-                        if (activePronunciationLabel != null) message else null
+                    lastPlaybackModeForTest = planned?.decision?.cycleDecision?.mode
                     val trackSpeed =
                         if (audioTrackSupportsSpeed) playbackRate
                         else SpeechCadencePolicy.NORMAL_RATE
@@ -538,35 +543,16 @@ internal class SpeechPlayback(
                                         if (hasNeuralTts) {
                                             buildNeuralRenderer(synthesisRate, projectionProvider)
                                         } else null
-                                    val emittedHuman =
-                                        enqueuePlannedSpeechChunks(
-                                            chunks = chunks,
-                                            planned = planned,
-                                            pronunciationBridge = pronunciationBridge,
-                                            pair = pair,
-                                            hasNeuralTts = hasNeuralTts,
-                                            neuralRenderer = neuralRenderer,
-                                            projectionProvider = projectionProvider,
-                                            queue = queue,
-                                            onRenderedSourceCounts = { h, s ->
-                                                updateHonestPronunciationLabel(
-                                                    this,
-                                                    request,
-                                                    message,
-                                                    planned,
-                                                    h,
-                                                    s,
-                                                )
-                                            },
-                                        )
-                                    if (!emittedHuman && neuralRenderer != null) {
-                                        updateNeuralFallbackLabel(
-                                            request,
-                                            message,
-                                            planned,
-                                            playbackRate,
-                                        )
-                                    }
+                                    enqueuePlannedSpeechChunks(
+                                        chunks = chunks,
+                                        planned = planned,
+                                        pronunciationBridge = pronunciationBridge,
+                                        pair = pair,
+                                        hasNeuralTts = hasNeuralTts,
+                                        neuralRenderer = neuralRenderer,
+                                        projectionProvider = projectionProvider,
+                                        queue = queue,
+                                    )
                                 } finally {
                                     queue.close()
                                 }
@@ -605,9 +591,7 @@ internal class SpeechPlayback(
                             if (hasNeuralTts) {
                                 producer.cancel()
                                 queue.cancel()
-                                activePronunciationLabel =
-                                    context.getString(R.string.pronunciation_mode_neural_slow)
-                                activePronunciationMessageId = message
+                                lastPlaybackModeForTest = PronunciationPlaybackMode.NEURAL_TTS_SLOW
                                 val queue = Channel<TimedPcm>(capacity = 2)
                                 launch(Dispatchers.IO) {
                                     try {
@@ -631,10 +615,15 @@ internal class SpeechPlayback(
                                     playbackCompleted = true
                                 }
                             } else {
-                                activePronunciationLabel =
-                                    resolveDowngradedSlowNoTtsLabel(context, planned)
-                                activePronunciationMessageId =
-                                    if (activePronunciationLabel != null) message else null
+                                lastPlaybackModeForTest =
+                                    planned?.decision?.cycleDecision?.let {
+                                        HumanPronunciationBridge.resolvePlaybackSpeedSupport(
+                                                it,
+                                                supportsHumanSlow = false,
+                                                hasNeuralTts = false,
+                                            )
+                                            .mode
+                                    }
                                 activeRate = SpeechCadencePolicy.NORMAL_RATE
                                 streamQueueToTrack(
                                     request,
@@ -650,9 +639,8 @@ internal class SpeechPlayback(
                     }
                     if (request == epoch && playbackCompleted) {
                         AudioQualificationHooks.emit("pcm_completed", message)
-                        stopInternal(resetCadence = false, preserveModeLabel = true)
+                        stopInternal(resetCadence = false)
                         pronunciationBridge.onPlaybackEnded(cycleTargetId)
-                        scheduleModeLabelFade(message, activePronunciationLabel)
                     }
                 } catch (_: TimeoutCancellationException) {
                     if (request == epoch) {
@@ -676,24 +664,6 @@ internal class SpeechPlayback(
             }
     }
 
-    private fun scheduleModeLabelFade(message: String, label: String?) {
-        modeLabelFadeJob?.cancel()
-        if (label == null) return
-        val holdMs = modeLabelHoldAfterPlaybackMs
-        modeLabelFadeJob =
-            scope.launch(Dispatchers.Main.immediate) {
-                delay(holdMs)
-                if (
-                    activeMessage == null &&
-                        activePronunciationMessageId == message &&
-                        activePronunciationLabel == label
-                ) {
-                    activePronunciationLabel = null
-                    activePronunciationMessageId = null
-                }
-            }
-    }
-
     override fun stopFromMessageTap(message: String) {
         val matches = activeMessage == message
         val endedTarget = activeCycleTargetId
@@ -712,7 +682,6 @@ internal class SpeechPlayback(
 
     private fun stopInternal(
         resetCadence: Boolean,
-        preserveModeLabel: Boolean = false,
         keepFocus: Boolean = false,
     ) {
         activeMessage?.let {
@@ -720,8 +689,6 @@ internal class SpeechPlayback(
         }
         epoch++
         cancelPrewarm()
-        modeLabelFadeJob?.cancel()
-        modeLabelFadeJob = null
         rendering?.cancel()
         rendering = null
         try {
@@ -737,51 +704,17 @@ internal class SpeechPlayback(
         }
         playingWord = null
         activeMessage = null
-        if (!preserveModeLabel) {
-            activePronunciationLabel = null
-            activePronunciationMessageId = null
-        }
         activeCycleTargetId = null
+        VoicePracticeHalfDuplexGate.endPlayback(this)
         if (resetCadence) resetCadence() else activeRate = SpeechCadencePolicy.NORMAL_RATE
         if (ready) state = SpeechState.READY
-    }
-
-    private fun updateHonestPronunciationLabel(
-        uiScope: CoroutineScope,
-        request: Int,
-        message: String,
-        planned: HumanPronunciationBridge.PlannedUtterance?,
-        humanWords: Int,
-        studioWords: Int,
-    ) {
-        val honest = resolveHonestPlaybackLabel(context, planned, humanWords, studioWords) ?: return
-        uiScope.launch(Dispatchers.Main.immediate) {
-            if (request == epoch) {
-                activePronunciationLabel = honest
-                activePronunciationMessageId = message
-            }
-        }
-    }
-
-    private suspend fun updateNeuralFallbackLabel(
-        request: Int,
-        message: String,
-        planned: HumanPronunciationBridge.PlannedUtterance?,
-        playbackRate: Float,
-    ) {
-        val fallback = resolveNeuralFallbackLabel(context, planned, playbackRate) ?: return
-        withContext(Dispatchers.Main.immediate) {
-            if (request == epoch) {
-                activePronunciationLabel = fallback
-                activePronunciationMessageId = message
-            }
-        }
     }
 
     override fun close() {
         if (closed) return
         closed = true
         CallAudioArbitration.unregisterTtsStopHook(this)
+        VoicePracticeHalfDuplexGate.unregisterPlaybackOwner(this)
         co.fallsoft.vipi.transport.MediaAudioHandoff.unregister(this)
         stop()
         preparation?.cancel()
@@ -789,9 +722,5 @@ internal class SpeechPlayback(
         context.unregisterReceiver(noisy)
         pair.close()
         audioLifetime.close()
-    }
-
-    companion object {
-        const val MODE_LABEL_HOLD_AFTER_PLAYBACK_MS = 2_200L
     }
 }

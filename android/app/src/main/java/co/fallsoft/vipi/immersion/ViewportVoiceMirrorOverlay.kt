@@ -3,10 +3,13 @@ package co.fallsoft.vipi.immersion
 import android.Manifest
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -14,12 +17,15 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,36 +33,32 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.GraphicEq
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
@@ -81,7 +83,13 @@ import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import co.fallsoft.vipi.ui.vipiPalette
 import kotlin.math.hypot
 import kotlin.math.max
-import kotlin.math.sin
+
+internal val VOICE_MIRROR_SAGE = Color(0xFF4D9A6A)
+internal val VOICE_MIRROR_AMBER = Color(0xFFE5921A)
+
+@Composable
+internal fun voiceMirrorInlineHighlight(candidateId: String): ViewportActiveHighlight? =
+    ViewportVoiceMirrorController.activeHighlight?.takeIf { it.candidateId == candidateId }
 
 /**
  * Registers any visible target-language surface (chat bubble, voice-note caption, photo tag, reader
@@ -231,11 +239,56 @@ internal fun Modifier.globalTripleTapVoiceMirror(enabled: Boolean = true): Modif
 }
 
 /**
- * Zero-modal root overlay for the Global Triple-Tap Viewport Voice Mirror:
- * - Whisper-thin breathing ambient edge glow (screen stays 100% live and scrollable).
- * - Compact translucent bottom pill showing live voice wave while listening or calm 1-line
- *   articulatory whisper tip when a visible phrase matches.
- * - Optional tap on `"Mirror"` expands the bespoke Vipi Living Sound Mirror stage.
+ * Wraps any conversation bottom dock (`Chat | Plans | Media` + composer bar) so triple-tap Voice
+ * Practice cleanly morphs (~280ms crossfade with subtle upward breath) the entire bottom dock into
+ * the edge-to-edge [ViewportVoicePracticeBottomBar] — zero floating card, zero shadow!
+ */
+@Composable
+internal fun ViewportVoicePracticeDockHost(
+    modifier: Modifier = Modifier,
+    normalDock: @Composable () -> Unit,
+) {
+    val owner = remember { Any() }
+    val motionEnabled = rememberVipiMotionEnabled()
+    DisposableEffect(owner) {
+        ViewportVoiceMirrorController.registerBottomDockHost(owner)
+        onDispose { ViewportVoiceMirrorController.unregisterBottomDockHost(owner) }
+    }
+    val practiceActive = ViewportVoiceMirrorController.showBottomPracticeBar
+    AnimatedContent(
+        targetState = practiceActive,
+        modifier = modifier.fillMaxWidth(),
+        transitionSpec = {
+            if (!motionEnabled) {
+                (fadeIn(tween(120)) togetherWith fadeOut(tween(100))).using(
+                    SizeTransform(clip = false)
+                )
+            } else {
+                (fadeIn(tween(240, easing = FastOutSlowInEasing)) +
+                        slideInVertically(tween(280, easing = FastOutSlowInEasing)) { it / 4 })
+                    .togetherWith(
+                        fadeOut(tween(180, easing = FastOutSlowInEasing)) +
+                            slideOutVertically(tween(220, easing = FastOutSlowInEasing)) { it / 5 }
+                    )
+                    .using(SizeTransform(clip = false))
+            }
+        },
+        label = "voice-practice-bottom-dock-morph",
+    ) { showPractice ->
+        if (showPractice) {
+            ViewportVoicePracticeBottomBar()
+        } else {
+            normalDock()
+        }
+    }
+}
+
+/**
+ * Root overlay for Global Triple-Tap Voice Practice:
+ * - Whisper-thin ambient edge wash while listening (live chat stays 100% crisp & scrollable).
+ * - Graceful fallback edge-to-edge bottom bar ONLY when triggered on a non-composer screen (when no
+ *   [ViewportVoicePracticeDockHost] is mounted).
+ * - Full-bleed `Deep dive` acoustic stage when expanded.
  */
 @Composable
 internal fun ViewportVoiceMirrorHost(
@@ -244,12 +297,9 @@ internal fun ViewportVoiceMirrorHost(
 ) {
     if (!enabled) return
     val context = LocalContext.current
-    val view = LocalView.current
-    val palette = vipiPalette()
     val motionEnabled = rememberVipiMotionEnabled()
+    val palette = vipiPalette()
     val phase = ViewportVoiceMirrorController.phase
-    val highlight = ViewportVoiceMirrorController.activeHighlight
-    val notice = ViewportVoiceMirrorController.statusNotice
     val expanded = ViewportVoiceMirrorController.expandedMirrorTarget
     val rms = ViewportVoiceMirrorController.liveRms
 
@@ -266,296 +316,320 @@ internal fun ViewportVoiceMirrorHost(
         onDispose { ViewportVoiceMirrorController.stopListening(clearHighlight = false) }
     }
 
-    val isVisible = phase != ViewportMirrorPhase.IDLE || highlight != null || notice != null
+    val showFallbackBar =
+        ViewportVoiceMirrorController.showBottomPracticeBar &&
+            !ViewportVoiceMirrorController.hasBottomDockHost
+    var renderedExpanded by remember { mutableStateOf<ViewportActiveHighlight?>(null) }
+    if (expanded != null) {
+        renderedExpanded = expanded
+    }
+    BackHandler(enabled = expanded != null) { ViewportVoiceMirrorController.closeExpandedMirror() }
+
     Box(modifier = modifier.fillMaxSize()) {
-        if (phase != ViewportMirrorPhase.IDLE) {
-            ViewportBreathingRimGlow(
+        AnimatedVisibility(
+            visible = expanded == null && phase != ViewportMirrorPhase.IDLE,
+            enter = fadeIn(tween(240, easing = FastOutSlowInEasing)),
+            exit = fadeOut(tween(220, easing = FastOutSlowInEasing)),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            ViewportBreathingEdgeWash(
                 accent = palette.action,
+                blush = palette.outgoing,
+                isDark = palette.canvas.luminance() < 0.5f,
                 rms = rms,
                 motionEnabled = motionEnabled,
-                modifier = Modifier.align(Alignment.BottomCenter),
             )
         }
         AnimatedVisibility(
-            visible = isVisible,
-            enter = fadeIn() + slideInVertically { it / 2 },
-            exit = fadeOut() + slideOutVertically { it / 2 },
-            modifier =
-                Modifier.align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
+            visible = showFallbackBar,
+            enter =
+                fadeIn(tween(240, easing = FastOutSlowInEasing)) +
+                    slideInVertically(tween(280, easing = FastOutSlowInEasing)) { it / 2 },
+            exit =
+                fadeOut(tween(180, easing = FastOutSlowInEasing)) +
+                    slideOutVertically(tween(220, easing = FastOutSlowInEasing)) { it / 2 },
+            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
         ) {
-            ViewportFloatingWhisperPill(
-                phase = phase,
-                rms = rms,
-                highlight = highlight,
-                notice = notice,
-                motionEnabled = motionEnabled,
-                onReplay = { highlight?.onReplay?.invoke() },
-                onExpandMirror = {
-                    if (highlight != null) {
-                        VipiHaptics.selectionTick(view)
-                        ViewportVoiceMirrorController.openExpandedMirror(highlight)
-                    }
-                },
-                onClose = {
-                    VipiHaptics.selectionTick(view)
-                    ViewportVoiceMirrorController.dismissAll()
-                },
-            )
+            ViewportVoicePracticeBottomBar()
         }
-    }
-
-    if (expanded != null) {
-        ProsodyMirrorPracticeSheet(
-            phraseText = expanded.match.matchedText,
-            openReferenceAudio = { expanded.loadReferencePfd?.invoke() },
-            onPracticed = { expanded.onPracticed?.invoke(it) },
-            onDismiss = { ViewportVoiceMirrorController.closeExpandedMirror() },
-            targetLanguage = expanded.match.language,
-            initialCoachFeedback = expanded.feedback,
-            initialLearnerProsody = expanded.learnerProsody,
-        )
+        AnimatedVisibility(
+            visible = expanded != null,
+            enter =
+                fadeIn(tween(260, easing = FastOutSlowInEasing)) +
+                    scaleIn(
+                        initialScale = 0.985f,
+                        animationSpec = tween(260, easing = FastOutSlowInEasing),
+                    ),
+            exit =
+                fadeOut(tween(240, easing = FastOutSlowInEasing)) +
+                    scaleOut(
+                        targetScale = 0.985f,
+                        animationSpec = tween(240, easing = FastOutSlowInEasing),
+                    ),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            val activeTarget = expanded ?: renderedExpanded
+            if (activeTarget != null) {
+                ProsodyMirrorPracticeSheet(
+                    phraseText = activeTarget.match.matchedText,
+                    openReferenceAudio = { activeTarget.loadReferencePfd?.invoke() },
+                    onPracticed = { activeTarget.onPracticed?.invoke(it) },
+                    onDismiss = { ViewportVoiceMirrorController.closeExpandedMirror() },
+                    targetLanguage = activeTarget.match.language,
+                    initialCoachFeedback = activeTarget.feedback,
+                    initialLearnerProsody = activeTarget.learnerProsody,
+                    handleBack = false,
+                )
+            }
+        }
     }
 }
 
 @Composable
-private fun ViewportBreathingRimGlow(
+private fun ViewportBreathingEdgeWash(
     accent: Color,
+    blush: Color,
+    isDark: Boolean,
     rms: Float,
     motionEnabled: Boolean,
-    modifier: Modifier = Modifier,
 ) {
     val breath =
         if (motionEnabled) {
             val inf = rememberInfiniteTransition(label = "viewport-rim-breath")
             val v by
                 inf.animateFloat(
-                    initialValue = 0.22f,
-                    targetValue = 0.44f,
+                    initialValue = 0.0f,
+                    targetValue = 1.0f,
                     animationSpec =
-                        infiniteRepeatable(tween(1900, easing = LinearEasing), RepeatMode.Reverse),
-                    label = "rim-alpha",
+                        infiniteRepeatable(
+                            tween(2100, easing = FastOutSlowInEasing),
+                            RepeatMode.Reverse,
+                        ),
+                    label = "rim-phase",
                 )
             v
-        } else 0.28f
-    val alpha = (breath + rms * 0.28f).coerceIn(0.18f, 0.62f)
+        } else 0.5f
+    val energy = (0.35f + breath * 0.30f + rms * 0.45f).coerceIn(0.30f, 1f)
+    val edgeAlpha = (if (isDark) 0.14f else 0.16f) * energy
+    Canvas(modifier = Modifier.fillMaxSize()) {
+        drawRect(
+            brush =
+                Brush.verticalGradient(
+                    0.0f to accent.copy(alpha = edgeAlpha * 0.65f),
+                    0.10f to Color.Transparent,
+                    0.78f to Color.Transparent,
+                    0.92f to blush.copy(alpha = edgeAlpha * 0.50f),
+                    1.0f to accent.copy(alpha = edgeAlpha * 0.85f),
+                )
+        )
+    }
+}
+
+/**
+ * Full-width edge-to-edge living acoustic bottom bar replacing the chat dock during Voice Practice.
+ * Zero card, zero shadow, zero repeated sentence:
+ * - Listening / Analyzing: entire width & height becomes a lush 4-ribbon ink-and-watercolor live
+ *   waveform driven by mic RMS, with crisp plain copy `"Practice your pronunciation"` + bare `×`.
+ * - Feedback: settles gracefully into a warm tinted paper wash showing ONLY status dot + plain
+ *   verdict (`Sounds clear` or `Try "perro" again`) + bare `🔊` + `Deep dive` + bare `×`.
+ */
+@Composable
+internal fun ViewportVoicePracticeBottomBar(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val palette = vipiPalette()
+    val isDark = palette.canvas.luminance() < 0.5f
+    val motionEnabled = rememberVipiMotionEnabled()
+    val phase = ViewportVoiceMirrorController.phase
+    val rms = ViewportVoiceMirrorController.liveRms
+    val highlight = ViewportVoiceMirrorController.activeHighlight
+    val notice = ViewportVoiceMirrorController.statusNotice
+    val isListeningOrAnalyzing = phase != ViewportMirrorPhase.IDLE
+
+    val toneTint =
+        when (highlight?.feedback?.tone) {
+            PronunciationV3Core.CoachTone.POLISH_ONE -> VOICE_MIRROR_AMBER
+            PronunciationV3Core.CoachTone.CLEAR -> VOICE_MIRROR_SAGE
+            else -> palette.action
+        }
+    val washColor =
+        when {
+            isListeningOrAnalyzing -> palette.canvas
+            highlight?.feedback?.tone == PronunciationV3Core.CoachTone.POLISH_ONE ->
+                if (isDark) Color(0xFF2B2014) else Color(0xFFFDF2DF)
+            highlight?.feedback?.tone == PronunciationV3Core.CoachTone.CLEAR ->
+                if (isDark) Color(0xFF17271E) else Color(0xFFE9F4EE)
+            else -> palette.surface
+        }
+
+    val toggleOrRestartListening = {
+        if (isListeningOrAnalyzing) {
+            ViewportVoiceMirrorController.stopListening(clearHighlight = false)
+        } else {
+            ViewportVoiceMirrorController.startListening(context)
+        }
+    }
+
     Box(
         modifier =
             modifier
                 .fillMaxWidth()
-                .height(92.dp)
-                .background(
-                    Brush.verticalGradient(
-                        colors =
-                            listOf(
-                                Color.Transparent,
-                                accent.copy(alpha = alpha * 0.55f),
-                                accent.copy(alpha = alpha),
-                            )
-                    )
+                .background(washColor)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    role = Role.Button,
+                    onClick = toggleOrRestartListening,
                 )
-    )
-}
-
-@Composable
-private fun ViewportFloatingWhisperPill(
-    phase: ViewportMirrorPhase,
-    rms: Float,
-    highlight: ViewportActiveHighlight?,
-    notice: String?,
-    motionEnabled: Boolean,
-    onReplay: () -> Unit,
-    onExpandMirror: () -> Unit,
-    onClose: () -> Unit,
-) {
-    val palette = vipiPalette()
-    val accentDot =
-        when (highlight?.feedback?.tone) {
-            PronunciationV3Core.CoachTone.POLISH_ONE -> Color(0xFFD98A2B)
-            PronunciationV3Core.CoachTone.RETRY_QUIET -> palette.secondary
-            else -> Color(0xFF4D9A6A)
-        }
-    Surface(
-        shape = RoundedCornerShape(26.dp),
-        color = palette.surface.copy(alpha = 0.96f),
-        border = BorderStroke(0.75.dp, palette.separator),
-        shadowElevation = 10.dp,
-        modifier = Modifier.widthIn(max = 420.dp).testTag("viewport-voice-mirror-pill"),
+                .testTag("viewport-voice-practice-bar")
     ) {
-        val primaryText =
-            when {
-                notice != null -> notice
-                highlight != null -> coachTipLine(highlight.feedback)
-                phase == ViewportMirrorPhase.ANALYZING ->
-                    stringResource(R.string.viewport_mirror_listening_short)
-                else -> stringResource(R.string.viewport_mirror_prompt)
-            }
-        if (highlight != null) {
-            Column(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Box(Modifier.size(9.dp).clip(CircleShape).background(accentDot))
-                    Text(
-                        text = primaryText,
-                        color = palette.ink,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium,
-                        lineHeight = 18.sp,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Box(
-                        modifier =
-                            Modifier.size(30.dp)
-                                .clip(CircleShape)
-                                .clickable(role = Role.Button, onClick = onClose),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            Icons.Outlined.Close,
-                            contentDescription = stringResource(R.string.grammar_close),
-                            tint = palette.secondary,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    }
-                }
-                Row(
-                    modifier = Modifier.padding(start = 17.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(
-                        text = wordSafeWhisperPhrase(highlight.match.matchedText),
-                        color = palette.secondary,
-                        fontSize = 12.sp,
-                        lineHeight = 16.sp,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    if (highlight.onReplay != null) {
-                        Box(
-                            modifier =
-                                Modifier.size(34.dp)
-                                    .clip(CircleShape)
-                                    .background(palette.canvas)
-                                    .clickable(role = Role.Button, onClick = onReplay),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                Icons.AutoMirrored.Outlined.VolumeUp,
-                                contentDescription =
-                                    stringResource(R.string.prosody_mirror_listen_only),
-                                tint = palette.ink,
-                                modifier = Modifier.size(17.dp),
-                            )
-                        }
-                    }
-                    Surface(
-                        shape = CircleShape,
-                        color = palette.action.copy(alpha = 0.13f),
-                        modifier = Modifier.clickable(role = Role.Button, onClick = onExpandMirror),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            Icon(
-                                Icons.Outlined.GraphicEq,
-                                contentDescription = null,
-                                tint = palette.action,
-                                modifier = Modifier.size(14.dp),
-                            )
-                            Text(
-                                text = stringResource(R.string.viewport_mirror_open_studio),
-                                color = palette.action,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                        }
-                    }
-                }
-            }
-        } else {
-            Row(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                LiveInkWaveBars(rms = rms, color = palette.action, motionEnabled = motionEnabled)
-                Text(
-                    text = primaryText,
-                    color = palette.ink,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
+        HorizontalDivider(
+            color =
+                if (isListeningOrAnalyzing) palette.action.copy(alpha = 0.22f)
+                else toneTint.copy(alpha = if (isDark) 0.30f else 0.28f),
+            thickness = 0.75.dp,
+            modifier = Modifier.align(Alignment.TopCenter),
+        )
+        // Edge-to-edge waveform extends beneath navigationBarsPadding() so there is zero seam.
+        LivingAcousticWaveform(
+            liveRms = if (isListeningOrAnalyzing) rms else 0f,
+            isDark = isDark,
+            motionEnabled = motionEnabled,
+            settled = !isListeningOrAnalyzing,
+            centerYFraction = if (isListeningOrAnalyzing) 0.70f else 0.80f,
+            restingAmplitudeFraction = if (isListeningOrAnalyzing) 0.14f else 0.08f,
+            surgeBoost = 0.85f,
+            accentOverride = if (isListeningOrAnalyzing) null else toneTint,
+            modifier = Modifier.matchParentSize(),
+        )
+        Column(modifier = Modifier.fillMaxWidth().navigationBarsPadding()) {
+            if (isListeningOrAnalyzing || highlight == null) {
+                ListeningBarContent(
+                    label =
+                        when {
+                            notice != null -> notice
+                            phase == ViewportMirrorPhase.ANALYZING ->
+                                stringResource(R.string.viewport_mirror_listening_short)
+                            else -> stringResource(R.string.viewport_mirror_prompt)
+                        },
+                    onClose = {
+                        ViewportVoiceMirrorController.dismissAll()
+                    },
                 )
-                Box(
-                    modifier =
-                        Modifier.size(30.dp)
-                            .clip(CircleShape)
-                            .clickable(role = Role.Button, onClick = onClose),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        Icons.Outlined.Close,
-                        contentDescription = stringResource(R.string.grammar_close),
-                        tint = palette.secondary,
-                        modifier = Modifier.size(16.dp),
-                    )
-                }
+            } else {
+                FeedbackBarContent(
+                    highlight = highlight,
+                    accentDot = toneTint,
+                    isDark = isDark,
+                    onOpenDeepDive = {
+                        ViewportVoiceMirrorController.openExpandedMirror(highlight)
+                    },
+                    onClose = {
+                        ViewportVoiceMirrorController.dismissAll()
+                    },
+                )
             }
         }
     }
 }
 
-internal fun wordSafeWhisperPhrase(raw: String, maxChars: Int = 56): String {
-    val trimmed = raw.trim()
-    if (trimmed.length <= maxChars) return trimmed
-    val prefix = trimmed.substring(0, maxChars)
-    val lastSpace = prefix.indexOfLast { it.isWhitespace() }
-    val cut = if (lastSpace > 0) prefix.substring(0, lastSpace).trimEnd() else prefix
-    return "$cut…"
+@Composable
+private fun ListeningBarContent(
+    label: String,
+    onClose: () -> Unit,
+) {
+    val palette = vipiPalette()
+    Column(modifier = Modifier.fillMaxWidth().heightIn(min = 122.dp)) {
+        Row(
+            modifier =
+                Modifier.fillMaxWidth()
+                    .padding(start = 20.dp, end = 12.dp, top = 8.dp, bottom = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = label,
+                color = palette.ink,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).testTag("viewport-voice-practice-prompt"),
+            )
+            Box(
+                modifier =
+                    Modifier.size(44.dp)
+                        .clip(CircleShape)
+                        .clickable(role = Role.Button, onClick = onClose)
+                        .testTag("viewport-voice-practice-close"),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Icons.Outlined.Close,
+                    contentDescription = stringResource(R.string.grammar_close),
+                    tint = palette.ink.copy(alpha = 0.80f),
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+    }
 }
 
 @Composable
-private fun LiveInkWaveBars(rms: Float, color: Color, motionEnabled: Boolean) {
-    val phase =
-        if (motionEnabled) {
-            val inf = rememberInfiniteTransition(label = "ink-wave-phase")
-            val p by
-                inf.animateFloat(
-                    initialValue = 0f,
-                    targetValue = 6.2831855f,
-                    animationSpec = infiniteRepeatable(tween(1100, easing = LinearEasing)),
-                    label = "wave-t",
-                )
-            p
-        } else 0f
-    Canvas(modifier = Modifier.width(28.dp).height(18.dp)) {
-        val bars = 5
-        val barW = size.width / (bars * 1.9f)
-        val gap = (size.width - bars * barW) / (bars - 1)
-        for (i in 0 until bars) {
-            val wave = 0.25f + 0.25f * sin(phase + i * 0.9f)
-            val hFrac = (wave + rms * (0.65f - kotlin.math.abs(i - 2) * 0.1f)).coerceIn(0.2f, 1f)
-            val barH = size.height * hFrac
-            val x = i * (barW + gap)
-            drawRoundRect(
-                color = color,
-                topLeft = Offset(x, (size.height - barH) * 0.5f),
-                size = Size(barW, barH),
-                cornerRadius = CornerRadius(barW, barW),
+private fun FeedbackBarContent(
+    highlight: ViewportActiveHighlight,
+    accentDot: Color,
+    isDark: Boolean,
+    onOpenDeepDive: () -> Unit,
+    onClose: () -> Unit,
+) {
+    val palette = vipiPalette()
+    Row(
+        modifier =
+            Modifier.fillMaxWidth()
+                .heightIn(min = 76.dp)
+                .padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Box(Modifier.size(9.dp).clip(CircleShape).background(accentDot))
+        Text(
+            text = coachTipLine(highlight.feedback),
+            color =
+                if (highlight.feedback.tone == PronunciationV3Core.CoachTone.POLISH_ONE) {
+                    if (isDark) HandmadeHighlighterColors.PolishInkDark
+                    else HandmadeHighlighterColors.PolishInkLight
+                } else palette.ink,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).testTag("viewport-voice-practice-verdict"),
+        )
+        Text(
+            text = stringResource(R.string.viewport_mirror_open_studio),
+            color = palette.action,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            modifier =
+                Modifier.clip(CircleShape)
+                    .clickable(role = Role.Button, onClick = onOpenDeepDive)
+                    .padding(horizontal = 8.dp, vertical = 10.dp)
+                    .testTag("viewport-voice-practice-deepdive"),
+        )
+        Box(
+            modifier =
+                Modifier.size(40.dp)
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button, onClick = onClose)
+                    .testTag("viewport-voice-practice-close"),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                Icons.Outlined.Close,
+                contentDescription = stringResource(R.string.grammar_close),
+                tint = palette.secondary,
+                modifier = Modifier.size(19.dp),
             )
         }
     }
@@ -565,20 +639,16 @@ private fun LiveInkWaveBars(rms: Float, color: Color, motionEnabled: Boolean) {
 internal fun coachTipLine(feedback: PronunciationV3Core.CoachFeedback): String {
     val word = feedback.focusWordText.orEmpty()
     return when (feedback.tipKind) {
-        PronunciationV3Core.ArticulatoryTipKind.CLEAR_NATIVE_EAR ->
-            stringResource(R.string.coach_tip_clear_native_ear)
+        PronunciationV3Core.ArticulatoryTipKind.CLEAR_NATIVE_EAR,
         PronunciationV3Core.ArticulatoryTipKind.NATURAL_RHYTHM ->
-            stringResource(R.string.coach_tip_natural_rhythm)
-        PronunciationV3Core.ArticulatoryTipKind.GLOTTAL_CREAK_ADD ->
-            stringResource(R.string.coach_tip_glottal_creak, word)
-        PronunciationV3Core.ArticulatoryTipKind.GLOTTAL_CREAK_SOFTEN ->
-            stringResource(R.string.coach_tip_tone_contour, word)
-        PronunciationV3Core.ArticulatoryTipKind.TONE_CONTOUR ->
-            stringResource(R.string.coach_tip_tone_contour, word)
-        PronunciationV3Core.ArticulatoryTipKind.LENGTH_HOLD ->
-            stringResource(R.string.coach_tip_length_hold, word)
+            stringResource(R.string.coach_tip_clear_native_ear)
+        PronunciationV3Core.ArticulatoryTipKind.GLOTTAL_CREAK_ADD,
+        PronunciationV3Core.ArticulatoryTipKind.GLOTTAL_CREAK_SOFTEN,
+        PronunciationV3Core.ArticulatoryTipKind.TONE_CONTOUR,
+        PronunciationV3Core.ArticulatoryTipKind.LENGTH_HOLD,
         PronunciationV3Core.ArticulatoryTipKind.SOUND_CONTRAST ->
-            stringResource(R.string.coach_tip_polish_word, word)
+            if (word.isNotBlank()) stringResource(R.string.coach_tip_polish_word, word)
+            else stringResource(R.string.coach_tip_speak_closer)
         PronunciationV3Core.ArticulatoryTipKind.SPEAK_CLOSER ->
             stringResource(R.string.coach_tip_speak_closer)
     }

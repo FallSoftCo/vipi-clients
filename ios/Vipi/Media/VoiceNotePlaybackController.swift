@@ -35,6 +35,7 @@ import UIKit
     private static weak var owner: AnyObject?
     private static var yieldCurrent: (() -> Void)?
 
+    static var hasActiveOwner: Bool { owner != nil }
     static func owns(_ candidate: AnyObject) -> Bool { owner === candidate }
     static func claim(_ candidate: AnyObject, onYield: @escaping () -> Void) {
         if !owns(candidate) { stopCurrent() }

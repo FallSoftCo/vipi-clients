@@ -1,6 +1,8 @@
 package co.fallsoft.vipi.immersion
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -24,6 +26,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,10 +35,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -259,15 +263,22 @@ internal fun FullMessageBubble(
             animationSpec = VipiMotion.inkCrossfadeSpec(motionEnabled),
             label = "Immersion press tint",
         )
-    val mirrorHighlight =
-        ViewportVoiceMirrorController.activeHighlight?.takeIf { it.candidateId == id }
-    val mirrorTint =
-        when (mirrorHighlight?.feedback?.tone) {
-            co.fallsoft.vipi.pronunciation.PronunciationV3Core.CoachTone.POLISH_ONE ->
-                Color(0xFFD98A2B)
-            co.fallsoft.vipi.pronunciation.PronunciationV3Core.CoachTone.CLEAR -> Color(0xFF4D9A6A)
-            else -> null
+    val activeMirrorHighlight = voiceMirrorInlineHighlight(id)
+    val mirrorWordStatuses = activeMirrorHighlight?.feedback?.wordStatuses.orEmpty()
+    val isDarkPalette = palette.canvas.luminance() < 0.5f
+    var textLayoutRevision by remember(id) { mutableIntStateOf(0) }
+    val sweepProgress = remember(id) { Animatable(1f) }
+    LaunchedEffect(activeMirrorHighlight, motionEnabled) {
+        if (activeMirrorHighlight == null || !motionEnabled) {
+            sweepProgress.snapTo(1f)
+        } else {
+            sweepProgress.snapTo(0f)
+            sweepProgress.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing),
+            )
         }
+    }
     Box(Modifier.widthIn(max = 520.dp)) {
         Column(
             Modifier.widthIn(max = 520.dp)
@@ -291,15 +302,6 @@ internal fun FullMessageBubble(
                     drawContent()
                     if (pressTintAlpha > 0.001f) {
                         drawRect(palette.ink.copy(alpha = pressTintAlpha))
-                    }
-                    if (mirrorTint != null) {
-                        drawRect(mirrorTint.copy(alpha = 0.11f))
-                        drawLine(
-                            mirrorTint.copy(alpha = 0.85f),
-                            Offset(15.dp.toPx(), size.height - 3.dp.toPx()),
-                            Offset(size.width - 15.dp.toPx(), size.height - 3.dp.toPx()),
-                            2.5.dp.toPx(),
-                        )
                     }
                     if (speech.activeMessage == id || audio.manualMessage == id)
                         drawLine(
@@ -427,9 +429,31 @@ internal fun FullMessageBubble(
                         .ifEmpty { listOf(text) }
                 }
             AndroidView(
-                factory = { FullMessageTextView(it).also { tv -> textViewRef = tv } },
+                factory = {
+                    FullMessageTextView(it).also { tv ->
+                        tv.onLayoutReady = { textLayoutRevision++ }
+                        textViewRef = tv
+                    }
+                },
                 modifier =
-                    Modifier.onGloballyPositioned {
+                    Modifier.drawBehind {
+                            // Read layout revision so strokes appear on the first laid-out frame.
+                            textLayoutRevision
+                            val tv = textViewRef
+                            if (tv != null && mirrorWordStatuses.isNotEmpty()) {
+                                val runs = tv.computeVoiceMirrorRuns(mirrorWordStatuses)
+                                for (run in runs) {
+                                    drawHandmadeHighlighterStroke(
+                                        rect = run.rect,
+                                        seed = run.seed,
+                                        kind = run.kind,
+                                        isDark = isDarkPalette,
+                                        revealProgress = sweepProgress.value,
+                                    )
+                                }
+                            }
+                        }
+                        .onGloballyPositioned {
                             val clipped = it.boundsInWindow()
                             val visible =
                                 clipped.width > 0 &&
@@ -524,6 +548,7 @@ internal fun FullMessageBubble(
                         dominantLanguage = dominantLanguage,
                         practiceLanguage = practiceLanguage,
                     )
+                    view.bindVoiceMirrorHighlight(mirrorWordStatuses, isDarkPalette)
                 },
             )
 

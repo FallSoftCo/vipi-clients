@@ -1044,40 +1044,48 @@ private data class GroupConversationFooterParams(
 
 @Composable
 private fun GroupConversationFooterHost(params: GroupConversationFooterParams) {
-    if (params.page == ChatArtifactPage.CHAT.index) {
-        if (!params.imeVisible) {
-            ChatArtifactModeStrip(params.page, params.artifactCounts, params.selectArtifactPage)
+    co.fallsoft.vipi.immersion.ViewportVoicePracticeDockHost {
+        if (params.page == ChatArtifactPage.CHAT.index) {
+            androidx.compose.foundation.layout.Column {
+                if (!params.imeVisible) {
+                    ChatArtifactModeStrip(
+                        params.page,
+                        params.artifactCounts,
+                        params.selectArtifactPage,
+                    )
+                }
+                GroupConversationComposer(
+                    mediaHost =
+                        GroupComposerMediaHost(
+                            params.chat,
+                            params.groupPhotoRepository,
+                            params.groupVoiceDrafts,
+                        ),
+                    session = params.session,
+                    groupID = params.groupID,
+                    group = params.group,
+                    messages = params.messages,
+                    translation = params.translation,
+                    draftActions = params.draftActions,
+                    text = params.text,
+                    onTextChange = params.onTextChange,
+                    onClearText = params.onClearText,
+                    inputFocus = params.inputFocus,
+                    composerFocused = params.composerFocused,
+                    onFocusChange = params.onFocusChange,
+                    chrome = params.chrome,
+                    author = params.author,
+                    scope = params.scope,
+                )
+            }
+        } else {
+            ChatArtifactFooterOnly(
+                params.page,
+                params.artifactCounts,
+                params.imeVisible,
+                params.selectArtifactPage,
+            )
         }
-        GroupConversationComposer(
-            mediaHost =
-                GroupComposerMediaHost(
-                    params.chat,
-                    params.groupPhotoRepository,
-                    params.groupVoiceDrafts,
-                ),
-            session = params.session,
-            groupID = params.groupID,
-            group = params.group,
-            messages = params.messages,
-            translation = params.translation,
-            draftActions = params.draftActions,
-            text = params.text,
-            onTextChange = params.onTextChange,
-            onClearText = params.onClearText,
-            inputFocus = params.inputFocus,
-            composerFocused = params.composerFocused,
-            onFocusChange = params.onFocusChange,
-            chrome = params.chrome,
-            author = params.author,
-            scope = params.scope,
-        )
-    } else {
-        ChatArtifactFooterOnly(
-            params.page,
-            params.artifactCounts,
-            params.imeVisible,
-            params.selectArtifactPage,
-        )
     }
 }
 

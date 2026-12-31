@@ -1038,18 +1038,6 @@
     <string name="plans_quick_list" formatted="false">목록</string>
     <string name="plans_quick_time" formatted="false">시간</string>
     <string name="plans_quick_split" formatted="false">정산</string>
-    <string name="pronunciation_mode_human" formatted="false">원어민</string>
-    <string name="pronunciation_mode_human_accent">원어민 · %1$s</string>
-    <string name="pronunciation_mode_human_slow" formatted="false">원어민 · 느리게</string>
-    <string name="pronunciation_mode_human_slow_accent">원어민 · 느리게 · %1$s</string>
-    <string name="pronunciation_mode_studio" formatted="false">스튜디오 음성</string>
-    <string name="pronunciation_mode_studio_accent">스튜디오 음성 · %1$s</string>
-    <string name="pronunciation_mode_studio_slow" formatted="false">스튜디오 음성 · 느리게</string>
-    <string name="pronunciation_mode_studio_slow_accent">스튜디오 음성 · 느리게 · %1$s</string>
-    <string name="pronunciation_mode_mixed" formatted="false">원어민 + 스튜디오</string>
-    <string name="pronunciation_mode_mixed_slow" formatted="false">원어민 + 스튜디오 · 느리게</string>
-    <string name="pronunciation_mode_neural" formatted="false">신경망</string>
-    <string name="pronunciation_mode_neural_slow" formatted="false">신경망 · 느리게</string>
     <string name="pronunciation_pack_title" formatted="false">원어민 발음 팩</string>
     <string name="pronunciation_pack_downloading">%1$s 원어민 팩 다운로드 중… %2$d%%</string>
     <string name="pronunciation_pack_ready">%1$s 오프라인 원어민 녹음이 준비되었습니다(%2$s). 대체 음성보다 우선 재생됩니다.</string>
@@ -2288,7 +2276,7 @@
     <string name="voice_teleprompter_dismiss" formatted="false">읽기 안내 숨기기</string>
     <string name="prosody_shadow_action" formatted="false">따라 말하기</string>
     <string name="prosody_mirror_title" formatted="false">발음 연습</string>
-    <string name="prosody_mirror_record" formatted="false">눌러서 말해 보기</string>
+    <string name="prosody_mirror_record" formatted="false">탭해서 말하기</string>
     <string name="prosody_mirror_stop" formatted="false">녹음 중지</string>
     <string name="prosody_mirror_listen_step">듣기 %1$s</string>
     <string name="prosody_mirror_solo_step" formatted="false">혼자 말해 보기</string>
@@ -2322,24 +2310,25 @@
     <string name="gentle_recast_chip_title" formatted="false">부드러운 표현 팁</string>
     <string name="gentle_recast_dismiss" formatted="false">팁 닫기</string>
     <string name="gentle_recast_practice_action" formatted="false">연습하기</string>
-    <string name="viewport_mirror_prompt">화면의 말을 소리 내어 읽어 보세요</string>
+    <string name="viewport_mirror_prompt">발음을 연습해 보세요</string>
     <string name="viewport_mirror_listening_short">듣는 중…</string>
-    <string name="viewport_mirror_open_studio">미러</string>
+    <string name="viewport_mirror_open_studio">자세히</string>
     <string name="prosody_mirror_listen_only">듣기</string>
     <string name="prosody_mirror_legend_native">원어민</string>
     <string name="prosody_mirror_legend_you">나</string>
     <string name="prosody_mirror_glottal_short">성문 성조</string>
-    <string name="prosody_mirror_voice_flow_match">목소리 흐름이 원어민과 매우 가깝습니다</string>
-    <string name="prosody_mirror_tap_orb_hint">원을 탭하고 소리 내어 말해 보세요</string>
-    <string name="coach_tip_clear_native_ear">원어민 귀에도 또렷하게 들려요</string>
-    <string name="coach_tip_natural_rhythm">자연스러운 리듬이에요</string>
-    <string name="coach_tip_glottal_creak">%1$s에서 짧은 성문 끊김을 넣어 보세요</string>
-    <string name="coach_tip_tone_contour">%1$s의 억양을 맞춰 보세요</string>
-    <string name="coach_tip_length_hold">%1$s의 소리를 조금 더 길게 끌어 보세요</string>
-    <string name="coach_tip_polish_word">%1$s에서 한 소리를 다듬어 보세요</string>
-    <string name="coach_tip_speak_closer">조금 더 가까이에서 다시 말해 보세요</string>
+    <string name="prosody_mirror_voice_flow_match">매우 비슷합니다</string>
+    <string name="prosody_mirror_tap_orb_hint">아래를 탭해서 말하세요</string>
+    <string name="coach_tip_clear_native_ear">또렷하게 들립니다</string>
+    <string name="coach_tip_natural_rhythm">자연스러운 리듬입니다</string>
+    <string name="coach_tip_glottal_creak">\"%1$s\"에 짧은 끊김을 넣어 다시 시도해 보세요</string>
+    <string name="coach_tip_tone_contour">\"%1$s\"의 음높이를 맞춰 보세요</string>
+    <string name="coach_tip_length_hold">\"%1$s\"을 조금 더 길게 발음해 보세요</string>
+    <string name="coach_tip_polish_word">\"%1$s\"을 다시 시도해 보세요</string>
+    <string name="coach_tip_speak_closer">조금 더 가까이에서 다시 말해 주세요</string>
     <string name="notification_channel_dm_messages_warm">다이렉트 메시지(따뜻함)</string>
     <string name="notification_channel_dm_replies">다이렉트 답장</string>
     <string name="notification_channel_group_messages_warm">그룹 메시지(따뜻함)</string>
     <string name="notification_channel_group_replies">그룹 답장</string>
+    <string name="prosody_mirror_tap_to_listen">문장을 탭해서 듣기</string>
 </resources>

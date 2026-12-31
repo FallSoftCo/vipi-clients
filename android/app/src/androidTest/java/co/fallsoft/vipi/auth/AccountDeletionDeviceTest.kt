@@ -36,7 +36,7 @@ import co.fallsoft.vipi.media.CallSignalType
 import co.fallsoft.vipi.media.VoiceCaptionOptInPrefs
 import co.fallsoft.vipi.notifications.CallMeReminderWorker
 import co.fallsoft.vipi.notifications.MessageReminderWorker
-import co.fallsoft.vipi.notifications.PushDelivery
+import co.fallsoft.vipi.notifications.NotificationTaxonomy
 import co.fallsoft.vipi.speech.PrivateSpeechCache
 import co.fallsoft.vipi.transport.ServiceFailure
 import co.fallsoft.vipi.transport.TurnCredentialsClient
@@ -568,7 +568,7 @@ class AccountDeletionDeviceTest {
             // Seed posted message notification (ID=1, tag prefix "vipi-message-").
             val postedTag = "vipi-message-${UUID.randomUUID()}"
             val notif =
-                NotificationCompat.Builder(base, PushDelivery.CHANNEL)
+                NotificationCompat.Builder(base, NotificationTaxonomy.CHANNEL_DM_MESSAGES)
                     .setSmallIcon(R.drawable.vipi_notification)
                     .setContentTitle("Test")
                     .setContentText("Secret")

@@ -1048,18 +1048,6 @@
     <string name="plans_quick_list" formatted="false">Lista</string>
     <string name="plans_quick_time" formatted="false">Ora</string>
     <string name="plans_quick_split" formatted="false">Dividi</string>
-    <string name="pronunciation_mode_human" formatted="false">Umana</string>
-    <string name="pronunciation_mode_human_accent">Umana · %1$s</string>
-    <string name="pronunciation_mode_human_slow" formatted="false">Umana · Lenta</string>
-    <string name="pronunciation_mode_human_slow_accent">Umana · Lenta · %1$s</string>
-    <string name="pronunciation_mode_studio" formatted="false">Voce studio</string>
-    <string name="pronunciation_mode_studio_accent">Voce studio · %1$s</string>
-    <string name="pronunciation_mode_studio_slow" formatted="false">Voce studio · Lenta</string>
-    <string name="pronunciation_mode_studio_slow_accent">Voce studio · Lenta · %1$s</string>
-    <string name="pronunciation_mode_mixed" formatted="false">Umana + Studio</string>
-    <string name="pronunciation_mode_mixed_slow" formatted="false">Umana + Studio · Lenta</string>
-    <string name="pronunciation_mode_neural" formatted="false">Neurale</string>
-    <string name="pronunciation_mode_neural_slow" formatted="false">Neurale · Lenta</string>
     <string name="pronunciation_pack_title" formatted="false">Pacchetto pronuncia umana</string>
     <string name="pronunciation_pack_downloading">Download pacchetto umano in %1$s… %2$d%%</string>
     <string name="pronunciation_pack_ready">Registrazioni umane offline pronte per %1$s (%2$s). Riprodotte per prime prima delle voci di riserva.</string>
@@ -2305,7 +2293,7 @@
     <string name="voice_teleprompter_dismiss" formatted="false">Nascondi suggerimento</string>
     <string name="prosody_shadow_action" formatted="false">Ripeti</string>
     <string name="prosody_mirror_title" formatted="false">Pratica la pronuncia</string>
-    <string name="prosody_mirror_record" formatted="false">Tocca per provare</string>
+    <string name="prosody_mirror_record" formatted="false">Tocca per parlare</string>
     <string name="prosody_mirror_stop" formatted="false">Interrompi registrazione</string>
     <string name="prosody_mirror_listen_step">Ascolta %1$s</string>
     <string name="prosody_mirror_solo_step" formatted="false">Prova da solo</string>
@@ -2339,24 +2327,25 @@
     <string name="gentle_recast_chip_title" formatted="false">Suggerimento gentile di fraseggio</string>
     <string name="gentle_recast_dismiss" formatted="false">Chiudi suggerimento</string>
     <string name="gentle_recast_practice_action" formatted="false">Pratica</string>
-    <string name="viewport_mirror_prompt">Pronuncia ciò che vedi sullo schermo</string>
+    <string name="viewport_mirror_prompt">Allena la pronuncia</string>
     <string name="viewport_mirror_listening_short">In ascolto…</string>
-    <string name="viewport_mirror_open_studio">Specchio</string>
+    <string name="viewport_mirror_open_studio">Dettagli</string>
     <string name="prosody_mirror_listen_only">Ascolta</string>
     <string name="prosody_mirror_legend_native">Madrelingua</string>
     <string name="prosody_mirror_legend_you">Tu</string>
     <string name="prosody_mirror_glottal_short">Tono glottidale</string>
-    <string name="prosody_mirror_voice_flow_match">Il tuo ritmo è molto vicino a quello della voce</string>
-    <string name="prosody_mirror_tap_orb_hint">Tocca il cerchio e pronuncialo ad alta voce</string>
-    <string name="coach_tip_clear_native_ear">Chiaro per un madrelingua</string>
-    <string name="coach_tip_natural_rhythm">Ritmo naturale</string>
-    <string name="coach_tip_glottal_creak">Aggiungi una breve pausa glottidale su %1$s</string>
-    <string name="coach_tip_tone_contour">Segui la melodia su %1$s</string>
-    <string name="coach_tip_length_hold">Tieni il suono in %1$s un attimo in più</string>
-    <string name="coach_tip_polish_word">Un suono da rifinire in %1$s</string>
-    <string name="coach_tip_speak_closer">Parla un po’ più vicino e riprova</string>
+    <string name="prosody_mirror_voice_flow_match">Molto simile</string>
+    <string name="prosody_mirror_tap_orb_hint">Tocca sotto per parlare</string>
+    <string name="coach_tip_clear_native_ear">Suona chiaro</string>
+    <string name="coach_tip_natural_rhythm">Suona naturale</string>
+    <string name="coach_tip_glottal_creak">Riprova \"%1$s\" con una breve pausa</string>
+    <string name="coach_tip_tone_contour">Segui il tono su \"%1$s\"</string>
+    <string name="coach_tip_length_hold">Tieni \"%1$s\" un po’ più a lungo</string>
+    <string name="coach_tip_polish_word">Riprova \"%1$s\"</string>
+    <string name="coach_tip_speak_closer">Parla più vicino e riprova</string>
     <string name="notification_channel_dm_messages_warm">Messaggi diretti (caldo)</string>
     <string name="notification_channel_dm_replies">Risposte dirette</string>
     <string name="notification_channel_group_messages_warm">Messaggi di gruppo (caldo)</string>
     <string name="notification_channel_group_replies">Risposte di gruppo</string>
+    <string name="prosody_mirror_tap_to_listen">Tocca la frase per ascoltare</string>
 </resources>

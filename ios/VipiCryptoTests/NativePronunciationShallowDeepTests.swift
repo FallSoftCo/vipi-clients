@@ -775,8 +775,8 @@ import XCTest
         coldSpeech.cycleTap(message: "cold-offline-stage2", spans: [("estrella", "es")])
         XCTAssertEqual(coldSpeech.activePronunciationDecision?.mode, .humanPhraseNormal)
         XCTAssertEqual(
-            coldSpeech.transientModeLabel, "Human · es-MX",
-            "Cold offline Stage 2 hit must show Human immediately with ZERO Neural flash")
+            coldSpeech.activePronunciationDecision?.accentLabel, "es-MX",
+            "Cold offline Stage 2 hit must preserve regional accent variant immediately with ZERO Neural flash")
         XCTAssertEqual(server.recordedPaths().count, requestsBeforeCold, "Offline cold hit must send 0 HTTP requests")
         coldSpeech.stop()
     }

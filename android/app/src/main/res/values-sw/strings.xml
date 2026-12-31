@@ -1048,18 +1048,6 @@
     <string name="plans_quick_list" formatted="false">Orodha</string>
     <string name="plans_quick_time" formatted="false">Muda</string>
     <string name="plans_quick_split" formatted="false">Gawanya</string>
-    <string name="pronunciation_mode_human" formatted="false">Binadamu</string>
-    <string name="pronunciation_mode_human_accent">Binadamu · %1$s</string>
-    <string name="pronunciation_mode_human_slow" formatted="false">Binadamu · Polepole</string>
-    <string name="pronunciation_mode_human_slow_accent">Binadamu · Polepole · %1$s</string>
-    <string name="pronunciation_mode_studio" formatted="false">Sauti ya studio</string>
-    <string name="pronunciation_mode_studio_accent">Sauti ya studio · %1$s</string>
-    <string name="pronunciation_mode_studio_slow" formatted="false">Sauti ya studio · Polepole</string>
-    <string name="pronunciation_mode_studio_slow_accent">Sauti ya studio · Polepole · %1$s</string>
-    <string name="pronunciation_mode_mixed" formatted="false">Binadamu + Studio</string>
-    <string name="pronunciation_mode_mixed_slow" formatted="false">Binadamu + Studio · Polepole</string>
-    <string name="pronunciation_mode_neural" formatted="false">Sauti ya AI</string>
-    <string name="pronunciation_mode_neural_slow" formatted="false">Sauti ya AI · Polepole</string>
     <string name="pronunciation_pack_title" formatted="false">Kifurushi cha matamshi ya binadamu</string>
     <string name="pronunciation_pack_downloading">Inapakua kifurushi cha sauti ya binadamu ya %1$s… %2$d%%</string>
     <string name="pronunciation_pack_ready">Rekodi za binadamu za nje ya mtandao ziko tayari kwa %1$s (%2$s). Huchezwa kwanza kabla ya sauti za akiba.</string>
@@ -2305,7 +2293,7 @@
     <string name="voice_teleprompter_dismiss" formatted="false">Ficha mwongozo wa kusoma</string>
     <string name="prosody_shadow_action" formatted="false">Fuata</string>
     <string name="prosody_mirror_title" formatted="false">Fanya mazoezi ya matamshi</string>
-    <string name="prosody_mirror_record" formatted="false">Gusa ili kujaribu</string>
+    <string name="prosody_mirror_record" formatted="false">Gusa uzungumze</string>
     <string name="prosody_mirror_stop" formatted="false">Acha kurekodi</string>
     <string name="prosody_mirror_listen_step">Sikiliza %1$s</string>
     <string name="prosody_mirror_solo_step" formatted="false">Jaribu peke yako</string>
@@ -2339,24 +2327,25 @@
     <string name="gentle_recast_chip_title" formatted="false">Kidokezo cha upole cha usemi</string>
     <string name="gentle_recast_dismiss" formatted="false">Funga kidokezo</string>
     <string name="gentle_recast_practice_action" formatted="false">Fanya mazoezi</string>
-    <string name="viewport_mirror_prompt">Sema chochote kinachoonekana skrini</string>
+    <string name="viewport_mirror_prompt">Fanya mazoezi ya matamshi</string>
     <string name="viewport_mirror_listening_short">Inasikiliza…</string>
-    <string name="viewport_mirror_open_studio">Kioo</string>
+    <string name="viewport_mirror_open_studio">Maelezo</string>
     <string name="prosody_mirror_listen_only">Sikiliza</string>
     <string name="prosody_mirror_legend_native">Mzawa</string>
     <string name="prosody_mirror_legend_you">Wewe</string>
     <string name="prosody_mirror_glottal_short">Toni ya koo</string>
-    <string name="prosody_mirror_voice_flow_match">Mtiririko wa sauti yako unalingana vizuri</string>
-    <string name="prosody_mirror_tap_orb_hint">Gusa duara na useme kwa sauti</string>
-    <string name="coach_tip_clear_native_ear">Wazi kwa sikio la mzawa</string>
-    <string name="coach_tip_natural_rhythm">Mdundo wa asili</string>
-    <string name="coach_tip_glottal_creak">Ongeza kituo kifupi cha koo kwenye %1$s</string>
-    <string name="coach_tip_tone_contour">Linganisha sauti kwenye %1$s</string>
-    <string name="coach_tip_length_hold">Shikilia sauti katika %1$s muda kidogo zaidi</string>
-    <string name="coach_tip_polish_word">Sauti moja ya kuboresha katika %1$s</string>
-    <string name="coach_tip_speak_closer">Sema karibu zaidi ujaribu tena</string>
+    <string name="prosody_mirror_voice_flow_match">Inafanana sana</string>
+    <string name="prosody_mirror_tap_orb_hint">Gusa chini uzungumze</string>
+    <string name="coach_tip_clear_native_ear">Inasikika vizuri</string>
+    <string name="coach_tip_natural_rhythm">Inasikika kawaida</string>
+    <string name="coach_tip_glottal_creak">Jaribu \"%1$s\" tena kwa kituo kifupi</string>
+    <string name="coach_tip_tone_contour">Linganisha sauti kwenye \"%1$s\"</string>
+    <string name="coach_tip_length_hold">Shikilia \"%1$s\" muda kidogo zaidi</string>
+    <string name="coach_tip_polish_word">Jaribu \"%1$s\" tena</string>
+    <string name="coach_tip_speak_closer">Sema karibu zaidi na jaribu tena</string>
     <string name="notification_channel_dm_messages_warm">Ujumbe wa moja kwa moja (mbadala)</string>
     <string name="notification_channel_dm_replies">Majibu ya moja kwa moja</string>
     <string name="notification_channel_group_messages_warm">Ujumbe wa kikundi (mbadala)</string>
     <string name="notification_channel_group_replies">Majibu ya kikundi</string>
+    <string name="prosody_mirror_tap_to_listen">Gusa sentensi ili kusikiliza</string>
 </resources>

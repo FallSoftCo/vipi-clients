@@ -12,7 +12,6 @@ import co.fallsoft.vipi.immersion.OggOpusDecoder
 import co.fallsoft.vipi.immersion.PronunciationCdnClient
 import co.fallsoft.vipi.immersion.PronunciationStoreInstance
 import co.fallsoft.vipi.immersion.StudioPhrasesStore
-import co.fallsoft.vipi.immersion.StudioVoiceLabel
 import co.fallsoft.vipi.immersion.StudioVoiceStore
 import co.fallsoft.vipi.speech.PcmSpeechPlayer
 import java.io.BufferedReader
@@ -645,10 +644,7 @@ class StudioVoiceHardwareDeviceTest {
                     t3.decision.isHumanMode,
                 )
                 assertTrue(t3.decision.isRecordedMode)
-                assertEquals(
-                    StudioVoiceLabel.format(accent = "es-419", slow = false),
-                    t3.decision.label,
-                )
+                assertEquals("es-419", t3.decision.cycleDecision.accentLabel)
                 bridge.onPlaybackEnded(target)
                 nowMs += 300L
 
@@ -665,10 +661,7 @@ class StudioVoiceHardwareDeviceTest {
                     t4.decision.cycleDecision.mode,
                 )
                 assertEquals(0.78f, t4.decision.playbackRate, 0.001f)
-                assertEquals(
-                    StudioVoiceLabel.format(accent = "es-ES", slow = true),
-                    t4.decision.label,
-                )
+                assertEquals("es-ES", t4.decision.cycleDecision.accentLabel)
 
                 // Studio-only expansion word (`af`: "dankie") starts directly on Studio Voice
                 val afTap =
@@ -683,7 +676,8 @@ class StudioVoiceHardwareDeviceTest {
                     PronunciationPlaybackMode.STUDIO_VOICE_NORMAL,
                     afTap.decision.cycleDecision.mode,
                 )
-                assertEquals("Studio Voice", afTap.decision.label)
+                assertFalse(afTap.decision.isHumanMode)
+                assertTrue(afTap.decision.isRecordedMode)
 
                 // Stitch real decoded Pixel 6 Studio Voice Opus clips + play through real
                 // AudioTrack

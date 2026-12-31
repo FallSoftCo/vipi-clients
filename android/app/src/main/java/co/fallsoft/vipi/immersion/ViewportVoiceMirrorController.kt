@@ -21,6 +21,7 @@ import co.fallsoft.vipi.pronunciation.ViewportSpeechMatcherCore
 import co.fallsoft.vipi.speech.DualHeadRawPass
 import co.fallsoft.vipi.speech.PronunciationDualHeadOnnx
 import co.fallsoft.vipi.speech.PronunciationHeadCOnnx
+import co.fallsoft.vipi.speech.VoicePracticeHalfDuplexGate
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -75,17 +76,38 @@ internal object ViewportVoiceMirrorController {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val registry = mutableStateMapOf<String, RegisteredViewportItem>()
     private val micActive = AtomicBoolean(false)
+    private val halfDuplexOwner = Any()
     private var captureThread: Thread? = null
+    private var micStartJob: Job? = null
     private var analyzeJob: Job? = null
     private var highlightExpiryJob: Job? = null
     private var lastTripleTapMs: Long = 0L
     private var currentAnchorY: Double? = null
+
+    init {
+        VoicePracticeHalfDuplexGate.registerMicOwner(halfDuplexOwner) {
+            scope.launch { stopListening(clearHighlight = false) }
+        }
+    }
 
     var phase by mutableStateOf(ViewportMirrorPhase.IDLE)
         private set
 
     var liveRms by mutableFloatStateOf(0f)
         private set
+
+    private val bottomDockOwners = mutableStateMapOf<Any, Boolean>()
+
+    fun registerBottomDockHost(owner: Any) {
+        bottomDockOwners[owner] = true
+    }
+
+    fun unregisterBottomDockHost(owner: Any) {
+        bottomDockOwners.remove(owner)
+    }
+
+    val hasBottomDockHost: Boolean
+        get() = bottomDockOwners.isNotEmpty()
 
     var activeHighlight by mutableStateOf<ViewportActiveHighlight?>(null)
         private set
@@ -95,6 +117,16 @@ internal object ViewportVoiceMirrorController {
 
     var expandedMirrorTarget by mutableStateOf<ViewportActiveHighlight?>(null)
         private set
+
+    var uiTestDeepDiveRecordingRms by mutableStateOf<Float?>(null)
+        private set
+
+    val showBottomPracticeBar: Boolean
+        get() =
+            expandedMirrorTarget == null &&
+                (phase != ViewportMirrorPhase.IDLE ||
+                    activeHighlight != null ||
+                    statusNotice != null)
 
     var pendingPermissionRequest by mutableStateOf(false)
         private set
@@ -122,12 +154,19 @@ internal object ViewportVoiceMirrorController {
 
     fun closeExpandedMirror() {
         expandedMirrorTarget = null
+        uiTestDeepDiveRecordingRms = null
     }
 
     fun dismissAll() {
         stopListening(clearHighlight = true)
         expandedMirrorTarget = null
+        uiTestDeepDiveRecordingRms = null
         statusNotice = null
+    }
+
+    @androidx.annotation.VisibleForTesting
+    internal fun applyDeepDiveRecordingRmsForUiTest(rms: Float?) {
+        uiTestDeepDiveRecordingRms = rms
     }
 
     @androidx.annotation.VisibleForTesting
@@ -178,11 +217,25 @@ internal object ViewportVoiceMirrorController {
         statusNotice = null
         phase = ViewportMirrorPhase.LISTENING
         liveRms = 0f
-        launchRamVadCapture(app)
+        val ticket = VoicePracticeHalfDuplexGate.prepareMicCapture(halfDuplexOwner)
+        micStartJob?.cancel()
+        micStartJob = scope.launch {
+            if (ticket.tailGuardMs > 0L) delay(ticket.tailGuardMs)
+            if (
+                !VoicePracticeHalfDuplexGate.isEpochCurrent(ticket.epoch) ||
+                    phase != ViewportMirrorPhase.LISTENING
+            ) {
+                return@launch
+            }
+            launchRamVadCapture(app, ticket.epoch)
+        }
     }
 
     fun stopListening(clearHighlight: Boolean) {
+        micStartJob?.cancel()
+        micStartJob = null
         stopCaptureThread()
+        VoicePracticeHalfDuplexGate.endMicCapture(halfDuplexOwner)
         analyzeJob?.cancel()
         analyzeJob = null
         phase = ViewportMirrorPhase.IDLE
@@ -200,7 +253,8 @@ internal object ViewportVoiceMirrorController {
     }
 
     @android.annotation.SuppressLint("MissingPermission")
-    private fun launchRamVadCapture(app: Context) {
+    private fun launchRamVadCapture(app: Context, epoch: Long) {
+        if (!VoicePracticeHalfDuplexGate.isEpochCurrent(epoch)) return
         val minBuf =
             AudioRecord.getMinBufferSize(
                 SAMPLE_RATE,

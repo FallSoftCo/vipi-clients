@@ -132,57 +132,6 @@ class StudioVoiceStoreUnitTest {
         }
     }
 
-    @Test
-    fun labelsAlwaysIdentifyStudioVoiceHonestly() {
-        assertEquals("Studio Voice", StudioVoiceLabel.format())
-        assertEquals("Studio Voice", StudioVoiceLabel.format(accent = "es"))
-        assertEquals("Studio Voice · Spain", StudioVoiceLabel.format(accent = "es-ES"))
-        assertEquals("Studio Voice · Slow", StudioVoiceLabel.format(slow = true))
-        assertEquals(
-            "Studio Voice · Slow · UK",
-            StudioVoiceLabel.format(accent = "en-GB", slow = true),
-        )
-        val expected =
-            listOf(
-                "es-MX" to "Mexico",
-                "es-AR" to "Argentina",
-                "es-CO" to "Colombia",
-                "es-ES" to "Spain",
-                "es-419" to "Latin America",
-                "ar-EG" to "Egypt",
-                "ar-LB" to "Lebanon",
-                "ar-MA" to "Morocco",
-                "ar-SA" to "Saudi Arabia",
-                "ar-001" to "Modern Standard",
-                "nl-BE" to "Belgium",
-                "nl-NL" to "Netherlands",
-                "zh-TW" to "Taiwan",
-                "zh-CN" to "China",
-                "de-AT" to "Austria",
-                "de-CH" to "Switzerland",
-                "de-DE" to "Germany",
-                "fr-CA" to "Canada",
-                "fr-FR" to "France",
-                "pt-PT" to "Portugal",
-                "pt-BR" to "Brazil",
-                "en-US" to "US",
-                "en-GB" to "UK",
-                "en-AU" to "Australia",
-                "en-IN" to "India",
-                "en-CA" to "Canada",
-                "en-IE" to "Ireland",
-                "en-NZ" to "New Zealand",
-                "en-ZA" to "South Africa",
-            )
-        for ((tag, label) in expected) {
-            assertEquals("Studio Voice · $label", StudioVoiceLabel.format(accent = tag))
-            assertEquals(
-                "Studio Voice · Slow · $label",
-                StudioVoiceLabel.format(accent = tag, slow = true),
-            )
-        }
-    }
-
     private fun sha256Hex(bytes: ByteArray): String =
         MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
@@ -309,16 +258,16 @@ class StudioVoiceStoreUnitTest {
                 PronunciationPlaybackMode.STUDIO_VOICE_NORMAL,
                 third.decision.cycleDecision.mode,
             )
-            assertEquals("Studio Voice · Latin America", third.decision.label)
+            assertEquals("es-419", third.decision.cycleDecision.accentLabel)
             assertEquals(
                 PronunciationPlaybackMode.STUDIO_VOICE_SLOW,
                 fourth.decision.cycleDecision.mode,
             )
-            assertEquals("Studio Voice · Slow · Spain", fourth.decision.label)
+            assertEquals("es-ES", fourth.decision.cycleDecision.accentLabel)
             assertFalse(third.decision.isHumanMode)
             assertTrue(third.decision.isRecordedMode)
 
-            // Studio-only word starts directly on STUDIO_VOICE_NORMAL (never labeled Human).
+            // Studio-only word starts directly on STUDIO_VOICE_NORMAL.
             val afTap =
                 bridge.planNextTapWithFormatter(
                     "msg2",
@@ -330,7 +279,8 @@ class StudioVoiceStoreUnitTest {
                 PronunciationPlaybackMode.STUDIO_VOICE_NORMAL,
                 afTap.decision.cycleDecision.mode,
             )
-            assertEquals("Studio Voice", afTap.decision.label)
+            assertFalse(afTap.decision.isHumanMode)
+            assertTrue(afTap.decision.isRecordedMode)
 
             // Speed-unsupported downgrade handles STUDIO_VOICE_SLOW honestly.
             val downgradedNoTts =

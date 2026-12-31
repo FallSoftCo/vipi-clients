@@ -13,8 +13,8 @@ import XCTest
 ///    directories (`StudioVoicePacks` / `StudioVoiceBuckets`), real CoreAudio `OggOpusDecoder`
 ///    hardware decode to non-silent 24 kHz Float32 PCM, and full account erasure.
 /// 2. Real mixed Human (v1) + Studio Voice (v2) `PronunciationPlaybackCyclePolicy` cycling,
-///    honest `"Studio Voice"` labels via `PronunciationModeFormatter`, real `HumanSpeechStitcher`
-///    arm64 stitching, and strict exclusion of `.studioVoice` from CC audio credits.
+///    regional audio variant selection, real `HumanSpeechStitcher` arm64 stitching, and strict
+///    exclusion of `.studioVoice` from CC audio credits.
 /// 3. Live production CDN probe against `https://voices.mambovipi.app/studio-v1/catalog-v1.json`:
 ///    downloads & CoreAudio-decodes a real published Studio Voice pack if HTTP 200, or verifies
 ///    clean non-fatal 404 resilience while the CDN upload is still in flight.
@@ -582,8 +582,9 @@ import XCTest
 
         let studioNormal = try XCTUnwrap(decisions.first { $0.mode == .studioVoiceNormal })
         let studioSlow = try XCTUnwrap(decisions.first { $0.mode == .studioVoiceSlow })
-        XCTAssertEqual(PronunciationModeFormatter.badgeText(for: studioNormal), "Studio Voice · Latin America")
-        XCTAssertEqual(PronunciationModeFormatter.badgeText(for: studioSlow), "Studio Voice · Spain · Slow")
+        XCTAssertEqual(studioNormal.accentLabel, "es-419")
+        XCTAssertEqual(studioSlow.accentLabel, "es-ES")
+        XCTAssertTrue(studioSlow.preferAlternateAccent)
         XCTAssertEqual(studioSlow.playbackRate, 0.78, accuracy: 0.001)
 
         // Studio-only expansion word (`af`: "dankie") starts directly at Studio Voice
@@ -605,7 +606,7 @@ import XCTest
         let afCaps = humanStore.cachedCapabilities(for: [(text: "dankie", language: "af")], hasNeuralTts: true)
         let afFirst = try XCTUnwrap(PronunciationPlaybackCyclePolicy.availableDecisions(for: afCaps).first)
         XCTAssertEqual(afFirst.mode, .studioVoiceNormal)
-        XCTAssertEqual(PronunciationModeFormatter.badgeText(for: afFirst), "Studio Voice")
+        XCTAssertEqual(afFirst.playbackRate, 1.0, accuracy: 0.001)
 
         // Real CoreAudio arm64 HumanSpeechStitcher rendering for Studio Voice normal & slow
         let phraseCaps = humanStore.cachedCapabilities(for: [(text: "cómo estás", language: "es")], hasNeuralTts: true)

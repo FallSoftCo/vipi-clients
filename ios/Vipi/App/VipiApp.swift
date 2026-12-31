@@ -83,9 +83,8 @@ import VipiCore
                     AccountDeletionProgressView()
                         .transition(.opacity)
                 } else {
-                    QualificationLaunch.rootView(state: state)
+                    VipiRootMirrorStage(state: state)
                         .transition(.opacity)
-                    ViewportVoiceMirrorHost()
                 }
             }
             .background(VipiPalette.color(.canvas, theme: activeThemeId).ignoresSafeArea())
@@ -274,6 +273,27 @@ import VipiCore
             .modifier(ShareHostOverlayModifier(state: state, authentication: authentication))
             .qualificationWindowModifiers()
         }
+    }
+}
+
+/// Coordinates the smooth `~0.25s` easeOut dissolve between the active chat tree and the
+/// full-bleed Living Background Voice Mirror layer while isolating hit-testing and VoiceOver.
+private struct VipiRootMirrorStage: View {
+    let state: AppState
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let mirrorExpanded = ViewportVoiceMirrorController.shared.expandedMirrorHighlight != nil
+        ZStack {
+            QualificationLaunch.rootView(state: state)
+                .allowsHitTesting(!mirrorExpanded)
+                .accessibilityHidden(mirrorExpanded)
+            ViewportVoiceMirrorHost()
+        }
+        .animation(
+            reduceMotion ? VipiMotion.reducedFade : .easeOut(duration: 0.25),
+            value: mirrorExpanded
+        )
     }
 }
 

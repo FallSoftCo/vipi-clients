@@ -108,7 +108,82 @@ extension FriendConversationView {
                 keyboardVisible: ui.keyboardObserver.isVisible,
                 composerFocused: ui.composing
             )
-        return VStack(spacing: isCallCompactForKeyboard ? 6 : 9) {
+        let voicePractice = ViewportVoiceMirrorController.shared
+        return Group {
+            if voicePractice.isBottomBarVisible {
+                VoicePracticeBottomBar(controller: voicePractice, reduceMotion: reduceMotion)
+                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .bottom)))
+            } else {
+                composerDockBody(
+                    isCallActiveHere: isCallActiveHere,
+                    isCallCompactForKeyboard: isCallCompactForKeyboard
+                )
+            }
+        }
+        .animation(
+            reduceMotion ? .easeInOut(duration: 0.18) : .spring(response: 0.28, dampingFraction: 0.86),
+            value: voicePractice.isBottomBarVisible
+        )
+        .viewportMirrorComposerHost()
+        .viewportMirrorBottomAvoidance()
+        .modifier(
+            MessageComposerDraftObserver(
+                draft: ui.actionDraft, text: ui.text, vault: chat.feedbackVault,
+                conversation: ConversationRef.direct(peer).storageKey,
+                vaultWork: chat.vaultWork)
+        )
+        .onAppear {
+            ui.voice.bind(chat, peer: peer) {
+                if let snapshot = ui.composerLens.pinnedTeleprompter {
+                    ui.immersion.recordProducedOutgoing(
+                        text: snapshot.targetText,
+                        provenanceID: "v:" + UUID().uuidString.lowercased()
+                    )
+                    ui.composerLens.didSend()
+                    ui.text = ""
+                    ensureDraftDebouncer().persistCleared()
+                }
+                ui.followingLatest = true
+                refresh()
+                offerReplyNotificationsAfterSend()
+                Task { await chat.synchronize() }
+            }
+        }
+        .onChange(of: ui.voice.active) { wasActive, isActive in
+            if wasActive && !isActive {
+                ui.composerLens.dismissVoiceTeleprompter()
+            }
+        }
+        .onChange(of: chat.canViewPhoto(peer: peer)) { _, allowed in
+            if !allowed { ui.voice.interruption() }
+        }
+        .onChange(of: ui.voice.recorder.phase) { _, _ in ui.voice.recorderChanged() }
+        .onDisappear {
+            ui.composerLens.teardown()
+            ui.voice.interruption(leaving: true)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)) { note in
+            if (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt)
+                == AVAudioSession.InterruptionType.began.rawValue
+            {
+                ui.voice.interruption()
+            }
+        }
+        .onChange(of: scenePhase) { _, value in handleComposerScenePhase(value) }
+        .onGeometryChange(for: CGRect.self) {
+            $0.frame(in: .global)
+        } action: { value in
+            composerFrame = value
+            reportVisibleMessages()
+            QualificationHooks.recordComposerGeometry(value)
+        }
+    }
+
+    private func composerDockBody(
+        isCallActiveHere: Bool,
+        isCallCompactForKeyboard: Bool
+    ) -> some View {
+        VStack(spacing: isCallCompactForKeyboard ? 6 : 9) {
             if !blocked && !isMessageRequest && !ui.voice.active, ui.actionDraft.hasContext(for: ui.text) {
                 MessageComposerContext(
                     draft: ui.actionDraft, text: ui.text, name: authorName, vault: chat.feedbackVault,
@@ -268,57 +343,6 @@ extension FriendConversationView {
         .frame(maxWidth: VipiDesign.conversationWidth)
         .frame(maxWidth: .infinity)
         .background(VipiDesign.canvas)
-        .modifier(
-            MessageComposerDraftObserver(
-                draft: ui.actionDraft, text: ui.text, vault: chat.feedbackVault,
-                conversation: ConversationRef.direct(peer).storageKey,
-                vaultWork: chat.vaultWork)
-        )
-        .onAppear {
-            ui.voice.bind(chat, peer: peer) {
-                if let snapshot = ui.composerLens.pinnedTeleprompter {
-                    ui.immersion.recordProducedOutgoing(
-                        text: snapshot.targetText,
-                        provenanceID: "v:" + UUID().uuidString.lowercased()
-                    )
-                    ui.composerLens.didSend()
-                    ui.text = ""
-                    ensureDraftDebouncer().persistCleared()
-                }
-                ui.followingLatest = true
-                refresh()
-                offerReplyNotificationsAfterSend()
-                Task { await chat.synchronize() }
-            }
-        }
-        .onChange(of: ui.voice.active) { wasActive, isActive in
-            if wasActive && !isActive {
-                ui.composerLens.dismissVoiceTeleprompter()
-            }
-        }
-        .onChange(of: chat.canViewPhoto(peer: peer)) { _, allowed in
-            if !allowed { ui.voice.interruption() }
-        }
-        .onChange(of: ui.voice.recorder.phase) { _, _ in ui.voice.recorderChanged() }
-        .onDisappear {
-            ui.composerLens.teardown()
-            ui.voice.interruption(leaving: true)
-        }
-        .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)) { note in
-            if (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt)
-                == AVAudioSession.InterruptionType.began.rawValue
-            {
-                ui.voice.interruption()
-            }
-        }
-        .onChange(of: scenePhase) { _, value in handleComposerScenePhase(value) }
-        .onGeometryChange(for: CGRect.self) {
-            $0.frame(in: .global)
-        } action: { value in
-            composerFrame = value
-            reportVisibleMessages()
-            QualificationHooks.recordComposerGeometry(value)
-        }
     }
 
     private func handleComposerScenePhase(_ value: ScenePhase) {

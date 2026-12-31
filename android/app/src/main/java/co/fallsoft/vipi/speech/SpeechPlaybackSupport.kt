@@ -178,51 +178,6 @@ internal fun buildConversationTimedSpeech(
         projectionProvider = projectionProvider,
     )
 
-internal fun resolveHonestPlaybackLabel(
-    context: Context,
-    planned: co.fallsoft.vipi.immersion.HumanPronunciationBridge.PlannedUtterance?,
-    humanWords: Int,
-    studioWords: Int,
-): String? {
-    if (planned == null) return null
-    return co.fallsoft.vipi.immersion.HumanPronunciationBridge.formatRenderedLabel(
-        context,
-        planned.decision.cycleDecision,
-        humanWords,
-        studioWords,
-    )
-}
-
-internal fun resolveDowngradedSlowNoTtsLabel(
-    context: Context,
-    planned: co.fallsoft.vipi.immersion.HumanPronunciationBridge.PlannedUtterance?,
-): String? {
-    val honestDecision =
-        planned?.decision?.cycleDecision?.let {
-            co.fallsoft.vipi.immersion.HumanPronunciationBridge.resolvePlaybackSpeedSupport(
-                it,
-                supportsHumanSlow = false,
-                hasNeuralTts = false,
-            )
-        } ?: return null
-    return co.fallsoft.vipi.immersion.HumanPronunciationBridge.formatModeLabel(
-        context,
-        honestDecision,
-    )
-}
-
-internal fun resolveNeuralFallbackLabel(
-    context: Context,
-    planned: co.fallsoft.vipi.immersion.HumanPronunciationBridge.PlannedUtterance?,
-    playbackRate: Float,
-): String? {
-    if (planned == null || !planned.decision.isRecordedMode) return null
-    return context.getString(
-        if (playbackRate < 0.99f) co.fallsoft.vipi.R.string.pronunciation_mode_neural_slow
-        else co.fallsoft.vipi.R.string.pronunciation_mode_neural
-    )
-}
-
 internal class PcmQueueStreamCommand(
     val attributes: AudioAttributes,
     val first: TimedPcm,

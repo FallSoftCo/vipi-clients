@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.Path
 import android.graphics.RectF
+import android.graphics.Typeface
 import android.os.Bundle
 import android.text.Layout
 import android.text.Spannable
@@ -15,14 +16,17 @@ import android.text.TextPaint
 import android.text.style.BackgroundColorSpan
 import android.text.style.ForegroundColorSpan
 import android.text.style.RelativeSizeSpan
+import android.text.style.StyleSpan
 import android.util.TypedValue
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.TextView
+import androidx.compose.ui.geometry.Rect
 import androidx.core.view.ViewCompat
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.pronunciation.PronunciationV3Core
 import java.util.Locale
 import kotlin.math.ceil
 
@@ -40,6 +44,11 @@ internal class FullMessageTextView(context: Context) : TextView(context) {
     private var appliedArabicLanguage: String? = null
     private var activePaint: BackgroundColorSpan? = null
     private var activeInk: ForegroundColorSpan? = null
+    private var appliedVoiceMirrorKey: Any? = null
+    private var voiceMirrorActive = false
+    private val voiceMirrorBoldSpans = ArrayList<StyleSpan>()
+    private val voiceMirrorInkSpans = ArrayList<ForegroundColorSpan>()
+    var onLayoutReady: (() -> Unit)? = null
     private val baseTextSizeSp = 18f
     private val baseLineSpacingExtraPx = 5f * resources.displayMetrics.density
     private val measurePaint = TextPaint()
@@ -148,17 +157,20 @@ internal class FullMessageTextView(context: Context) : TextView(context) {
         resolvedHighlightColors: List<Pair<Int, Int>>,
         arabicLang: String?,
         paragraphScale: Float,
+        suppressPlainBackgrounds: Boolean = false,
     ): SpannableString =
         SpannableString(renderText).apply {
             renderHighlights.forEachIndexed { index, range ->
                 require(range.first >= 0 && range.last < length)
                 val (bgColor, fgColor) = resolvedHighlightColors[index]
-                setSpan(
-                    BackgroundColorSpan(bgColor),
-                    range.first,
-                    range.last + 1,
-                    Spannable.SPAN_EXCLUSIVE_EXCLUSIVE,
-                )
+                if (!suppressPlainBackgrounds) {
+                    setSpan(
+                        BackgroundColorSpan(bgColor),
+                        range.first,
+                        range.last + 1,
+                        Spannable.SPAN_EXCLUSIVE_EXCLUSIVE,
+                    )
+                }
                 setSpan(
                     ForegroundColorSpan(fgColor),
                     range.first,
@@ -269,6 +281,9 @@ internal class FullMessageTextView(context: Context) : TextView(context) {
             paintedHighlightColors = resolvedHighlightColors
             activePaint = null
             activeInk = null
+            voiceMirrorBoldSpans.clear()
+            voiceMirrorInkSpans.clear()
+            appliedVoiceMirrorKey = null
             highlightedWord = null
             setText(
                 buildStyledParagraph(
@@ -277,6 +292,7 @@ internal class FullMessageTextView(context: Context) : TextView(context) {
                     resolvedHighlightColors,
                     arabicLang,
                     paragraphScale,
+                    suppressPlainBackgrounds = voiceMirrorActive,
                 ),
                 BufferType.SPANNABLE,
             )
@@ -286,6 +302,182 @@ internal class FullMessageTextView(context: Context) : TextView(context) {
         contentDescription =
             listOfNotNull(displayed, accessibilityContext?.takeIf { it.isNotBlank() })
                 .joinToString(". ")
+    }
+
+    fun bindVoiceMirrorHighlight(
+        wordStatuses: List<PronunciationV3Core.WordFeedback>,
+        isDark: Boolean,
+    ) {
+        val renderText = text?.toString().orEmpty()
+        val hasVoiceMirror = wordStatuses.isNotEmpty()
+        if (voiceMirrorActive != hasVoiceMirror) {
+            voiceMirrorActive = hasVoiceMirror
+            val styled = text as? Spannable
+            if (styled != null) {
+                styled
+                    .getSpans(0, styled.length, BackgroundColorSpan::class.java)
+                    .filter { it !== activePaint }
+                    .forEach { styled.removeSpan(it) }
+                if (!hasVoiceMirror) {
+                    paintedRanges.forEachIndexed { index, range ->
+                        if (range.first >= 0 && range.last < styled.length) {
+                            val bg = paintedHighlightColors.getOrNull(index)?.first ?: paintedColor
+                            styled.setSpan(
+                                BackgroundColorSpan(bg),
+                                range.first,
+                                range.last + 1,
+                                Spannable.SPAN_EXCLUSIVE_EXCLUSIVE,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        applyVoiceMirrorTextSpans(
+            renderText = renderText,
+            wordStatuses = wordStatuses,
+            isDark = isDark,
+            key = if (hasVoiceMirror) Triple(renderText, wordStatuses, isDark) else null,
+        )
+    }
+
+    private fun applyVoiceMirrorTextSpans(
+        renderText: String,
+        wordStatuses: List<PronunciationV3Core.WordFeedback>,
+        isDark: Boolean,
+        key: Any?,
+    ) {
+        if (appliedVoiceMirrorKey == key) return
+        val styled = text as? Spannable ?: return
+        voiceMirrorBoldSpans.forEach { styled.removeSpan(it) }
+        voiceMirrorInkSpans.forEach { styled.removeSpan(it) }
+        voiceMirrorBoldSpans.clear()
+        voiceMirrorInkSpans.clear()
+        appliedVoiceMirrorKey = key
+        if (wordStatuses.isEmpty()) {
+            invalidate()
+            return
+        }
+        val mapped = mapWordStatusesToDisplayed(renderText, wordStatuses)
+        val polishInk =
+            HandmadeHighlighterColors.inkArgb(HighlighterKind.POLISH, isDark, currentTextColor)
+        for (span in mapped) {
+            if (span.kind != HighlighterKind.POLISH) continue
+            val start = span.charRange.first.coerceIn(0, styled.length)
+            val end = (span.charRange.last + 1).coerceIn(start, styled.length)
+            if (start >= end) continue
+            StyleSpan(Typeface.BOLD).also {
+                styled.setSpan(it, start, end, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                voiceMirrorBoldSpans.add(it)
+            }
+            ForegroundColorSpan(polishInk).also {
+                styled.setSpan(it, start, end, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                voiceMirrorInkSpans.add(it)
+            }
+        }
+        invalidate()
+    }
+
+    override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+        super.onLayout(changed, left, top, right, bottom)
+        onLayoutReady?.invoke()
+    }
+
+    /**
+     * Computes exact line-relative bounding runs for handmade Voice Practice brush strokes.
+     * Contiguous `CLEAR` words on the same line merge into one fluid hand-swiped sage stroke; every
+     * `POLISH` focus word keeps its own distinct tilted goldenrod/amber chisel stroke.
+     */
+    fun computeVoiceMirrorRuns(
+        wordStatuses: List<PronunciationV3Core.WordFeedback>
+    ): List<InlineHighlighterRun> {
+        val currentLayout = layout ?: return emptyList()
+        val rendered = text?.toString().orEmpty()
+        if (rendered.isEmpty() || wordStatuses.isEmpty()) return emptyList()
+        val mapped = mapWordStatusesToDisplayed(rendered, wordStatuses)
+        if (mapped.isEmpty()) return emptyList()
+
+        val offsetX = (totalPaddingLeft - scrollX).toFloat()
+        val offsetY = (totalPaddingTop - scrollY).toFloat()
+        val maxGapPx = 14f * resources.displayMetrics.density
+        val path = Path()
+        val rect = RectF()
+
+        data class LinePiece(
+            val line: Int,
+            val rect: Rect,
+            val seed: Int,
+            val kind: HighlighterKind,
+        )
+
+        val pieces = ArrayList<LinePiece>()
+        for (span in mapped) {
+            val start = span.charRange.first.coerceIn(0, rendered.length)
+            val end = (span.charRange.last + 1).coerceIn(start, rendered.length)
+            if (start >= end) continue
+            val startLine = currentLayout.getLineForOffset(start)
+            val endLine = currentLayout.getLineForOffset((end - 1).coerceAtLeast(start))
+            for (line in startLine..endLine) {
+                val subStart = maxOf(start, currentLayout.getLineStart(line))
+                val subEnd = minOf(end, currentLayout.getLineEnd(line))
+                if (subStart >= subEnd) continue
+                path.reset()
+                currentLayout.getSelectionPath(subStart, subEnd, path)
+                path.computeBounds(rect, true)
+                if (!rect.isEmpty && rect.width() > 1f) {
+                    val lineBaseline = currentLayout.getLineBaseline(line).toFloat()
+                    val ascent = currentLayout.getLineAscent(line).toFloat()
+                    val descent = currentLayout.getLineDescent(line).toFloat()
+                    val glyphTop = (lineBaseline + ascent * 0.88f).coerceAtLeast(rect.top)
+                    val glyphBottom = (lineBaseline + descent * 0.72f).coerceAtMost(rect.bottom)
+                    val finalTop = if (glyphBottom > glyphTop + 4f) glyphTop else rect.top
+                    val finalBottom = if (glyphBottom > glyphTop + 4f) glyphBottom else rect.bottom
+                    pieces.add(
+                        LinePiece(
+                            line = line,
+                            rect =
+                                Rect(
+                                    left = rect.left + offsetX,
+                                    top = finalTop + offsetY,
+                                    right = rect.right + offsetX,
+                                    bottom = finalBottom + offsetY,
+                                ),
+                            seed = span.seed + line * 17,
+                            kind = span.kind,
+                        )
+                    )
+                }
+            }
+        }
+
+        val merged = ArrayList<InlineHighlighterRun>(pieces.size)
+        var lastMergedLine = -1
+        for (piece in pieces) {
+            val prev = merged.lastOrNull()
+            if (
+                prev != null &&
+                    piece.kind == HighlighterKind.CLEAR &&
+                    prev.kind == HighlighterKind.CLEAR &&
+                    lastMergedLine == piece.line &&
+                    piece.rect.left - prev.rect.right <= maxGapPx &&
+                    piece.rect.left >= prev.rect.left - maxGapPx
+            ) {
+                merged[merged.lastIndex] =
+                    prev.copy(
+                        rect =
+                            Rect(
+                                left = minOf(prev.rect.left, piece.rect.left),
+                                top = minOf(prev.rect.top, piece.rect.top),
+                                right = maxOf(prev.rect.right, piece.rect.right),
+                                bottom = maxOf(prev.rect.bottom, piece.rect.bottom),
+                            )
+                    )
+            } else {
+                merged.add(InlineHighlighterRun(piece.rect, piece.seed, piece.kind))
+                lastMergedLine = piece.line
+            }
+        }
+        return merged
     }
 
     private fun applySpokenHighlight(

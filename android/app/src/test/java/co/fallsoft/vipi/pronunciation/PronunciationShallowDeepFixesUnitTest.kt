@@ -1012,10 +1012,7 @@ class PronunciationShallowDeepFixesUnitTest {
                 hasNeuralTts = true,
             )
         assertEquals(PronunciationPlaybackMode.NEURAL_TTS_SLOW, neuralFallback.mode)
-        assertEquals(
-            "Neural · Slow",
-            HumanPronunciationBridge.formatDefaultModeLabel(neuralFallback),
-        )
+        assertEquals(0.78, neuralFallback.playbackRate, 0.001)
 
         val humanOnlyDowngrade =
             HumanPronunciationBridge.resolvePlaybackSpeedSupport(
@@ -1025,9 +1022,6 @@ class PronunciationShallowDeepFixesUnitTest {
             )
         assertEquals(PronunciationPlaybackMode.HUMAN_PHRASE_NORMAL, humanOnlyDowngrade.mode)
         assertEquals(1.0, humanOnlyDowngrade.playbackRate, 0.001)
-        assertFalse(
-            HumanPronunciationBridge.formatDefaultModeLabel(humanOnlyDowngrade).contains("Slow")
-        )
 
         // P1-7: Multi-word Shallow bubble hit-testing + exact focused word extraction
         val boxes =

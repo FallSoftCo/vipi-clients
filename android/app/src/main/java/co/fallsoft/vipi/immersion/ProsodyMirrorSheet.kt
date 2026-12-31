@@ -14,19 +14,21 @@ import android.media.MediaRecorder
 import android.media.PlaybackParams
 import android.os.ParcelFileDescriptor
 import android.util.Log
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,28 +36,25 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Mic
-import androidx.compose.material.icons.outlined.Stop
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -66,6 +65,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -74,11 +74,17 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -91,6 +97,7 @@ import co.fallsoft.vipi.pronunciation.ProsodyMirrorCore
 import co.fallsoft.vipi.pronunciation.ViewportSpeechMatcherCore
 import co.fallsoft.vipi.speech.PronunciationDualHeadOnnx
 import co.fallsoft.vipi.speech.PronunciationHeadCOnnx
+import co.fallsoft.vipi.speech.VoicePracticeHalfDuplexGate
 import co.fallsoft.vipi.ui.VipiHaptics
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import co.fallsoft.vipi.ui.vipiPalette
@@ -99,8 +106,10 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.max
+import kotlin.math.sqrt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -183,6 +192,10 @@ private class RamPcm16MicCapture {
     private val buffer = ShortArray(16_000 * 12)
     private var count = 0
 
+    @Volatile
+    var liveRms: Float = 0f
+        private set
+
     @android.annotation.SuppressLint("MissingPermission")
     fun start(): Boolean {
         stopAndDiscard()
@@ -226,6 +239,13 @@ private class RamPcm16MicCapture {
                             while (active.get()) {
                                 val read = record.read(chunk, 0, chunk.size)
                                 if (read > 0) {
+                                    var energy = 0.0
+                                    for (i in 0 until read) {
+                                        val s = chunk[i].toDouble() / 32_768.0
+                                        energy += s * s
+                                    }
+                                    val rms = sqrt(energy / read.toDouble())
+                                    liveRms = (rms * 5.2).toFloat().coerceIn(0f, 1f)
                                     synchronized(lock) {
                                         val copy = minOf(read, buffer.size - count)
                                         if (copy > 0) {
@@ -237,6 +257,7 @@ private class RamPcm16MicCapture {
                                 }
                             }
                         } finally {
+                            liveRms = 0f
                             runCatching { record.stop() }
                             runCatching { record.release() }
                             chunk.fill(0)
@@ -250,6 +271,7 @@ private class RamPcm16MicCapture {
 
     fun stopAndConsumeNormalized(): DoubleArray {
         active.set(false)
+        liveRms = 0f
         worker?.join(600)
         worker = null
         return synchronized(lock) {
@@ -262,6 +284,7 @@ private class RamPcm16MicCapture {
 
     fun stopAndDiscard() {
         active.set(false)
+        liveRms = 0f
         worker?.join(600)
         worker = null
         synchronized(lock) {
@@ -388,7 +411,7 @@ internal object ProsodyReferenceAudioDecoder {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ProsodyMirrorPracticeSheet(
     phraseText: String,
@@ -398,14 +421,23 @@ internal fun ProsodyMirrorPracticeSheet(
     targetLanguage: String = "",
     initialCoachFeedback: PronunciationV3Core.CoachFeedback? = null,
     initialLearnerProsody: ProsodyMirrorCore.PitchPhonationSummary? = null,
+    handleBack: Boolean = true,
 ) {
+    BackHandler(enabled = handleBack, onBack = onDismiss)
     val context = LocalContext.current
     val view = LocalView.current
     val scope = rememberCoroutineScope()
     val palette = vipiPalette()
+    val isDark = palette.canvas.luminance() < 0.5f
+    co.fallsoft.vipi.ui.StatusBarHeaderAppearanceEffect(isDarkHeader = isDark)
     val motionEnabled = rememberVipiMotionEnabled()
     var passIndex by remember { mutableIntStateOf(0) }
-    val chorusingStep = ProsodyMirrorCore.chorusingStep(passIndex)
+    val listenRate =
+        when (passIndex % 3) {
+            0 -> 1.00f
+            1 -> 0.78f
+            else -> 0.88f
+        }
     var referenceAnalysis by remember {
         mutableStateOf<ProsodyMirrorCore.PitchPhonationSummary?>(null)
     }
@@ -413,21 +445,27 @@ internal fun ProsodyMirrorPracticeSheet(
     var hasReferenceAudio by remember { mutableStateOf(false) }
     var comparison by remember { mutableStateOf<ProsodyComparisonResult?>(null) }
     var coachFeedback by remember(initialCoachFeedback) { mutableStateOf(initialCoachFeedback) }
-    var headDSimilarity by remember { mutableStateOf<Double?>(null) }
-    var isRecording by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<String?>(null) }
-    val mic = remember { RamPcm16MicCapture() }
-    var activePlayer by remember { mutableStateOf<MediaPlayer?>(null) }
+    val audio =
+        rememberMirrorHalfDuplexAudio(
+            view = view,
+            scope = scope,
+            openReferenceAudio = openReferenceAudio,
+            listenRate = listenRate,
+            onPassComplete = { passIndex = (passIndex + 1) % 3 },
+        )
+    val previewRms = ViewportVoiceMirrorController.uiTestDeepDiveRecordingRms
+    val visuallyRecording = audio.isRecording || previewRms != null
+    val effectiveRms = previewRms ?: audio.micLevel
 
     val micDeniedMsg = stringResource(R.string.prosody_mirror_mic_denied)
     val permissionLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             if (!granted) {
                 notice = micDeniedMsg
-            } else if (mic.start()) {
-                VipiHaptics.voiceRecordStart(view)
+            } else {
                 notice = null
-                isRecording = true
+                audio.startMic()
             }
         }
 
@@ -438,118 +476,105 @@ internal fun ProsodyMirrorPracticeSheet(
         hasReferenceAudio = loaded.first != null
     }
 
-    DisposableEffect(Unit) {
-        onDispose {
-            mic.stopAndDiscard()
-            releasePlayerSafely(activePlayer)
-            activePlayer = null
+    val activeLearner = comparison?.learner ?: initialLearnerProsody
+    val refCurve = referenceAnalysis?.let(ProsodyComparisonResult::normalizedCurve).orEmpty()
+    val userCurve = activeLearner?.let(ProsodyComparisonResult::normalizedCurve).orEmpty()
+    val hasCreak =
+        activeLearner?.hasGlottalCreak == true ||
+            referenceAnalysis?.hasGlottalCreak == true ||
+            coachFeedback?.tipKind == PronunciationV3Core.ArticulatoryTipKind.GLOTTAL_CREAK_ADD ||
+            coachFeedback?.tipKind == PronunciationV3Core.ArticulatoryTipKind.GLOTTAL_CREAK_SOFTEN
+    val diverged =
+        comparison?.let { it.pitchMatch < 0.62 }
+            ?: (coachFeedback?.tone == PronunciationV3Core.CoachTone.POLISH_ONE)
+    val atmosphereTint =
+        when {
+            visuallyRecording -> palette.action
+            diverged -> MIRROR_AMBER
+            coachFeedback?.tone == PronunciationV3Core.CoachTone.CLEAR -> MIRROR_SAGE
+            else -> palette.action
         }
-    }
+    val playNativeModel: () -> Unit = { audio.playReference() }
 
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = palette.canvas,
-        dragHandle = null,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        modifier = Modifier.testTag("prosody-mirror-sheet"),
+    // Full-bleed living Guava & Ink background canvas (no drawer, no scrim, no handle, no box).
+    // Non-semantic pointerInput absorbs background touches without trapping TalkBack traversal.
+    Box(
+        modifier =
+            Modifier.fillMaxSize()
+                .background(palette.canvas)
+                .pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            awaitPointerEvent().changes.forEach { it.consume() }
+                        }
+                    }
+                }
+                .testTag("prosody-mirror-sheet")
     ) {
+        LivingMirrorBackgroundWash(
+            accent = palette.action,
+            blush = palette.outgoing,
+            toneTint = atmosphereTint,
+            isDark = isDark,
+            isRecording = visuallyRecording,
+            motionEnabled = motionEnabled,
+        )
         Column(
-            modifier = Modifier.fillMaxWidth().navigationBarsPadding(),
+            modifier = Modifier.fillMaxSize().statusBarsPadding(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             SoundMirrorStageHeader(onDismiss = onDismiss)
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.weight(0.55f))
             EditorialPhraseHero(
                 phraseText = phraseText,
-                targetLanguage = targetLanguage,
                 feedback = coachFeedback,
+                isDark = isDark,
+                motionEnabled = motionEnabled,
+                onTapHear = if (hasReferenceAudio) playNativeModel else null,
             )
-            Spacer(Modifier.height(22.dp))
-            val activeLearner = comparison?.learner ?: initialLearnerProsody
-            val refCurve =
-                referenceAnalysis?.let(ProsodyComparisonResult::normalizedCurve).orEmpty()
-            val userCurve = activeLearner?.let(ProsodyComparisonResult::normalizedCurve).orEmpty()
-            val hasCreak =
-                activeLearner?.hasGlottalCreak == true ||
-                    referenceAnalysis?.hasGlottalCreak == true ||
-                    coachFeedback?.tipKind ==
-                        PronunciationV3Core.ArticulatoryTipKind.GLOTTAL_CREAK_ADD ||
-                    coachFeedback?.tipKind ==
-                        PronunciationV3Core.ArticulatoryTipKind.GLOTTAL_CREAK_SOFTEN
-            val diverged =
-                comparison?.let { it.pitchMatch < 0.62 }
-                    ?: (coachFeedback?.tone == PronunciationV3Core.CoachTone.POLISH_ONE)
+            Spacer(Modifier.height(30.dp))
             CalligraphicContourRibbon(
                 referenceCurve = refCurve,
                 learnerCurve = userCurve,
                 hasGlottalCreak = hasCreak,
                 learnerColor = if (diverged) MIRROR_AMBER else palette.action,
                 referenceColor = palette.secondary,
+                motionEnabled = motionEnabled,
+                playheadActiveDurationMs = audio.activePlaybackDurationMs,
+                playheadToken = audio.activePlaybackToken,
+                onTapListen = if (hasReferenceAudio) playNativeModel else null,
             )
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(26.dp))
             SoundMirrorWhisperLine(
                 notice = notice,
                 feedback = coachFeedback,
-                headDSimilarity = headDSimilarity,
-            )
-            Spacer(Modifier.height(16.dp))
-            SoundMirrorThumbDock(
-                canListen = hasReferenceAudio,
-                passIndex = passIndex,
-                isRecording = isRecording,
+                isDark = isDark,
                 motionEnabled = motionEnabled,
-                onListen = {
-                    scope.launch {
-                        activePlayer =
-                            playChorusingReference(
-                                previous = activePlayer,
-                                rate = chorusingStep.playbackRate.toFloat().coerceIn(0.5f, 2.0f),
-                                openReferenceAudio = openReferenceAudio,
-                                onComplete = { completed ->
-                                    passIndex = (passIndex + 1) % 3
-                                    releasePlayerSafely(completed)
-                                    if (activePlayer === completed) activePlayer = null
-                                },
-                            )
-                    }
-                },
+            )
+            Spacer(Modifier.weight(1.0f))
+            FullWidthWaveformSpeakZone(
+                isRecording = visuallyRecording,
+                liveRms = effectiveRms,
+                isDark = isDark,
+                motionEnabled = motionEnabled,
                 onToggleRecord = {
-                    if (isRecording) {
-                        isRecording = false
+                    if (audio.isRecording) {
+                        audio.beginFinalizeMic()
                         scope.launch {
-                            val pcm = withContext(Dispatchers.IO) { mic.stopAndConsumeNormalized() }
-                            try {
-                                if (pcm.size >= 1_600) {
-                                    val learner =
-                                        withContext(Dispatchers.Default) {
-                                            ProsodyMirrorCore.analyzePitchAndPhonation(pcm)
-                                        }
-                                    val comp =
-                                        ProsodyComparisonResult.compare(
-                                            reference = referenceAnalysis ?: learner,
-                                            learner = learner,
-                                        )
-                                    comparison = comp
-                                    val (v3Fb, trajSim) =
-                                        evaluateMirrorV3Take(
-                                            context = context,
-                                            pcmDouble = pcm,
-                                            phrase = phraseText,
-                                            language = targetLanguage,
-                                            refEmbed = referenceClipEmbed,
-                                            pitchMismatch =
-                                                referenceAnalysis != null && comp.pitchMatch < 0.58,
-                                        )
-                                    coachFeedback =
-                                        v3Fb ?: dspFallbackCoachFeedback(phraseText, comp)
-                                    headDSimilarity = trajSim
-                                    passIndex = (passIndex + 1) % 3
-                                    onPracticed(phraseText)
-                                }
-                            } finally {
-                                pcm.fill(0.0)
+                            val outcome =
+                                finalizeMirrorTake(
+                                    context = context,
+                                    mic = audio.mic,
+                                    phraseText = phraseText,
+                                    targetLanguage = targetLanguage,
+                                    referenceAnalysis = referenceAnalysis,
+                                    referenceClipEmbed = referenceClipEmbed,
+                                )
+                            if (outcome != null) {
+                                comparison = outcome.comparison
+                                coachFeedback = outcome.feedback
+                                passIndex = (passIndex + 1) % 3
+                                onPracticed(phraseText)
                             }
                         }
                     } else {
@@ -560,26 +585,285 @@ internal fun ProsodyMirrorPracticeSheet(
                             ) == PackageManager.PERMISSION_GRANTED
                         if (!granted) {
                             permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                        } else if (mic.start()) {
-                            VipiHaptics.voiceRecordStart(view)
+                        } else {
                             notice = null
-                            isRecording = true
+                            audio.startMic()
                         }
                     }
                 },
-            )
-            Text(
-                text = stringResource(R.string.prosody_mirror_ram_privacy),
-                color = palette.secondary.copy(alpha = 0.78f),
-                fontSize = 11.sp,
-                modifier = Modifier.padding(top = 6.dp, bottom = 14.dp),
             )
         }
     }
 }
 
+private class MirrorHalfDuplexAudio(
+    private val view: android.view.View,
+    private val scope: kotlinx.coroutines.CoroutineScope,
+    private val openReferenceAudio: suspend () -> ParcelFileDescriptor?,
+    private val listenRateProvider: () -> Float,
+    private val onPassComplete: () -> Unit,
+) {
+    val mic = RamPcm16MicCapture()
+    private val micOwner = Any()
+    private val playbackOwner = Any()
+    private var micStartJob: kotlinx.coroutines.Job? = null
+    private var activePlayer: MediaPlayer? = null
+
+    var isRecording by mutableStateOf(false)
+        private set
+
+    var micLevel by mutableFloatStateOf(0f)
+        private set
+
+    var activePlaybackDurationMs by mutableStateOf<Long?>(null)
+        private set
+
+    var activePlaybackToken by mutableIntStateOf(0)
+        private set
+
+    fun attach(): () -> Unit {
+        VoicePracticeHalfDuplexGate.registerMicOwner(micOwner) {
+            micStartJob?.cancel()
+            micStartJob = null
+            mic.stopAndDiscard()
+            scope.launch { isRecording = false }
+        }
+        VoicePracticeHalfDuplexGate.registerPlaybackOwner(playbackOwner) {
+            scope.launch { stopPlayer() }
+        }
+        return {
+            micStartJob?.cancel()
+            micStartJob = null
+            VoicePracticeHalfDuplexGate.unregisterMicOwner(micOwner)
+            VoicePracticeHalfDuplexGate.unregisterPlaybackOwner(playbackOwner)
+            mic.stopAndDiscard()
+            stopPlayer()
+        }
+    }
+
+    fun updateMicLevel(level: Float) {
+        micLevel = level
+    }
+
+    fun stopPlayer() {
+        releasePlayerSafely(activePlayer)
+        activePlayer = null
+        activePlaybackDurationMs = null
+        VoicePracticeHalfDuplexGate.endPlayback(playbackOwner)
+    }
+
+    fun startMic() {
+        stopPlayer()
+        val ticket = VoicePracticeHalfDuplexGate.prepareMicCapture(micOwner)
+        micStartJob?.cancel()
+        isRecording = true
+        micStartJob = scope.launch {
+            if (ticket.tailGuardMs > 0L) delay(ticket.tailGuardMs)
+            if (!VoicePracticeHalfDuplexGate.isEpochCurrent(ticket.epoch)) {
+                isRecording = false
+                return@launch
+            }
+            if (mic.start()) {
+                VipiHaptics.voiceRecordStart(view)
+            } else {
+                VoicePracticeHalfDuplexGate.endMicCapture(micOwner)
+                isRecording = false
+            }
+        }
+    }
+
+    fun beginFinalizeMic() {
+        micStartJob?.cancel()
+        micStartJob = null
+        isRecording = false
+        VoicePracticeHalfDuplexGate.endMicCapture(micOwner)
+    }
+
+    fun playReference() {
+        micStartJob?.cancel()
+        micStartJob = null
+        if (isRecording) {
+            mic.stopAndDiscard()
+            VoicePracticeHalfDuplexGate.endMicCapture(micOwner)
+            isRecording = false
+        }
+        val playEpoch = VoicePracticeHalfDuplexGate.beginPlayback(playbackOwner)
+        scope.launch {
+            if (!VoicePracticeHalfDuplexGate.isEpochCurrent(playEpoch)) return@launch
+            val nextPlayer =
+                playChorusingReference(
+                    previous = activePlayer,
+                    rate = listenRateProvider(),
+                    openReferenceAudio = openReferenceAudio,
+                    onStarted = { durationMs ->
+                        activePlaybackDurationMs = durationMs
+                        activePlaybackToken++
+                    },
+                    onComplete = { completed ->
+                        onPassComplete()
+                        releasePlayerSafely(completed)
+                        if (activePlayer === completed) {
+                            activePlayer = null
+                            activePlaybackDurationMs = null
+                            VoicePracticeHalfDuplexGate.endPlayback(playbackOwner)
+                        }
+                    },
+                )
+            if (!VoicePracticeHalfDuplexGate.isEpochCurrent(playEpoch)) {
+                releasePlayerSafely(nextPlayer)
+                activePlaybackDurationMs = null
+                VoicePracticeHalfDuplexGate.endPlayback(playbackOwner)
+            } else {
+                activePlayer = nextPlayer
+                if (nextPlayer == null) {
+                    activePlaybackDurationMs = null
+                    VoicePracticeHalfDuplexGate.endPlayback(playbackOwner)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun rememberMirrorHalfDuplexAudio(
+    view: android.view.View,
+    scope: kotlinx.coroutines.CoroutineScope,
+    openReferenceAudio: suspend () -> ParcelFileDescriptor?,
+    listenRate: Float,
+    onPassComplete: () -> Unit,
+): MirrorHalfDuplexAudio {
+    val latestRate by androidx.compose.runtime.rememberUpdatedState(listenRate)
+    val latestComplete by androidx.compose.runtime.rememberUpdatedState(onPassComplete)
+    val audio =
+        remember(view, scope, openReferenceAudio) {
+            MirrorHalfDuplexAudio(
+                view = view,
+                scope = scope,
+                openReferenceAudio = openReferenceAudio,
+                listenRateProvider = { latestRate },
+                onPassComplete = { latestComplete() },
+            )
+        }
+    DisposableEffect(audio) {
+        val dispose = audio.attach()
+        onDispose(dispose)
+    }
+    LaunchedEffect(audio.isRecording) {
+        if (!audio.isRecording) {
+            audio.updateMicLevel(0f)
+            return@LaunchedEffect
+        }
+        while (audio.isRecording) {
+            audio.updateMicLevel(audio.mic.liveRms)
+            delay(33L)
+        }
+    }
+    return audio
+}
+
+private data class MirrorTakeOutcome(
+    val comparison: ProsodyComparisonResult,
+    val feedback: PronunciationV3Core.CoachFeedback,
+    val headDSimilarity: Double?,
+)
+
+private suspend fun finalizeMirrorTake(
+    context: Context,
+    mic: RamPcm16MicCapture,
+    phraseText: String,
+    targetLanguage: String,
+    referenceAnalysis: ProsodyMirrorCore.PitchPhonationSummary?,
+    referenceClipEmbed: List<DoubleArray>,
+): MirrorTakeOutcome? {
+    val pcm = withContext(Dispatchers.IO) { mic.stopAndConsumeNormalized() }
+    try {
+        if (pcm.size < 1_600) return null
+        val learner =
+            withContext(Dispatchers.Default) { ProsodyMirrorCore.analyzePitchAndPhonation(pcm) }
+        val comp =
+            ProsodyComparisonResult.compare(
+                reference = referenceAnalysis ?: learner,
+                learner = learner,
+            )
+        val (v3Fb, trajSim) =
+            evaluateMirrorV3Take(
+                context = context,
+                pcmDouble = pcm,
+                phrase = phraseText,
+                language = targetLanguage,
+                refEmbed = referenceClipEmbed,
+                pitchMismatch = referenceAnalysis != null && comp.pitchMatch < 0.58,
+            )
+        val resolved = v3Fb ?: dspFallbackCoachFeedback(phraseText, comp)
+        return MirrorTakeOutcome(comp, resolved, trajSim)
+    } finally {
+        pcm.fill(0.0)
+    }
+}
+
+@Composable
+private fun LivingMirrorBackgroundWash(
+    accent: Color,
+    blush: Color,
+    toneTint: Color,
+    isDark: Boolean,
+    isRecording: Boolean,
+    motionEnabled: Boolean,
+) {
+    val breath =
+        if (motionEnabled) {
+            val inf = rememberInfiniteTransition(label = "mirror-canvas-breath")
+            val v by
+                inf.animateFloat(
+                    initialValue = 0f,
+                    targetValue = 1f,
+                    animationSpec =
+                        infiniteRepeatable(
+                            tween(if (isRecording) 1100 else 3200, easing = FastOutSlowInEasing),
+                            RepeatMode.Reverse,
+                        ),
+                    label = "canvas-breath",
+                )
+            v
+        } else 0.45f
+    val upperAlpha = if (isDark) 0.24f + breath * 0.06f else 0.16f + breath * 0.05f
+    val centerAlpha = if (isDark) 0.13f + breath * 0.05f else 0.085f + breath * 0.035f
+    val dockAlpha = if (isDark) 0.18f + breath * 0.08f else 0.13f + breath * 0.06f
+    Canvas(modifier = Modifier.fillMaxSize()) {
+        drawRect(
+            brush =
+                Brush.radialGradient(
+                    colors = listOf(blush.copy(alpha = upperAlpha), Color.Transparent),
+                    center = Offset(size.width * 0.84f, size.height * 0.12f),
+                    radius = size.width * 0.92f,
+                )
+        )
+        drawRect(
+            brush =
+                Brush.radialGradient(
+                    colors = listOf(toneTint.copy(alpha = centerAlpha), Color.Transparent),
+                    center = Offset(size.width * 0.5f, size.height * 0.48f),
+                    radius = size.width * (0.85f + breath * 0.10f),
+                )
+        )
+        drawRect(
+            brush =
+                Brush.radialGradient(
+                    colors =
+                        listOf(
+                            accent.copy(alpha = dockAlpha),
+                            blush.copy(alpha = dockAlpha * 0.35f),
+                            Color.Transparent,
+                        ),
+                    center = Offset(size.width * 0.5f, size.height * 0.90f),
+                    radius = size.width * (0.78f + breath * 0.08f),
+                )
+        )
+    }
+}
+
 private val MIRROR_SAGE = Color(0xFF4D9A6A)
-private val MIRROR_AMBER = Color(0xFFD98A2B)
+private val MIRROR_AMBER = Color(0xFFE5921A)
 
 private suspend fun loadReferenceProsodyAndEmbed(
     context: Context,
@@ -616,6 +900,7 @@ private suspend fun playChorusingReference(
     previous: MediaPlayer?,
     rate: Float,
     openReferenceAudio: suspend () -> ParcelFileDescriptor?,
+    onStarted: (Long) -> Unit = {},
     onComplete: (MediaPlayer) -> Unit,
 ): MediaPlayer? {
     releasePlayerSafely(previous)
@@ -643,8 +928,10 @@ private suspend fun playChorusingReference(
                 null
             }
         } ?: return null
+    val scaledMs = (player.duration.coerceAtLeast(350) / rate.coerceAtLeast(0.5f)).toLong()
     player.setOnCompletionListener { onComplete(it) }
     player.start()
+    onStarted(scaledMs)
     return player
 }
 
@@ -753,30 +1040,22 @@ private fun dspFallbackCoachFeedback(
 @Composable
 private fun SoundMirrorStageHeader(onDismiss: () -> Unit) {
     val palette = vipiPalette()
-    Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp)) {
+    // Standard Vipi top navigation bar height & leading corner alignment matching chat back button.
+    Box(modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 20.dp, top = 4.dp)) {
         Box(
             modifier =
-                Modifier.align(Alignment.Center)
-                    .width(36.dp)
-                    .height(4.dp)
+                Modifier.align(Alignment.CenterStart)
+                    .size(48.dp)
                     .clip(CircleShape)
-                    .background(palette.separator)
-        )
-        Box(
-            modifier =
-                Modifier.align(Alignment.CenterEnd)
-                    .size(32.dp)
-                    .clip(CircleShape)
-                    .background(palette.surface)
-                    .border(BorderStroke(0.6.dp, palette.separator), CircleShape)
-                    .clickable(role = Role.Button, onClick = onDismiss),
+                    .clickable(role = Role.Button, onClick = onDismiss)
+                    .testTag("prosody-mirror-close"),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 Icons.Outlined.Close,
                 contentDescription = stringResource(R.string.grammar_close),
-                tint = palette.secondary,
-                modifier = Modifier.size(15.dp),
+                tint = palette.ink.copy(alpha = 0.78f),
+                modifier = Modifier.size(22.dp),
             )
         }
     }
@@ -786,48 +1065,94 @@ private fun SoundMirrorStageHeader(onDismiss: () -> Unit) {
 @Composable
 private fun EditorialPhraseHero(
     phraseText: String,
-    targetLanguage: String,
     feedback: PronunciationV3Core.CoachFeedback?,
+    isDark: Boolean,
+    motionEnabled: Boolean,
+    onTapHear: (() -> Unit)? = null,
 ) {
     val palette = vipiPalette()
+    val hearLabel = stringResource(R.string.prosody_mirror_listen_only)
+    val tapModifier =
+        if (onTapHear != null) {
+            Modifier.clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                role = Role.Button,
+                onClickLabel = hearLabel,
+                onClick = onTapHear,
+            )
+        } else {
+            Modifier
+        }
     val statuses = feedback?.wordStatuses.orEmpty()
     if (statuses.isNotEmpty()) {
         FlowRow(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-            horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier =
+                Modifier.fillMaxWidth()
+                    .then(tapModifier)
+                    .padding(horizontal = 28.dp)
+                    .testTag("prosody-mirror-phrase-hero"),
+            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            statuses.forEach { word ->
+            statuses.forEachIndexed { idx, word ->
                 val st = word.status
                 val isPolish = st == PronunciationV3Core.WordVisualStatus.POLISH
                 val isClear = st == PronunciationV3Core.WordVisualStatus.CLEAR
-                val bg =
+                val kind =
                     when {
-                        isClear -> MIRROR_SAGE.copy(alpha = 0.11f)
-                        isPolish -> MIRROR_AMBER.copy(alpha = 0.12f)
-                        else -> Color.Transparent
+                        isPolish -> HighlighterKind.POLISH
+                        isClear -> HighlighterKind.CLEAR
+                        else -> null
                     }
+                val inkColor =
+                    if (isPolish) {
+                        if (isDark) HandmadeHighlighterColors.PolishInkDark
+                        else HandmadeHighlighterColors.PolishInkLight
+                    } else palette.ink
+                val seed = remember(word.text, idx) { highlighterSeed(word.text, idx) }
+                val wordReveal =
+                    remember(feedback, idx) { Animatable(if (motionEnabled) 0f else 1f) }
+                LaunchedEffect(feedback, idx, motionEnabled) {
+                    if (!motionEnabled || kind == null) {
+                        wordReveal.snapTo(1f)
+                    } else {
+                        wordReveal.snapTo(0f)
+                        delay(idx * 35L)
+                        wordReveal.animateTo(
+                            targetValue = 1f,
+                            animationSpec =
+                                tween(durationMillis = 280, easing = FastOutSlowInEasing),
+                        )
+                    }
+                }
                 Text(
                     text = word.text,
-                    color = palette.ink,
+                    color = inkColor,
                     fontFamily = FontFamily.Serif,
-                    fontSize = 23.sp,
-                    fontWeight = if (isPolish) FontWeight.SemiBold else FontWeight.Medium,
+                    fontSize = 34.sp,
+                    lineHeight = 46.sp,
+                    fontWeight = if (isPolish) FontWeight.Bold else FontWeight.Medium,
                     modifier =
-                        Modifier.clip(RoundedCornerShape(8.dp))
-                            .background(bg)
-                            .drawBehind {
-                                if (isPolish) {
-                                    drawLine(
-                                        color = MIRROR_AMBER,
-                                        start = Offset(6f, size.height - 3f),
-                                        end = Offset(size.width - 6f, size.height - 3f),
-                                        strokeWidth = 6f,
-                                        cap = StrokeCap.Round,
+                        Modifier.drawBehind {
+                                if (kind != null) {
+                                    drawHandmadeHighlighterStroke(
+                                        rect =
+                                            Rect(
+                                                0f,
+                                                3.dp.toPx(),
+                                                size.width,
+                                                size.height - 2.dp.toPx(),
+                                            ),
+                                        seed = seed,
+                                        kind = kind,
+                                        isDark = isDark,
+                                        emphasis = if (isPolish) 1.08f else 0.96f,
+                                        revealProgress = wordReveal.value,
                                     )
                                 }
                             }
-                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                            .padding(horizontal = 5.dp, vertical = 2.dp),
                 )
             }
         }
@@ -836,10 +1161,15 @@ private fun EditorialPhraseHero(
             text = phraseText,
             color = palette.ink,
             fontFamily = FontFamily.Serif,
-            fontSize = 23.sp,
+            fontSize = 34.sp,
+            lineHeight = 46.sp,
             fontWeight = FontWeight.Medium,
             textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+            modifier =
+                Modifier.fillMaxWidth()
+                    .then(tapModifier)
+                    .padding(horizontal = 28.dp)
+                    .testTag("prosody-mirror-phrase-hero"),
         )
     }
 }
@@ -851,16 +1181,73 @@ private fun CalligraphicContourRibbon(
     hasGlottalCreak: Boolean,
     learnerColor: Color,
     referenceColor: Color,
+    motionEnabled: Boolean,
+    playheadActiveDurationMs: Long?,
+    playheadToken: Int,
+    onTapListen: (() -> Unit)?,
 ) {
     val palette = vipiPalette()
+    val listenLabel = stringResource(R.string.prosody_mirror_listen_only)
+    val listenClickModifier =
+        if (onTapListen != null) {
+            Modifier.clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                role = Role.Button,
+                onClickLabel = listenLabel,
+                onClick = onTapListen,
+            )
+        } else {
+            Modifier
+        }
+    val learnerDrawProgress = remember(learnerCurve) { Animatable(if (motionEnabled) 0f else 1f) }
+    LaunchedEffect(learnerCurve, motionEnabled) {
+        if (learnerCurve.size < 2 || !motionEnabled) {
+            learnerDrawProgress.snapTo(1f)
+        } else {
+            learnerDrawProgress.snapTo(0f)
+            learnerDrawProgress.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing),
+            )
+        }
+    }
+    val playheadProgress = remember { Animatable(0f) }
+    LaunchedEffect(playheadActiveDurationMs, playheadToken, motionEnabled) {
+        val dur = playheadActiveDurationMs
+        if (dur == null || !motionEnabled || referenceCurve.size < 2) {
+            playheadProgress.snapTo(0f)
+        } else {
+            playheadProgress.snapTo(0f)
+            playheadProgress.animateTo(
+                targetValue = 1f,
+                animationSpec =
+                    tween(durationMillis = dur.toInt().coerceAtLeast(300), easing = LinearEasing),
+            )
+        }
+    }
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-        Canvas(modifier = Modifier.fillMaxWidth().height(128.dp).testTag("prosody-mirror-canvas")) {
+        Canvas(
+            modifier =
+                Modifier.fillMaxWidth()
+                    .then(listenClickModifier)
+                    .padding(horizontal = 12.dp)
+                    .height(176.dp)
+                    .testTag("prosody-mirror-canvas")
+        ) {
             drawStaffLines(referenceColor.copy(alpha = 0.14f))
             if (referenceCurve.size >= 2) {
                 drawNativeWash(referenceCurve, referenceColor)
             }
             if (learnerCurve.size >= 2) {
-                drawLearnerBrushCurve(learnerCurve, learnerColor)
+                val p = learnerDrawProgress.value.coerceIn(0f, 1f)
+                if (p < 0.999f) {
+                    clipRect(right = size.width * p) {
+                        drawLearnerBrushCurve(learnerCurve, learnerColor)
+                    }
+                } else {
+                    drawLearnerBrushCurve(learnerCurve, learnerColor)
+                }
             }
             if (referenceCurve.size >= 2) {
                 drawNativeDashedGuide(
@@ -870,8 +1257,15 @@ private fun CalligraphicContourRibbon(
                     hasLearnerOverlay = learnerCurve.size >= 2,
                 )
             }
-            if (learnerCurve.size >= 2 && hasGlottalCreak) {
+            if (learnerCurve.size >= 2 && hasGlottalCreak && learnerDrawProgress.value >= 0.65f) {
                 drawGlottalRipple(learnerCurve, referenceCurve)
+            }
+            if (playheadActiveDurationMs != null && referenceCurve.size >= 2) {
+                drawNativePlayheadDot(
+                    curve = referenceCurve,
+                    progress = playheadProgress.value.coerceIn(0f, 1f),
+                    color = palette.action,
+                )
             }
         }
         Spacer(Modifier.height(6.dp))
@@ -891,19 +1285,6 @@ private fun CalligraphicContourRibbon(
                     color = learnerColor,
                     label = stringResource(R.string.prosody_mirror_legend_you),
                 )
-            }
-            if (hasGlottalCreak) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                ) {
-                    Box(Modifier.size(6.dp).clip(CircleShape).background(MIRROR_AMBER))
-                    Text(
-                        text = stringResource(R.string.prosody_mirror_glottal_short),
-                        color = palette.secondary,
-                        fontSize = 11.sp,
-                    )
-                }
             }
         }
     }
@@ -1032,6 +1413,22 @@ private fun DrawScope.drawLearnerBrushCurve(curve: List<Double>, color: Color) {
     )
 }
 
+private fun DrawScope.drawNativePlayheadDot(curve: List<Double>, progress: Float, color: Color) {
+    val pts = mapCurvePoints(curve)
+    if (pts.size < 2) return
+    val pos = progress.coerceIn(0f, 1f) * (pts.size - 1).toFloat()
+    val lo = floor(pos).toInt().coerceIn(0, pts.lastIndex)
+    val hi = (lo + 1).coerceAtMost(pts.lastIndex)
+    val frac = pos - lo.toFloat()
+    val dot =
+        Offset(
+            x = pts[lo].x + (pts[hi].x - pts[lo].x) * frac,
+            y = pts[lo].y + (pts[hi].y - pts[lo].y) * frac,
+        )
+    drawCircle(color = color.copy(alpha = 0.28f), radius = 14.dp.toPx(), center = dot)
+    drawCircle(color = color, radius = 5.5.dp.toPx(), center = dot)
+}
+
 private fun DrawScope.drawGlottalRipple(curve: List<Double>, referenceCurve: List<Double>) {
     val pts = mapCurvePoints(curve)
     val refPts = if (referenceCurve.size >= 5) mapCurvePoints(referenceCurve) else pts
@@ -1074,155 +1471,132 @@ private fun glottalBezierApexAnchor(refPts: List<Offset>, fallbackPts: List<Offs
 private fun SoundMirrorWhisperLine(
     notice: String?,
     feedback: PronunciationV3Core.CoachFeedback?,
-    headDSimilarity: Double?,
+    isDark: Boolean,
+    motionEnabled: Boolean,
 ) {
     val palette = vipiPalette()
+    val reveal = remember(feedback) { Animatable(if (motionEnabled) 0f else 1f) }
+    LaunchedEffect(feedback, motionEnabled) {
+        if (feedback == null || !motionEnabled) {
+            reveal.snapTo(1f)
+        } else {
+            reveal.snapTo(0f)
+            delay(220L)
+            reveal.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
+            )
+        }
+    }
     when {
         notice != null ->
             Text(
                 text = notice,
                 color = palette.secondary,
-                fontSize = 14.sp,
+                fontSize = 15.sp,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(horizontal = 24.dp),
             )
         feedback != null -> {
-            val dotColor =
-                if (feedback.tone == PronunciationV3Core.CoachTone.POLISH_ONE) MIRROR_AMBER
-                else MIRROR_SAGE
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-                modifier = Modifier.padding(horizontal = 24.dp),
+            val isPolish = feedback.tone == PronunciationV3Core.CoachTone.POLISH_ONE
+            val dotColor = if (isPolish) MIRROR_AMBER else MIRROR_SAGE
+            val verdictColor =
+                if (isPolish) {
+                    if (isDark) HandmadeHighlighterColors.PolishInkDark
+                    else HandmadeHighlighterColors.PolishInkLight
+                } else {
+                    palette.ink
+                }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier =
+                    Modifier.padding(horizontal = 24.dp, vertical = 4.dp).graphicsLayer {
+                        val p = reveal.value
+                        alpha = p
+                        translationY = (1f - p) * 10.dp.toPx()
+                    },
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Box(Modifier.size(8.dp).clip(CircleShape).background(dotColor))
-                    Text(
-                        text = coachTipLine(feedback),
-                        color = palette.ink,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Medium,
-                    )
-                }
-                if (headDSimilarity != null && headDSimilarity >= 0.72) {
-                    Text(
-                        text = stringResource(R.string.prosody_mirror_voice_flow_match),
-                        color = palette.secondary,
-                        fontSize = 12.sp,
-                    )
-                }
+                Box(Modifier.size(10.dp).clip(CircleShape).background(dotColor))
+                Text(
+                    text = coachTipLine(feedback),
+                    color = verdictColor,
+                    fontSize = 25.sp,
+                    lineHeight = 32.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center,
+                )
             }
         }
         else ->
             Text(
                 text = stringResource(R.string.prosody_mirror_tap_orb_hint),
                 color = palette.secondary,
-                fontSize = 14.sp,
+                fontSize = 16.sp,
             )
     }
 }
 
 @Composable
-private fun SoundMirrorThumbDock(
-    canListen: Boolean,
-    passIndex: Int,
+private fun FullWidthWaveformSpeakZone(
     isRecording: Boolean,
+    liveRms: Float,
+    isDark: Boolean,
     motionEnabled: Boolean,
-    onListen: () -> Unit,
     onToggleRecord: () -> Unit,
 ) {
     val palette = vipiPalette()
-    val haloScale =
-        if (isRecording && motionEnabled) {
-            val inf = rememberInfiniteTransition(label = "orb-pulse")
-            val v by
-                inf.animateFloat(
-                    initialValue = 1.08f,
-                    targetValue = 1.34f,
-                    animationSpec =
-                        infiniteRepeatable(tween(950, easing = LinearEasing), RepeatMode.Reverse),
-                    label = "orb-halo",
+    val a11yLabel =
+        stringResource(
+            if (isRecording) R.string.prosody_mirror_stop else R.string.prosody_mirror_record
+        )
+    val bandLabel =
+        stringResource(
+            if (isRecording) R.string.viewport_mirror_listening_short
+            else R.string.prosody_mirror_tap_orb_hint
+        )
+    Box(
+        modifier =
+            Modifier.fillMaxWidth()
+                .height(190.dp)
+                .semantics { contentDescription = a11yLabel }
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    role = Role.Button,
+                    onClick = onToggleRecord,
                 )
-            v
-        } else 1f
-
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(28.dp),
-        modifier = Modifier.padding(vertical = 8.dp),
+                .testTag("prosody-mirror-record")
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(7.dp),
+        HorizontalDivider(
+            color =
+                if (isRecording) palette.action.copy(alpha = 0.24f)
+                else palette.separator.copy(alpha = 0.55f),
+            thickness = 0.75.dp,
+            modifier = Modifier.align(Alignment.TopCenter),
+        )
+        LivingAcousticWaveform(
+            liveRms = if (isRecording) liveRms else 0.08f,
+            isDark = isDark,
+            motionEnabled = motionEnabled,
+            settled = false,
+            centerYFraction = if (isRecording) 0.58f else 0.62f,
+            restingAmplitudeFraction = if (isRecording) 0.20f else 0.14f,
+            surgeBoost = 1.15f,
+            modifier = Modifier.matchParentSize(),
+        )
+        Box(
+            modifier = Modifier.fillMaxSize().navigationBarsPadding(),
+            contentAlignment = Alignment.TopCenter,
         ) {
-            Box(
-                modifier =
-                    Modifier.size(48.dp)
-                        .clip(CircleShape)
-                        .background(palette.surface)
-                        .border(BorderStroke(0.75.dp, palette.separator), CircleShape)
-                        .clickable(
-                            enabled = canListen && !isRecording,
-                            role = Role.Button,
-                            onClick = onListen,
-                        )
-                        .testTag("prosody-mirror-listen"),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    Icons.AutoMirrored.Outlined.VolumeUp,
-                    contentDescription = stringResource(R.string.prosody_mirror_listen_only),
-                    tint = if (canListen) palette.ink else palette.secondary.copy(alpha = 0.4f),
-                    modifier = Modifier.size(21.dp),
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                repeat(3) { idx ->
-                    Box(
-                        Modifier.size(5.dp)
-                            .clip(CircleShape)
-                            .background(if (idx == passIndex) palette.action else palette.separator)
-                    )
-                }
-            }
+            Text(
+                text = bandLabel,
+                color = if (isRecording) palette.action else palette.ink,
+                fontSize = 14.sp,
+                fontWeight = if (isRecording) FontWeight.SemiBold else FontWeight.Medium,
+                modifier = Modifier.padding(top = 14.dp).testTag("prosody-mirror-speak-label"),
+            )
         }
-
-        Box(modifier = Modifier.size(88.dp), contentAlignment = Alignment.Center) {
-            if (isRecording) {
-                Box(
-                    Modifier.size((64 * haloScale).dp)
-                        .border(
-                            BorderStroke(2.dp, palette.failed.copy(alpha = 0.36f)),
-                            CircleShape,
-                        )
-                )
-            }
-            Box(
-                modifier =
-                    Modifier.size(64.dp)
-                        .clip(CircleShape)
-                        .background(if (isRecording) palette.failed else palette.action)
-                        .clickable(role = Role.Button, onClick = onToggleRecord)
-                        .testTag("prosody-mirror-record"),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    if (isRecording) Icons.Outlined.Stop else Icons.Outlined.Mic,
-                    contentDescription =
-                        stringResource(
-                            if (isRecording) R.string.prosody_mirror_stop
-                            else R.string.prosody_mirror_record
-                        ),
-                    tint = palette.onAction,
-                    modifier = Modifier.size(26.dp),
-                )
-            }
-        }
-
-        Spacer(Modifier.size(48.dp))
     }
 }
 

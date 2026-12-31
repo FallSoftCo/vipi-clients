@@ -6,7 +6,7 @@ import VipiCore
 /// Strictly isolated from open-licensed human `.vpack` v1 packs (`NativePronunciationStore`):
 /// - Separate on-disk directories (`StudioVoicePacks` / `StudioVoiceBuckets`).
 /// - Dedicated unauthenticated `PronunciationCdnClient.studio()` targeting `studio-v1/catalog-v1.json`.
-/// - Honest `"Studio Voice"` labels (never labeled as human-recorded or Creative Commons audio).
+/// - Isolated from open-licensed human `.vpack` v1 packs and CC audio credits.
 @MainActor
 final class StudioVoiceStore {
     static let shared = StudioVoiceStore()
@@ -104,26 +104,5 @@ final class StudioPhrasesStore {
     /// Wipes all cached `StudioPhrasePacks` and `StudioPhraseBuckets` on sign-out or account switch.
     func clearForAccountSwitch() {
         store.wipeAllForLifecycleReset()
-    }
-}
-
-/// Honest user-facing badge labels for disjoint Studio Voice audio clips.
-enum StudioVoiceLabel {
-    static let base = "Studio Voice"
-    static let slow = "Studio Voice · Slow"
-    static let catalogPath = PronunciationCatalogParser.studioCatalogPath
-
-    static func format(accent: String? = nil, slow: Bool = false) -> String {
-        let regional = PronunciationTextNormalizer.formatRegionalAccentLabel(accent)
-        if slow, let regional {
-            return "\(Self.slow) · \(regional)"
-        }
-        if slow {
-            return Self.slow
-        }
-        if let regional {
-            return "\(Self.base) · \(regional)"
-        }
-        return Self.base
     }
 }

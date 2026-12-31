@@ -21,6 +21,7 @@ final class ImmersionWordAttachment: NSTextAttachment {
     let writingDirection: NSWritingDirection
     let extraVerticalPadding: CGFloat
     var playingRange: NSRange?
+    var voicePracticeHighlight: VoicePracticeInlineHighlight?
     @MainActor init(
         displayed: String, forms: [String], font: UIFont, measureFont: UIFont? = nil, ink: UIColor,
         trailingWidth: CGFloat = 0, copySlotID: Int? = nil, copyShowsOriginal: Bool = true,
@@ -83,17 +84,41 @@ final class ImmersionWordAttachment: NSTextAttachment {
         -> UIImage?
     {
         guard bounds.width > 0, bounds.height > 0 else { return nil }
-        return UIGraphicsImageRenderer(size: bounds.size).image { _ in
+        return UIGraphicsImageRenderer(size: bounds.size).image { rendererCtx in
             let trimmed: NSRange? = playingRange.flatMap { raw in
                 let t = ImmersionHighlightRange.trimmedWordRange(raw, in: displayed as NSString)
                 return t.location != NSNotFound && t.length > 0 ? t : nil
             }
             let pillActive = trimmed != nil
-            (pillActive ? spokenFill : fill).setFill()
-            UIBezierPath(roundedRect: CGRect(origin: .zero, size: bounds.size), cornerRadius: 6).fill()
+            if let practice = voicePracticeHighlight, !pillActive {
+                let strokeRect = CGRect(
+                    x: 2.0,
+                    y: 2.0,
+                    width: max(2, bounds.width - 4.0),
+                    height: max(4, bounds.height - 4.0)
+                )
+                HandmadeHighlighterRenderer.drawTwoPassStroke(
+                    in: rendererCtx.cgContext,
+                    rect: strokeRect,
+                    seed: practice.seed,
+                    status: practice.status,
+                    isDark: practice.isDark,
+                    accompaniesPolish: practice.accompaniesPolish,
+                    horizontalBleed: practice.status == .polish ? 3.0 : 2.0,
+                    verticalBleed: practice.status == .polish ? 1.8 : 1.0,
+                    boundsClamp: CGRect(origin: .zero, size: bounds.size)
+                )
+            } else {
+                (pillActive ? spokenFill : fill).setFill()
+                UIBezierPath(roundedRect: CGRect(origin: .zero, size: bounds.size), cornerRadius: 6).fill()
+            }
             var drawAttributes = attributes
             if pillActive {
                 drawAttributes[.foregroundColor] = spokenInk
+            } else if voicePracticeHighlight != nil {
+                let style: UIUserInterfaceStyle = voicePracticeHighlight?.isDark == true ? .dark : .light
+                drawAttributes[.foregroundColor] =
+                    VipiPalette.uiColor(.ink).resolvedColor(with: UITraitCollection(userInterfaceStyle: style))
             }
             let text = NSAttributedString(string: ImmersionBidi.isolate(displayed), attributes: drawAttributes)
             let verticalInset = 2 + extraVerticalPadding
@@ -218,6 +243,7 @@ final class ImmersionWordAttachment: NSTextAttachment {
     var lastShowingMeaning = false
     var lastShowingNativeScript = false
     var lastFaceFontSize: CGFloat = 0
+    var lastVoicePracticeKey = ""
     var currentFaceVariants: [NSAttributedString] = []
     var otherFaceVariants: [NSAttributedString] = []
     private var preferredWidthContext = ""
@@ -370,6 +396,7 @@ struct StableImmersionText: UIViewRepresentable {
     var showingNativeScript = false
     var originalForCopy: String? = nil
     var accessibilityMessageContext: String? = nil
+    var voicePracticeHighlight: ViewportActiveHighlight? = nil
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.colorScheme) private var scheme
     @Environment(\.colorSchemeContrast) private var contrast
@@ -412,8 +439,15 @@ struct StableImmersionText: UIViewRepresentable {
         let spokenInk = VipiPalette.uiColor(.spokenInk).resolvedColor(with: view.traitCollection)
         view.tintColor = VipiPalette.uiColor(outgoingMessage ? .outgoingFocus : .focus)
         view.contentIdentity = sentenceIdentity ?? String(describing: result)
+        let vpKey =
+            voicePracticeHighlight.map { vp in
+                let statuses = vp.feedback.wordStatuses
+                    .map { "\($0.wordIndex):\($0.text):\($0.status.rawValue)" }
+                    .joined(separator: ",")
+                return "\(vp.candidateID)|\(vp.feedback.tone.rawValue)|\(vp.match.matchedText)|\(statuses)"
+            } ?? ""
         let identity =
-            "\(view.contentIdentity)|\(revealed.sorted())|\(familiarWordIDs.sorted())|\(script)|\(baseLanguage ?? "")|\(practiceLanguage ?? "")|\(font.pointSize)|\(scheme)|\(contrast)|\(outgoingMessage)|\(String(describing:playingRange))|\(String(describing:playingWordID))|\(String(describing:playingWordRange))|"
+            "\(view.contentIdentity)|\(revealed.sorted())|\(familiarWordIDs.sorted())|\(script)|\(baseLanguage ?? "")|\(practiceLanguage ?? "")|\(font.pointSize)|\(scheme)|\(contrast)|\(outgoingMessage)|\(String(describing:playingRange))|\(String(describing:playingWordID))|\(String(describing:playingWordRange))|\(vpKey)|"
             + Data(result.original.utf8).base64EncodedString()
         if view.renderingIdentity != identity {
             view.renderingIdentity = identity
@@ -421,6 +455,14 @@ struct StableImmersionText: UIViewRepresentable {
                 attributedString: render(
                     revealed: revealed, script: script, font: font, color: color, bodyInk: bodyInk,
                     practiceFill: practiceFill, spokenFill: spokenFill, spokenInk: spokenInk))
+            if let vp = voicePracticeHighlight {
+                Self.applyVoicePracticeHighlights(
+                    to: current,
+                    highlight: vp,
+                    isDark: scheme == .dark,
+                    contrastInk: bodyInk
+                )
+            }
             if let raw = playingRange {
                 let trimmed = ImmersionHighlightRange.trimmedWordRange(raw, in: current.string as NSString)
                 if trimmed.location != NSNotFound, trimmed.length > 0 {
@@ -437,6 +479,7 @@ struct StableImmersionText: UIViewRepresentable {
             let switched = sameMessage && previous?.mode != transitionFace?.mode
             let meaningSwitched = sameMessage && view.lastShowingMeaning != showingMeaning
             let scriptSwitched = sameMessage && view.lastShowingNativeScript != showingNativeScript
+            let practiceArrived = !vpKey.isEmpty && vpKey != view.lastVoicePracticeKey
             if !sameMessage || view.lastFaceFontSize != font.pointSize {
                 view.otherFaceVariants = []
             } else if switched {
@@ -466,12 +509,21 @@ struct StableImmersionText: UIViewRepresentable {
                     ink.timingFunction = CAMediaTimingFunction(name: .easeOut)
                     view.layer.add(ink, forKey: "vipiModeFace")
                 }
+            } else if practiceArrived && view.window != nil {
+                // Soft paper-and-ink marker arrival when new Voice Practice feedback paints behind words.
+                let sweep = CABasicAnimation(keyPath: "opacity")
+                sweep.fromValue = 0.72
+                sweep.toValue = 1.0
+                sweep.duration = 0.28
+                sweep.timingFunction = CAMediaTimingFunction(name: .easeOut)
+                view.layer.add(sweep, forKey: "vipiModeFace")
             }
             view.lastModeFace = transitionFace
             view.lastContentIdentity = view.contentIdentity
             view.lastShowingMeaning = showingMeaning
             view.lastShowingNativeScript = showingNativeScript
             view.lastFaceFontSize = font.pointSize
+            view.lastVoicePracticeKey = vpKey
             applyAttributedContent(current, on: view, font: font, bodyInk: bodyInk)
             view.variants = view.currentFaceVariants + view.otherFaceVariants
             view.reserveKey = ""
@@ -669,5 +721,172 @@ struct StableImmersionText: UIViewRepresentable {
         }
         if cursor < original.length { appendOriginal(NSRange(location: cursor, length: original.length - cursor)) }
         return text
+    }
+
+    private static func applyVoicePracticeHighlights(
+        to target: NSMutableAttributedString,
+        highlight: ViewportActiveHighlight,
+        isDark: Bool,
+        contrastInk: UIColor
+    ) {
+        let feedback = highlight.feedback
+        guard feedback.tone != .retryQuiet else { return }
+        let full = target.string as NSString
+        guard full.length > 0 else { return }
+        let accompaniesPolish =
+            feedback.tone == .polishOne || feedback.wordStatuses.contains { $0.status == .polish }
+        let words = feedback.wordStatuses.filter { $0.status != .neutral }
+
+        applyVoicePracticeAttachments(
+            to: target, words: words, feedback: feedback,
+            isDark: isDark, accompaniesPolish: accompaniesPolish
+        )
+
+        guard !words.isEmpty else {
+            let rawRange = full.range(of: highlight.match.matchedText, options: [.caseInsensitive])
+            let baseRange = rawRange.location != NSNotFound ? rawRange : NSRange(location: 0, length: full.length)
+            let trimmed = ImmersionHighlightRange.trimmedWordRange(baseRange, in: full)
+            guard trimmed.location != NSNotFound, trimmed.length > 0 else { return }
+            let status: PronunciationV3Core.WordVisualStatus = feedback.tone == .polishOne ? .polish : .clear
+            target.addAttribute(
+                .vipiVoicePracticeHighlight,
+                value: VoicePracticeInlineHighlight(
+                    status: status,
+                    seed: HandmadeHighlighterRenderer.stableHash(full.substring(with: trimmed), index: 0),
+                    isDark: isDark,
+                    accompaniesPolish: accompaniesPolish
+                ),
+                range: trimmed
+            )
+            target.addAttribute(.foregroundColor, value: contrastInk, range: trimmed)
+            return
+        }
+
+        let matched = matchVoicePracticeWords(in: full, words: words)
+        applyMergedVoicePracticeRuns(
+            to: target, full: full, matched: matched,
+            isDark: isDark, accompaniesPolish: accompaniesPolish, contrastInk: contrastInk
+        )
+    }
+
+    private static func applyVoicePracticeAttachments(
+        to target: NSMutableAttributedString,
+        words: [PronunciationV3Core.WordFeedback],
+        feedback: PronunciationV3Core.CoachFeedback,
+        isDark: Bool,
+        accompaniesPolish: Bool
+    ) {
+        let trimSet = CharacterSet.punctuationCharacters.union(.whitespacesAndNewlines)
+        let statusByNormalized: [String: (PronunciationV3Core.WordVisualStatus, Int)] = Dictionary(
+            uniqueKeysWithValues: words.enumerated().compactMap { offset, entry in
+                let key = entry.text.trimmingCharacters(in: trimSet).lowercased()
+                return key.isEmpty ? nil : (key, (entry.status, offset))
+            }
+        )
+        let fallbackStatus: PronunciationV3Core.WordVisualStatus =
+            feedback.tone == .polishOne ? .polish : .clear
+        target.enumerateAttribute(.attachment, in: NSRange(location: 0, length: target.length)) { value, _, _ in
+            guard let attachment = value as? ImmersionWordAttachment else { return }
+            let key = attachment.displayed.trimmingCharacters(in: trimSet).lowercased()
+            if let (status, idx) = statusByNormalized[key] {
+                attachment.voicePracticeHighlight = VoicePracticeInlineHighlight(
+                    status: status,
+                    seed: HandmadeHighlighterRenderer.stableHash(key, index: idx),
+                    isDark: isDark,
+                    accompaniesPolish: accompaniesPolish
+                )
+            } else if words.isEmpty {
+                attachment.voicePracticeHighlight = VoicePracticeInlineHighlight(
+                    status: fallbackStatus,
+                    seed: HandmadeHighlighterRenderer.stableHash(key, index: 0),
+                    isDark: isDark,
+                    accompaniesPolish: accompaniesPolish
+                )
+            }
+        }
+    }
+
+    private static func matchVoicePracticeWords(
+        in full: NSString,
+        words: [PronunciationV3Core.WordFeedback]
+    ) -> [(range: NSRange, status: PronunciationV3Core.WordVisualStatus, text: String, index: Int)] {
+        var cursor = 0
+        var matched: [(range: NSRange, status: PronunciationV3Core.WordVisualStatus, text: String, index: Int)] = []
+        for (idx, word) in words.enumerated() {
+            let rawToken = word.text as NSString
+            let trimmedTokenRange = ImmersionHighlightRange.trimmedWordRange(
+                NSRange(location: 0, length: rawToken.length), in: rawToken
+            )
+            let query =
+                trimmedTokenRange.location != NSNotFound
+                ? rawToken.substring(with: trimmedTokenRange)
+                : word.text
+            guard !query.isEmpty, cursor < full.length else { continue }
+            let searchRange = NSRange(location: cursor, length: full.length - cursor)
+            var found = full.range(of: query, options: [.caseInsensitive], range: searchRange)
+            if found.location == NSNotFound {
+                found = full.range(of: query, options: [.caseInsensitive, .diacriticInsensitive], range: searchRange)
+            }
+            guard found.location != NSNotFound else { continue }
+            cursor = NSMaxRange(found)
+            let trimmedFound = ImmersionHighlightRange.trimmedWordRange(found, in: full)
+            guard trimmedFound.location != NSNotFound, trimmedFound.length > 0 else { continue }
+            matched.append((range: trimmedFound, status: word.status, text: query, index: idx))
+        }
+        return matched
+    }
+
+    private static func applyMergedVoicePracticeRuns(
+        to target: NSMutableAttributedString,
+        full: NSString,
+        matched: [(range: NSRange, status: PronunciationV3Core.WordVisualStatus, text: String, index: Int)],
+        isDark: Bool,
+        accompaniesPolish: Bool,
+        contrastInk: UIColor
+    ) {
+        let connectorSet = CharacterSet.whitespacesAndNewlines.union(.punctuationCharacters)
+        var i = 0
+        while i < matched.count {
+            let item = matched[i]
+            if item.status == .polish {
+                target.addAttribute(
+                    .vipiVoicePracticeHighlight,
+                    value: VoicePracticeInlineHighlight(
+                        status: .polish,
+                        seed: HandmadeHighlighterRenderer.stableHash(item.text, index: item.index),
+                        isDark: isDark,
+                        accompaniesPolish: true
+                    ),
+                    range: item.range
+                )
+                target.addAttribute(.foregroundColor, value: contrastInk, range: item.range)
+                i += 1
+                continue
+            }
+            var endRange = item.range
+            var j = i + 1
+            while j < matched.count, matched[j].status == .clear {
+                let gapStart = NSMaxRange(endRange)
+                let gapLen = matched[j].range.location - gapStart
+                guard gapLen >= 0, gapStart + gapLen <= full.length else { break }
+                let gap = full.substring(with: NSRange(location: gapStart, length: gapLen))
+                guard gap.unicodeScalars.allSatisfy({ connectorSet.contains($0) }) else { break }
+                endRange = NSUnionRange(endRange, matched[j].range)
+                j += 1
+            }
+            let mergedText = full.substring(with: endRange)
+            target.addAttribute(
+                .vipiVoicePracticeHighlight,
+                value: VoicePracticeInlineHighlight(
+                    status: .clear,
+                    seed: HandmadeHighlighterRenderer.stableHash(mergedText, index: item.index),
+                    isDark: isDark,
+                    accompaniesPolish: accompaniesPolish
+                ),
+                range: endRange
+            )
+            target.addAttribute(.foregroundColor, value: contrastInk, range: endRange)
+            i = j
+        }
     }
 }

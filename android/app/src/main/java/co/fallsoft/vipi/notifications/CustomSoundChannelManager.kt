@@ -18,7 +18,6 @@ import co.fallsoft.vipi.sounds.CustomSoundPlaybackAction
 import co.fallsoft.vipi.sounds.CustomSoundPlaybackDecision
 import co.fallsoft.vipi.sounds.CustomSoundSlot
 import co.fallsoft.vipi.sounds.CustomSoundsCore
-import co.fallsoft.vipi.sounds.CustomSoundsPolicy
 import java.io.File
 import java.util.UUID
 
@@ -72,43 +71,6 @@ internal object CustomSoundChannelManager {
         channelId.startsWith(it)
     }
 
-    fun ensureDefaultSlotChannels(context: Context) {
-        val manager = context.getSystemService(NotificationManager::class.java) ?: return
-        createChannelIfMissing(
-            manager = manager,
-            channelId = CustomSoundsPolicy.ANDROID_DEFAULT_MESSAGE_CHANNEL_ID,
-            name = context.getString(R.string.notification_channel_messages),
-            description = context.getString(R.string.notification_channel_description),
-        )
-        createChannelIfMissing(
-            manager = manager,
-            channelId = CustomSoundsPolicy.ANDROID_DEFAULT_CALL_ME_CHANNEL_ID,
-            name = context.getString(R.string.custom_sound_channel_call_me),
-            description = context.getString(R.string.custom_sound_channel_call_me_desc),
-        )
-        createChannelIfMissing(
-            manager = manager,
-            channelId = CustomSoundsPolicy.ANDROID_DEFAULT_GROUP_CHANNEL_ID,
-            name = context.getString(R.string.custom_sound_channel_groups),
-            description = context.getString(R.string.custom_sound_channel_groups_desc),
-        )
-    }
-
-    private fun createChannelIfMissing(
-        manager: NotificationManager,
-        channelId: String,
-        name: String,
-        description: String,
-    ) {
-        if (manager.getNotificationChannel(channelId) != null) return
-        manager.createNotificationChannel(
-            NotificationChannel(channelId, name, NotificationManager.IMPORTANCE_HIGH).apply {
-                this.description = description
-                lockscreenVisibility = Notification.VISIBILITY_PRIVATE
-            }
-        )
-    }
-
     fun isOsDndActive(context: Context): Boolean {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return false
         return runCatching {
@@ -128,7 +90,6 @@ internal object CustomSoundChannelManager {
         request: CustomSoundRouteRequest,
         osDndActiveOverride: Boolean? = null,
     ): CustomSoundRouteResult {
-        ensureDefaultSlotChannels(context)
         val osDnd = osDndActiveOverride ?: isOsDndActive(context)
         return resolveNotificationRouteWithCacheDir(
             cacheDir = CustomSoundStore.soundCacheDir(context),

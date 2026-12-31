@@ -8,6 +8,7 @@ import co.fallsoft.vipi.auth.DeletionRecord
 import co.fallsoft.vipi.crypto.MessageVault
 import co.fallsoft.vipi.immersion.ImmersionMode
 import co.fallsoft.vipi.immersion.LanguageTranslation
+import co.fallsoft.vipi.notifications.NotificationTaxonomy
 import co.fallsoft.vipi.notifications.PushDelivery
 import java.io.File
 import java.util.UUID
@@ -205,7 +206,7 @@ class InboxNotificationJourneyDeviceTest : InboxJourneyBase() {
                 val device = f.device
                 fun notes() =
                     manager.activeNotifications.filter {
-                        it.notification.channelId == PushDelivery.CHANNEL
+                        it.notification.channelId in NotificationTaxonomy.ALL_CHANNEL_IDS
                     }
                 fun show(text: String) =
                     check(
@@ -472,7 +473,7 @@ class InboxNotificationJourneyDeviceTest : InboxJourneyBase() {
                     f.instrumentation.runOnMainSync { f.model.authentication.signOutLocally() }
                     compose.waitUntil(5_000) {
                         manager.activeNotifications.none {
-                            it.notification.channelId == PushDelivery.CHANNEL
+                            it.notification.channelId in NotificationTaxonomy.ALL_CHANNEL_IDS
                         }
                     }
                     File(f.output, "verified.json")
@@ -571,7 +572,7 @@ class InboxNotificationJourneyDeviceTest : InboxJourneyBase() {
                     f.instrumentation.runOnMainSync { PushDelivery.notify(f.base, chat) }
                     compose.waitUntil(5_000) {
                         manager.activeNotifications.any {
-                            it.notification.channelId == PushDelivery.CHANNEL
+                            it.notification.channelId in NotificationTaxonomy.ALL_CHANNEL_IDS
                         }
                     }
                     val app: Application = f.model.getApplication()
@@ -582,7 +583,7 @@ class InboxNotificationJourneyDeviceTest : InboxJourneyBase() {
                     )
                     compose.waitUntil(5_000) {
                         manager.activeNotifications.none {
-                            it.notification.channelId == PushDelivery.CHANNEL
+                            it.notification.channelId in NotificationTaxonomy.ALL_CHANNEL_IDS
                         }
                     }
                     assertFalse(File(app.noBackupFilesDir, "messages/${service.account}").exists())
