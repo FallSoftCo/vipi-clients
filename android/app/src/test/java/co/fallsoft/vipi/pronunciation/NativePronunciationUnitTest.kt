@@ -196,12 +196,12 @@ class NativePronunciationUnitTest {
             val targetId = "msg-1\u0000¿Cómo estás?"
             val expectedModes =
                 listOf(
-                    PronunciationPlaybackMode.HUMAN_PHRASE_NORMAL to "Human · es-MX",
-                    PronunciationPlaybackMode.HUMAN_WORDS_NORMAL to "Human · es-MX",
-                    PronunciationPlaybackMode.HUMAN_SLOW to "Human · Slow · es-ES",
+                    PronunciationPlaybackMode.HUMAN_PHRASE_NORMAL to "Human · Mexico",
+                    PronunciationPlaybackMode.HUMAN_WORDS_NORMAL to "Human · Mexico",
+                    PronunciationPlaybackMode.HUMAN_SLOW to "Human · Slow · Spain",
                     PronunciationPlaybackMode.NEURAL_TTS_NORMAL to "Neural",
                     PronunciationPlaybackMode.NEURAL_TTS_SLOW to "Neural · Slow",
-                    PronunciationPlaybackMode.HUMAN_PHRASE_NORMAL to "Human · es-MX",
+                    PronunciationPlaybackMode.HUMAN_PHRASE_NORMAL to "Human · Mexico",
                 )
             for ((idx, expected) in expectedModes.withIndex()) {
                 val planned =
@@ -269,7 +269,7 @@ class NativePronunciationUnitTest {
                 single2!!.decision.cycleDecision.mode,
             )
             assertTrue(single2.decision.cycleDecision.preferAlternateAccent)
-            assertEquals("Human · Slow · es-ES", single2.decision.label)
+            assertEquals("Human · Slow · Spain", single2.decision.label)
 
             // Completely unmatched utterance gracefully degrades to NEURAL_TTS_NORMAL -> SLOW.
             val miss1 =

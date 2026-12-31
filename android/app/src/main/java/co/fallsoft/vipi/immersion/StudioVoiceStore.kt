@@ -333,11 +333,14 @@ internal object StudioVoiceLabel {
     const val CATALOG_PATH = PronunciationCatalogParser.STUDIO_CATALOG_PATH
 
     fun format(accent: String? = null, slow: Boolean = false): String {
-        val regionalAccent = accent?.takeIf(HumanPronunciationBridge::isRegionalAccentTag)?.trim()
+        val regional =
+            co.fallsoft.vipi.pronunciation.PronunciationTextNormalizer.formatRegionalAccentLabel(
+                accent
+            )
         return when {
-            slow && regionalAccent != null -> "$SLOW_LABEL · $regionalAccent"
+            slow && regional != null -> "$SLOW_LABEL · $regional"
             slow -> SLOW_LABEL
-            regionalAccent != null -> "$BASE_LABEL · $regionalAccent"
+            regional != null -> "$BASE_LABEL · $regional"
             else -> BASE_LABEL
         }
     }

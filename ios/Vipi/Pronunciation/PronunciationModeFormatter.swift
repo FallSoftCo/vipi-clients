@@ -5,10 +5,7 @@ import VipiCore
 /// announcement without adding buttons or cluttering the conversation layout.
 enum PronunciationModeFormatter: Sendable {
     private static func regionalAccent(_ accentLabel: String?) -> String? {
-        guard let raw = accentLabel?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else {
-            return nil
-        }
-        return (raw.contains("-") || raw.contains("_")) ? raw : nil
+        PronunciationTextNormalizer.formatRegionalAccentLabel(accentLabel)
     }
 
     static func badgeText(for decision: PronunciationCycleDecision) -> String {

@@ -61,7 +61,7 @@ extension ChatSession {
             self.invalidatePeerTrustDerivedCaches(peer)
             self.voiceCalls?.terminateCallIfPeer(peer, reason: .failed)
             if let vault = self.vault {
-                try? vault.transaction {
+                _ = try? vault.transaction {
                     try EtiquetteHoldStore.clearConversationInTransaction(
                         vault, conversationKey: EtiquetteHoldStore.directConversationKey(peer))
                 }

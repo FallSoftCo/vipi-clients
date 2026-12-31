@@ -582,8 +582,8 @@ import XCTest
 
         let studioNormal = try XCTUnwrap(decisions.first { $0.mode == .studioVoiceNormal })
         let studioSlow = try XCTUnwrap(decisions.first { $0.mode == .studioVoiceSlow })
-        XCTAssertEqual(PronunciationModeFormatter.badgeText(for: studioNormal), "Studio Voice · es-419")
-        XCTAssertEqual(PronunciationModeFormatter.badgeText(for: studioSlow), "Studio Voice · es-ES · Slow")
+        XCTAssertEqual(PronunciationModeFormatter.badgeText(for: studioNormal), "Studio Voice · Latin America")
+        XCTAssertEqual(PronunciationModeFormatter.badgeText(for: studioSlow), "Studio Voice · Spain · Slow")
         XCTAssertEqual(studioSlow.playbackRate, 0.78, accuracy: 0.001)
 
         // Studio-only expansion word (`af`: "dankie") starts directly at Studio Voice

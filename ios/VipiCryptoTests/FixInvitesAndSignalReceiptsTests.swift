@@ -153,6 +153,62 @@ final class FixInvitesAndSignalReceiptsTests: XCTestCase {
             "You have a new group invitation.")
     }
 
+    func testTwoFieldPushWireResolutionAndNSERouting() async {
+        for kind in VipiPushKind.allCases {
+            XCTAssertEqual(
+                VipiPushKind.parse(userInfo: ["kind": "inbox_changed", "push_kind": kind.rawValue]),
+                kind,
+                "Expected two-field payload with push_kind=\(kind.rawValue) to resolve"
+            )
+            XCTAssertEqual(
+                VipiPushKind.parse(userInfo: ["kind": kind.rawValue]),
+                kind,
+                "Expected direct kind=\(kind.rawValue) to resolve"
+            )
+        }
+        XCTAssertEqual(
+            VipiPushKind.parse(userInfo: ["kind": "group_invite", "push_kind": "   "]),
+            .groupInvite
+        )
+        XCTAssertNil(VipiPushKind.parse(userInfo: ["kind": "inbox_changed"]))
+        XCTAssertNil(VipiPushKind.parse(userInfo: ["kind": "inbox_changed", "push_kind": "unknown_kind"]))
+        XCTAssertNil(VipiPushKind.parse(userInfo: [:]))
+
+        let processor = NotificationServiceProcessor(grantProvider: { nil }, rootProvider: { nil })
+        func deliver(_ userInfo: [AnyHashable: Any]) async -> (
+            title: String, body: String, categoryIdentifier: String
+        ) {
+            let content = UNMutableNotificationContent()
+            content.title = "Vipi"
+            content.body = "You have a new message."
+            content.userInfo = userInfo
+            let req = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)
+            return await withCheckedContinuation { cont in
+                processor.didReceive(req) { delivered in
+                    cont.resume(
+                        returning: (
+                            title: delivered.title,
+                            body: delivered.body,
+                            categoryIdentifier: delivered.categoryIdentifier
+                        )
+                    )
+                }
+            }
+        }
+        let invite = await deliver(["kind": "inbox_changed", "push_kind": "group_invite"])
+        XCTAssertEqual(invite.categoryIdentifier, VipiPushKind.groupInvite.rawValue)
+        XCTAssertEqual(invite.title, "Invitations")
+        XCTAssertEqual(invite.body, NotificationTaxonomy.fallbackBody(for: .groupInvite))
+
+        let dm = await deliver(["kind": "inbox_changed", "push_kind": "dm_message"])
+        XCTAssertEqual(dm.categoryIdentifier, VipiPushKind.dmMessage.rawValue)
+        XCTAssertEqual(dm.body, NotificationTaxonomy.fallbackBody(for: .dmMessage))
+
+        let call = await deliver(["kind": "inbox_changed", "push_kind": "incoming_call"])
+        XCTAssertEqual(call.categoryIdentifier, VipiPushKind.incomingCall.rawValue)
+        XCTAssertEqual(call.body, NotificationTaxonomy.fallbackBody(for: .incomingCall))
+    }
+
     func testChatForegroundEventDecodesHelloGroupInvitesAndDeliveryStatus() {
         XCTAssertEqual(
             ChatForegroundEvent.decode(#"{"event":"hello","invitations_revision":7,"other":"ignored"}"#),

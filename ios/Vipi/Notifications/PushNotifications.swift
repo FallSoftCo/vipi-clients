@@ -406,7 +406,7 @@ struct NotificationSettingsSnapshot: Equatable, Sendable {
         kind: String?, actionIdentifier: String, account: UUID? = nil, peer: UUID? = nil, group: UUID? = nil,
         message: UUID? = nil
     ) async {
-        guard kind == "inbox_changed" || Self.isWakeV1Kind(kind),
+        guard kind == "inbox_changed" || Self.isWakeV1Kind(kind) || VipiPushKind.isHandledWireKind(kind),
             actionIdentifier == UNNotificationDefaultActionIdentifier
         else { return }
         chat?.reconcileDueDeferredAlerts()
@@ -576,6 +576,7 @@ struct NotificationSettingsSnapshot: Equatable, Sendable {
         -> UIBackgroundFetchResult
     {
         let kind = userInfo["kind"] as? String
+        let typedKind = VipiPushKind.parse(userInfo: userInfo)
         if kind == "skdm_sync"
             || PushNotifications.isWakeV1Push(userInfo)
             || (kind == "inbox_changed" && (userInfo["urgency"] as? String) == "skdm_sync")
@@ -583,7 +584,7 @@ struct NotificationSettingsSnapshot: Equatable, Sendable {
             PushNotifications.shared.attachedChat?.reconcileDueDeferredAlerts()
             return await backgroundInboxSync()
         }
-        if let typed = VipiPushKind.parse(kind), kind != "inbox_changed" {
+        if let typed = typedKind {
             if typed == .groupInvite || typed == .groupMembership {
                 if let groups = PushNotifications.shared.attachedChat?.groups {
                     await groups.refresh()
@@ -658,7 +659,7 @@ struct NotificationSettingsSnapshot: Equatable, Sendable {
             let kind =
                 PushNotifications.isWakeV1Push(userInfo)
                 ? (PushNotifications.isWakeV1Kind(rawKind) ? rawKind : "wake-v1")
-                : rawKind
+                : (rawKind ?? VipiPushKind.parse(userInfo: userInfo)?.rawValue)
             let account = (userInfo["local_account"] as? String).flatMap(UUID.init(uuidString:))
             let peer = (userInfo["local_peer"] as? String).flatMap(UUID.init(uuidString:))
             if kind == MessageReminderScheduler.notificationKind {

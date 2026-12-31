@@ -69,15 +69,33 @@ final class UxAuditFixesTests: XCTestCase {
         XCTAssertEqual(PronunciationModeFormatter.badgeText(for: nilAccentWords), "Human · Words")
 
         let regionalPhrase = makeDecision(mode: .humanPhraseNormal, accent: "es-MX")
-        XCTAssertEqual(PronunciationModeFormatter.badgeText(for: regionalPhrase), "Human · es-MX")
+        XCTAssertEqual(PronunciationModeFormatter.badgeText(for: regionalPhrase), "Human · Mexico")
         XCTAssertEqual(
-            PronunciationModeFormatter.voiceOverAnnouncement(for: regionalPhrase), "Human pronunciation, es-MX")
+            PronunciationModeFormatter.voiceOverAnnouncement(for: regionalPhrase), "Human pronunciation, Mexico")
 
         let regionalSlow = makeDecision(mode: .humanSlow, accent: "es-ES", alternate: true)
-        XCTAssertEqual(PronunciationModeFormatter.badgeText(for: regionalSlow), "Human · es-ES · Slow")
+        XCTAssertEqual(PronunciationModeFormatter.badgeText(for: regionalSlow), "Human · Spain · Slow")
 
         let bareSlow = makeDecision(mode: .humanSlow, accent: "es", alternate: true)
         XCTAssertEqual(PronunciationModeFormatter.badgeText(for: bareSlow), "Human · Slow")
+
+        let studioTags: [(String, String)] = [
+            ("es-MX", "Mexico"), ("es-AR", "Argentina"), ("es-CO", "Colombia"), ("es-ES", "Spain"),
+            ("es-419", "Latin America"), ("ar-EG", "Egypt"), ("ar-LB", "Lebanon"), ("ar-MA", "Morocco"),
+            ("ar-SA", "Saudi Arabia"), ("ar-001", "Modern Standard"), ("nl-BE", "Belgium"),
+            ("nl-NL", "Netherlands"), ("zh-TW", "Taiwan"), ("zh-CN", "China"), ("de-AT", "Austria"),
+            ("de-CH", "Switzerland"), ("de-DE", "Germany"), ("fr-CA", "Canada"), ("fr-FR", "France"),
+            ("pt-PT", "Portugal"), ("pt-BR", "Brazil"), ("en-US", "US"), ("en-GB", "UK"),
+            ("en-AU", "Australia"), ("en-IN", "India"), ("en-CA", "Canada"), ("en-IE", "Ireland"),
+            ("en-NZ", "New Zealand"), ("en-ZA", "South Africa")
+        ]
+        XCTAssertEqual(StudioVoiceLabel.format(), "Studio Voice")
+        XCTAssertEqual(StudioVoiceLabel.format(accent: "es"), "Studio Voice")
+        XCTAssertEqual(StudioVoiceLabel.format(slow: true), "Studio Voice · Slow")
+        for (tag, label) in studioTags {
+            XCTAssertEqual(StudioVoiceLabel.format(accent: tag), "Studio Voice · \(label)")
+            XCTAssertEqual(StudioVoiceLabel.format(accent: tag, slow: true), "Studio Voice · Slow · \(label)")
+        }
     }
 
     // MARK: - P1-6: Group Header Subtitle Preserves Member Count When languageCount == 0

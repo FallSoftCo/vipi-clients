@@ -114,19 +114,15 @@ enum StudioVoiceLabel {
     static let catalogPath = PronunciationCatalogParser.studioCatalogPath
 
     static func format(accent: String? = nil, slow: Bool = false) -> String {
-        let trimmed = accent?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        let hasRegional = {
-            let parts = trimmed.split(whereSeparator: { $0 == "-" || $0 == "_" })
-            return parts.count >= 2 && !parts[0].isEmpty && !parts[1].isEmpty
-        }()
-        if slow && hasRegional {
-            return "\(Self.slow) · \(trimmed)"
+        let regional = PronunciationTextNormalizer.formatRegionalAccentLabel(accent)
+        if slow, let regional {
+            return "\(Self.slow) · \(regional)"
         }
         if slow {
             return Self.slow
         }
-        if hasRegional {
-            return "\(Self.base) · \(trimmed)"
+        if let regional {
+            return "\(Self.base) · \(regional)"
         }
         return Self.base
     }

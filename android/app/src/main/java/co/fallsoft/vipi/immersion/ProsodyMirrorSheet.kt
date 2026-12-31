@@ -857,10 +857,21 @@ private fun CalligraphicContourRibbon(
         Canvas(modifier = Modifier.fillMaxWidth().height(128.dp).testTag("prosody-mirror-canvas")) {
             drawStaffLines(referenceColor.copy(alpha = 0.14f))
             if (referenceCurve.size >= 2) {
-                drawNativeWashCurve(referenceCurve, referenceColor)
+                drawNativeWash(referenceCurve, referenceColor)
             }
             if (learnerCurve.size >= 2) {
-                drawLearnerBrushCurve(learnerCurve, referenceCurve, learnerColor, hasGlottalCreak)
+                drawLearnerBrushCurve(learnerCurve, learnerColor)
+            }
+            if (referenceCurve.size >= 2) {
+                drawNativeDashedGuide(
+                    curve = referenceCurve,
+                    color = referenceColor,
+                    canvasBackground = palette.canvas,
+                    hasLearnerOverlay = learnerCurve.size >= 2,
+                )
+            }
+            if (learnerCurve.size >= 2 && hasGlottalCreak) {
+                drawGlottalRipple(learnerCurve, referenceCurve)
             }
         }
         Spacer(Modifier.height(6.dp))
@@ -870,7 +881,7 @@ private fun CalligraphicContourRibbon(
         ) {
             if (referenceCurve.size >= 2) {
                 RibbonLegendTick(
-                    color = referenceColor.copy(alpha = 0.55f),
+                    color = referenceColor.copy(alpha = 0.70f),
                     label = stringResource(R.string.prosody_mirror_legend_native),
                     dashed = true,
                 )
@@ -956,7 +967,7 @@ private fun buildSmoothPath(pts: List<Offset>): Path {
     return path
 }
 
-private fun DrawScope.drawNativeWashCurve(curve: List<Double>, color: Color) {
+private fun DrawScope.drawNativeWash(curve: List<Double>, color: Color) {
     val pts = mapCurvePoints(curve)
     val strokePath = buildSmoothPath(pts)
     val wash =
@@ -970,53 +981,73 @@ private fun DrawScope.drawNativeWashCurve(curve: List<Double>, color: Color) {
         path = wash,
         brush = Brush.verticalGradient(listOf(color.copy(alpha = 0.16f), Color.Transparent)),
     )
+}
+
+private fun DrawScope.drawNativeDashedGuide(
+    curve: List<Double>,
+    color: Color,
+    canvasBackground: Color,
+    hasLearnerOverlay: Boolean,
+) {
+    val strokePath = buildSmoothPath(mapCurvePoints(curve))
+    val dash = PathEffect.dashPathEffect(floatArrayOf(12f, 10f))
+    // Keep the native dashed target subtly visible even on exact overlap with learner curve.
+    if (hasLearnerOverlay) {
+        drawPath(
+            path = strokePath,
+            color = canvasBackground.copy(alpha = 0.50f),
+            style =
+                Stroke(
+                    width = 8.5f,
+                    cap = StrokeCap.Round,
+                    join = StrokeJoin.Round,
+                    pathEffect = dash,
+                ),
+        )
+    }
     drawPath(
         path = strokePath,
-        color = color.copy(alpha = 0.55f),
+        color = color.copy(alpha = 0.70f),
         style =
             Stroke(
-                width = 4.5f,
+                width = 5f,
                 cap = StrokeCap.Round,
                 join = StrokeJoin.Round,
-                pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 10f)),
+                pathEffect = dash,
             ),
     )
 }
 
-private fun DrawScope.drawLearnerBrushCurve(
-    curve: List<Double>,
-    referenceCurve: List<Double>,
-    color: Color,
-    hasGlottalCreak: Boolean,
-) {
-    val pts = mapCurvePoints(curve)
-    val strokePath = buildSmoothPath(pts)
+private fun DrawScope.drawLearnerBrushCurve(curve: List<Double>, color: Color) {
+    val strokePath = buildSmoothPath(mapCurvePoints(curve))
     drawPath(
         path = strokePath,
-        color = color.copy(alpha = 0.18f),
+        color = color.copy(alpha = 0.16f),
         style = Stroke(width = 22f, cap = StrokeCap.Round, join = StrokeJoin.Round),
     )
     drawPath(
         path = strokePath,
-        color = color,
-        style = Stroke(width = 8f, cap = StrokeCap.Round, join = StrokeJoin.Round),
+        color = color.copy(alpha = 0.90f),
+        style = Stroke(width = 8.5f, cap = StrokeCap.Round, join = StrokeJoin.Round),
     )
-    if (hasGlottalCreak) {
-        val refPts = if (referenceCurve.size >= 5) mapCurvePoints(referenceCurve) else pts
-        val anchor = glottalBezierApexAnchor(refPts, pts)
-        drawCircle(
-            MIRROR_AMBER.copy(alpha = 0.78f),
-            radius = 15f,
-            center = anchor,
-            style = Stroke(3.5f),
-        )
-        drawCircle(
-            MIRROR_AMBER.copy(alpha = 0.45f),
-            radius = 30f,
-            center = anchor,
-            style = Stroke(3f),
-        )
-    }
+}
+
+private fun DrawScope.drawGlottalRipple(curve: List<Double>, referenceCurve: List<Double>) {
+    val pts = mapCurvePoints(curve)
+    val refPts = if (referenceCurve.size >= 5) mapCurvePoints(referenceCurve) else pts
+    val anchor = glottalBezierApexAnchor(refPts, pts)
+    drawCircle(
+        MIRROR_AMBER.copy(alpha = 0.78f),
+        radius = 15f,
+        center = anchor,
+        style = Stroke(3.5f),
+    )
+    drawCircle(
+        MIRROR_AMBER.copy(alpha = 0.45f),
+        radius = 30f,
+        center = anchor,
+        style = Stroke(3f),
+    )
 }
 
 private fun glottalBezierApexAnchor(refPts: List<Offset>, fallbackPts: List<Offset>): Offset {

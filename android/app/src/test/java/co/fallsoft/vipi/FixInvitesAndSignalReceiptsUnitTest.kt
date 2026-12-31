@@ -267,6 +267,52 @@ class FixInvitesAndSignalReceiptsUnitTest {
         assertEquals(VipiPushKind.DM_MESSAGE, VipiPushKind.parse("inbox_changed"))
         assertFalse(VipiPushKind.isHandledWireKind("inbox_changed"))
         assertFalse(VipiMessagingService.shouldHandlePushData(mapOf("kind" to "unknown_kind")))
+
+        // Two-field permanent backend wire shape: kind="inbox_changed" + push_kind="<resolved>".
+        for (kind in VipiPushKind.entries) {
+            val twoField = mapOf("kind" to "inbox_changed", "push_kind" to kind.wire)
+            assertEquals(kind, VipiPushKind.parseFromPushData(twoField))
+            assertTrue(
+                "shouldHandlePushData must accept two-field push_kind=${kind.wire}",
+                VipiMessagingService.shouldHandlePushData(twoField),
+            )
+            assertEquals(kind, VipiPushKind.parseFromPushData(mapOf("kind" to kind.wire)))
+        }
+        assertEquals(
+            VipiPushKind.DM_MESSAGE,
+            VipiPushKind.parseFromPushData(
+                mapOf("kind" to "inbox_changed", "push_kind" to "dm_message")
+            ),
+        )
+        assertEquals(
+            VipiPushKind.GROUP_INVITE,
+            VipiPushKind.parseFromPushData(
+                mapOf("kind" to "inbox_changed", "push_kind" to "group_invite")
+            ),
+        )
+        assertEquals(
+            VipiPushKind.INCOMING_CALL,
+            VipiPushKind.parseFromPushData(
+                mapOf("kind" to "inbox_changed", "push_kind" to "incoming_call")
+            ),
+        )
+        assertEquals(
+            VipiPushKind.BROADCAST_MOMENT,
+            VipiPushKind.parseFromPushData(
+                mapOf("kind" to "inbox_changed", "push_kind" to "broadcast_moment")
+            ),
+        )
+        assertEquals(
+            VipiPushKind.GROUP_INVITE,
+            VipiPushKind.parseFromPushData(mapOf("kind" to "group_invite", "push_kind" to "   ")),
+        )
+        assertNull(VipiPushKind.parseFromPushData(mapOf("kind" to "inbox_changed")))
+        assertNull(
+            VipiPushKind.parseFromPushData(
+                mapOf("kind" to "inbox_changed", "push_kind" to "unknown_kind")
+            )
+        )
+        assertNull(VipiPushKind.parseFromPushData(emptyMap()))
     }
 
     @Test

@@ -136,12 +136,51 @@ class StudioVoiceStoreUnitTest {
     fun labelsAlwaysIdentifyStudioVoiceHonestly() {
         assertEquals("Studio Voice", StudioVoiceLabel.format())
         assertEquals("Studio Voice", StudioVoiceLabel.format(accent = "es"))
-        assertEquals("Studio Voice · es-ES", StudioVoiceLabel.format(accent = "es-ES"))
+        assertEquals("Studio Voice · Spain", StudioVoiceLabel.format(accent = "es-ES"))
         assertEquals("Studio Voice · Slow", StudioVoiceLabel.format(slow = true))
         assertEquals(
-            "Studio Voice · Slow · en-GB",
+            "Studio Voice · Slow · UK",
             StudioVoiceLabel.format(accent = "en-GB", slow = true),
         )
+        val expected =
+            listOf(
+                "es-MX" to "Mexico",
+                "es-AR" to "Argentina",
+                "es-CO" to "Colombia",
+                "es-ES" to "Spain",
+                "es-419" to "Latin America",
+                "ar-EG" to "Egypt",
+                "ar-LB" to "Lebanon",
+                "ar-MA" to "Morocco",
+                "ar-SA" to "Saudi Arabia",
+                "ar-001" to "Modern Standard",
+                "nl-BE" to "Belgium",
+                "nl-NL" to "Netherlands",
+                "zh-TW" to "Taiwan",
+                "zh-CN" to "China",
+                "de-AT" to "Austria",
+                "de-CH" to "Switzerland",
+                "de-DE" to "Germany",
+                "fr-CA" to "Canada",
+                "fr-FR" to "France",
+                "pt-PT" to "Portugal",
+                "pt-BR" to "Brazil",
+                "en-US" to "US",
+                "en-GB" to "UK",
+                "en-AU" to "Australia",
+                "en-IN" to "India",
+                "en-CA" to "Canada",
+                "en-IE" to "Ireland",
+                "en-NZ" to "New Zealand",
+                "en-ZA" to "South Africa",
+            )
+        for ((tag, label) in expected) {
+            assertEquals("Studio Voice · $label", StudioVoiceLabel.format(accent = tag))
+            assertEquals(
+                "Studio Voice · Slow · $label",
+                StudioVoiceLabel.format(accent = tag, slow = true),
+            )
+        }
     }
 
     private fun sha256Hex(bytes: ByteArray): String =
@@ -270,12 +309,12 @@ class StudioVoiceStoreUnitTest {
                 PronunciationPlaybackMode.STUDIO_VOICE_NORMAL,
                 third.decision.cycleDecision.mode,
             )
-            assertEquals("Studio Voice · es-419", third.decision.label)
+            assertEquals("Studio Voice · Latin America", third.decision.label)
             assertEquals(
                 PronunciationPlaybackMode.STUDIO_VOICE_SLOW,
                 fourth.decision.cycleDecision.mode,
             )
-            assertEquals("Studio Voice · Slow · es-ES", fourth.decision.label)
+            assertEquals("Studio Voice · Slow · Spain", fourth.decision.label)
             assertFalse(third.decision.isHumanMode)
             assertTrue(third.decision.isRecordedMode)
 

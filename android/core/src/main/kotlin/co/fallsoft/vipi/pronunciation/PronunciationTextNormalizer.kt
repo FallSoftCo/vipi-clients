@@ -751,4 +751,69 @@ object PronunciationTextNormalizer {
 
     private fun isOpeningPunct(cp: Int): Boolean =
         cp <= 0xFFFF && OPENING_PUNCT.indexOf(cp.toChar()) >= 0
+
+    private val REGIONAL_ACCENT_LABELS: Map<String, String> =
+        mapOf(
+            "es-MX" to "Mexico",
+            "es-AR" to "Argentina",
+            "es-CO" to "Colombia",
+            "es-ES" to "Spain",
+            "es-419" to "Latin America",
+            "ar-EG" to "Egypt",
+            "ar-LB" to "Lebanon",
+            "ar-MA" to "Morocco",
+            "ar-SA" to "Saudi Arabia",
+            "ar-001" to "Modern Standard",
+            "nl-BE" to "Belgium",
+            "nl-NL" to "Netherlands",
+            "zh-TW" to "Taiwan",
+            "zh-CN" to "China",
+            "de-AT" to "Austria",
+            "de-CH" to "Switzerland",
+            "de-DE" to "Germany",
+            "fr-CA" to "Canada",
+            "fr-FR" to "France",
+            "pt-PT" to "Portugal",
+            "pt-BR" to "Brazil",
+            "en-US" to "US",
+            "en-GB" to "UK",
+            "en-AU" to "Australia",
+            "en-IN" to "India",
+            "en-CA" to "Canada",
+            "en-IE" to "Ireland",
+            "en-NZ" to "New Zealand",
+            "en-ZA" to "South Africa",
+        )
+
+    /**
+     * Formats a BCP-47 regional accent tag (e.g. `"ar-MA"`, `"nl-BE"`, `"es-419"`) into a concise
+     * human-readable regional label. Returns `null` for bare base-language tags (`"es"`).
+     */
+    fun formatRegionalAccentLabel(accent: String?): String? {
+        val raw = accent?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        val parts = raw.replace('_', '-').split('-').filter { it.isNotEmpty() }
+        if (parts.size < 2) return null
+        val lang = parts[0].lowercase(Locale.ROOT)
+        val regionSubtag =
+            parts.drop(1).firstOrNull { part ->
+                (part.length == 2 && part.all { it in 'A'..'Z' || it in 'a'..'z' }) ||
+                    (part.length == 3 && part.all { it in '0'..'9' })
+            } ?: return raw
+        val region = regionSubtag.uppercase(Locale.ROOT)
+        val canonicalKey = "$lang-$region"
+        REGIONAL_ACCENT_LABELS[canonicalKey]?.let {
+            return it
+        }
+        if (region == "001") return "Modern Standard"
+        val localized = Locale.forLanguageTag("en-$region").getDisplayCountry(Locale.ENGLISH).trim()
+        return if (
+            localized.isNotEmpty() &&
+                !localized.equals(region, ignoreCase = true) &&
+                !localized.equals("Unknown Region", ignoreCase = true)
+        ) {
+            localized
+        } else {
+            canonicalKey
+        }
+    }
 }

@@ -305,7 +305,7 @@ class NativePronunciationHardwareDeviceTest {
                 PronunciationPlaybackMode.HUMAN_PHRASE_NORMAL,
                 tap1.decision.cycleDecision.mode,
             )
-            assertEquals("Human · es-MX", tap1.decision.label)
+            assertEquals("Human · Mexico", tap1.decision.label)
             bridge.onPlaybackEnded(cycleTarget)
             nowMs += 300L
 
@@ -314,13 +314,13 @@ class NativePronunciationHardwareDeviceTest {
                 PronunciationPlaybackMode.HUMAN_WORDS_NORMAL,
                 tap2.decision.cycleDecision.mode,
             )
-            assertEquals("Human · es-MX", tap2.decision.label)
+            assertEquals("Human · Mexico", tap2.decision.label)
             bridge.onPlaybackEnded(cycleTarget)
             nowMs += 300L
 
             val tap3 = bridge.planNextTap(context, cycleTarget, listOf("¿Cómo estás?"), "es")!!
             assertEquals(PronunciationPlaybackMode.HUMAN_SLOW, tap3.decision.cycleDecision.mode)
-            assertEquals("Human · Slow · es-ES", tap3.decision.label)
+            assertEquals("Human · Slow · Spain", tap3.decision.label)
             assertEquals(0.78f, tap3.decision.playbackRate, 0.001f)
 
             // Stitch real decoded Pixel 6 Opus words + rare missing word fallback ("rara")
@@ -762,7 +762,7 @@ class NativePronunciationHardwareDeviceTest {
                     }
                     label
                 }
-            assertEquals("Human · es-MX", label1)
+            assertEquals("Human · Mexico", label1)
             assertEquals(msgId, withContext(Dispatchers.Main) { player.activeMessage })
 
             // Tap 2 mid-playback on SAME message: advances to HUMAN_WORDS_NORMAL (does NOT stop!)
@@ -777,7 +777,7 @@ class NativePronunciationHardwareDeviceTest {
                     }
                     label
                 }
-            assertEquals("Human · es-MX", label2)
+            assertEquals("Human · Mexico", label2)
 
             // Tap 3 mid-playback on SAME message: advances to HUMAN_SLOW ("Human · Slow · es-ES")!
             withContext(Dispatchers.Main) { player.toggle(msgId, spans) }
@@ -791,7 +791,7 @@ class NativePronunciationHardwareDeviceTest {
                     }
                     label
                 }
-            assertEquals("Human · Slow · es-ES", label3)
+            assertEquals("Human · Slow · Spain", label3)
             Log.i(
                 TAG,
                 "HW_RAPID_TAP_CYCLE PASSED | tap1=$label1 -> tap2=$label2 -> tap3=$label3",
@@ -843,9 +843,9 @@ class NativePronunciationHardwareDeviceTest {
 
             // Tap 1 (HUMAN_PHRASE_NORMAL) -> Tap 2 (HUMAN_WORDS_NORMAL)
             withContext(Dispatchers.Main) { player.toggle(msgId, spans) }
-            assertEquals("Human · es-MX", awaitLabel())
+            assertEquals("Human · Mexico", awaitLabel())
             withContext(Dispatchers.Main) { player.toggle(msgId, spans) }
-            assertEquals("Human · es-MX", awaitLabel())
+            assertEquals("Human · Mexico", awaitLabel())
 
             // Simulate Bluetooth / headphone disconnect (ACTION_AUDIO_BECOMING_NOISY) mid-playback
             val beforeInt = withContext(Dispatchers.Main) { player.interruption }
@@ -858,7 +858,7 @@ class NativePronunciationHardwareDeviceTest {
             // Slow · es-ES")!
             withContext(Dispatchers.Main) { player.toggle(msgId, spans) }
             val afterNoisyLabel = awaitLabel()
-            assertEquals("Human · es-MX", afterNoisyLabel)
+            assertEquals("Human · Mexico", afterNoisyLabel)
             assertEquals(1.0f, withContext(Dispatchers.Main) { player.currentRate })
 
             // Also verify cold-start orphan .partial/.tmp-* sweep on real Pixel 6 filesystem
@@ -1213,7 +1213,7 @@ class NativePronunciationHardwareDeviceTest {
                         }
                         label
                     }
-                assertEquals("Human · es-MX", ttsFreeLabel)
+                assertEquals("Human · Mexico", ttsFreeLabel)
                 withTimeout(10_000L) {
                     while (withContext(Dispatchers.Main) { player.activeMessage != null }) {
                         delay(30L)
@@ -1502,7 +1502,7 @@ class NativePronunciationHardwareDeviceTest {
             // Tap 1: HUMAN_PHRASE_NORMAL
             withContext(Dispatchers.Main) { controller.manual(msgId, deepFace.original, deepFace) }
             val label1 = awaitLabel()
-            assertEquals("Human · es-MX", label1)
+            assertEquals("Human · Mexico", label1)
             assertEquals(msgId, withContext(Dispatchers.Main) { player.activeMessage })
 
             // Tap 2 MID-PLAYBACK on SAME bubble via ConversationAutoplay.manual -> advances (NO
@@ -1510,14 +1510,14 @@ class NativePronunciationHardwareDeviceTest {
             withContext(Dispatchers.Main) { controller.manual(msgId, deepFace.original, deepFace) }
             assertEquals(msgId, withContext(Dispatchers.Main) { player.activeMessage })
             val label2 = awaitLabel()
-            assertEquals("Human · es-MX", label2)
+            assertEquals("Human · Mexico", label2)
 
             // Tap 3 MID-PLAYBACK -> advances straight to HUMAN_SLOW (0.78x on real Pixel 6
             // AudioTrack!)
             withContext(Dispatchers.Main) { controller.manual(msgId, deepFace.original, deepFace) }
             assertEquals(msgId, withContext(Dispatchers.Main) { player.activeMessage })
             val label3 = awaitLabel()
-            assertEquals("Human · Slow · es-ES", label3)
+            assertEquals("Human · Slow · Spain", label3)
             assertEquals(0.78f, withContext(Dispatchers.Main) { player.currentRate }, 0.001f)
 
             // Wait for Tap 3 playback to finish -> P1-6 mode pill MUST stay held briefly, then
@@ -1529,7 +1529,7 @@ class NativePronunciationHardwareDeviceTest {
             }
             assertEquals(
                 "Mode pill label must stay visible during post-playback hold window",
-                "Human · Slow · es-ES",
+                "Human · Slow · Spain",
                 withContext(Dispatchers.Main) { player.activePronunciationLabel },
             )
             assertEquals(
@@ -1552,7 +1552,7 @@ class NativePronunciationHardwareDeviceTest {
             val slowFailMsg = "hw-slow-fallback-${UUID.randomUUID()}"
             val expectedEsFallback =
                 if (withContext(Dispatchers.Main) { player.hasNeuralTts }) "Neural · Slow"
-                else "Human · es-ES"
+                else "Human · Spain"
             withContext(Dispatchers.Main) {
                 player.playbackParamsApplierForTest = { _, params ->
                     if (params.speed < 0.99f) {
@@ -1561,11 +1561,11 @@ class NativePronunciationHardwareDeviceTest {
                 }
                 controller.manual(slowFailMsg, deepFace.original, deepFace)
             }
-            assertEquals("Human · es-MX", awaitLabel())
+            assertEquals("Human · Mexico", awaitLabel())
             withContext(Dispatchers.Main) {
                 controller.manual(slowFailMsg, deepFace.original, deepFace)
             }
-            assertEquals("Human · es-MX", awaitLabel())
+            assertEquals("Human · Mexico", awaitLabel())
             withContext(Dispatchers.Main) {
                 controller.manual(slowFailMsg, deepFace.original, deepFace)
             }
@@ -1630,7 +1630,7 @@ class NativePronunciationHardwareDeviceTest {
                         }
                         current
                     }
-                assertEquals("Human · en-US", enLabel1)
+                assertEquals("Human · US", enLabel1)
                 withTimeout(10_000L) {
                     while (withContext(Dispatchers.Main) { enPlayer.activeMessage != null }) {
                         delay(20L)

@@ -533,4 +533,54 @@ class StudioVoiceVpackTest {
             .putInt(VpackCrc32c.finalize(crc).toInt())
         return arr
     }
+
+    @Test
+    fun formatRegionalAccentLabelCoversAll29ShippedAndNewAccents() {
+        val expected =
+            listOf(
+                "es-MX" to "Mexico",
+                "es-AR" to "Argentina",
+                "es-CO" to "Colombia",
+                "es-ES" to "Spain",
+                "es-419" to "Latin America",
+                "ar-EG" to "Egypt",
+                "ar-LB" to "Lebanon",
+                "ar-MA" to "Morocco",
+                "ar-SA" to "Saudi Arabia",
+                "ar-001" to "Modern Standard",
+                "nl-BE" to "Belgium",
+                "nl-NL" to "Netherlands",
+                "zh-TW" to "Taiwan",
+                "zh-CN" to "China",
+                "de-AT" to "Austria",
+                "de-CH" to "Switzerland",
+                "de-DE" to "Germany",
+                "fr-CA" to "Canada",
+                "fr-FR" to "France",
+                "pt-PT" to "Portugal",
+                "pt-BR" to "Brazil",
+                "en-US" to "US",
+                "en-GB" to "UK",
+                "en-AU" to "Australia",
+                "en-IN" to "India",
+                "en-CA" to "Canada",
+                "en-IE" to "Ireland",
+                "en-NZ" to "New Zealand",
+                "en-ZA" to "South Africa",
+            )
+        for ((tag, label) in expected) {
+            assertEquals(
+                "Unexpected regional label for $tag",
+                label,
+                PronunciationTextNormalizer.formatRegionalAccentLabel(tag),
+            )
+        }
+        assertEquals("Morocco", PronunciationTextNormalizer.formatRegionalAccentLabel("ar_MA"))
+        assertEquals("Taiwan", PronunciationTextNormalizer.formatRegionalAccentLabel("zh-Hant-TW"))
+        assertEquals("Chile", PronunciationTextNormalizer.formatRegionalAccentLabel("es-CL"))
+        assertNull(PronunciationTextNormalizer.formatRegionalAccentLabel("es"))
+        assertNull(PronunciationTextNormalizer.formatRegionalAccentLabel("en"))
+        assertNull(PronunciationTextNormalizer.formatRegionalAccentLabel(""))
+        assertNull(PronunciationTextNormalizer.formatRegionalAccentLabel(null))
+    }
 }

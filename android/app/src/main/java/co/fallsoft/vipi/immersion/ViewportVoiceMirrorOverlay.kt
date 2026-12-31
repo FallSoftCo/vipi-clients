@@ -383,26 +383,114 @@ private fun ViewportFloatingWhisperPill(
         shadowElevation = 10.dp,
         modifier = Modifier.widthIn(max = 420.dp).testTag("viewport-voice-mirror-pill"),
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            if (highlight != null) {
-                Box(Modifier.size(9.dp).clip(CircleShape).background(accentDot))
-            } else {
-                LiveInkWaveBars(rms = rms, color = palette.action, motionEnabled = motionEnabled)
+        val primaryText =
+            when {
+                notice != null -> notice
+                highlight != null -> coachTipLine(highlight.feedback)
+                phase == ViewportMirrorPhase.ANALYZING ->
+                    stringResource(R.string.viewport_mirror_listening_short)
+                else -> stringResource(R.string.viewport_mirror_prompt)
             }
-
-            Column(modifier = Modifier.weight(1f, fill = false)) {
-                val primaryText =
-                    when {
-                        notice != null -> notice
-                        highlight != null -> coachTipLine(highlight.feedback)
-                        phase == ViewportMirrorPhase.ANALYZING ->
-                            stringResource(R.string.viewport_mirror_listening_short)
-                        else -> stringResource(R.string.viewport_mirror_prompt)
+        if (highlight != null) {
+            Column(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Box(Modifier.size(9.dp).clip(CircleShape).background(accentDot))
+                    Text(
+                        text = primaryText,
+                        color = palette.ink,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium,
+                        lineHeight = 18.sp,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Box(
+                        modifier =
+                            Modifier.size(30.dp)
+                                .clip(CircleShape)
+                                .clickable(role = Role.Button, onClick = onClose),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Icons.Outlined.Close,
+                            contentDescription = stringResource(R.string.grammar_close),
+                            tint = palette.secondary,
+                            modifier = Modifier.size(16.dp),
+                        )
                     }
+                }
+                Row(
+                    modifier = Modifier.padding(start = 17.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = wordSafeWhisperPhrase(highlight.match.matchedText),
+                        color = palette.secondary,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (highlight.onReplay != null) {
+                        Box(
+                            modifier =
+                                Modifier.size(34.dp)
+                                    .clip(CircleShape)
+                                    .background(palette.canvas)
+                                    .clickable(role = Role.Button, onClick = onReplay),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                Icons.AutoMirrored.Outlined.VolumeUp,
+                                contentDescription =
+                                    stringResource(R.string.prosody_mirror_listen_only),
+                                tint = palette.ink,
+                                modifier = Modifier.size(17.dp),
+                            )
+                        }
+                    }
+                    Surface(
+                        shape = CircleShape,
+                        color = palette.action.copy(alpha = 0.13f),
+                        modifier = Modifier.clickable(role = Role.Button, onClick = onExpandMirror),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Icon(
+                                Icons.Outlined.GraphicEq,
+                                contentDescription = null,
+                                tint = palette.action,
+                                modifier = Modifier.size(14.dp),
+                            )
+                            Text(
+                                text = stringResource(R.string.viewport_mirror_open_studio),
+                                color = palette.action,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
+                    }
+                }
+            }
+        } else {
+            Row(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                LiveInkWaveBars(rms = rms, color = palette.action, motionEnabled = motionEnabled)
                 Text(
                     text = primaryText,
                     color = palette.ink,
@@ -410,79 +498,34 @@ private fun ViewportFloatingWhisperPill(
                     fontWeight = FontWeight.Medium,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
                 )
-                if (highlight != null) {
-                    Text(
-                        text = highlight.match.matchedText,
-                        color = palette.secondary,
-                        fontSize = 12.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-
-            if (highlight?.onReplay != null) {
                 Box(
                     modifier =
-                        Modifier.size(34.dp)
+                        Modifier.size(30.dp)
                             .clip(CircleShape)
-                            .background(palette.canvas)
-                            .clickable(role = Role.Button, onClick = onReplay),
+                            .clickable(role = Role.Button, onClick = onClose),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        Icons.AutoMirrored.Outlined.VolumeUp,
-                        contentDescription = stringResource(R.string.prosody_mirror_listen_only),
-                        tint = palette.ink,
-                        modifier = Modifier.size(17.dp),
+                        Icons.Outlined.Close,
+                        contentDescription = stringResource(R.string.grammar_close),
+                        tint = palette.secondary,
+                        modifier = Modifier.size(16.dp),
                     )
                 }
             }
-
-            if (highlight != null) {
-                Surface(
-                    shape = CircleShape,
-                    color = palette.action.copy(alpha = 0.13f),
-                    modifier = Modifier.clickable(role = Role.Button, onClick = onExpandMirror),
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Icon(
-                            Icons.Outlined.GraphicEq,
-                            contentDescription = null,
-                            tint = palette.action,
-                            modifier = Modifier.size(14.dp),
-                        )
-                        Text(
-                            text = stringResource(R.string.viewport_mirror_open_studio),
-                            color = palette.action,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    }
-                }
-            }
-
-            Box(
-                modifier =
-                    Modifier.size(32.dp)
-                        .clip(CircleShape)
-                        .clickable(role = Role.Button, onClick = onClose),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    Icons.Outlined.Close,
-                    contentDescription = stringResource(R.string.grammar_close),
-                    tint = palette.secondary,
-                    modifier = Modifier.size(16.dp),
-                )
-            }
         }
     }
+}
+
+internal fun wordSafeWhisperPhrase(raw: String, maxChars: Int = 56): String {
+    val trimmed = raw.trim()
+    if (trimmed.length <= maxChars) return trimmed
+    val prefix = trimmed.substring(0, maxChars)
+    val lastSpace = prefix.indexOfLast { it.isWhitespace() }
+    val cut = if (lastSpace > 0) prefix.substring(0, lastSpace).trimEnd() else prefix
+    return "$cut…"
 }
 
 @Composable

@@ -1,5 +1,6 @@
 package co.fallsoft.vipi.speech
 
+import android.content.ContextWrapper
 import co.fallsoft.vipi.transport.VerifiedFileDownloader
 import java.io.BufferedReader
 import java.io.File
@@ -174,6 +175,69 @@ class PronunciationPackStoreUnitTest {
         } finally {
             server.close()
             dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun clearForAccountDeletion_deletesDualHeadDirectoryCompletely() {
+        val noBackupRoot = Files.createTempDirectory("pron-pack-wipe-nb").toFile()
+        val sibling = File(noBackupRoot, "unrelated.keep").apply { writeText("keep") }
+        val context =
+            object : ContextWrapper(null) {
+                override fun getNoBackupFilesDir(): File = noBackupRoot
+            }
+        val packDir = PronunciationDualHeadOnnx.packDirectory(context)
+        val modelBytes = ByteArray(1024) { (it * 3 + 1).toByte() }
+        val headCBytes = ByteArray(512) { (it * 5 + 2).toByte() }
+        val tokBytes = "<blk> 0\na 1\n".toByteArray(Charsets.UTF_8)
+        val spec =
+            PronunciationPackStore.UniversalV3Spec(
+                dualHeadPath = "model.onnx",
+                dualHeadBytes = modelBytes.size.toLong(),
+                dualHeadSha256 = sha256Hex(modelBytes),
+                headCPath = "headc.onnx",
+                headCBytes = headCBytes.size.toLong(),
+                headCSha256 = sha256Hex(headCBytes),
+                tokensPath = "tokens.txt",
+                tokensBytes = tokBytes.size.toLong(),
+                tokensSha256 = sha256Hex(tokBytes),
+            )
+        val (server, _) =
+            startStaticServer(
+                mapOf(
+                    "/pron-v3/model.onnx" to modelBytes,
+                    "/pron-v3/headc.onnx" to headCBytes,
+                    "/pron-v3/tokens.txt" to tokBytes,
+                )
+            )
+        try {
+            val installed = runBlocking {
+                PronunciationPackStore.ensureInstalled(
+                    dir = packDir,
+                    baseUrl = "http://127.0.0.1:${server.localPort}/pron-v3",
+                    spec = spec,
+                    httpClient = OkHttpClient(),
+                    allowLoopbackHttp = true,
+                )
+            }
+            assertTrue(installed)
+            assertTrue(PronunciationPackStore.isUniversalV3Installed(context, spec))
+            assertTrue(File(packDir, "model.onnx").isFile)
+            assertTrue(File(packDir, "headc.onnx").isFile)
+            assertTrue(File(packDir, "tokens.txt").isFile)
+            assertTrue(File(packDir, "manifest.json").isFile)
+
+            PronunciationPackStore.clearForAccountDeletion(context)
+
+            assertFalse(PronunciationPackStore.isUniversalV3Installed(context, spec))
+            assertFalse(
+                "Expected no_backup/pronunciation-dualhead/ to be deleted",
+                packDir.exists(),
+            )
+            assertTrue(sibling.isFile)
+        } finally {
+            server.close()
+            noBackupRoot.deleteRecursively()
         }
     }
 }

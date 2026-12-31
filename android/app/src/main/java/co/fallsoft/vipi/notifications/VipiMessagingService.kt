@@ -136,7 +136,7 @@ class VipiMessagingService : FirebaseMessagingService() {
 
         internal fun shouldHandlePushData(data: Map<String, String>): Boolean {
             if (data["kind"] == "skdm_sync") return true
-            if (VipiPushKind.isHandledWireKind(data["kind"])) {
+            if (VipiPushKind.parseFromPushData(data) != null) {
                 val urgency = data["urgency"]
                 return urgency == null || urgency in ALLOWED_URGENCIES
             }

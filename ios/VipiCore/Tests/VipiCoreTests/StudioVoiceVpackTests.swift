@@ -479,4 +479,53 @@ final class StudioVoiceVpackTests: XCTestCase {
         withUnsafeBytes(of: &fin) { out.replaceSubrange(60..<64, with: $0) }
         return out
     }
+
+    func testFormatRegionalAccentLabelCoversAll29ShippedAndNewAccents() {
+        let expected: [(String, String)] = [
+            ("es-MX", "Mexico"),
+            ("es-AR", "Argentina"),
+            ("es-CO", "Colombia"),
+            ("es-ES", "Spain"),
+            ("es-419", "Latin America"),
+            ("ar-EG", "Egypt"),
+            ("ar-LB", "Lebanon"),
+            ("ar-MA", "Morocco"),
+            ("ar-SA", "Saudi Arabia"),
+            ("ar-001", "Modern Standard"),
+            ("nl-BE", "Belgium"),
+            ("nl-NL", "Netherlands"),
+            ("zh-TW", "Taiwan"),
+            ("zh-CN", "China"),
+            ("de-AT", "Austria"),
+            ("de-CH", "Switzerland"),
+            ("de-DE", "Germany"),
+            ("fr-CA", "Canada"),
+            ("fr-FR", "France"),
+            ("pt-PT", "Portugal"),
+            ("pt-BR", "Brazil"),
+            ("en-US", "US"),
+            ("en-GB", "UK"),
+            ("en-AU", "Australia"),
+            ("en-IN", "India"),
+            ("en-CA", "Canada"),
+            ("en-IE", "Ireland"),
+            ("en-NZ", "New Zealand"),
+            ("en-ZA", "South Africa")
+        ]
+        for (tag, label) in expected {
+            XCTAssertEqual(
+                PronunciationTextNormalizer.formatRegionalAccentLabel(tag),
+                label,
+                "Unexpected regional label for \(tag)"
+            )
+            XCTAssertNotEqual(PronunciationTextNormalizer.formatRegionalAccentLabel(tag), tag)
+        }
+        XCTAssertEqual(PronunciationTextNormalizer.formatRegionalAccentLabel("ar_MA"), "Morocco")
+        XCTAssertEqual(PronunciationTextNormalizer.formatRegionalAccentLabel("zh-Hant-TW"), "Taiwan")
+        XCTAssertEqual(PronunciationTextNormalizer.formatRegionalAccentLabel("es-CL"), "Chile")
+        XCTAssertNil(PronunciationTextNormalizer.formatRegionalAccentLabel("es"))
+        XCTAssertNil(PronunciationTextNormalizer.formatRegionalAccentLabel("en"))
+        XCTAssertNil(PronunciationTextNormalizer.formatRegionalAccentLabel(""))
+        XCTAssertNil(PronunciationTextNormalizer.formatRegionalAccentLabel(nil))
+    }
 }

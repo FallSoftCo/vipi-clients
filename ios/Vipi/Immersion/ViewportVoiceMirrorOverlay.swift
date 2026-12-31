@@ -261,66 +261,70 @@ private struct ViewportFloatingWhisperPill: View {
     }
 
     var body: some View {
-        HStack(spacing: 10) {
-            if highlight != nil {
-                Circle().fill(accentDot).frame(width: 9, height: 9)
-            } else {
-                LiveInkWaveView(rms: rms, reduceMotion: reduceMotion)
-            }
-
-            VStack(alignment: .leading, spacing: 1) {
-                Text(primaryLine)
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(VipiDesign.ink)
-                    .lineLimit(2)
-                if let highlight {
-                    Text(verbatim: highlight.match.matchedText)
-                        .font(.caption)
-                        .foregroundStyle(VipiDesign.secondary)
-                        .lineLimit(1)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-
-            if highlight?.hasReplay == true {
-                Button(action: onReplay) {
-                    Image(systemName: "speaker.wave.2")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(VipiDesign.ink)
-                        .frame(width: 34, height: 34)
-                        .background(VipiDesign.canvas, in: Circle())
-                }
-                .buttonStyle(VipiPressStyle())
-                .accessibilityLabel(String(localized: "Listen"))
-            }
-
-            if highlight != nil {
-                Button(action: onExpandMirror) {
-                    HStack(spacing: 4) {
-                        Image(systemName: "waveform")
-                            .font(.caption2.weight(.semibold))
-                        Text(String(localized: "Mirror"))
-                            .font(.caption.weight(.semibold))
+        Group {
+            if let highlight {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 8) {
+                        Circle().fill(accentDot).frame(width: 9, height: 9)
+                        Text(primaryLine)
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(VipiDesign.ink)
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.92)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        closeButton
                     }
-                    .foregroundStyle(VipiDesign.accent)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(VipiDesign.accent.opacity(0.13), in: Capsule())
+                    HStack(alignment: .center, spacing: 8) {
+                        Text(verbatim: Self.wordSafePhrase(highlight.match.matchedText))
+                            .font(.caption)
+                            .foregroundStyle(VipiDesign.secondary)
+                            .lineLimit(2)
+                            .lineSpacing(2)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        if highlight.hasReplay {
+                            Button(action: onReplay) {
+                                Image(systemName: "speaker.wave.2")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(VipiDesign.ink)
+                                    .frame(width: 34, height: 34)
+                                    .background(VipiDesign.canvas, in: Circle())
+                            }
+                            .buttonStyle(VipiPressStyle())
+                            .accessibilityLabel(String(localized: "Listen"))
+                        }
+                        Button(action: onExpandMirror) {
+                            HStack(spacing: 4) {
+                                Image(systemName: "waveform")
+                                    .font(.caption2.weight(.semibold))
+                                Text(String(localized: "Mirror"))
+                                    .font(.caption.weight(.semibold))
+                            }
+                            .foregroundStyle(VipiDesign.accent)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .background(VipiDesign.accent.opacity(0.13), in: Capsule())
+                        }
+                        .buttonStyle(VipiPressStyle())
+                    }
+                    .padding(.leading, 17)
                 }
-                .buttonStyle(VipiPressStyle())
+                .padding(.vertical, 12)
+            } else {
+                HStack(spacing: 10) {
+                    LiveInkWaveView(rms: rms, reduceMotion: reduceMotion)
+                    Text(primaryLine)
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(VipiDesign.ink)
+                        .lineLimit(2)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    closeButton
+                }
+                .padding(.vertical, 10)
             }
-
-            Button(action: onClose) {
-                Image(systemName: "xmark")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(VipiDesign.secondary)
-                    .frame(width: 30, height: 30)
-            }
-            .buttonStyle(VipiPressStyle())
-            .accessibilityLabel(String(localized: "Close"))
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, 10)
         .frame(maxWidth: 420)
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
         .overlay(
@@ -329,6 +333,28 @@ private struct ViewportFloatingWhisperPill: View {
         )
         .shadow(color: .black.opacity(0.12), radius: 14, y: 5)
         .accessibilityIdentifier("viewport-voice-mirror-pill")
+    }
+
+    private var closeButton: some View {
+        Button(action: onClose) {
+            Image(systemName: "xmark")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(VipiDesign.secondary)
+                .frame(width: 30, height: 30)
+        }
+        .buttonStyle(VipiPressStyle())
+        .accessibilityLabel(String(localized: "Close"))
+    }
+
+    static func wordSafePhrase(_ raw: String, maxChars: Int = 56) -> String {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.count > maxChars else { return trimmed }
+        let limitIdx = trimmed.index(trimmed.startIndex, offsetBy: maxChars)
+        let prefix = trimmed[..<limitIdx]
+        if let lastSpace = prefix.lastIndex(where: \.isWhitespace) {
+            return String(prefix[..<lastSpace]).trimmingCharacters(in: .whitespacesAndNewlines) + "…"
+        }
+        return String(prefix) + "…"
     }
 
     private var primaryLine: String {

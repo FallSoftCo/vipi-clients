@@ -6,6 +6,7 @@ import co.fallsoft.vipi.pronunciation.PronunciationCapabilities
 import co.fallsoft.vipi.pronunciation.PronunciationCycleDecision
 import co.fallsoft.vipi.pronunciation.PronunciationPlaybackCyclePolicy
 import co.fallsoft.vipi.pronunciation.PronunciationPlaybackMode
+import co.fallsoft.vipi.pronunciation.PronunciationTextNormalizer
 import co.fallsoft.vipi.speech.PcmNormalization
 import co.fallsoft.vipi.speech.PcmWave
 
@@ -255,15 +256,11 @@ internal class HumanPronunciationBridge(
          * `pt-BR`), hiding redundant generic language tags like `"es"` so the badge displays
          * cleanly as `"Human"`.
          */
-        internal fun isRegionalAccentTag(accent: String?): Boolean {
-            val trimmed = accent?.trim().orEmpty()
-            if (trimmed.isEmpty()) return false
-            val parts = trimmed.split('-', '_')
-            return parts.size >= 2 && parts[0].isNotBlank() && parts[1].isNotBlank()
-        }
+        internal fun isRegionalAccentTag(accent: String?): Boolean =
+            PronunciationTextNormalizer.formatRegionalAccentLabel(accent) != null
 
         fun formatModeLabel(context: Context, decision: PronunciationCycleDecision): String {
-            val accent = decision.accentLabel?.trim()?.takeIf(::isRegionalAccentTag)
+            val accent = PronunciationTextNormalizer.formatRegionalAccentLabel(decision.accentLabel)
             return when (decision.mode) {
                 PronunciationPlaybackMode.HUMAN_PHRASE_NORMAL,
                 PronunciationPlaybackMode.HUMAN_WORDS_NORMAL ->
@@ -310,7 +307,7 @@ internal class HumanPronunciationBridge(
             val slow =
                 decision.mode == PronunciationPlaybackMode.HUMAN_SLOW ||
                     decision.mode == PronunciationPlaybackMode.STUDIO_VOICE_SLOW
-            val accent = decision.accentLabel?.trim()?.takeIf(::isRegionalAccentTag)
+            val accent = PronunciationTextNormalizer.formatRegionalAccentLabel(decision.accentLabel)
             return when {
                 humanWordCount > 0 && studioWordCount > 0 ->
                     context.getString(
@@ -334,7 +331,7 @@ internal class HumanPronunciationBridge(
         }
 
         fun formatDefaultModeLabel(decision: PronunciationCycleDecision): String {
-            val accent = decision.accentLabel?.trim()?.takeIf(::isRegionalAccentTag)
+            val accent = PronunciationTextNormalizer.formatRegionalAccentLabel(decision.accentLabel)
             return when (decision.mode) {
                 PronunciationPlaybackMode.HUMAN_PHRASE_NORMAL,
                 PronunciationPlaybackMode.HUMAN_WORDS_NORMAL ->

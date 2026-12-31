@@ -29,6 +29,21 @@ enum VipiPushKind: String, CaseIterable, Sendable {
         }
         return Self(rawValue: clean) != nil
     }
+
+    /// Resolves the typed push kind from a two-field push payload (`push_kind ?? kind`).
+    /// Returns `nil` for bare `"inbox_changed"` (without `push_kind`) or unknown kinds,
+    /// matching `VipiPushKind.parseFromPushData` on Android.
+    static func parse(userInfo: [AnyHashable: Any]) -> Self? {
+        let rawPushKind = (userInfo["push_kind"] as? String)?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let rawKind = (userInfo["kind"] as? String)?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let candidate =
+            (rawPushKind?.isEmpty == false ? rawPushKind : nil)
+            ?? (rawKind?.isEmpty == false ? rawKind : nil)
+        guard let candidate, candidate != "inbox_changed" else { return nil }
+        return Self(rawValue: candidate)
+    }
 }
 
 enum NotificationTaxonomy {

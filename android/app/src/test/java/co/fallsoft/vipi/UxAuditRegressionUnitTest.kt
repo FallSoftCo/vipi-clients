@@ -280,17 +280,29 @@ class UxAuditRegressionUnitTest {
             ),
         )
         assertEquals(
-            "Human · es-MX",
+            "Human · Mexico",
             HumanPronunciationBridge.formatDefaultModeLabel(
                 decision(PronunciationPlaybackMode.HUMAN_PHRASE_NORMAL, "es-MX")
             ),
         )
         assertEquals(
-            "Human · Slow · es-ES",
+            "Human · Slow · Spain",
             HumanPronunciationBridge.formatDefaultModeLabel(
                 decision(PronunciationPlaybackMode.HUMAN_SLOW, "es-ES", alt = true)
             ),
         )
+    }
+
+    @Test
+    fun whisperPillPhraseKeepsShortTextAndTruncatesAtWordBoundary() {
+        assertEquals(
+            "Me encanta ese perro pequeño",
+            co.fallsoft.vipi.immersion.wordSafeWhisperPhrase("Me encanta ese perro pequeño"),
+        )
+        val long = "Me encanta ese perro pequeño que corre feliz por el parque cada mañana temprana"
+        val shortened = co.fallsoft.vipi.immersion.wordSafeWhisperPhrase(long)
+        assertTrue(shortened.endsWith("…"))
+        assertTrue(long.startsWith(shortened.removeSuffix("…") + " "))
     }
 
     @Test

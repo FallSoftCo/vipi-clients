@@ -337,7 +337,8 @@ struct ProsodyMirrorPracticeSheet: View {
                 learnerCurve: userCurve,
                 hasGlottalCreak: hasCreak,
                 learnerColor: contourDiverged ? Self.amberColor : VipiDesign.accent,
-                referenceColor: VipiDesign.secondary
+                referenceColor: VipiDesign.secondary,
+                canvasBackground: VipiDesign.canvas
             )
             .frame(height: 128)
             .accessibilityLabel(String(localized: "Pitch contour comparison"))
@@ -346,7 +347,7 @@ struct ProsodyMirrorPracticeSheet: View {
             HStack(spacing: 16) {
                 if !refCurve.isEmpty {
                     ribbonLegendItem(
-                        color: VipiDesign.secondary.opacity(0.55), dashed: true, label: String(localized: "Native"))
+                        color: VipiDesign.secondary.opacity(0.70), dashed: true, label: String(localized: "Native"))
                 }
                 if !userCurve.isEmpty {
                     ribbonLegendItem(
@@ -678,6 +679,7 @@ private struct CalligraphicContourRibbon: View {
     let hasGlottalCreak: Bool
     let learnerColor: Color
     let referenceColor: Color
+    let canvasBackground: Color
 
     var body: some View {
         Canvas { context, size in
@@ -690,55 +692,68 @@ private struct CalligraphicContourRibbon: View {
                 staff.addLine(to: CGPoint(x: size.width - 16, y: y))
                 context.stroke(staff, with: .color(referenceColor.opacity(0.14)), lineWidth: 0.75)
             }
-            if referenceCurve.count >= 2 {
-                let pts = mapPoints(referenceCurve, width: size.width, top: insetY, height: drawH)
-                let curve = smoothPath(pts)
-                var wash = curve
-                if let last = pts.last, let first = pts.first {
-                    wash.addLine(to: CGPoint(x: last.x, y: size.height - 6))
-                    wash.addLine(to: CGPoint(x: first.x, y: size.height - 6))
-                    wash.closeSubpath()
-                    context.fill(
-                        wash,
-                        with: .linearGradient(
-                            Gradient(colors: [referenceColor.opacity(0.16), referenceColor.opacity(0.0)]),
-                            startPoint: CGPoint(x: 0, y: insetY),
-                            endPoint: CGPoint(x: 0, y: size.height)
-                        )
+            let referencePts =
+                referenceCurve.count >= 2
+                ? mapPoints(referenceCurve, width: size.width, top: insetY, height: drawH)
+                : []
+            let referencePath = referencePts.count >= 2 ? smoothPath(referencePts) : nil
+            if let referencePath, let last = referencePts.last, let first = referencePts.first {
+                var wash = referencePath
+                wash.addLine(to: CGPoint(x: last.x, y: size.height - 6))
+                wash.addLine(to: CGPoint(x: first.x, y: size.height - 6))
+                wash.closeSubpath()
+                context.fill(
+                    wash,
+                    with: .linearGradient(
+                        Gradient(colors: [referenceColor.opacity(0.16), referenceColor.opacity(0.0)]),
+                        startPoint: CGPoint(x: 0, y: insetY),
+                        endPoint: CGPoint(x: 0, y: size.height)
                     )
-                }
-                context.stroke(
-                    curve,
-                    with: .color(referenceColor.opacity(0.55)),
-                    style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round, dash: [5, 5])
                 )
             }
-            if learnerCurve.count >= 2 {
-                let pts = mapPoints(learnerCurve, width: size.width, top: insetY, height: drawH)
-                let curve = smoothPath(pts)
+            let learnerPts =
+                learnerCurve.count >= 2
+                ? mapPoints(learnerCurve, width: size.width, top: insetY, height: drawH)
+                : []
+            if learnerPts.count >= 2 {
+                let curve = smoothPath(learnerPts)
                 context.stroke(
                     curve,
-                    with: .color(learnerColor.opacity(0.18)),
+                    with: .color(learnerColor.opacity(0.16)),
                     style: StrokeStyle(lineWidth: 9.0, lineCap: .round, lineJoin: .round)
                 )
                 context.stroke(
                     curve,
-                    with: .color(learnerColor),
-                    style: StrokeStyle(lineWidth: 3.2, lineCap: .round, lineJoin: .round)
+                    with: .color(learnerColor.opacity(0.90)),
+                    style: StrokeStyle(lineWidth: 3.4, lineCap: .round, lineJoin: .round)
                 )
-                if hasGlottalCreak,
-                    let anchorPt = glottalRippleAnchor(
-                        referencePts: referenceCurve.count >= 2
-                            ? mapPoints(referenceCurve, width: size.width, top: insetY, height: drawH) : pts,
-                        learnerPts: pts)
-                {
-                    for (radius, alpha) in [(5.5, 0.78), (11.5, 0.45)] {
-                        let rect = CGRect(
-                            x: anchorPt.x - radius, y: anchorPt.y - radius, width: radius * 2, height: radius * 2)
-                        context.stroke(
-                            Path(ellipseIn: rect),
-                            with: .color(Color(red: 0.85, green: 0.54, blue: 0.17).opacity(alpha)), lineWidth: 1.5)
-                    }
+            }
+            if let referencePath {
+                // Keep the native dashed target subtly visible even on exact overlap with learner curve.
+                if learnerPts.count >= 2 {
+                    context.stroke(
+                        referencePath,
+                        with: .color(canvasBackground.opacity(0.50)),
+                        style: StrokeStyle(lineWidth: 3.4, lineCap: .round, lineJoin: .round, dash: [5, 5])
+                    )
+                }
+                context.stroke(
+                    referencePath,
+                    with: .color(referenceColor.opacity(0.70)),
+                    style: StrokeStyle(lineWidth: 2.0, lineCap: .round, lineJoin: .round, dash: [5, 5])
+                )
+            }
+            if learnerPts.count >= 2, hasGlottalCreak,
+                let anchorPt = glottalRippleAnchor(
+                    referencePts: referencePts.count >= 2 ? referencePts : learnerPts,
+                    learnerPts: learnerPts)
+            {
+                for (radius, alpha) in [(5.5, 0.78), (11.5, 0.45)] {
+                    let rect = CGRect(
+                        x: anchorPt.x - radius, y: anchorPt.y - radius, width: radius * 2, height: radius * 2)
+                    context.stroke(
+                        Path(ellipseIn: rect),
+                        with: .color(Color(red: 0.85, green: 0.54, blue: 0.17).opacity(alpha)), lineWidth: 1.5)
                 }
             }
         }

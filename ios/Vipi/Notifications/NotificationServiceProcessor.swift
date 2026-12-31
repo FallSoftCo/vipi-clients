@@ -253,8 +253,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
         _ request: UNNotificationRequest,
         withContentHandler contentHandler: @escaping (UNNotificationContent) -> Void
     ) {
-        let rawKind = request.content.userInfo["kind"] as? String
-        let typedKind = rawKind == "inbox_changed" ? nil : VipiPushKind.parse(rawKind)
+        let typedKind = VipiPushKind.parse(userInfo: request.content.userInfo)
         let wakeMeta = DeferredAlertScheduler.wakePushMetadata(request.content.userInfo)
         let isInbox = wakeMeta.isInboxChanged || typedKind != nil
         let isWakeV1 = wakeMeta.isWakeV1

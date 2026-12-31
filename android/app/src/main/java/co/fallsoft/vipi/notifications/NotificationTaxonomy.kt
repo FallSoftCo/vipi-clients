@@ -52,6 +52,20 @@ internal enum class VipiPushKind(val wire: String) {
             val clean = raw?.trim()?.takeIf { it.isNotEmpty() } ?: return false
             return clean in BY_WIRE
         }
+
+        /**
+         * Resolves the typed push kind from a two-field push payload (`push_kind ?: kind`). Returns
+         * `null` for bare `"inbox_changed"` (without `push_kind`) or unknown kinds, matching
+         * `VipiPushKind.parse(userInfo:)` on iOS.
+         */
+        fun parseFromPushData(data: Map<String, String>): VipiPushKind? {
+            val raw =
+                data["push_kind"]?.trim()?.takeIf { it.isNotEmpty() }
+                    ?: data["kind"]?.trim()?.takeIf { it.isNotEmpty() }
+                    ?: return null
+            if (raw == "inbox_changed") return null
+            return BY_WIRE[raw]
+        }
     }
 }
 

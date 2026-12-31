@@ -114,7 +114,6 @@ enum HumanSpeechStitcher: Sendable {
         try Task.checkCancellation()
         let matchesByIndex = resolved.words
         let compoundsByIndex = resolved.compoundWords
-        let subPhraseSegments = resolved.studioSubPhraseSegments
         let subPhraseMatches = resolved.studioSubPhraseMatches
         guard !matchesByIndex.isEmpty || !compoundsByIndex.isEmpty || !subPhraseMatches.isEmpty else {
             return nil
