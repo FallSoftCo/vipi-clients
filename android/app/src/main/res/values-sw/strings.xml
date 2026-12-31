@@ -2355,4 +2355,8 @@
     <string name="coach_tip_length_hold">Shikilia sauti katika %1$s muda kidogo zaidi</string>
     <string name="coach_tip_polish_word">Sauti moja ya kuboresha katika %1$s</string>
     <string name="coach_tip_speak_closer">Sema karibu zaidi ujaribu tena</string>
+    <string name="notification_channel_dm_messages_warm">Ujumbe wa moja kwa moja (mbadala)</string>
+    <string name="notification_channel_dm_replies">Majibu ya moja kwa moja</string>
+    <string name="notification_channel_group_messages_warm">Ujumbe wa kikundi (mbadala)</string>
+    <string name="notification_channel_group_replies">Majibu ya kikundi</string>
 </resources>

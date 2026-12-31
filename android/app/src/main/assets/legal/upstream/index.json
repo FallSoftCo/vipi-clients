@@ -273,6 +273,13 @@
       "asset": "legal/upstream/kaushan-script-OFL-1.1.txt",
       "sha256": "3336bf5d4e7eedba48ecb831f37bf676e901c39f2e6a422cceadd9d2ffa55be8",
       "bytes": 4492
+    },
+    {
+      "coordinate": "usc-optical-sound-effects:red-library-animals-misc-frog-ribbets:CC0-1.0",
+      "url": "https://archive.org/details/Red_Library_Animals_Misc",
+      "asset": "legal/upstream/usc-red-library-frog-sounds-CC0-1.0.txt",
+      "sha256": "09710cedde4b29aad34a24adc334a7fcf6cccf1dcc987c0f7d89130d9fabe0c5",
+      "bytes": 7438
     }
   ]
 }

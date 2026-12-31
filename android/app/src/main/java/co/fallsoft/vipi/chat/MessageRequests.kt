@@ -520,6 +520,7 @@ internal object MessageRequests {
             originalForImmersion = originalForImmersion,
             isMessageRequest = false,
             isCallMe = message.features.callMe?.action == CallMeAction.REQUEST,
+            isReply = message.features.reply != null,
         )
     }
 

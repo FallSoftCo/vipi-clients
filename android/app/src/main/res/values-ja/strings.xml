@@ -2338,4 +2338,8 @@
     <string name="coach_tip_length_hold">「%1$s」の音を少し長めに伸ばしてみましょう</string>
     <string name="coach_tip_polish_word">「%1$s」の1音を少し整えてみましょう</string>
     <string name="coach_tip_speak_closer">もう少し近づけて話してみてください</string>
+    <string name="notification_channel_dm_messages_warm">ダイレクトメッセージ（ウォーム）</string>
+    <string name="notification_channel_dm_replies">ダイレクト返信</string>
+    <string name="notification_channel_group_messages_warm">グループメッセージ（ウォーム）</string>
+    <string name="notification_channel_group_replies">グループ返信</string>
 </resources>

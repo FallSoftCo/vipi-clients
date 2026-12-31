@@ -157,6 +157,7 @@ internal fun buildGroupNotificationDeliveries(
             senderName = senderName,
             originalForImmersion = originalForImmersion,
             senderId = message.sender,
+            isReply = message.features.reply != null,
         )
     }
 }

@@ -445,7 +445,7 @@ enum CallMeSnoozeScheduler {
         let content = UNMutableNotificationContent()
         content.title = String(localized: "Vipi")
         content.body = String(localized: "Callback reminder · Tap to return to chat")
-        content.sound = .default
+        content.sound = VipiDefaultNotificationSound.notificationSound(isReply: false, messageId: nil)
         content.userInfo = [
             "kind": notificationKind,
             "local_account": account.uuidString.lowercased(),

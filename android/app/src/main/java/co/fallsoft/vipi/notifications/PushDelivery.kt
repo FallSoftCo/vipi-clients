@@ -980,11 +980,12 @@ internal object PushDelivery {
     internal fun resolveAlertChannelAndSilence(
         route: CustomSoundRouteResult?,
         fallbackChannel: String = CHANNEL,
-    ): Pair<String, Boolean> {
-        val resolvedChannel = route?.channelId ?: fallbackChannel
-        val isSilent = route?.decision?.action == CustomSoundPlaybackAction.SILENT
-        return resolvedChannel to isSilent
-    }
+    ): Pair<String, Boolean> =
+        when (route?.decision?.action) {
+            CustomSoundPlaybackAction.PLAY_CUSTOM -> route.channelId to false
+            CustomSoundPlaybackAction.SILENT -> fallbackChannel to true
+            else -> fallbackChannel to false
+        }
 
     internal fun applyConsolidatedAlertFlags(
         tracker: ConsolidatedNotificationTracker,
@@ -1285,7 +1286,13 @@ internal object PushDelivery {
                 )
             } else null
         val (resolvedChannel, isSilent) =
-            resolveAlertChannelAndSilence(route, NotificationTaxonomy.CHANNEL_DM_MESSAGES)
+            resolveAlertChannelAndSilence(
+                route,
+                NotificationTaxonomy.dmChannelForMessage(
+                    isReply = receipt.isReply,
+                    messageId = receipt.id,
+                ),
+            )
         if (protectedStorageAvailable && !chat.isGuest) {
             NotificationAvatarIcons.persistAvatarBytes(
                 context,
@@ -1361,7 +1368,10 @@ internal object PushDelivery {
                 val (resolvedChannel, isSilent) =
                     resolveAlertChannelAndSilence(
                         route,
-                        NotificationTaxonomy.CHANNEL_GROUP_MESSAGES,
+                        NotificationTaxonomy.groupChannelForMessage(
+                            isReply = delivery.isReply,
+                            messageId = delivery.messageId,
+                        ),
                     )
                 if (protectedStorageAvailable && !chat.isGuest && delivery.senderId != null) {
                     NotificationAvatarIcons.persistAvatarBytes(

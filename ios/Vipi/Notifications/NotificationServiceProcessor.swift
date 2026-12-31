@@ -102,6 +102,8 @@ final class NotificationServiceProcessor: @unchecked Sendable {
         let allowReply: Bool
         let resolvedSound: CustomSoundStore.NotificationSoundOutcome
         let communication: CommunicationMetadata?
+        var isReply: Bool = false
+        var isIncomingCall: Bool = false
         var sanctuarySenderID: String? = nil
     }
 
@@ -270,23 +272,8 @@ final class NotificationServiceProcessor: @unchecked Sendable {
         Self.logger.notice(
             "nse_did_receive inbox=\(isInbox, privacy: .public) hasTicket=\(validTicket != nil, privacy: .public)")
         if isWakeV1, validTicket == nil {
-            // `wake-v1` server push wake without preview ticket: deliver privacy-safe typed copy
-            // without opening `MessageVault` while suspended (`KB-IOS-I16.3` / `0xdead10cc`).
-            let burstCount = wakeMeta.burstCount ?? 1
-            let reason = wakeMeta.isHoldBurstWake ? "wake_v1_burst_no_vault" : "wake_v1_no_vault"
-            if let display = request.content.mutableCopy() as? UNMutableNotificationContent {
-                display.title = String(localized: "Vipi")
-                display.body =
-                    burstCount >= 2
-                    ? String(localized: "\(burstCount) new messages")
-                    : NotificationTaxonomy.fallbackBody(for: typedKind ?? .dmMessage)
-                display.categoryIdentifier = (typedKind ?? .dmMessage).rawValue
-                logFinish(outcome: .wakeFallback, reason: reason, decrypted: false, repeated: false)
-                contentHandler(display)
-            } else {
-                logFinish(outcome: .wakeFallback, reason: reason, decrypted: false, repeated: false)
-                contentHandler(request.content)
-            }
+            deliverWakeV1Fallback(
+                request.content, typedKind: typedKind, wakeMeta: wakeMeta, contentHandler: contentHandler)
             return
         }
         if typedKind == .groupInvite, validTicket == nil {
@@ -296,33 +283,9 @@ final class NotificationServiceProcessor: @unchecked Sendable {
             return
         }
         guard isInbox, let ticket = validTicket else {
-            if let typedKind,
-                let display = request.content.mutableCopy() as? UNMutableNotificationContent
-            {
-                display.body = NotificationTaxonomy.fallbackBody(for: typedKind)
-                display.categoryIdentifier = typedKind.rawValue
-                let outcome: FinishOutcome =
-                    typedKind == .incomingCall ? .callUrgencyFallback : .fallback
-                logFinish(
-                    outcome: outcome, reason: "typed_kind_no_ticket_\(typedKind.rawValue)",
-                    decrypted: false, repeated: false)
-                contentHandler(display)
-                return
-            }
-            if isInbox, isCallUrgency, request.content.body == "You have a new message.",
-                let display = request.content.mutableCopy() as? UNMutableNotificationContent
-            {
-                display.body = NotificationTaxonomy.fallbackBody(for: .incomingCall)
-                display.categoryIdentifier = VipiPushKind.incomingCall.rawValue
-                logFinish(
-                    outcome: .callUrgencyFallback, reason: "call_urgency_missing_ticket", decrypted: false,
-                    repeated: false)
-                contentHandler(display)
-                return
-            }
-            let reason = !isInbox ? "non_inbox" : "missing_or_invalid_ticket"
-            logFinish(outcome: .fallback, reason: reason, decrypted: false, repeated: false)
-            contentHandler(request.content)
+            deliverNonTicketFallback(
+                request.content, isInbox: isInbox, isCallUrgency: isCallUrgency,
+                typedKind: typedKind, contentHandler: contentHandler)
             return
         }
         let isHiddenPreview = NotificationCommunicationAvatar.isHiddenPreview(userInfo: request.content.userInfo)
@@ -351,6 +314,67 @@ final class NotificationServiceProcessor: @unchecked Sendable {
             task.cancel()
         }
         lock.unlock()
+    }
+
+    private func deliverWakeV1Fallback(
+        _ content: UNNotificationContent,
+        typedKind: VipiPushKind?,
+        wakeMeta: PushWakeNotificationMetadata,
+        contentHandler: @escaping (UNNotificationContent) -> Void
+    ) {
+        // `wake-v1` server push wake without preview ticket: deliver privacy-safe typed copy
+        // without opening `MessageVault` while suspended (`KB-IOS-I16.3` / `0xdead10cc`).
+        let burstCount = wakeMeta.burstCount ?? 1
+        let reason = wakeMeta.isHoldBurstWake ? "wake_v1_burst_no_vault" : "wake_v1_no_vault"
+        guard let display = content.mutableCopy() as? UNMutableNotificationContent else {
+            logFinish(outcome: .wakeFallback, reason: reason, decrypted: false, repeated: false)
+            contentHandler(content)
+            return
+        }
+        let kind = typedKind ?? .dmMessage
+        display.title = String(localized: "Vipi")
+        display.body =
+            burstCount >= 2
+            ? String(localized: "\(burstCount) new messages")
+            : NotificationTaxonomy.fallbackBody(for: kind)
+        display.categoryIdentifier = kind.rawValue
+        VipiDefaultNotificationSound.applyIfNonCall(to: display, for: kind)
+        logFinish(outcome: .wakeFallback, reason: reason, decrypted: false, repeated: false)
+        contentHandler(display)
+    }
+
+    private func deliverNonTicketFallback(
+        _ content: UNNotificationContent,
+        isInbox: Bool,
+        isCallUrgency: Bool,
+        typedKind: VipiPushKind?,
+        contentHandler: @escaping (UNNotificationContent) -> Void
+    ) {
+        if let typedKind, let display = content.mutableCopy() as? UNMutableNotificationContent {
+            display.body = NotificationTaxonomy.fallbackBody(for: typedKind)
+            display.categoryIdentifier = typedKind.rawValue
+            VipiDefaultNotificationSound.applyIfNonCall(to: display, for: typedKind)
+            let outcome: FinishOutcome = typedKind == .incomingCall ? .callUrgencyFallback : .fallback
+            logFinish(
+                outcome: outcome, reason: "typed_kind_no_ticket_\(typedKind.rawValue)",
+                decrypted: false, repeated: false)
+            contentHandler(display)
+            return
+        }
+        if isInbox, isCallUrgency, content.body == "You have a new message.",
+            let display = content.mutableCopy() as? UNMutableNotificationContent
+        {
+            display.body = NotificationTaxonomy.fallbackBody(for: .incomingCall)
+            display.categoryIdentifier = VipiPushKind.incomingCall.rawValue
+            logFinish(
+                outcome: .callUrgencyFallback, reason: "call_urgency_missing_ticket", decrypted: false,
+                repeated: false)
+            contentHandler(display)
+            return
+        }
+        let reason = !isInbox ? "non_inbox" : "missing_or_invalid_ticket"
+        logFinish(outcome: .fallback, reason: reason, decrypted: false, repeated: false)
+        contentHandler(content)
     }
 
     private func withVaultCriticalSection<T>(
@@ -541,6 +565,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
             display.title = String(localized: "Invitations")
             display.body = body
             display.categoryIdentifier = VipiPushKind.groupInvite.rawValue
+            display.sound = VipiDefaultNotificationSound.notificationSound(for: .groupInvite)
             delivered = display
         } else {
             delivered = original
@@ -563,6 +588,8 @@ final class NotificationServiceProcessor: @unchecked Sendable {
         let allowReply: Bool
         let resolvedSound: CustomSoundStore.NotificationSoundOutcome
         let communication: CommunicationMetadata?
+        var isReply: Bool = false
+        var isIncomingCall: Bool = false
         var sanctuarySenderID: String? = nil
     }
 
@@ -729,7 +756,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
                 title: card.sender, body: card.body, repeated: card.repeated,
                 immersion: card.immersion, device: device, didCommitNewMessage: true,
                 badgeCount: badge, allowReply: card.allowReply, resolvedSound: card.resolvedSound,
-                communication: directComm),
+                communication: directComm, isReply: card.isReply, isIncomingCall: card.isIncomingCall),
             outcome: .decryptedDM,
             reason: "ok")
     }
@@ -778,7 +805,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
                 title: card.title, body: card.body, repeated: card.repeated,
                 immersion: nil, device: device, didCommitNewMessage: card.didCommitNewMessage,
                 badgeCount: card.badgeCount, allowReply: true, resolvedSound: card.resolvedSound,
-                communication: groupComm,
+                communication: groupComm, isReply: card.isReply,
                 sanctuarySenderID: groupSenderID),
             outcome: .decryptedGroup,
             reason: "ok")
@@ -831,7 +858,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
                 title: fallback.sender, body: fallback.body, repeated: fallback.repeated,
                 immersion: fallback.immersion, device: device, didCommitNewMessage: false,
                 badgeCount: badge, allowReply: fallback.allowReply, resolvedSound: fallback.resolvedSound,
-                communication: fallbackComm),
+                communication: fallbackComm, isReply: fallback.isReply, isIncomingCall: fallback.isIncomingCall),
             nil
         )
     }
@@ -923,6 +950,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
             title: card.title, body: body, repeated: card.repeated,
             badgeCount: card.badgeCount, allowReply: card.allowReply,
             resolvedSound: card.resolvedSound, communication: card.communication,
+            isReply: card.isReply, isIncomingCall: card.isIncomingCall,
             sanctuarySenderID: card.sanctuarySenderID)
         let preparedContent = await prepareCommunicationContentIfAllowed(
             invocationID: invocationID, card: displayCard, allowPreview: allowPreview,
@@ -970,7 +998,11 @@ final class NotificationServiceProcessor: @unchecked Sendable {
                 case .custom(let filename):
                     display.sound = UNNotificationSound(named: UNNotificationSoundName(rawValue: filename))
                 case .defaultSound:
-                    display.sound = .default
+                    display.sound =
+                        card.isIncomingCall
+                        ? .default
+                        : VipiDefaultNotificationSound.notificationSound(
+                            isReply: card.isReply, messageId: card.message.uuidString)
                 case .silent:
                     display.sound = nil
                 }

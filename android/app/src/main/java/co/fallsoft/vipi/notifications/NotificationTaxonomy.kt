@@ -2,12 +2,15 @@ package co.fallsoft.vipi.notifications
 
 import android.app.Notification
 import android.app.NotificationChannel
+import android.app.NotificationChannelGroup
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
 import android.media.RingtoneManager
+import android.net.Uri
+import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import co.fallsoft.vipi.MainActivity
@@ -15,6 +18,7 @@ import co.fallsoft.vipi.R
 import co.fallsoft.vipi.chat.ChatProfile
 import co.fallsoft.vipi.chat.ChatSession
 import co.fallsoft.vipi.crypto.VaultStore
+import java.util.Locale
 import java.util.UUID
 
 internal data class GroupInviteAlertPayload(
@@ -69,14 +73,70 @@ internal enum class VipiPushKind(val wire: String) {
     }
 }
 
+/**
+ * Signature CC0-1.0 default notification sound trio (USC Optical Sound Effects Archive / Craig
+ * Smith). Used strictly when no custom per-contact notification sound is active; calls remain on
+ * their existing system ringtone.
+ */
+internal enum class VipiDefaultNotificationSound(val rawResourceName: String) {
+    CRISP("vipi_ribbit_crisp"),
+    WARM("vipi_ribbit_warm"),
+    DOUBLE("vipi_ribbit_double");
+
+    companion object {
+        /**
+         * Deterministic cross-platform FNV-1a 32-bit parity selector (matches iOS
+         * `VipiDefaultNotificationSound.select`). Never uses JVM `hashCode()` or random seeds.
+         */
+        fun select(isReply: Boolean, messageId: String?): VipiDefaultNotificationSound {
+            if (isReply) return DOUBLE
+            val trimmed = messageId?.trim()?.takeIf { it.isNotEmpty() } ?: return CRISP
+            var hash = 0x811c9dc5u
+            for (byte in trimmed.lowercase(Locale.ROOT).toByteArray(Charsets.UTF_8)) {
+                hash = hash xor (byte.toUInt() and 0xFFu)
+                hash *= 0x01000193u
+            }
+            return if ((hash and 1u) == 0u) CRISP else WARM
+        }
+
+        fun rawResId(sound: VipiDefaultNotificationSound): Int =
+            when (sound) {
+                CRISP -> R.raw.vipi_ribbit_crisp
+                WARM -> R.raw.vipi_ribbit_warm
+                DOUBLE -> R.raw.vipi_ribbit_double
+            }
+
+        fun soundUriString(packageName: String, sound: VipiDefaultNotificationSound): String =
+            "android.resource://$packageName/raw/${sound.rawResourceName}"
+    }
+}
+
 internal object NotificationTaxonomy {
-    const val CHANNEL_DM_MESSAGES = "vipi_dm_messages"
-    const val CHANNEL_GROUP_MESSAGES = "vipi_group_messages"
-    const val CHANNEL_GROUP_INVITES = "vipi_group_invites"
-    const val CHANNEL_GROUP_MEMBERSHIP = "vipi_group_membership"
-    const val CHANNEL_MESSAGE_REQUESTS = "vipi_message_requests"
+    const val CHANNEL_GROUP_MESSAGES_CATEGORY = "vipi_messages_group"
+
+    const val CHANNEL_DM_MESSAGES = "vipi_dm_messages_v2"
+    const val CHANNEL_DM_MESSAGES_WARM = "vipi_dm_messages_warm_v2"
+    const val CHANNEL_DM_REPLIES = "vipi_dm_replies_v2"
+    const val CHANNEL_GROUP_MESSAGES = "vipi_group_messages_v2"
+    const val CHANNEL_GROUP_MESSAGES_WARM = "vipi_group_messages_warm_v2"
+    const val CHANNEL_GROUP_REPLIES = "vipi_group_replies_v2"
+    const val CHANNEL_GROUP_INVITES = "vipi_group_invites_v2"
+    const val CHANNEL_GROUP_MEMBERSHIP = "vipi_group_membership_v2"
+    const val CHANNEL_MESSAGE_REQUESTS = "vipi_message_requests_v2"
     const val CHANNEL_CALLS = "vipi_calls"
-    const val CHANNEL_BROADCASTS = "vipi_broadcasts"
+    const val CHANNEL_BROADCASTS = "vipi_broadcasts_v2"
+
+    internal val LEGACY_CHANNEL_MIGRATION_MAP: Map<String, List<String>> =
+        mapOf(
+            "vipi_dm_messages" to
+                listOf(CHANNEL_DM_MESSAGES, CHANNEL_DM_MESSAGES_WARM, CHANNEL_DM_REPLIES),
+            "vipi_group_messages" to
+                listOf(CHANNEL_GROUP_MESSAGES, CHANNEL_GROUP_MESSAGES_WARM, CHANNEL_GROUP_REPLIES),
+            "vipi_group_invites" to listOf(CHANNEL_GROUP_INVITES),
+            "vipi_group_membership" to listOf(CHANNEL_GROUP_MEMBERSHIP),
+            "vipi_message_requests" to listOf(CHANNEL_MESSAGE_REQUESTS),
+            "vipi_broadcasts" to listOf(CHANNEL_BROADCASTS),
+        )
 
     const val POSTED_GROUP_INVITE_KIND = "posted-group-invite-notification"
     internal const val GROUP_INVITE_TAG_PREFIX = "vipi-group-invite-"
@@ -85,13 +145,51 @@ internal object NotificationTaxonomy {
     val ALL_CHANNEL_IDS: Set<String> =
         setOf(
             CHANNEL_DM_MESSAGES,
+            CHANNEL_DM_MESSAGES_WARM,
+            CHANNEL_DM_REPLIES,
             CHANNEL_GROUP_MESSAGES,
+            CHANNEL_GROUP_MESSAGES_WARM,
+            CHANNEL_GROUP_REPLIES,
             CHANNEL_GROUP_INVITES,
             CHANNEL_GROUP_MEMBERSHIP,
             CHANNEL_MESSAGE_REQUESTS,
             CHANNEL_CALLS,
             CHANNEL_BROADCASTS,
         )
+
+    fun defaultSoundForChannel(channelId: String): VipiDefaultNotificationSound? =
+        when (channelId) {
+            CHANNEL_DM_MESSAGES,
+            CHANNEL_GROUP_MESSAGES,
+            CHANNEL_GROUP_INVITES,
+            CHANNEL_GROUP_MEMBERSHIP,
+            CHANNEL_MESSAGE_REQUESTS,
+            CHANNEL_BROADCASTS -> VipiDefaultNotificationSound.CRISP
+            CHANNEL_DM_MESSAGES_WARM,
+            CHANNEL_GROUP_MESSAGES_WARM -> VipiDefaultNotificationSound.WARM
+            CHANNEL_DM_REPLIES,
+            CHANNEL_GROUP_REPLIES -> VipiDefaultNotificationSound.DOUBLE
+            else -> null
+        }
+
+    fun dmChannelForMessage(isReply: Boolean, messageId: String?): String =
+        when (VipiDefaultNotificationSound.select(isReply = isReply, messageId = messageId)) {
+            VipiDefaultNotificationSound.CRISP -> CHANNEL_DM_MESSAGES
+            VipiDefaultNotificationSound.WARM -> CHANNEL_DM_MESSAGES_WARM
+            VipiDefaultNotificationSound.DOUBLE -> CHANNEL_DM_REPLIES
+        }
+
+    fun groupChannelForMessage(isReply: Boolean, messageId: String?): String =
+        when (VipiDefaultNotificationSound.select(isReply = isReply, messageId = messageId)) {
+            VipiDefaultNotificationSound.CRISP -> CHANNEL_GROUP_MESSAGES
+            VipiDefaultNotificationSound.WARM -> CHANNEL_GROUP_MESSAGES_WARM
+            VipiDefaultNotificationSound.DOUBLE -> CHANNEL_GROUP_REPLIES
+        }
+
+    internal fun shouldDeleteLegacyChannel(
+        soundUri: String?,
+        defaultSoundUris: Set<String>,
+    ): Boolean = soundUri == null || soundUri.isBlank() || soundUri in defaultSoundUris
 
     fun channelForKind(kind: VipiPushKind?): String =
         when (kind) {
@@ -128,67 +226,150 @@ internal object NotificationTaxonomy {
         GROUP_INVITE_TAG_PREFIX +
             UUID.nameUUIDFromBytes("$account/invite/$invitationId".toByteArray())
 
+    private data class FrogChannelSpec(
+        val id: String,
+        val nameRes: Int,
+        val baseImportance: Int,
+        val groupId: String? = null,
+    )
+
+    private val FROG_CHANNEL_SPECS: List<FrogChannelSpec> =
+        listOf(
+            FrogChannelSpec(
+                CHANNEL_DM_MESSAGES,
+                R.string.notification_channel_dm_messages,
+                NotificationManager.IMPORTANCE_HIGH,
+                CHANNEL_GROUP_MESSAGES_CATEGORY,
+            ),
+            FrogChannelSpec(
+                CHANNEL_DM_MESSAGES_WARM,
+                R.string.notification_channel_dm_messages_warm,
+                NotificationManager.IMPORTANCE_HIGH,
+                CHANNEL_GROUP_MESSAGES_CATEGORY,
+            ),
+            FrogChannelSpec(
+                CHANNEL_DM_REPLIES,
+                R.string.notification_channel_dm_replies,
+                NotificationManager.IMPORTANCE_HIGH,
+                CHANNEL_GROUP_MESSAGES_CATEGORY,
+            ),
+            FrogChannelSpec(
+                CHANNEL_GROUP_MESSAGES,
+                R.string.notification_channel_group_messages,
+                NotificationManager.IMPORTANCE_HIGH,
+                CHANNEL_GROUP_MESSAGES_CATEGORY,
+            ),
+            FrogChannelSpec(
+                CHANNEL_GROUP_MESSAGES_WARM,
+                R.string.notification_channel_group_messages_warm,
+                NotificationManager.IMPORTANCE_HIGH,
+                CHANNEL_GROUP_MESSAGES_CATEGORY,
+            ),
+            FrogChannelSpec(
+                CHANNEL_GROUP_REPLIES,
+                R.string.notification_channel_group_replies,
+                NotificationManager.IMPORTANCE_HIGH,
+                CHANNEL_GROUP_MESSAGES_CATEGORY,
+            ),
+            FrogChannelSpec(
+                CHANNEL_GROUP_INVITES,
+                R.string.notification_channel_group_invites,
+                NotificationManager.IMPORTANCE_HIGH,
+            ),
+            FrogChannelSpec(
+                CHANNEL_GROUP_MEMBERSHIP,
+                R.string.notification_channel_group_membership,
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ),
+            FrogChannelSpec(
+                CHANNEL_MESSAGE_REQUESTS,
+                R.string.notification_channel_message_requests,
+                NotificationManager.IMPORTANCE_HIGH,
+            ),
+            FrogChannelSpec(
+                CHANNEL_BROADCASTS,
+                R.string.notification_channel_broadcasts,
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ),
+        )
+
+    private fun buildFrogChannel(
+        context: Context,
+        spec: FrogChannelSpec,
+        muted: Boolean,
+        notifAttrs: AudioAttributes,
+    ): NotificationChannel {
+        val importance = if (muted) NotificationManager.IMPORTANCE_NONE else spec.baseImportance
+        val sound =
+            defaultSoundForChannel(spec.id) ?: error("Missing default sound mapping for ${spec.id}")
+        return NotificationChannel(spec.id, context.getString(spec.nameRes), importance).apply {
+            lockscreenVisibility = Notification.VISIBILITY_PRIVATE
+            if (spec.groupId != null) group = spec.groupId
+            setSound(
+                Uri.parse(VipiDefaultNotificationSound.soundUriString(context.packageName, sound)),
+                notifAttrs,
+            )
+        }
+    }
+
+    private fun buildCallsChannel(context: Context): NotificationChannel =
+        NotificationChannel(
+                CHANNEL_CALLS,
+                context.getString(R.string.notification_channel_calls),
+                NotificationManager.IMPORTANCE_HIGH,
+            )
+            .apply {
+                description = context.getString(R.string.notification_channel_calls_description)
+                lockscreenVisibility = Notification.VISIBILITY_PRIVATE
+                enableVibration(true)
+                setShowBadge(false)
+                setSound(
+                    RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE),
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build(),
+                )
+            }
+
     fun ensureTypedChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
-        val channels =
-            listOf(
-                NotificationChannel(
-                        CHANNEL_DM_MESSAGES,
-                        context.getString(R.string.notification_channel_dm_messages),
-                        NotificationManager.IMPORTANCE_HIGH,
-                    )
-                    .apply { lockscreenVisibility = Notification.VISIBILITY_PRIVATE },
-                NotificationChannel(
-                        CHANNEL_GROUP_MESSAGES,
-                        context.getString(R.string.notification_channel_group_messages),
-                        NotificationManager.IMPORTANCE_HIGH,
-                    )
-                    .apply { lockscreenVisibility = Notification.VISIBILITY_PRIVATE },
-                NotificationChannel(
-                        CHANNEL_GROUP_INVITES,
-                        context.getString(R.string.notification_channel_group_invites),
-                        NotificationManager.IMPORTANCE_HIGH,
-                    )
-                    .apply { lockscreenVisibility = Notification.VISIBILITY_PRIVATE },
-                NotificationChannel(
-                        CHANNEL_GROUP_MEMBERSHIP,
-                        context.getString(R.string.notification_channel_group_membership),
-                        NotificationManager.IMPORTANCE_DEFAULT,
-                    )
-                    .apply { lockscreenVisibility = Notification.VISIBILITY_PRIVATE },
-                NotificationChannel(
-                        CHANNEL_MESSAGE_REQUESTS,
-                        context.getString(R.string.notification_channel_message_requests),
-                        NotificationManager.IMPORTANCE_HIGH,
-                    )
-                    .apply { lockscreenVisibility = Notification.VISIBILITY_PRIVATE },
-                NotificationChannel(
-                        CHANNEL_CALLS,
-                        context.getString(R.string.notification_channel_calls),
-                        NotificationManager.IMPORTANCE_HIGH,
-                    )
-                    .apply {
-                        description =
-                            context.getString(R.string.notification_channel_calls_description)
-                        lockscreenVisibility = Notification.VISIBILITY_PRIVATE
-                        enableVibration(true)
-                        setShowBadge(false)
-                        setSound(
-                            RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE),
-                            AudioAttributes.Builder()
-                                .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
-                                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                                .build(),
-                        )
-                    },
-                NotificationChannel(
-                        CHANNEL_BROADCASTS,
-                        context.getString(R.string.notification_channel_broadcasts),
-                        NotificationManager.IMPORTANCE_DEFAULT,
-                    )
-                    .apply { lockscreenVisibility = Notification.VISIBILITY_PRIVATE },
+        val defaultSoundUris =
+            setOfNotNull(
+                Settings.System.DEFAULT_NOTIFICATION_URI?.toString(),
+                RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)?.toString(),
             )
-        channels.forEach(manager::createNotificationChannel)
+        val mutedTargetIds = mutableSetOf<String>()
+        val legacyIdsToDelete = mutableListOf<String>()
+        for ((legacyId, targetIds) in LEGACY_CHANNEL_MIGRATION_MAP) {
+            val legacy = manager.getNotificationChannel(legacyId) ?: continue
+            if (legacy.importance == NotificationManager.IMPORTANCE_NONE) {
+                targetIds.filterTo(mutedTargetIds) { manager.getNotificationChannel(it) == null }
+            }
+            if (shouldDeleteLegacyChannel(legacy.sound?.toString(), defaultSoundUris)) {
+                legacyIdsToDelete += legacyId
+            }
+        }
+        manager.createNotificationChannelGroup(
+            NotificationChannelGroup(
+                CHANNEL_GROUP_MESSAGES_CATEGORY,
+                context.getString(R.string.notification_channel_messages),
+            )
+        )
+        val notifAttrs =
+            AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+        FROG_CHANNEL_SPECS.forEach { spec ->
+            manager.createNotificationChannel(
+                buildFrogChannel(context, spec, spec.id in mutedTargetIds, notifAttrs)
+            )
+        }
+        manager.createNotificationChannel(buildCallsChannel(context))
+        for (legacyId in legacyIdsToDelete) {
+            runCatching { manager.deleteNotificationChannel(legacyId) }
+        }
     }
 
     internal fun formatInviterLabel(profile: ChatProfile?): String? {

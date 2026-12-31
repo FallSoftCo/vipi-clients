@@ -88,7 +88,7 @@ enum MessageReminderScheduler {
         let content = UNMutableNotificationContent()
         content.title = String(localized: "Vipi")
         content.body = String(localized: "Message reminder · Tap to return to chat")
-        content.sound = .default
+        content.sound = VipiDefaultNotificationSound.notificationSound(isReply: false, messageId: nil)
 
         let scope: String
         let conversationID: UUID

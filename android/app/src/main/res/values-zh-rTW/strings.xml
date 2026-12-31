@@ -2338,4 +2338,8 @@
     <string name="coach_tip_length_hold">把「%1$s」裡的音稍微拖長一拍</string>
     <string name="coach_tip_polish_word">「%1$s」裡有一個音可以再潤色</string>
     <string name="coach_tip_speak_closer">湊近一點再試一次</string>
+    <string name="notification_channel_dm_messages_warm">私訊（柔和）</string>
+    <string name="notification_channel_dm_replies">私訊回覆</string>
+    <string name="notification_channel_group_messages_warm">群組訊息（柔和）</string>
+    <string name="notification_channel_group_replies">群組回覆</string>
 </resources>

@@ -266,6 +266,7 @@ internal class ChatSession(
         internal val originalForImmersion: String? = null,
         val isMessageRequest: Boolean = false,
         val isCallMe: Boolean = false,
+        val isReply: Boolean = false,
     )
 
     data class GroupNotificationDelivery(
@@ -277,6 +278,7 @@ internal class ChatSession(
         val senderName: String?,
         internal val originalForImmersion: String? = null,
         val senderId: UUID? = null,
+        val isReply: Boolean = false,
     )
 
     var groups by mutableStateOf<GroupsSession?>(null)

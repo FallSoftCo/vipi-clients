@@ -573,7 +573,7 @@ enum NotificationQuickReply {
             content.title = payload.originalTitle
             content.body = String(localized: "Couldn’t send reply — tap to open")
             content.threadIdentifier = target.threadIdentifier
-            content.sound = .default
+            content.sound = VipiDefaultNotificationSound.notificationSound(isReply: false, messageId: nil)
             content.userInfo = payload.sanitizedUserInfo
             let request = UNNotificationRequest(
                 identifier: "vipi-quick-reply-\(target.threadIdentifier)",

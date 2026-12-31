@@ -2355,4 +2355,8 @@
     <string name="coach_tip_length_hold">Halte den Laut in %1$s etwas länger</string>
     <string name="coach_tip_polish_word">Ein Laut zum Verfeinern in %1$s</string>
     <string name="coach_tip_speak_closer">Sprich etwas näher und versuch es noch einmal</string>
+    <string name="notification_channel_dm_messages_warm">Direktnachrichten (warm)</string>
+    <string name="notification_channel_dm_replies">Direkte Antworten</string>
+    <string name="notification_channel_group_messages_warm">Gruppennachrichten (warm)</string>
+    <string name="notification_channel_group_replies">Gruppenantworten</string>
 </resources>

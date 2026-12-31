@@ -569,11 +569,14 @@ final class CustomSoundsHardwareTests: XCTestCase {
         }
         try reopenForTamper.close()
         currentNowBox.withLock { $0 = nowMs + 20_000 }
-        let tamperedFallback = expectation(description: "NSE purges tampered .caf and falls back to default")
+        let tamperedFallback = expectation(description: "NSE purges tampered .caf and falls back to frog default")
         processor.didReceive(makeRequest(for: msgID3, identifier: "nse-sound-tampered")) { result in
             XCTAssertEqual(result.title, "Maya")
             XCTAssertEqual(result.body, "After tamper check")
-            XCTAssertEqual(result.sound, .default)
+            XCTAssertEqual(
+                result.sound,
+                VipiDefaultNotificationSound.notificationSound(isReply: false, messageId: msgID3.uuidString)
+            )
             tamperedFallback.fulfill()
         }
         wait(for: [tamperedFallback], timeout: 5.0)
@@ -597,11 +600,14 @@ final class CustomSoundsHardwareTests: XCTestCase {
         }
         try reopenForMissing.close()
         currentNowBox.withLock { $0 = nowMs + 40_000 }
-        let missingFallback = expectation(description: "NSE falls back to default when .caf is missing")
+        let missingFallback = expectation(description: "NSE falls back to frog default when .caf is missing")
         processor.didReceive(makeRequest(for: msgID4, identifier: "nse-sound-missing")) { result in
             XCTAssertEqual(result.title, "Maya")
             XCTAssertEqual(result.body, "Missing sound fallback")
-            XCTAssertEqual(result.sound, .default)
+            XCTAssertEqual(
+                result.sound,
+                VipiDefaultNotificationSound.notificationSound(isReply: false, messageId: msgID4.uuidString)
+            )
             missingFallback.fulfill()
         }
         wait(for: [missingFallback], timeout: 5.0)

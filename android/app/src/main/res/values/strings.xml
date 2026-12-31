@@ -2436,4 +2436,8 @@
     <string name="coach_tip_length_hold">Hold the sound in %1$s a beat longer</string>
     <string name="coach_tip_polish_word">One sound to polish in %1$s</string>
     <string name="coach_tip_speak_closer">Speak a little closer to try again</string>
+    <string name="notification_channel_dm_messages_warm">Direct messages (warm)</string>
+    <string name="notification_channel_dm_replies">Direct replies</string>
+    <string name="notification_channel_group_messages_warm">Group messages (warm)</string>
+    <string name="notification_channel_group_replies">Group replies</string>
 </resources>

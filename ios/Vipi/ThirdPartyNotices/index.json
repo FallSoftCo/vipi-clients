@@ -1384,5 +1384,12 @@
     "file": "license-3336bf5d4e7eedba48ecb831f37bf676e901c39f2e6a422cceadd9d2ffa55be8.txt",
     "sha256": "3336bf5d4e7eedba48ecb831f37bf676e901c39f2e6a422cceadd9d2ffa55be8",
     "origin": "https://github.com/impallari/Kaushan-Script (OFL-1.1)"
+  },
+  {
+    "id": "usc-red-library-frog-sounds-CC0-1.0",
+    "title": "USC Optical Sound Effects Archive — Red Library Frog Ribbets (CC0-1.0, default notification sounds)",
+    "file": "license-09710cedde4b29aad34a24adc334a7fcf6cccf1dcc987c0f7d89130d9fabe0c5.txt",
+    "sha256": "09710cedde4b29aad34a24adc334a7fcf6cccf1dcc987c0f7d89130d9fabe0c5",
+    "origin": "https://archive.org/details/Red_Library_Animals_Misc"
   }
 ]

@@ -47,6 +47,7 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
         let didCommitNewMessage: Bool
         let badgeCount: Int
         let resolvedSound: CustomSoundStore.NotificationSoundOutcome
+        var isReply: Bool = false
     }
 
     let kind: String
@@ -456,7 +457,8 @@ struct NotificationGroupV2Envelope: Decodable, Sendable {
                 repeated: repeated,
                 didCommitNewMessage: committedNew,
                 badgeCount: badge,
-                resolvedSound: resolvedSound),
+                resolvedSound: resolvedSound,
+                isReply: saved.features?.reply != nil),
             nil
         )
     }

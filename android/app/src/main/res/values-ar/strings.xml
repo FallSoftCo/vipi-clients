@@ -2427,4 +2427,8 @@
     <string name="coach_tip_length_hold">مدّ الصوت في %1$s قليلاً</string>
     <string name="coach_tip_polish_word">صوت واحد للتحسين في %1$s</string>
     <string name="coach_tip_speak_closer">تحدث أقرب قليلاً وحاول مجدداً</string>
+    <string name="notification_channel_dm_messages_warm">الرسائل المباشرة (بديلة)</string>
+    <string name="notification_channel_dm_replies">الردود المباشرة</string>
+    <string name="notification_channel_group_messages_warm">رسائل المجموعات (بديلة)</string>
+    <string name="notification_channel_group_replies">ردود المجموعات</string>
 </resources>

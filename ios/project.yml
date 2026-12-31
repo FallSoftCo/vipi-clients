@@ -42,8 +42,14 @@ targets:
     sources:
       - path: InvitationShared
       - path: Vipi
-        excludes: [ThirdPartyNotices, Resources/Fonts]
+        excludes: [ThirdPartyNotices, Resources/Fonts, Resources/Sounds]
       - path: Vipi/Resources/Fonts/VipiWordmark.ttf
+        buildPhase: resources
+      - path: Vipi/Resources/Sounds/vipi_ribbit_crisp.caf
+        buildPhase: resources
+      - path: Vipi/Resources/Sounds/vipi_ribbit_warm.caf
+        buildPhase: resources
+      - path: Vipi/Resources/Sounds/vipi_ribbit_double.caf
         buildPhase: resources
       - path: Vipi/ThirdPartyNotices
         type: folder

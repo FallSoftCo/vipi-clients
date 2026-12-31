@@ -120,7 +120,7 @@ enum DeferredAlertScheduler {
             count == 1
             ? String(localized: "You have a new message.")
             : String(localized: "\(count) new messages")
-        content.sound = .default
+        content.sound = VipiDefaultNotificationSound.notificationSound(isReply: false, messageId: nil)
         content.interruptionLevel = .active
         content.threadIdentifier =
             scope == "group"

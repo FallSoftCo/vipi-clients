@@ -1,6 +1,62 @@
 import Foundation
 import UserNotifications
 
+/// Signature CC0-1.0 default notification sound trio (USC Optical Sound Effects Archive / Craig Smith).
+/// Used strictly when no custom per-contact notification sound is active; calls remain on their
+/// existing system/CallKit ringtone.
+enum VipiDefaultNotificationSound: String, CaseIterable, Sendable {
+    case crisp = "vipi_ribbit_crisp.caf"
+    case warm = "vipi_ribbit_warm.caf"
+    case double = "vipi_ribbit_double.caf"
+
+    /// Deterministic cross-platform FNV-1a 32-bit parity selector (matches Android
+    /// `VipiDefaultNotificationSound.select`). Never uses Swift's per-process randomized `Hasher`.
+    static func select(isReply: Bool, messageId: String?) -> String {
+        if isReply { return Self.double.rawValue }
+        guard let trimmed = messageId?.trimmingCharacters(in: .whitespacesAndNewlines),
+            !trimmed.isEmpty
+        else { return Self.crisp.rawValue }
+        var hash: UInt32 = 0x811c_9dc5
+        for byte in trimmed.lowercased().utf8 {
+            hash ^= UInt32(byte)
+            hash = hash &* 0x0100_0193
+        }
+        return (hash & 1) == 0 ? Self.crisp.rawValue : Self.warm.rawValue
+    }
+
+    /// Returns the bundled `.caf` filename for non-call push kinds, or `nil` for call alerts so
+    /// incoming calls stay on their existing ringtone.
+    static func select(for kind: VipiPushKind, isReply: Bool = false, messageId: String? = nil) -> String? {
+        switch kind {
+        case .dmMessage, .groupMessage:
+            return select(isReply: isReply, messageId: messageId)
+        case .groupInvite, .groupMembership, .messageRequest, .broadcastMoment:
+            return Self.crisp.rawValue
+        case .incomingCall, .missedCall, .callbackRequest:
+            return nil
+        }
+    }
+
+    static func notificationSound(isReply: Bool, messageId: String?) -> UNNotificationSound {
+        UNNotificationSound(named: UNNotificationSoundName(rawValue: select(isReply: isReply, messageId: messageId)))
+    }
+
+    static func notificationSound(
+        for kind: VipiPushKind, isReply: Bool = false, messageId: String? = nil
+    ) -> UNNotificationSound {
+        guard let fileName = select(for: kind, isReply: isReply, messageId: messageId) else {
+            return .default
+        }
+        return UNNotificationSound(named: UNNotificationSoundName(rawValue: fileName))
+    }
+
+    static func applyIfNonCall(to content: UNMutableNotificationContent, for kind: VipiPushKind) {
+        if let fileName = select(for: kind, isReply: false, messageId: nil) {
+            content.sound = UNNotificationSound(named: UNNotificationSoundName(rawValue: fileName))
+        }
+    }
+}
+
 /// Canonical typed push taxonomy for zero-generic-notification routing on iOS.
 /// Every backend push `kind` maps to a dedicated `UNNotificationCategory` and specific localized copy
 /// — never `"You have a new message."`.

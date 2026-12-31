@@ -65,6 +65,8 @@ struct NotificationEnvelope: Decodable {
         let peer: UUID
         let allowReply: Bool
         let resolvedSound: CustomSoundStore.NotificationSoundOutcome
+        var isReply: Bool = false
+        var isIncomingCall: Bool = false
     }
 
     struct LocalFallbackCard: Sendable {
@@ -77,6 +79,8 @@ struct NotificationEnvelope: Decodable {
         let immersion: NotificationImmersion?
         let allowReply: Bool
         let resolvedSound: CustomSoundStore.NotificationSoundOutcome
+        var isReply: Bool = false
+        var isIncomingCall: Bool = false
     }
 
     let id: UUID
@@ -356,7 +360,9 @@ struct NotificationEnvelope: Decodable {
                     repeated: card.repeated,
                     immersion: card.immersion,
                     allowReply: card.allowReply,
-                    resolvedSound: card.resolvedSound
+                    resolvedSound: card.resolvedSound,
+                    isReply: card.isReply,
+                    isIncomingCall: card.isIncomingCall
                 ),
                 nil
             )
@@ -399,7 +405,7 @@ struct NotificationEnvelope: Decodable {
             return DirectPreviewCard(
                 sender: displaySender, body: String(localized: "Incoming voice call"),
                 repeated: repeated, immersion: nil, peer: targetPeer, allowReply: false,
-                resolvedSound: .defaultSound)
+                resolvedSound: .defaultSound, isIncomingCall: true)
         }
         try checkEtiquetteSuppressionInTransaction(saved: saved, targetPeer: targetPeer, vault: vault)
         guard try ConversationHistory.isLatestUnread(vault, peer: targetPeer, message: id) else {
@@ -442,13 +448,14 @@ struct NotificationEnvelope: Decodable {
             && attachments[0].kind == .voice
             && Self.isVoicePlaceholderText(saved.text)
         let rawText = isVoicePlaceholder ? "" : NotificationAccess.line(saved.text)
+        let isReplyMessage = saved.features?.reply != nil
         if !rawText.isEmpty {
             let immersion = try? NotificationImmersion.plan(
                 vault: vault, peer: targetPeer, id: id, original: saved.text)
             return DirectPreviewCard(
                 sender: displaySender, body: rawText, repeated: repeated,
                 immersion: immersion, peer: targetPeer, allowReply: allowReply,
-                resolvedSound: resolvedSound)
+                resolvedSound: resolvedSound, isReply: isReplyMessage)
         }
         if !attachments.isEmpty {
             let label = attachmentPreviewLabel(
@@ -459,7 +466,7 @@ struct NotificationEnvelope: Decodable {
             return DirectPreviewCard(
                 sender: displaySender, body: label, repeated: repeated,
                 immersion: nil, peer: targetPeer, allowReply: allowReply,
-                resolvedSound: resolvedSound)
+                resolvedSound: resolvedSound, isReply: isReplyMessage)
         }
         throw MessageVault.Failure.invalidRecord
     }

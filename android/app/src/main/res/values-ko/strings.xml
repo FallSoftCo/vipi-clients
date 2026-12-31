@@ -2338,4 +2338,8 @@
     <string name="coach_tip_length_hold">%1$s의 소리를 조금 더 길게 끌어 보세요</string>
     <string name="coach_tip_polish_word">%1$s에서 한 소리를 다듬어 보세요</string>
     <string name="coach_tip_speak_closer">조금 더 가까이에서 다시 말해 보세요</string>
+    <string name="notification_channel_dm_messages_warm">다이렉트 메시지(따뜻함)</string>
+    <string name="notification_channel_dm_replies">다이렉트 답장</string>
+    <string name="notification_channel_group_messages_warm">그룹 메시지(따뜻함)</string>
+    <string name="notification_channel_group_replies">그룹 답장</string>
 </resources>
