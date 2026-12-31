@@ -60,6 +60,20 @@ BANNED_SEC2_WORDS: frozenset[str] = frozenset(
         "good", "real", "true", "facts", "low", "high", "mad", "cold", "hot",
         "soft", "hard", "dry", "wet", "hit", "miss", "key", "fr", "no", "si",
         "ya", "ok", "okay", "nice", "word", "period", "say",
+        # Units & measurement abbreviations
+        "kb", "mb", "gb", "tb", "pb", "hz", "khz", "mhz", "ghz", "cm", "mm",
+        "km", "ml", "kg", "mg", "ms", "ns", "ft", "mt", "kv", "am", "pm",
+        "oz", "lb", "sq",
+        # Tech / UI / org / common 2-3 letter acronyms
+        "lg", "cc", "pr", "tt", "org", "cv", "app", "abs", "qr", "ga", "dc",
+        "fx", "wc", "gm", "gn", "hb", "hg", "ib", "cmt", "stt", "avt", "cp",
+        "nb", "lp", "bp", "st", "sh", "nt", "tel", "inf", "kd", "kp", "wv",
+        "sm", "kl", "tp", "ws", "kt", "bn", "pt", "mn", "tn", "ko", "nx",
+        "ck", "bt", "mk", "ae", "cx", "cf", "cn", "vb", "ca", "pl", "sk",
+        "nr", "nz",
+        # Common English words that must never rewrite mid-sentence in non-English Sec 2
+        "toy", "map", "nap", "lap", "pat", "tap", "wap", "pap", "fab", "mst",
+        "rep", "ace", "emo", "dis",
     }
 )
 
@@ -174,6 +188,40 @@ NEGATIVE_CORPUS: list[tuple[str, str]] = [
     ("en", "Check https://app.brb.io/status"),
     ("de", "Schau auf www.mfg.de vorbei"),
     ("fr", "Écris à info@tkt.fr merci"),
+    # Units, measurements, tech/UI acronyms, bare numbers, and mixed English words
+    ("de", "Die Datei ist 500 kb groß."),
+    ("de", "Ich habe einen neuen lg Fernseher gekauft."),
+    ("tr", "Bu dosya 500 kb boyutunda."),
+    ("id", "Tinggi badannya 175 cm."),
+    ("id", "Kunjungi situs org dan beli tv lg baru."),
+    ("it", "Il tavolo è lungo 175 cm."),
+    ("pl", "Kupiłem dysk 2 tb dzisiaj."),
+    ("nl", "Dit scherm draait op 144 hz."),
+    ("ms", "Mesyuarat bermula pada 3 pm nanti."),
+    ("ms", "Lawati laman org itu sekarang."),
+    ("ro", "Camera are 6 ft lățime."),
+    ("ro", "Am trimis cv prin app azi."),
+    ("pt", "O prédio tem 10 mt de altura."),
+    ("pt", "O carro tem freio abs novo."),
+    ("fr", "Envoie le pr en cc demain, sans pb ni tt."),
+    ("sq", "Skano kodin qr te dera."),
+    ("vi", "Đi đến dc vào thứ hai tới."),
+    ("es", "El niño quiere su toy nuevo."),
+    ("ht", "I need a map for the nap on my lap."),
+    ("ga", "The fab team met at mst today."),
+    ("zh", "我有 99 个苹果。"),
+    ("zh", "价格 88 元。"),
+    ("zh", "房间号 520 在五楼。"),
+    ("zh", "公交车 666 路来了。"),
+    ("th", "ราคา 555 บาทครับ"),
+    ("fi", "Ruuvin halkaisija on 10 mm tänään."),
+    ("hu", "A fájl mérete 500 kb lett."),
+    ("lt", "Failo dydis yra 50 mb dabar."),
+    ("is", "Spennan er 11 kv í dag."),
+    ("ta", "நாளை காலை ஒன்பது மணிக்கு கூட்டம் தொடங்கும்."),
+    ("ta", "வெள்ளிக்கிழமைக்குள் அறிக்கையை சமர்ப்பிக்கவும்."),
+    ("hi", "बैठक कल सुबह नौ बजे शुरू होगी।"),
+    ("hi", "कृपया शुक्रवार से पहले रिपोर्ट भेज दें।"),
 ]
 
 _SLASH_SEP_RE = re.compile(r"\s+/\s+")
@@ -354,6 +402,11 @@ def _parse_section_entries(
             if len(bare) < 2:
                 errors.append(f"{section_name}[{idx}] ({raw_key!r}): Sec 2 key length < 2")
                 continue
+            if bare.isdigit():
+                errors.append(
+                    f"{section_name}[{idx}] ({raw_key!r}): bare numeric key banned in Sec 2 (use Sec 1)"
+                )
+                continue
             if bare in BANNED_SEC2_WORDS:
                 errors.append(
                     f"{section_name}[{idx}] ({raw_key!r}): banned polysemous/homograph word in Sec 2"
@@ -364,6 +417,14 @@ def _parse_section_entries(
                     f"{section_name}[{idx}] ({raw_key!r}): formal ASCII stopword banned in Sec 2"
                 )
                 continue
+            if _SLASH_SEP_RE.search(primary) or _SLASH_SEP_RE.search(canon):
+                if strict:
+                    errors.append(
+                        f"{section_name}[{idx}] ({raw_key!r}): slash alternative ' / ' banned in Sec 2"
+                    )
+                    continue
+                primary = _clean_slash_canon(primary)
+                canon = _clean_slash_canon(canon)
             if not canon:
                 canon = primary
 

@@ -327,11 +327,61 @@ class TestBuildSafetyGatesAndGoldenVectors(unittest.TestCase):
         }
 
     def test_rejects_banned_sec2_words_and_short_keys(self) -> None:
-        for bad in ("cap", "bet", "fire", "dead", "cool", "padre", "vale", "grave", "chaud", "krass", "a", "the"):
+        for bad in (
+            "cap", "bet", "fire", "dead", "cool", "padre", "vale", "grave",
+            "chaud", "krass", "a", "the",
+            # Units, tech/UI acronyms, bare numbers, and mixed English words
+            "kb", "mb", "tb", "cm", "mm", "hz", "pm", "ft", "mt", "kv",
+            "lg", "cc", "pr", "pb", "tt", "org", "cv", "app", "abs", "qr",
+            "ga", "dc", "toy", "map", "nap", "lap", "fab", "mst",
+            "88", "99", "520", "555", "666", "886", "1314", "2333",
+        ):
             src = self._base_source("es")
             src["shorthand_rewrites"].append({"key": bad, "primary": "replacement"})
             with self.assertRaises(ValueError, msg=f"Should reject Sec 2 key {bad!r}"):
                 BUILD_MOD.compile_source_dict(src, strict=True)
+
+    def test_rejects_slash_alternatives_in_sec2_strict(self) -> None:
+        src = self._base_source("ms")
+        src["shorthand_rewrites"].append(
+            {"key": "huhu", "canonical": "sedih / aduh", "primary": "sedih / aduh"}
+        )
+        with self.assertRaisesRegex(ValueError, "slash alternative"):
+            BUILD_MOD.compile_source_dict(src, strict=True)
+
+    def test_real_sources_negative_corpus_and_no_cyrillic_vi_folded_aliases(self) -> None:
+        # Verify units, tech acronyms, bare numbers, mixed English words, and formal ta/hi
+        # produce ZERO Sec 1 / Sec 2 false positives on the real compiled repo sources.
+        required_langs = [
+            "de", "fr", "es", "id", "ms", "ro", "pt", "it", "nl", "pl",
+            "tr", "sq", "vi", "ht", "zh", "ta", "hi", "fi", "hu", "lt",
+            "is", "ga", "th",
+        ]
+        neg_langs = {lang for lang, _ in BUILD_MOD.NEGATIVE_CORPUS}
+        for lang in required_langs:
+            self.assertIn(lang, neg_langs, msg=f"Missing NEGATIVE_CORPUS coverage for {lang}")
+            src = json.loads((ROOT / f"data/slang/sources/{lang}.json").read_text(encoding="utf-8"))
+            _raw, pack, _meta = BUILD_MOD.compile_source_dict(src, strict=True)
+            self.assertEqual(BUILD_MOD.validate_negative_corpus(pack, lang), [], msg=lang)
+            # Zero slash leaks in any Sec 2 record
+            for rec in pack.iter_section(2):
+                self.assertNotIn(" / ", rec.primary, msg=f"{lang}:{rec.key}")
+                self.assertNotIn(" / ", rec.canon, msg=f"{lang}:{rec.key}")
+
+        # Verify zh standalone numeric slang works in Sec 1 while never firing in Sec 2!
+        zh_src = json.loads((ROOT / "data/slang/sources/zh.json").read_text(encoding="utf-8"))
+        _raw, zh_pack, _meta = BUILD_MOD.compile_source_dict(zh_src, strict=True)
+        self.assertIsNotNone(zh_pack.lookup_utterance("520", section=1, lang="zh"))
+        self.assertIsNotNone(zh_pack.lookup_utterance("88", section=1, lang="zh"))
+        self.assertEqual(zh_pack.apply_shorthand_rewrites("我有 99 个苹果。", lang="zh")[1], [])
+        self.assertEqual(zh_pack.apply_shorthand_rewrites("价格 88 元。", lang="zh")[1], [])
+
+        # Verify Cyrillic (ru, uk, be, bg, mk, sr) and Vietnamese (vi) emit zero folded aliases!
+        for lang in ("ru", "uk", "be", "bg", "mk", "sr", "vi"):
+            src = json.loads((ROOT / f"data/slang/sources/{lang}.json").read_text(encoding="utf-8"))
+            _raw, pack, _meta = BUILD_MOD.compile_source_dict(src, strict=True)
+            folded = [r.key for r in pack.iter_section(1) if r.is_folded_alias]
+            self.assertEqual(folded, [], msg=f"{lang} should emit 0 folded aliases, got {len(folded)}")
 
     def test_rejects_missing_sources_checked(self) -> None:
         src = self._base_source("es")
@@ -597,6 +647,79 @@ class TestBuildSafetyGatesAndGoldenVectors(unittest.TestCase):
                 self.fail(f"Unknown pipeline case kind: {kind}")
 
             self.assertEqual(actual, expected, msg=case["id"])
+
+    def test_canonical_en_5000_v2_corpus_invariants(self) -> None:
+        v2_path = ROOT / "data/slang/canonical_en_phrases_5000_v2.json"
+        v1_path = ROOT / "data/slang/canonical_en_intents_v1.json"
+        self.assertTrue(v2_path.is_file(), f"Missing {v2_path}")
+        v2 = json.loads(v2_path.read_text(encoding="utf-8"))
+        v1 = json.loads(v1_path.read_text(encoding="utf-8"))
+
+        phrases = v2["phrases"]
+        self.assertEqual(v2["phrase_count"], 5000)
+        self.assertEqual(len(phrases), 5000)
+        keys = [p["norm_key"] for p in phrases]
+        self.assertEqual(len(set(keys)), 5000, "Duplicate normalized keys in 5000-phrase corpus")
+
+        # Every v1 canonical intent must still be preserved in v2
+        v2_key_set = set(keys)
+        for item in v1["intents"]:
+            env = normalize_for_lookup(item["en"], "en")
+            pol = item.get("polarity") or env.polarity
+            expected_key = (
+                env.core_norm + "?"
+                if pol == "question"
+                else (env.core_norm + "!" if pol == "exclamation" else env.core_norm)
+            )
+            self.assertIn(expected_key, v2_key_set, msg=f"Missing v1 intent {item['en']!r}")
+
+        # Strict length / token bounds & zero overlap with English negative corpus
+        neg_en = {
+            normalize_for_lookup(sent, "en").core_norm
+            for lang, sent in BUILD_MOD.NEGATIVE_CORPUS
+            if lang == "en"
+        }
+        for p in phrases:
+            bare = p["norm_key"].rstrip("?!")
+            self.assertGreaterEqual(len(bare.split()), 1)
+            self.assertLessEqual(len(bare.split()), 6, msg=p["en"])
+            self.assertLessEqual(len(p["norm_key"]), 64, msg=p["en"])
+            self.assertNotIn(bare, neg_en, msg=p["en"])
+
+    def test_5000_entry_vsl1_pack_and_non_latin_accent_fold_safety(self) -> None:
+        # Verify 5,000-entry section encodes/decodes cleanly with uint32 offsets and < 1 MB size.
+        sec1 = [
+            Vsl1EntryInput(
+                key=f"எப்படி இருக்க {i}",
+                primary=f"how are you {i}",
+                canon=f"எப்படி இருக்க {i}",
+                entry_flags=make_entry_flags(accent_fold_safe=False, register="casual"),
+            )
+            for i in range(5000)
+        ]
+        sec3 = [
+            Vsl1EntryInput(
+                key=f"how are you {i}",
+                primary=f"எப்படி இருக்க {i}",
+                entry_flags=make_entry_flags(accent_fold_safe=False, register="casual"),
+            )
+            for i in range(5000)
+        ]
+        raw = encode_vsl1("ta", sec1, [], sec3)
+        self.assertLess(len(raw), 1_000_000)
+        pack = Vsl1Pack(raw)
+        # No corrupted Tamil pulli-stripped aliases should be emitted when accent_fold_safe=False!
+        self.assertEqual(pack.sec1_count, 5000)
+        self.assertEqual(pack.sec3_count, 5000)
+        for probe in (0, 1234, 2500, 4999):
+            hit1 = pack.lookup_exact(1, f"எப்படி இருக்க {probe}")
+            self.assertIsNotNone(hit1)
+            assert hit1 is not None
+            self.assertEqual(hit1.primary, f"how are you {probe}")
+            hit3 = pack.lookup_exact(3, f"how are you {probe}")
+            self.assertIsNotNone(hit3)
+            assert hit3 is not None
+            self.assertEqual(hit3.primary, f"எப்படி இருக்க {probe}")
 
 
 if __name__ == "__main__":
