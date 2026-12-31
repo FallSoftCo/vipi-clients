@@ -679,8 +679,15 @@ internal object DeferredAlertScheduler {
                     alert.releasedCount,
                 )
             }
+        NotificationTaxonomy.ensureTypedChannels(context)
+        val channelId =
+            if (alert.isGroup) {
+                NotificationTaxonomy.CHANNEL_GROUP_MESSAGES
+            } else {
+                NotificationTaxonomy.CHANNEL_DM_MESSAGES
+            }
         val publicVersion =
-            NotificationCompat.Builder(context, PushDelivery.CHANNEL)
+            NotificationCompat.Builder(context, channelId)
                 .setSmallIcon(R.drawable.vipi_notification)
                 .setContentTitle(title)
                 .setContentText(context.getString(R.string.notification_new_message_body))
@@ -688,7 +695,7 @@ internal object DeferredAlertScheduler {
                 .setCategory(NotificationCompat.CATEGORY_MESSAGE)
                 .build()
         val notification =
-            NotificationCompat.Builder(context, PushDelivery.CHANNEL)
+            NotificationCompat.Builder(context, channelId)
                 .setSmallIcon(R.drawable.vipi_notification)
                 .setContentTitle(title)
                 .setContentText(body)

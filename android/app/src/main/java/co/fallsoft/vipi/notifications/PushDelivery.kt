@@ -533,6 +533,7 @@ internal object PushDelivery {
         ) {
             return
         }
+        NotificationTaxonomy.ensureTypedChannels(context)
         val existing = runCatching { posted(context) }.getOrDefault(emptyList())
         if (existing.isNotEmpty()) return
         val channelId = NotificationTaxonomy.channelForKind(kind)
@@ -901,6 +902,7 @@ internal object PushDelivery {
             }
             val protectedStorageAvailable =
                 context.getSystemService(UserManager::class.java).isUserUnlocked
+            NotificationTaxonomy.ensureTypedChannels(context)
             val alerts = buildNotifications(context, chat, protectedStorageAvailable)
             postAlerts(context, chat, alerts)
             NotificationTaxonomy.postGroupInviteNotifications(
@@ -915,6 +917,7 @@ internal object PushDelivery {
         if (!allowed(context) || isUiActivelyVisible(context)) return
         val protectedStorageAvailable =
             context.getSystemService(UserManager::class.java).isUserUnlocked
+        NotificationTaxonomy.ensureTypedChannels(context)
         val alerts = buildNotifications(context, chat, protectedStorageAvailable)
         postAlerts(context, chat, alerts)
         NotificationTaxonomy.postGroupInviteNotifications(context, chat, protectedStorageAvailable)
@@ -1069,7 +1072,7 @@ internal object PushDelivery {
         val senderName: String? = null,
         val allowReply: Boolean = false,
         val allowShortcut: Boolean = true,
-        val channelId: String = CHANNEL,
+        val channelId: String = NotificationTaxonomy.CHANNEL_DM_MESSAGES,
         val silent: Boolean = false,
         val senderId: UUID? = null,
         val onlyAlertOnce: Boolean = false,

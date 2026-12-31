@@ -27,7 +27,10 @@ final class NotificationServiceHardwareFootprintTests: XCTestCase {
         private let queue = DispatchQueue(label: "co.fallsoft.vipi.nse-hw.http")
         private let lock = NSLock()
         private var responsesByTicket: [String: Data] = [:]
-        private var requestCount = 0
+        private var envelopeRequestCount = 0
+        private var receiptRequestCount = 0
+        private var acknowledgedIDs: Set<String> = []
+        private var unexpectedPaths: [String] = []
         private var listener: NWListener?
         private var startContinuation: CheckedContinuation<UInt16, Error>?
 
@@ -35,7 +38,10 @@ final class NotificationServiceHardwareFootprintTests: XCTestCase {
             lock.withLock { responsesByTicket[ticket] = envelopeJSON }
         }
 
-        var servedCount: Int { lock.withLock { requestCount } }
+        var servedCount: Int { lock.withLock { envelopeRequestCount } }
+        var receiptCount: Int { lock.withLock { receiptRequestCount } }
+        var acknowledgedReceiptIDs: Set<String> { lock.withLock { acknowledgedIDs } }
+        var unexpectedRequestPaths: [String] { lock.withLock { unexpectedPaths } }
 
         func start() async throws -> UInt16 {
             let params = NWParameters.tcp
@@ -104,8 +110,9 @@ final class NotificationServiceHardwareFootprintTests: XCTestCase {
                     let bodyStart = sepRange.upperBound
                     let bodyLen = buf.count - bodyStart
                     if bodyLen >= contentLength {
+                        let path = Self.parseRequestPath(headerStr)
                         let body = Data(buf[bodyStart..<(bodyStart + contentLength)])
-                        self.respond(conn, body: body)
+                        self.respond(conn, path: path, body: body)
                         return
                     }
                 }
@@ -129,21 +136,46 @@ final class NotificationServiceHardwareFootprintTests: XCTestCase {
             return 0
         }
 
-        private func respond(_ conn: NWConnection, body: Data) {
-            var ticket: String?
-            if let obj = try? JSONSerialization.jsonObject(with: body) as? [String: Any] {
-                ticket = obj["ticket"] as? String
-            }
-            let payload: Data? = lock.withLock {
-                requestCount += 1
-                return ticket.flatMap { responsesByTicket[$0] }
-            }
+        private static func parseRequestPath(_ headerStr: String) -> String {
+            guard let requestLine = headerStr.split(separator: "\r\n", maxSplits: 1).first else { return "" }
+            let parts = requestLine.split(separator: " ")
+            guard parts.count >= 2 else { return "" }
+            let rawTarget = String(parts[1])
+            return rawTarget.split(separator: "?", maxSplits: 1).first.map(String.init) ?? rawTarget
+        }
+
+        private func respond(_ conn: NWConnection, path: String, body: Data) {
             let statusLine: String
             let respBody: Data
-            if let payload {
+            if path == "/v1/notifications/envelope" {
+                var ticket: String?
+                if let obj = try? JSONSerialization.jsonObject(with: body) as? [String: Any] {
+                    ticket = obj["ticket"] as? String
+                }
+                let payload: Data? = lock.withLock {
+                    envelopeRequestCount += 1
+                    return ticket.flatMap { responsesByTicket[$0] }
+                }
+                if let payload {
+                    statusLine = "HTTP/1.1 200 OK"
+                    respBody = payload
+                } else {
+                    statusLine = "HTTP/1.1 404 Not Found"
+                    respBody = Data(#"{"error":"not_found"}"#.utf8)
+                }
+            } else if path == "/v1/notifications/receipts" {
+                let obj = (try? JSONSerialization.jsonObject(with: body) as? [String: Any]) ?? [:]
+                let ids = (obj["message_ids"] as? [String]) ?? []
+                lock.withLock {
+                    receiptRequestCount += 1
+                    for id in ids { acknowledgedIDs.insert(id.lowercased()) }
+                }
                 statusLine = "HTTP/1.1 200 OK"
-                respBody = payload
+                respBody =
+                    (try? JSONSerialization.data(withJSONObject: ["acknowledged_ids": ids]))
+                    ?? Data(#"{"acknowledged_ids":[]}"#.utf8)
             } else {
+                lock.withLock { unexpectedPaths.append(path) }
                 statusLine = "HTTP/1.1 404 Not Found"
                 respBody = Data(#"{"error":"not_found"}"#.utf8)
             }
@@ -535,6 +567,19 @@ final class NotificationServiceHardwareFootprintTests: XCTestCase {
         XCTAssertEqual(sqliteBusyErrors.count, 0, "Expected 0 SQLITE_BUSY errors under concurrent WAL + suspend")
         XCTAssertEqual(nlAllocCount, 0, "Expected 0 NLLanguageRecognizer allocations during NSE burst")
         XCTAssertEqual(server.servedCount, 5, "Expected real loopback HTTP server to serve all 5 envelope tickets")
+        XCTAssertTrue(
+            (1...5).contains(server.receiptCount),
+            "Expected batch /v1/notifications/receipts calls in 1...5, got \(server.receiptCount)"
+        )
+        XCTAssertEqual(
+            server.acknowledgedReceiptIDs,
+            Set(expected.map { $0.id.uuidString.lowercased() }),
+            "Expected batch receipt endpoint to acknowledge all 5 decrypted message IDs"
+        )
+        XCTAssertTrue(
+            server.unexpectedRequestPaths.isEmpty,
+            "Unexpected HTTP paths (e.g. 404 receipt fallback): \(server.unexpectedRequestPaths)"
+        )
         XCTAssertEqual(deliveredResults.count, 5)
         var immersionWordReplacements = 0
         for (idx, item) in expected.enumerated() {
@@ -599,6 +644,7 @@ final class NotificationServiceHardwareFootprintTests: XCTestCase {
             "pushes_delivered": deliveredResults.count,
             "immersion_word_replacements": immersionWordReplacements,
             "loopback_http_requests_served": server.servedCount,
+            "loopback_receipt_requests_served": server.receiptCount,
             "sqlite_busy_errors": sqliteBusyErrors.count,
             "nl_language_recognizer_allocations": nlAllocCount,
             "main_vault_handle_closed_after_suspend": !bobMainVault.isHandleOpen,

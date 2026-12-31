@@ -252,9 +252,11 @@ import XCTest
         baseURL: URL = PronunciationCdnClient.defaultBaseURL,
         allowLoopbackHTTP: Bool = false,
         maxBucketCacheBytes: Int64 = NativePronunciationStorage.defaultMaxBucketCacheBytes,
+        parentDirectory: URL = FileManager.default.temporaryDirectory,
         clock: @escaping @MainActor () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
     ) throws -> (store: NativePronunciationStore, root: URL, suiteName: String) {
-        let root = FileManager.default.temporaryDirectory
+        let root =
+            parentDirectory
             .appendingPathComponent("vipi-pron-hw-\(UUID().uuidString)", isDirectory: true)
         let coreDir = root.appendingPathComponent("PronunciationPacks", isDirectory: true)
         let cacheDir = root.appendingPathComponent("PronunciationBuckets", isDirectory: true)
@@ -655,12 +657,12 @@ import XCTest
 
         let spans = [(text: "¿Cómo estás?", language: "es")]
         let expectedModes: [(PronunciationPlaybackMode, Double, String)] = [
-            (.humanPhraseNormal, 1.0, "Human · es-MX"),
-            (.humanWordsNormal, 1.0, "Human · es-MX"),
-            (.humanSlow, 0.78, "Human · es-ES · Slow"),
+            (.humanPhraseNormal, 1.0, "Human · Mexico"),
+            (.humanWordsNormal, 1.0, "Human · Mexico"),
+            (.humanSlow, 0.78, "Human · Spain · Slow"),
             (.neuralTtsNormal, 1.0, "Neural"),
             (.neuralTtsSlow, 0.78, "Neural · Slow"),
-            (.humanPhraseNormal, 1.0, "Human · es-MX")  // Wraps cleanly back to start!
+            (.humanPhraseNormal, 1.0, "Human · Mexico")  // Wraps cleanly back to start!
         ]
 
         for (step, expected) in expectedModes.enumerated() {
@@ -730,7 +732,9 @@ import XCTest
     }
 
     func testAtomicPrivacyErasureOnAccountDeletionAndSignOutAndAttributionRegistry() async throws {
-        let (isolated, isoRoot, isoSuite) = try makeIsolatedStore()
+        let appSupport = try FileManager.default.url(
+            for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+        let (isolated, isoRoot, isoSuite) = try makeIsolatedStore(parentDirectory: appSupport)
         let isoDefaults = try XCTUnwrap(UserDefaults(suiteName: isoSuite))
         let (esData, _) = try loadValidFixture(named: "es_core_two_accents")
         let (arData, _) = try loadValidFixture(named: "ar_bucket_single_term")

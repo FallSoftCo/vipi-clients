@@ -112,10 +112,11 @@ class CallMeReminderWorker(context: Context, parameters: WorkerParameters) :
                     intent,
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
                 )
+            NotificationTaxonomy.ensureTypedChannels(context)
             val title = context.getString(R.string.callme_snooze_notification_title)
             val body = context.getString(R.string.callme_snooze_notification_body)
             val publicVersion =
-                NotificationCompat.Builder(context, PushDelivery.CHANNEL)
+                NotificationCompat.Builder(context, NotificationTaxonomy.CHANNEL_DM_MESSAGES)
                     .setSmallIcon(R.drawable.vipi_notification)
                     .setContentTitle(title)
                     .setContentText(body)
@@ -123,7 +124,7 @@ class CallMeReminderWorker(context: Context, parameters: WorkerParameters) :
                     .setCategory(NotificationCompat.CATEGORY_REMINDER)
                     .build()
             val notification =
-                NotificationCompat.Builder(context, PushDelivery.CHANNEL)
+                NotificationCompat.Builder(context, NotificationTaxonomy.CHANNEL_DM_MESSAGES)
                     .setSmallIcon(R.drawable.vipi_notification)
                     .setContentTitle(title)
                     .setContentText(body)

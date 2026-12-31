@@ -207,10 +207,17 @@ class MessageReminderWorker(context: Context, parameters: WorkerParameters) :
                     intent,
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
                 )
+            NotificationTaxonomy.ensureTypedChannels(context)
+            val channelId =
+                if (conversationType == TYPE_GROUP) {
+                    NotificationTaxonomy.CHANNEL_GROUP_MESSAGES
+                } else {
+                    NotificationTaxonomy.CHANNEL_DM_MESSAGES
+                }
             val title = context.getString(R.string.reminder_notification_title)
             val body = context.getString(R.string.reminder_notification_body)
             val publicVersion =
-                NotificationCompat.Builder(context, PushDelivery.CHANNEL)
+                NotificationCompat.Builder(context, channelId)
                     .setSmallIcon(R.drawable.vipi_notification)
                     .setContentTitle(title)
                     .setContentText(body)
@@ -218,7 +225,7 @@ class MessageReminderWorker(context: Context, parameters: WorkerParameters) :
                     .setCategory(NotificationCompat.CATEGORY_REMINDER)
                     .build()
             val notification =
-                NotificationCompat.Builder(context, PushDelivery.CHANNEL)
+                NotificationCompat.Builder(context, channelId)
                     .setSmallIcon(R.drawable.vipi_notification)
                     .setContentTitle(title)
                     .setContentText(body)

@@ -1,4 +1,5 @@
 import Foundation
+import os
 import VipiCore
 
 /// Manages the dedicated zero-vault-key App Group (`group.co.fallsoft.vipi.share`) shared with
@@ -6,6 +7,7 @@ import VipiCore
 /// Stores ONLY sanitized `share-targets.json` and transient `inbox/<id>/` payloads — never
 /// message history, Signal keys, or SQLite vault files.
 enum ShareInboxStore {
+    private static let logger = Logger(subsystem: "co.fallsoft.vipi", category: "ShareInboxStore")
     private static let inboxDirName = "inbox"
     private static let avatarsDirName = "avatars"
     private static let targetsFileName = "share-targets.json"
@@ -46,10 +48,18 @@ enum ShareInboxStore {
             !clean.contains(".."),
             clean != "."
         else { return nil }
-        let resolved = shareDir.appendingPathComponent(clean, isDirectory: false).standardizedFileURL
-        let basePath = shareDir.standardizedFileURL.path + "/"
-        guard resolved.path.hasPrefix(basePath) else { return nil }
-        return resolved
+        let realDir = shareDir.resolvingSymlinksInPath().standardizedFileURL
+        let basePath = realDir.path.hasSuffix("/") ? realDir.path : realDir.path + "/"
+        let candidate = realDir.appendingPathComponent(clean, isDirectory: false)
+        var st = stat()
+        if lstat(candidate.path, &st) == 0 {
+            guard (st.st_mode & S_IFMT) != S_IFLNK else { return nil }
+            let resolved = candidate.resolvingSymlinksInPath().standardizedFileURL
+            guard resolved.path.hasPrefix(basePath) else { return nil }
+            return resolved
+        }
+        guard candidate.path.hasPrefix(basePath) else { return nil }
+        return candidate
     }
 
     static func avatarsDirectoryURL(containerURL: URL? = defaultContainerURL()) -> URL? {
@@ -68,19 +78,18 @@ enum ShareInboxStore {
         guard clean.range(of: avatarFilePattern, options: .regularExpression) != nil,
             let dir = avatarsDirectoryURL(containerURL: containerURL)
         else { return nil }
-        let candidate = dir.appendingPathComponent(clean, isDirectory: false)
-        let stdResolved = candidate.standardizedFileURL
-        let stdBasePath = dir.standardizedFileURL.path + "/"
-        guard stdResolved.path.hasPrefix(stdBasePath) else { return nil }
-        if let values = try? candidate.resourceValues(forKeys: [.isSymbolicLinkKey]),
-            values.isSymbolicLink == true
-        {
-            return nil
+        let realDir = dir.resolvingSymlinksInPath().standardizedFileURL
+        let realBasePath = realDir.path.hasSuffix("/") ? realDir.path : realDir.path + "/"
+        let candidate = realDir.appendingPathComponent(clean, isDirectory: false)
+        var st = stat()
+        if lstat(candidate.path, &st) == 0 {
+            guard (st.st_mode & S_IFMT) != S_IFLNK else { return nil }
+            let realResolved = candidate.resolvingSymlinksInPath().standardizedFileURL
+            guard realResolved.path.hasPrefix(realBasePath) else { return nil }
+            return realResolved
         }
-        let realResolved = candidate.resolvingSymlinksInPath().standardizedFileURL
-        let realBasePath = dir.resolvingSymlinksInPath().standardizedFileURL.path + "/"
-        guard realResolved.path.hasPrefix(realBasePath) else { return nil }
-        return realResolved
+        guard candidate.path.hasPrefix(realBasePath) else { return nil }
+        return candidate
     }
 
     /// Downscales & writes tiny (`96×96`, `<= 12 KB`, backup-excluded, `0o600`, complete protection)
@@ -100,17 +109,24 @@ enum ShareInboxStore {
             return [:]
         }
         if !fm.fileExists(atPath: dir.path) {
-            try? fm.createDirectory(
-                at: dir,
-                withIntermediateDirectories: true,
-                attributes: [.posixPermissions: 0o700, .protectionKey: FileProtectionType.complete]
-            )
+            do {
+                try fm.createDirectory(
+                    at: dir,
+                    withIntermediateDirectories: true,
+                    attributes: [.posixPermissions: 0o700, .protectionKey: FileProtectionType.complete]
+                )
+            } catch {
+                let err = String(describing: error)
+                logger.error("create_avatars_dir_failed error=\(err, privacy: .public)")
+                return [:]
+            }
         }
         var mutableDir = dir
         var dirValues = URLResourceValues()
         dirValues.isExcludedFromBackup = true
         try? mutableDir.setResourceValues(dirValues)
 
+        let realDir = dir.resolvingSymlinksInPath().standardizedFileURL
         var stored: [String: String] = [:]
         var keptFiles: Set<String> = []
         for (rawID, rawData) in rawAvatarsByTargetID {
@@ -119,14 +135,17 @@ enum ShareInboxStore {
                 let dest = avatarFileURL(fileName: fileName, containerURL: containerURL),
                 let thumb = NotificationCommunicationAvatar.downscaledThumbnailJPEG(from: rawData)
             else { continue }
-            let temp = dir.appendingPathComponent(".\(fileName).\(UUID().uuidString.lowercased()).tmp")
+            let temp = realDir.appendingPathComponent(".\(fileName).\(UUID().uuidString.lowercased()).tmp")
             guard
                 fm.createFile(
                     atPath: temp.path,
                     contents: nil,
                     attributes: [.posixPermissions: 0o600, .protectionKey: FileProtectionType.complete]
                 )
-            else { continue }
+            else {
+                logger.error("create_avatar_temp_failed id=\(lowerID, privacy: .private)")
+                continue
+            }
             do {
                 try thumb.write(to: temp, options: [])
                 if fm.fileExists(atPath: dest.path) {
@@ -142,6 +161,10 @@ enum ShareInboxStore {
                 stored[lowerID] = fileName
                 keptFiles.insert(fileName)
             } catch {
+                let err = String(describing: error)
+                logger.error(
+                    "store_avatar_thumbnail_failed id=\(lowerID, privacy: .private) error=\(err, privacy: .public)"
+                )
                 try? fm.removeItem(at: temp)
             }
         }

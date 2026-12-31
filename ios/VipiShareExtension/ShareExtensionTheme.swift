@@ -180,18 +180,18 @@ enum ShareExtensionAvatarLoader {
             let container = containerURL
         else { return nil }
         let dir = container.appendingPathComponent(avatarsDirName, isDirectory: true)
-        let candidate = dir.appendingPathComponent(clean, isDirectory: false)
-        let stdBase = dir.standardizedFileURL.path + "/"
-        guard candidate.standardizedFileURL.path.hasPrefix(stdBase) else { return nil }
-        if let values = try? candidate.resourceValues(forKeys: [.isSymbolicLinkKey]),
-            values.isSymbolicLink == true
-        {
-            return nil
+        let realDir = dir.resolvingSymlinksInPath().standardizedFileURL
+        let realBase = realDir.path.hasSuffix("/") ? realDir.path : realDir.path + "/"
+        let candidate = realDir.appendingPathComponent(clean, isDirectory: false)
+        var st = stat()
+        if lstat(candidate.path, &st) == 0 {
+            guard (st.st_mode & S_IFMT) != S_IFLNK else { return nil }
+            let realResolved = candidate.resolvingSymlinksInPath().standardizedFileURL
+            guard realResolved.path.hasPrefix(realBase) else { return nil }
+            return realResolved
         }
-        let realResolved = candidate.resolvingSymlinksInPath().standardizedFileURL
-        let realBase = dir.resolvingSymlinksInPath().standardizedFileURL.path + "/"
-        guard realResolved.path.hasPrefix(realBase) else { return nil }
-        return realResolved
+        guard candidate.path.hasPrefix(realBase) else { return nil }
+        return candidate
     }
 
     nonisolated static func validatedMediaURL(relativePath: String, shareDirectoryURL: URL) -> URL? {
@@ -205,18 +205,26 @@ enum ShareExtensionAvatarLoader {
         guard !parts.isEmpty,
             parts.allSatisfy({ !$0.isEmpty && $0 != "." && $0 != ".." })
         else { return nil }
-        let baseStd = shareDirectoryURL.standardizedFileURL.path + "/"
-        let candidate = shareDirectoryURL.appendingPathComponent(trimmed, isDirectory: false)
-        guard candidate.standardizedFileURL.path.hasPrefix(baseStd) else { return nil }
-        if let values = try? candidate.resourceValues(forKeys: [.isSymbolicLinkKey]),
-            values.isSymbolicLink == true
-        {
-            return nil
+        let realDir = shareDirectoryURL.resolvingSymlinksInPath().standardizedFileURL
+        let realBase = realDir.path.hasSuffix("/") ? realDir.path : realDir.path + "/"
+        var cursor = realDir
+        var allExist = true
+        for part in parts {
+            cursor = cursor.appendingPathComponent(String(part), isDirectory: false)
+            var st = stat()
+            if lstat(cursor.path, &st) == 0 {
+                guard (st.st_mode & S_IFMT) != S_IFLNK else { return nil }
+            } else {
+                allExist = false
+            }
         }
-        let realResolved = candidate.resolvingSymlinksInPath().standardizedFileURL
-        let realBase = shareDirectoryURL.resolvingSymlinksInPath().standardizedFileURL.path + "/"
-        guard realResolved.path.hasPrefix(realBase) else { return nil }
-        return realResolved
+        if allExist {
+            let realResolved = cursor.resolvingSymlinksInPath().standardizedFileURL
+            guard realResolved.path.hasPrefix(realBase) else { return nil }
+            return realResolved
+        }
+        guard cursor.path.hasPrefix(realBase) else { return nil }
+        return cursor
     }
 
     static func loadAvatarData(for target: ShareTargetEntry, containerURL: URL?) -> Data? {

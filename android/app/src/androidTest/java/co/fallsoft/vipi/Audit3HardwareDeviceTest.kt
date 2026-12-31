@@ -24,6 +24,7 @@ import co.fallsoft.vipi.media.AttachmentKind
 import co.fallsoft.vipi.media.AttachmentRepository
 import co.fallsoft.vipi.media.CallForegroundService
 import co.fallsoft.vipi.media.MediaCryptography
+import co.fallsoft.vipi.media.MediaMetadataStripper
 import co.fallsoft.vipi.notifications.InboxWorker
 import java.io.BufferedReader
 import java.io.File
@@ -297,8 +298,10 @@ class Audit3HardwareDeviceTest {
             assertEquals(320, decodedClean.height)
             decodedClean.recycle()
 
-            // 1b. Oversized 4400x2200 JPEG with GPS EXIF -> capped to <=4096px (4096x2048) with
-            //     ZERO GPS/EXIF metadata!
+            // 1b. Oversized 4400x2200 JPEG with GPS EXIF -> capped to <=MAX_PHOTO_DIMENSION
+            //     (2560x1280) with ZERO GPS/EXIF metadata!
+            val expectedHugeWidth = MediaMetadataStripper.MAX_PHOTO_DIMENSION
+            val expectedHugeHeight = expectedHugeWidth / 2
             val hugePhoto = File(tmpDir, "IMG_OVERSIZED_4400.jpg")
             val hugeBmp = Bitmap.createBitmap(4400, 2200, Bitmap.Config.ARGB_8888)
             hugeBmp.eraseColor(Color.rgb(90, 140, 210))
@@ -312,8 +315,8 @@ class Audit3HardwareDeviceTest {
                 saveAttributes()
             }
             val preparedHuge = repo.prepare(Uri.fromFile(hugePhoto), AttachmentKind.PHOTO)
-            assertEquals(4096, preparedHuge.width)
-            assertEquals(2048, preparedHuge.height)
+            assertEquals(expectedHugeWidth, preparedHuge.width)
+            assertEquals(expectedHugeHeight, preparedHuge.height)
             val decryptedHuge = File(tmpDir, "decrypted-huge.jpg")
             MediaCryptography.open(
                 source = repo.ciphertext(preparedHuge.original),
@@ -329,8 +332,8 @@ class Audit3HardwareDeviceTest {
             )
             val decodedHuge = BitmapFactory.decodeFile(decryptedHuge.absolutePath)
             assertNotNull(decodedHuge)
-            assertEquals(4096, decodedHuge.width)
-            assertEquals(2048, decodedHuge.height)
+            assertEquals(expectedHugeWidth, decodedHuge.width)
+            assertEquals(expectedHugeHeight, decodedHuge.height)
             decodedHuge.recycle()
 
             // 2. Real H.264 MP4 video with embedded MediaMuxer GPS location -> remuxed clean MP4!

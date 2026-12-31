@@ -107,8 +107,12 @@ final class DefaultNotificationSoundTests: XCTestCase {
         try FileManager.default.createDirectory(at: appDir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }
 
-        let grantKey = Data(repeating: 0x33, count: 32)
-        let vault = try MessageVault(account: account, directory: root, previewKey: grantKey)
+        let vault = try MessageVault(account: account, directory: root)
+        defer {
+            try? vault.close()
+            KeychainStore.delete(account: "messages-" + account.uuidString.lowercased())
+        }
+        let grantKey = try XCTUnwrap(KeychainStore.read(account: "messages-" + account.uuidString.lowercased()))
         let device = DeviceCredential(id: UUID(), secret: "secret-device-token")
         let consent = NotificationConsent(now: Date(timeIntervalSince1970: Double(nowMs) / 1_000.0 - 600))
         let grant = NotificationGrant(account: account, epoch: consent.epoch, key: grantKey)

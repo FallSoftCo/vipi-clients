@@ -577,12 +577,15 @@ class QuickReplyReceiver : BroadcastReceiver() {
     private fun buildRedactedPublicNotification(
         context: Context,
         contentIntent: PendingIntent,
+        channelId: String,
+        silent: Boolean,
     ): Notification =
-        NotificationCompat.Builder(context, PushDelivery.CHANNEL)
+        NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.vipi_notification)
             .setContentTitle(context.getString(R.string.app_brand_name))
             .setContentText(context.getString(R.string.notification_new_message_body))
             .setContentIntent(contentIntent)
+            .setSilent(silent)
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -596,6 +599,14 @@ class QuickReplyReceiver : BroadcastReceiver() {
         outcome: QuickReplyOutcome,
         unlocked: Boolean,
     ) {
+        NotificationTaxonomy.ensureTypedChannels(context)
+        val channelId =
+            if (target.isGroup) {
+                NotificationTaxonomy.CHANNEL_GROUP_MESSAGES
+            } else {
+                NotificationTaxonomy.CHANNEL_DM_MESSAGES
+            }
+        val silent = outcome != QuickReplyOutcome.FAILED
         val contentIntent = buildContentIntent(context, target)
         val statusRes =
             when (outcome) {
@@ -606,16 +617,19 @@ class QuickReplyReceiver : BroadcastReceiver() {
         val statusText = context.getString(statusRes)
         val brandName = context.getString(R.string.app_brand_name)
         val builder =
-            NotificationCompat.Builder(context, PushDelivery.CHANNEL)
+            NotificationCompat.Builder(context, channelId)
                 .setSmallIcon(R.drawable.vipi_notification)
                 .setContentTitle(if (unlocked) target.title ?: brandName else brandName)
                 .setContentText(statusText)
                 .setContentIntent(contentIntent)
                 .setOnlyAlertOnce(true)
+                .setSilent(silent)
                 .setAutoCancel(true)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-                .setPublicVersion(buildRedactedPublicNotification(context, contentIntent))
+                .setPublicVersion(
+                    buildRedactedPublicNotification(context, contentIntent, channelId, silent)
+                )
                 .setCategory(NotificationCompat.CATEGORY_MESSAGE)
         if (!unlocked || outcome == QuickReplyOutcome.FAILED) {
             builder.setStyle(NotificationCompat.BigTextStyle().bigText(statusText))

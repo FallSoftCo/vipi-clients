@@ -246,6 +246,19 @@ class InboxSyncAndFcmRealDeviceTest {
                             .put("next_cursor", JSONObject.NULL)
                             .toString()
                 }
+                method == "POST" && path == "/v1/messages/receipts" -> {
+                    val ids = JSONObject(body).optJSONArray("message_ids") ?: JSONArray()
+                    val acked = JSONArray()
+                    for (i in 0 until ids.length()) {
+                        val id = ids.optString(i)
+                        if (id.isNotBlank()) {
+                            acked.put(id)
+                            receiptedIds += id
+                            if (id == msgId.toString()) delivered.set(true)
+                        }
+                    }
+                    200 to JSONObject().put("acknowledged_ids", acked).toString()
+                }
                 method == "POST" && path == "/v1/messages/$msgId/receipt" -> {
                     delivered.set(true)
                     receiptedIds += msgId.toString()
