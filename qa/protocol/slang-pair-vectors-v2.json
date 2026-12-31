@@ -1,0 +1,249 @@
+{
+  "schema": "vipi-slang-pair-vectors-2",
+  "version": 2,
+  "vsl2_spec": {
+    "endian": "little",
+    "magic": "VSL2",
+    "header_bytes": 64,
+    "record_bytes": 32,
+    "header_struct": "<4sHH8s8sIIIIIII12s",
+    "record_struct": "<QIHHIHHIHH",
+    "crc_range": "data[64:]",
+    "flags": {
+      "ACCENT_FOLD_SAFE": 1,
+      "POLARITY_QUESTION": 2,
+      "POLARITY_EXCLAMATION": 4,
+      "IS_CULTURAL_IDIOM": 8,
+      "REGISTER_SHIFT": 4,
+      "IS_FOLDED_ALIAS": 256,
+      "DIRECT_REFINED": 512
+    }
+  },
+  "packs": {
+    "ja-ko": {
+      "pair": "ja-ko",
+      "lang_a": "ja",
+      "lang_b": "ko",
+      "base64": "VlNMMgIAAQBqYQAAAAAAAGtvAAAAAAAAQAAAAAUAAADgAAAABgAAAKABAAAcAQAAXG8JlgAAAAAAAAAAAAAAAD5REqNBqJlMAAAAAAwAaAIMAAAADAAhABgAAACJEwAA2DfZIotTGaE5AAAACgASAkMAAAAHAAAAAAAAAAwAAACu02L03Fzwx0oAAAASAEgCXAAAAA0AEgBpAAAAihMAAIvcad/fP2jLewAAAA8AWAKKAAAABgAdAJAAAACMEwAAHFLSOCMbRe+tAAAADAAIArkAAAAMABcAxQAAAIsTAAAVFIEON6MFFdwAAAAGAFgCewAAAA8AGwDiAAAAjRMAAB2PJEqWNONTDAAAAAwAaAIAAAAADAAhABgAAACJEwAAinzd/iePlaa5AAAADAAIAq0AAAAMABcAxQAAAIsTAABprCxtWDz5tYoAAAAGAFgCewAAAA8AHQCQAAAAjBMAACBpzoYO57G2QwAAAAcAEgL9AAAADAAAAAAAAAAMAAAAZpcHzNcUoPgJAQAAEwBIAkoAAAASABIAaQAAAIoTAADjgYrnlrLjgozmp5jsiJjqs6DtlojslrRzaGFyZWQgd29yay1hY2tub3dsZWRnbWVudCByaXR1YWzjg57jgrjjgac/7KeE7KecP+OBhOOBn+OBoOOBjeOBvuOBmeyemCDrqLnsnYTqsoxwcmUtbWVhbCBncmF0aXR1ZGXjgYrlp4njgaHjgoPjgpPslrjri4hvbGRlciBzaXN0ZXIgKGZlbWFsZSBzcGVha2VyKeOBn+OBoOOBhOOBvuuLpOuFgOyZlOyWtHJldHVybmluZyBob21lIGdyZWV0aW5n64iE64KYb2xkZXIgc2lzdGVyIChtYWxlIHNwZWFrZXIp44Oe44K444Gn77yf7J6YIOuoueqyoOyKteuLiOuLpA==",
+      "raw_bytes": 700,
+      "raw_sha256": "3f8df8d087b1b038ec056eafc775cb31a335a0fc958ba8f8c4ec8fce37ef4d46",
+      "gzip_bytes": 534,
+      "gzip_sha256": "eed8359e2a790ef758e6753f97c0a5d62ad0cf5a0ce5c53481e1a42486ccc17e",
+      "payload_crc32": "0x96096f5c",
+      "ab_count": 5,
+      "ba_count": 6
+    },
+    "hi-ta": {
+      "pair": "hi-ta",
+      "lang_a": "hi",
+      "lang_b": "ta",
+      "base64": "VlNMMgIAAQBoaQAAAAAAAHRhAAAAAAAAQAAAAAQAAADAAAAABQAAAGABAADyAAAA5J2hiQAAAAAAAAAAAAAAAJTT1F1rpy4wAAAAAAwAWAIMAAAADwANABsAAACKEwAA1SnEGahhlj8oAAAADABYAjQAAAAPAAwAQwAAAIkTAAD+KtLdPWsBsE8AAAANAAgCXAAAAAkADABlAAAAixMAACGbuYJidiXmcQAAABoAAgKLAAAAJQAAAAAAAAAtAAAAGTwbgCN3/UpcAAAACQAIAk8AAAANAAwAZQAAAIsTAACKPalWjVENXgwAAAAPAFgCAAAAAAwADQAbAAAAihMAAAZ5t0/A/atnNAAAAA8AWAIoAAAADAAMAEMAAACJEwAAteuN+6RCYNKLAAAAJQACAnEAAAAaAAAAAAAAAC0AAACt9i+374Xl87AAAAASABgCwgAAABcAGQDZAAAAjBMAAOCkreCliOCkr+CkvuCuheCuo+CvjeCuo+Cuvm9sZGVyIGJyb3RoZXLgpKbgpYDgpKbgpYDgroXgrpXgr43grpXgrr5vbGRlciBzaXN0ZXLgpLngpK4g4KS44KSs4K6o4K6+4K6uaW5jbHVzaXZlIHdl4KSW4KS+4KSo4KS+IOCkluCkvuCkr+Ckvj/grprgrr7grqrgr43grqrgrr/grp/gr43grp/grr/grq/grr4/4K6a4K+B4K6u4K+N4K6u4K6+4KSs4KS4IOCkr+ClguCkgiDgpLngpYBqdXN0IGxpa2UgdGhhdCAvIGNhc3VhbGx5",
+      "raw_bytes": 594,
+      "raw_sha256": "1eb8cf30484e3c14bd2801f65f94acc43f8a1231e616a86bfad98508c7554c7c",
+      "gzip_bytes": 440,
+      "gzip_sha256": "66e3a389d5063e7066c7ea16c8881f761e367db7e2bef6272a076356ae84b9e5",
+      "payload_crc32": "0x89a19de4",
+      "ab_count": 4,
+      "ba_count": 5
+    },
+    "es-pt": {
+      "pair": "es-pt",
+      "lang_a": "es",
+      "lang_b": "pt",
+      "base64": "VlNMMgIAAQBlcwAAAAAAAHB0AAAAAAAAQAAAAAYAAAAAAQAABgAAAMABAADIAAAAnVDWxAAAAAAAAAAAAAAAAAV/S6OCvA4+AAAAAAkAEwMJAAAABgAAAAAAAAAKAAAA2Wamr9ZiMcgPAAAADAABAhsAAAANAAAAAAAAAAEAAACEZHI8n8A+yygAAAAKABMCCQAAAAYAAAAAAAAACgAAAPcPFP3oc2PgMgAAAAUAAAIyAAAABQAAAAAAAABjAAAAhRYejZTTOPY3AAAAEAApA0cAAAAVAAwAXAAAAIkTAAArKAtPbqQ192gAAAARACkCRwAAABUADABcAAAAiRMAAOe6182fIQMGeQAAAAwAAQMPAAAADAAAAAAAAAABAAAADDbiQY7HUhMbAAAADQABAg8AAAAMAAAAAAAAAAEAAABjXSrEXw4uV4UAAAAFABMDigAAAAwAAAAAAAAACgAAAEffN+OMtM2UlgAAAAcAAQKdAAAACQAAAAAAAAACAAAASDhRS7hOu7YJAAAABgATAooAAAAMAAAAAAAAAAoAAACQTQkUeRhPu6YAAAAHACkCaAAAABEAGwCtAAAAiRMAAHF1ZSBvbmRhP2UgYcOtP25vIHB1ZWRlIHNlcm7Do28gcG9kZSBzZXJxdcOpIG9uZGE/ZXN0w6F0ZSBleHRyYW5vIG11Y2hvdMO0IGNvbSBtdWl0YSBzYXVkYWRlZGVlcCBsb25naW5ndGUgZXh0cmHDsW8gbXVjaG9uYW8gcG9kZSBzZXJlIGFpP8K/cXXDqSBvbmRhP2ZvaSBtYWxtYWxhIG3DrWFzYXVkYWRldW50cmFuc2xhdGFibGUgZm9uZCBsb25naW5n",
+      "raw_bytes": 648,
+      "raw_sha256": "e7add062c90e7f82d724bf66e02e089adfc530d0c5c59240a9d4d9b5df747d61",
+      "gzip_bytes": 435,
+      "gzip_sha256": "e13f0c6b06172109d9f25210a8b86135526a465ff3207928a3024d2d6b059ccc",
+      "payload_crc32": "0xc4d6509d",
+      "ab_count": 6,
+      "ba_count": 6
+    },
+    "ar-tr": {
+      "pair": "ar-tr",
+      "lang_a": "ar",
+      "lang_b": "tr",
+      "base64": "VlNMMgIAAQBhcgAAAAAAAHRyAAAAAAAAQAAAAAQAAADAAAAABgAAAIABAAD9AAAAdWgAzwAAAAAAAAAAAAAAAGVWKOdNm4FiAAAAABkASAIZAAAADAAcACUAAACKEwAAbVIN1e9flYFBAAAACgAoAksAAAAQABUAWwAAAIsTAAAo1UO4Dw5HhXAAAAAMAEgCfAAAAA4AFwCKAAAAjBMAAGwRiY2ry+fToQAAABQAKAK1AAAACQALAL4AAACJEwAAANzaZ9WWyxJLAAAAEAApAskAAAAMABUAWwAAAIsTAACuTvSzVNAjR3wAAAAOAEkCcAAAAAwAFwCKAAAAjBMAAD6SliooRgxR1QAAAAwASQNwAAAADAAXAIoAAACMEwAAE0cIjvY4MGfhAAAACAApA+kAAAAUAAsAvgAAAIkTAADPOtGYRzKoxhkAAAAMAEkCAAAAABkAHAAlAAAAihMAANi5Hgxde2bItQAAAAkAKQLpAAAAFAALAL4AAACJEwAA2YrYudi32YrZgyDYp9mE2LnYp9mB2YrYqWtvbGF5IGdlbHNpbmJsZXNzaW5nIGZvciBzb21lb25lIHdvcmtpbmfZhti52YrZhdinc8SxaGhhdGxlciBvbHN1bmFmdGVyIGhhaXJjdXQgb3IgYmF0aNiz2YTYp9mF2KrZg2dlw6dtacWfIG9sc3VuZ2V0IHdlbGwgLyBhZnRlciBtaXNoYXDYp9mGINi02KfYoSDYp9mE2YTZh2luxZ9hbGxhaEdvZCB3aWxsaW5n2YbYudmK2YXYp9mLZ2VjbWlzIG9sc3VuaW5zYWxsYWjYpdmGINi02KfYoSDYp9mE2YTZhw==",
+      "raw_bytes": 637,
+      "raw_sha256": "729df4cca88bc5c1342606b1bc96d02083b0445c6f551101b5c99144c831c6a2",
+      "gzip_bytes": 469,
+      "gzip_sha256": "0435710c6349a6b0411c234960f2b90f68c8b2fb98ce6d5b93f5ce4b1eabd872",
+      "payload_crc32": "0xcf006875",
+      "ab_count": 4,
+      "ba_count": 6
+    }
+  },
+  "direct_lookup_cases": [
+    {
+      "id": "ja_ko_otsukare",
+      "pair": "ja-ko",
+      "source_lang": "ja",
+      "target_lang": "ko",
+      "input": "お疲れ様",
+      "expected": "수고했어",
+      "expected_cultural": true
+    },
+    {
+      "id": "ko_ja_sugo",
+      "pair": "ja-ko",
+      "source_lang": "ko",
+      "target_lang": "ja",
+      "input": "수고했어!",
+      "expected": "お疲れ様!",
+      "expected_cultural": true
+    },
+    {
+      "id": "ja_ko_tadaima",
+      "pair": "ja-ko",
+      "source_lang": "ja",
+      "target_lang": "ko",
+      "input": "ただいま",
+      "expected": "다녀왔어",
+      "expected_cultural": true
+    },
+    {
+      "id": "ko_ja_nuna_kinship",
+      "pair": "ja-ko",
+      "source_lang": "ko",
+      "target_lang": "ja",
+      "input": "누나",
+      "expected": "お姉ちゃん",
+      "expected_cultural": true
+    },
+    {
+      "id": "ja_ko_laughter_emoji",
+      "pair": "ja-ko",
+      "source_lang": "ja",
+      "target_lang": "ko",
+      "input": "www マジで？ 😂",
+      "expected": "www 진짜? 😂",
+      "expected_cultural": false
+    },
+    {
+      "id": "ta_hi_akka_didi",
+      "pair": "hi-ta",
+      "source_lang": "ta",
+      "target_lang": "hi",
+      "input": "அக்கா",
+      "expected": "दीदी",
+      "expected_cultural": true
+    },
+    {
+      "id": "hi_ta_didi_akka",
+      "pair": "hi-ta",
+      "source_lang": "hi",
+      "target_lang": "ta",
+      "input": "दीदी",
+      "expected": "அக்கா",
+      "expected_cultural": true
+    },
+    {
+      "id": "ta_hi_inclusive_we",
+      "pair": "hi-ta",
+      "source_lang": "ta",
+      "target_lang": "hi",
+      "input": "நாம",
+      "expected": "हम सब",
+      "expected_cultural": true
+    },
+    {
+      "id": "ta_hi_question",
+      "pair": "hi-ta",
+      "source_lang": "ta",
+      "target_lang": "hi",
+      "input": "சாப்பிட்டியா?",
+      "expected": "खाना खाया?",
+      "expected_cultural": false
+    },
+    {
+      "id": "es_pt_folded_alias",
+      "pair": "es-pt",
+      "source_lang": "es",
+      "target_lang": "pt",
+      "input": "Que onda? 😂",
+      "expected": "E aí? 😂",
+      "expected_cultural": false
+    },
+    {
+      "id": "pt_es_saudade_cap",
+      "pair": "es-pt",
+      "source_lang": "pt",
+      "target_lang": "es",
+      "input": "Saudade",
+      "expected": "Te extraño mucho",
+      "expected_cultural": true
+    },
+    {
+      "id": "pt_es_question_inverted",
+      "pair": "es-pt",
+      "source_lang": "pt",
+      "target_lang": "es",
+      "input": "E aí?",
+      "expected": "¿Qué onda?",
+      "expected_cultural": false
+    },
+    {
+      "id": "es_pt_non_fold_esta",
+      "pair": "es-pt",
+      "source_lang": "es",
+      "target_lang": "pt",
+      "input": "esta",
+      "expected": null,
+      "expected_cultural": false
+    },
+    {
+      "id": "ar_tr_inshallah_alef_fold",
+      "pair": "ar-tr",
+      "source_lang": "ar",
+      "target_lang": "tr",
+      "input": "ان شاء الله",
+      "expected": "inşallah",
+      "expected_cultural": true
+    },
+    {
+      "id": "tr_ar_kolay_gelsin",
+      "pair": "ar-tr",
+      "source_lang": "tr",
+      "target_lang": "ar",
+      "input": "Kolay gelsin!",
+      "expected": "يعطيك العافية!",
+      "expected_cultural": true
+    },
+    {
+      "id": "ar_tr_naiman",
+      "pair": "ar-tr",
+      "source_lang": "ar",
+      "target_lang": "tr",
+      "input": "نعيماً",
+      "expected": "sıhhatler olsun",
+      "expected_cultural": true
+    },
+    {
+      "id": "tr_ar_folded_gecmis",
+      "pair": "ar-tr",
+      "source_lang": "tr",
+      "target_lang": "ar",
+      "input": "gecmis olsun",
+      "expected": "سلامتك",
+      "expected_cultural": true
+    },
+    {
+      "id": "neg_ja_formal_miss",
+      "pair": "ja-ko",
+      "source_lang": "ja",
+      "target_lang": "ko",
+      "input": "会議は明日の午前九時に始まります。",
+      "expected": null,
+      "expected_cultural": false
+    },
+    {
+      "id": "neg_ta_formal_miss",
+      "pair": "hi-ta",
+      "source_lang": "ta",
+      "target_lang": "hi",
+      "input": "நாளை காலை ஒன்பது மணிக்கு கூட்டம் தொடங்கும்.",
+      "expected": null,
+      "expected_cultural": false
+    }
+  ]
+}
